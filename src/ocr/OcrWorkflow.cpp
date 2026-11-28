@@ -196,12 +196,6 @@ int pyIntOfDigits(const QString &raw)
     return int(std::min<long long>(value, std::numeric_limits<int>::max()));
 }
 
-#ifdef Q_OS_WIN
-constexpr bool kWindows = true;
-#else
-constexpr bool kWindows = false;
-#endif
-
 // _terminate_process(): the complete LibreOffice process tree.
 void terminateProcessTree(qint64 pid)
 {

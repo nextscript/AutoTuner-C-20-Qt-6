@@ -58,7 +58,14 @@ def main() -> int:
             continue
         failed += 1
         name = case.get("name", "?")
-        out = (case.findtext("system-out") or "") + "\n" + (failure.get("message", "") if failure is not None else "")
+        out = case.findtext("system-out") or ""
+        if not INTERESTING.search(out):
+            # Some ctest versions leave <system-out> empty: run the test again
+            # on its own and take its output directly.
+            rerun = subprocess.run(["ctest", "--preset", preset, "-R", f"^{re.escape(name)}$", "--output-on-failure", *extra],
+                                   capture_output=True, text=True, encoding="utf-8", errors="replace")
+            out = rerun.stdout + "\n" + rerun.stderr
+            print(out, flush=True)
         print(f"::error title=ctest {name}::{escape(summary(out))}", flush=True)
     if not failed:
         print(f"::error title=ctest::ctest failed with exit code {code}")

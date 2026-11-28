@@ -12,6 +12,15 @@
 
 #include <algorithm>
 #include <charconv>
+#include <cstdio>
+#include <cstdlib>
+
+#if defined(__APPLE__)
+// Apple's libc++ provides floating-point from_chars/to_chars only from
+// macOS 26 / 13.3; the C library with the "C" locale gives the same results.
+#include <xlocale.h>
+#define AUTOTUNER_NO_FP_CHARCONV 1
+#endif
 #include <cmath>
 #include <iterator>
 #include <limits>
@@ -116,9 +125,19 @@ std::optional<double> parseFloatString(const std::string &raw)
     if (!cleaned.empty() && cleaned[0] == '+')
         cleaned.erase(0, 1);
     double value = 0.0;
+#ifdef AUTOTUNER_NO_FP_CHARCONV
+    // from_chars(general) semantics: no whitespace, no hex, the whole string.
+    if (cleaned.empty() || cleaned.find_first_of("xX \t\n\r\f\v") != std::string::npos)
+        return std::nullopt;
+    char *end = nullptr;
+    value = strtod_l(cleaned.c_str(), &end, LC_C_LOCALE);
+    if (end != cleaned.c_str() + cleaned.size())
+        return std::nullopt;
+#else
     auto [ptr, ec] = std::from_chars(cleaned.data(), cleaned.data() + cleaned.size(), value);
     if (ec != std::errc() || ptr != cleaned.data() + cleaned.size())
         return std::nullopt;
+#endif
     return value;
 }
 
@@ -131,10 +150,25 @@ std::string reprFloat(double value)
     // CPython float_repr: shortest round-trip digits, then fixed notation for
     // decimal exponents -4 <= exp < 16 and "d.ddde+XX" otherwise.
     char buffer[64];
+#ifdef AUTOTUNER_NO_FP_CHARCONV
+    // Shortest round-trip: the first precision whose decimal form parses back
+    // to the same double (to_chars' shortest scientific form).
+    std::string sci;
+    for (int precision = 0; precision <= 17; ++precision) {
+        const int n = snprintf_l(buffer, sizeof(buffer), LC_C_LOCALE, "%.*e", precision, value);
+        if (n <= 0 || n >= int(sizeof(buffer)))
+            return "nan";
+        if (strtod_l(buffer, nullptr, LC_C_LOCALE) == value || precision == 17) {
+            sci.assign(buffer, size_t(n));
+            break;
+        }
+    }
+#else
     auto [ptr, ec] = std::to_chars(buffer, buffer + sizeof(buffer), value, std::chars_format::scientific);
     if (ec != std::errc())
         return "nan";
     const std::string sci(buffer, ptr);
+#endif
     const size_t ePos = sci.find('e');
     std::string mantissa = sci.substr(0, ePos);
     const int exp = std::stoi(sci.substr(ePos + 1));

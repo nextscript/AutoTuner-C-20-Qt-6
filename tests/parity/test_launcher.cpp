@@ -248,6 +248,9 @@ private slots:
             text.replace(repo_, QStringLiteral("<CWD>"), Qt::CaseInsensitive);
             if (name.startsWith(QLatin1String("ocr-job")))
                 text.replace(port, QStringLiteral("<PORT>"));
+            // The OS error text is localised (FormatMessage): compare a placeholder.
+            static const QRegularExpression winError2(QStringLiteral(R"(\[WinError 2\][^\n]*)"));
+            text.replace(winError2, QStringLiteral("<WINERROR2>"));
             static const QRegularExpression stamp(QStringLiteral(R"(AutoTuner-OCR-\d{8}-\d{6}(-\d+)?)"));
             text.replace(stamp, QStringLiteral("AutoTuner-OCR-<STAMP>"));
             return text;

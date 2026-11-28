@@ -12,12 +12,18 @@ permissions:
 
 jobs:
   build:
-    name: ${{ matrix.os }}
+    name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, ubuntu-24.04, macos-latest]
+        include:
+          - name: windows
+            os: windows-2022
+          - name: linux
+            os: ubuntu-24.04
+          - name: macos
+            os: macos-latest
     steps:
       - uses: actions/checkout@v4
 

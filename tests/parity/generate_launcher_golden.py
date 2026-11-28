@@ -125,7 +125,7 @@ CASES = [
     dict(name="gui-dry", argv=[*M, *S, "--model", "Llama-3-8B", "--dry-run", "--gui"]),
     dict(name="gui-abbrev-dry", argv=[*M, *S, "--model", "Llama-3-8B", "--gu", "--dry-run"]),
     dict(name="gui-diffusion", argv=[*M, *S, "--model", "LLaDA", "--yes", "--gui", "--prompt", "Hi"]),
-    dict(name="gui-start-fails", argv=[*M, *S, "--gui"], tty=True, stdin="1\n\ny\nq\n"),
+    dict(columns=1000, name="gui-start-fails", argv=[*M, *S, "--gui"], tty=True, stdin="1\n\ny\nq\n"),
     dict(name="err-gui-value", argv=["--gui=1"]),
     # interactive (stdin reported as a terminal)
     dict(name="tty-menu-quit", argv=[*M, *S], tty=True, stdin="q\n"),
@@ -249,6 +249,8 @@ def main():
                                      ("<FAKE>", str(FAKE_SERVER)), ("<DATA>", str(data_dir)),
                                      ("<SYS>", str(sys_file)), ("<CWD>", str(REPO))):
                     text = text.replace(value, token)
+                # The OS error text is localised: compare it as a placeholder.
+                text = re.sub(r"\[WinError 2\][^\n]*", "<WINERROR2>", text)
                 if case["name"].startswith("ocr-job"):
                     text = text.replace(port, "<PORT>")
                 return re.sub(r"AutoTuner-OCR-\d{8}-\d{6}(-\d+)?", "AutoTuner-OCR-<STAMP>", text)

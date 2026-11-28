@@ -7,6 +7,11 @@
 
 #include <charconv>
 #include <cmath>
+#include <cstdio>
+
+#if defined(__APPLE__)
+#include <xlocale.h> // snprintf_l: no floating to_chars before macOS 13.3
+#endif
 #include <limits>
 #include <string>
 #include <tuple>
@@ -26,10 +31,17 @@ QString pyFixed(double x, int ndigits)
         return std::isnan(x) ? QStringLiteral("nan") : (x > 0 ? QStringLiteral("inf") : QStringLiteral("-inf"));
     ndigits = std::max(0, std::min(ndigits, 40));
     char buf[700];
+#if defined(__APPLE__)
+    const int n = snprintf_l(buf, sizeof(buf), LC_C_LOCALE, "%.*f", ndigits + 60, std::fabs(x));
+    if (n <= 0 || n >= int(sizeof(buf)))
+        return QString::number(x, 'f', ndigits);
+    std::string s(buf, size_t(n));
+#else
     const auto res = std::to_chars(buf, buf + sizeof(buf), std::fabs(x), std::chars_format::fixed, ndigits + 60);
     if (res.ec != std::errc())
         return QString::number(x, 'f', ndigits);
     std::string s(buf, res.ptr);
+#endif
     const size_t dot = s.find('.');
     std::string head = s.substr(0, dot + 1 + size_t(ndigits));
     const std::string tail = s.substr(dot + 1 + size_t(ndigits));

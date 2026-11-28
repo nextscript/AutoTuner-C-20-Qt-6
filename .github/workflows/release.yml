@@ -26,7 +26,7 @@ env:
 
 jobs:
   package:
-    name: package (${{ matrix.name }})
+    name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
