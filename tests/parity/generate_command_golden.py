@@ -109,6 +109,10 @@ CONFIGS = {
     "extras-mlock": dict(extra_cli_flags=["--load-mode", "mlock"]),
     "extras-lazy-off": dict(extra_cli_flags=["--lazy-mode", "off"]),
     "extras-legacy": dict(extra_cli_flags=["--mlock"]),
+    # 5.6.5 / 5.6.6 flags: --ple/--shard (alias, repeatable), TTS options, MoE cache share
+    "extras-shard": dict(extra_cli_flags=["--shard", "a.gguf", "--ple", "b.gguf", "--shard", "a.gguf",
+                                          "--tts-voice", "alba", "--tts-lang", "de", "--tts-voice", "bert",
+                                          "--moe-cache-cpu-share", "0.5", "--moe-cache-cpu-share", "0.25"]),
     "no-sampling": dict(sampling={"temperature": 0.7}),
 }
 OPTIONS = {

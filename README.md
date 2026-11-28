@@ -93,6 +93,19 @@ Thanks to **DaWasteh** and the contributors of the original Auto-Tuner, and to t
 
 New entries go on top, one `### <version> - <date>` heading per release. The release workflow publishes the entry of the tagged version as the release description (`scripts/release_notes.py`).
 
+### 5.6.6 - 2026-11-28
+
+Brings the native edition to the state of the original Auto-Tuner **5.6.6** (upstream 5.6.5 and 5.6.6: llama.cpp b12608 and b12811 audits).
+
+- **New model profiles:** Bonsai 2.5, Domyn Edge, Inkling 2 / Inkling 2 Mini, KRAFTON Raon-1 Mini and Raon-1 Nano, SenseNova-Loop, Zaya1; updated HY4, Kimi K3.1 and MiniMax M3 profiles.
+- **New architectures:** Inkling 2 (`inkling2`, `inkling2_loop`), Raon-1 (`raon1`, `raon1nano`), SenseNova-Loop, Zaya1, Zonos3, HY4 Flash, Domyn Edge, Kokoro, Tiny-Voca and Moshi are recognised as MoE/hybrid models where they are, with the first llama.cpp build that loads them.
+- **New projector types** (audio/TTS and vision, e.g. MageVL, Kimi K3.1, Inkling 2 V, Zonos3, Higgs Audio, VibeVoice ASR, Fish S2, YuE 2, MiniMax Music 3, VoxCPM2, Moshi, HY4 Flash) with their minimum llama.cpp build.
+- **Launch checks:** early Inkling 2 Mini GGUFs (`inkling2.num_loops` layout) are refused with a clear message; Inkling 2 DSpark and DFlash2 drafters need b12720 / b12785; multi-stream DFlash drafters (e.g. Raon-1 Mini) are refused on mainline llama.cpp, which cannot load them yet; the Qwen3.8 Flash Next MTP head stays disabled (re-verified on b12811).
+- **KV cache:** `f8_e4m3` (FP8) KV quantisation is sized and offered in the Expert panel.
+- **Command line:** `--shard`/`--ple` (external GGUF shards), `--tts-voice`, `--tts-lang` and `--moe-cache-cpu-share` are recognised in extra arguments (repeatable `--shard` values are kept).
+- Updated translations for all languages.
+- Verified against the unchanged Python 5.6.6: all golden traces regenerated, plus new cases for every change above.
+
 ### 5.6.5 - 2026-11-28
 
 - **About window:** new **ℹ About** button right after **⚙ Settings** in the toolbar (also behind Settings → "About AutoTuner" and the Windows title-bar menu). Shows name and version, the project and the original Auto-Tuner by DaWasteh, and links to the GitHub repository and the releases.

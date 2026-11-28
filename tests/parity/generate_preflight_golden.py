@@ -75,6 +75,17 @@ MODELS = {
                                             "kolibri1.expert_gating_func": 5}},
     "kimi-k3": {"name": "Kimi-K3", "md": {"general.architecture": "kimi-k3"}},
     "laya": {"name": "Laya", "md": {"general.architecture": "modern-bert", "modern-bert.attention.causal": False}},
+    # 5.6.5 / 5.6.6: early Inkling 2 Mini layouts, new architecture and projector floors
+    "inkling2-loops": {"name": "Inkling-2-Mini-Q4", "md": {"general.architecture": "inkling2", "inkling2.num_loops": 2}},
+    "inkling2-core": {"name": "Inkling-2-Mini-Q4", "md": {"general.architecture": "inkling2",
+                                                          "inkling2.loop.core_start": 4}},
+    "inkling2": {"name": "Inkling-2-Q4", "md": {"general.architecture": "inkling2"}},
+    "inkling2-loop": {"name": "Inkling-2-Mini-Q4", "md": {"general.architecture": "inkling2_loop"}},
+    "zaya1": {"name": "Zaya1-Q4", "md": {"general.architecture": "zaya1"}},
+    "hy4-flash": {"name": "HY4-Flash", "md": {"general.architecture": "hy_v4_flash"}, "mmproj": "mmproj-hy4.gguf",
+                  "mmproj_md": {"clip.projector_type": "hy_v4_flash"}},
+    "moshi": {"name": "Moshi", "md": {"general.architecture": "moshi"}, "mmproj": "mmproj-moshi.gguf",
+              "mmproj_md": {"clip.projector_type": "moshi_gen"}},
 }
 
 DRAFTS = {
@@ -94,6 +105,23 @@ DRAFTS = {
     "sidecar-missing": {"name": "mtp-qwen35", "md": {"general.architecture": "qwen35",
                                                      "qwen35.nextn_predict_layers": 1, "__tensor_scan_complete__": True,
                                                      "__root_tensors__": ["output_norm.weight"]}},
+    # 5.6.6: Inkling 2 DSpark / DFlash2 and multi-stream DFlash drafters
+    "inkling-dspark": {"name": "dspark-inkling2", "md": {"general.architecture": "dflash",
+                                                         "dflash.has_markov_context": True}},
+    "inkling-dflash2": {"name": "dflash2-inkling2-mini", "md": {"general.architecture": "dflash",
+                                                               "dflash.selector_softcap_after_correction": 1}},
+    "multistream": {"name": "dflash-raon1", "md": {"general.architecture": "dflash",
+                                                   "dflash.target_hidden_size": 10240,
+                                                   "dflash.embedding_length": 2560}},
+    "multistream-equal": {"name": "dflash-equal", "md": {"general.architecture": "dflash",
+                                                         "dflash.target_hidden_size": 2560,
+                                                         "dflash.embedding_length": 2560}},
+    "multistream-bad": {"name": "dflash-bad", "md": {"general.architecture": "DFlash ",
+                                                     "dflash.target_hidden_size": "wide",
+                                                     "dflash.embedding_length": 2560}},
+    "multistream-float": {"name": "dflash-float", "md": {"general.architecture": "dflash",
+                                                         "dflash.target_hidden_size": 10240.0,
+                                                         "dflash.embedding_length": "2560"}},
 }
 TARGET_QWEN35 = {"name": "Qwen3.6-27B", "md": {"general.architecture": "qwen35", "__tensor_scan_complete__": True,
                                                 "__root_tensors__": ["token_embd.weight", "output_norm.weight",
@@ -105,6 +133,9 @@ RUNTIMES = [
     {"build": 11000, "markers": False, "version": "version: 11000 (abcdef1)"},
     {"build": 11400, "markers": True, "version": "version: 0.3 (build 11400, commit 1234567)"},
     {"build": 12187, "markers": False, "version": "version: 0.7 (build 12187, commit e6d624b9a) dflash2"},
+    {"build": 12719, "markers": False, "version": "version: 12719 (aaaaaaa)"},
+    {"build": 12784, "markers": False, "version": "version: 12784 (bbbbbbb)"},
+    {"build": 12811, "markers": False, "version": "version: 12811 (ccccccc)"},
 ]
 
 PROFILES = [

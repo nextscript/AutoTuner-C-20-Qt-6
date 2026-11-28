@@ -44,11 +44,11 @@ const QSet<QString> &argFlagsWithValues()
         "--dry-penalty-last-n", "--dry-sequence-breaker", "--fit", "--flash-attn", "--frequency-penalty",
         "--gpu-layers", "--host", "--image-max-tokens", "--image-min-tokens", "--load-mode", "--main-gpu",
         "--media-path", "--mcp-servers-config", "--mcp-servers-json", "--min-p", "--mmproj", "--mmproj-device",
-        "--models-dir", "--models-max", "--models-memory-margin", "--models-preset", "--moe-cache-mib",
+        "--models-dir", "--models-max", "--models-memory-margin", "--models-preset", "--moe-cache-cpu-share", "--moe-cache-mib",
         "--mtmd-batch-max-tokens", "--model", "--model-draft", "--n-cpu-moe", "--n-gpu-layers", "--numa", "--parallel",
-        "--pooling", "--port", "--predict", "--presence-penalty", "--prompt", "--repeat-last-n", "--reasoning",
+        "--ple", "--pooling", "--port", "--predict", "--presence-penalty", "--prompt", "--repeat-last-n", "--reasoning",
         "--reasoning-budget", "--reasoning-budget-message", "--reasoning-effort", "--repeat-penalty", "--rope-scale",
-        "--rope-scaling", "--samplers", "--spec-draft-device", "--device-draft", "-devd", "--spec-draft-model",
+        "--rope-scaling", "--samplers", "--shard", "--spec-draft-device", "--device-draft", "-devd", "--spec-draft-model",
         "--spec-draft-n-max", "--spec-draft-n-min", "--spec-draft-n-ubatch", "--spec-draft-ngl", "--spec-draft-p-min",
         "--spec-draft-p-split", "--spec-draft-sampling", "--spec-ngram-simple-min-hits", "--spec-ngram-simple-size-m",
         "--spec-ngram-simple-size-n", "--spec-ngram-map-k-min-hits", "--spec-ngram-map-k-size-m",
@@ -56,7 +56,7 @@ const QSet<QString> &argFlagsWithValues()
         "--spec-ngram-map-k4v-size-n", "--spec-ngram-mod-n-match", "--spec-ngram-mod-n-max", "--spec-ngram-mod-n-min",
         "--spec-type", "--slot-prompt-similarity", "--split-mode", "--temp", "--lazy-mode", "--tensor-read-lazy",
         "--tensor-split", "--threads", "--threads-batch", "--tools", "--tools-runtime", "--top-k", "--top-p",
-        "--ubatch-size", "-lzm", "-ts", "-mg", "-ncmoe", "-fit", "-ot", "--override-tensor", "-otd",
+        "--tts-lang", "--tts-voice", "--ubatch-size", "-lzm", "-ts", "-mg", "-ncmoe", "-fit", "-ot", "--override-tensor", "-otd",
         "--override-tensor-draft", "--spec-draft-override-tensor", "--override-kv", "--lora", "--lora-scaled",
         "--control-vector", "--control-vector-scaled", "--api-key", "--api-key-file", "-ncmoed", "--n-cpu-moe-draft",
         "--spec-draft-n-cpu-moe", "--spec-draft-ncmoe",
@@ -68,7 +68,8 @@ const QSet<QString> &repeatableValueFlags()
 {
     static const QSet<QString> s = setOf({"-ot", "--override-tensor", "-otd", "--override-tensor-draft",
                                           "--spec-draft-override-tensor", "--override-kv", "--lora", "--lora-scaled",
-                                          "--control-vector", "--control-vector-scaled", "--api-key"});
+                                          "--control-vector", "--control-vector-scaled", "--api-key", "--ple",
+                                          "--shard"});
     return s;
 }
 
@@ -84,6 +85,7 @@ const QList<QSet<QString>> &flagAliasGroups()
         setOf({"-lzm", "--lazy-mode"}),     setOf({"-devd", "--device-draft", "--spec-draft-device"}),
         setOf({"-n", "--predict"}),         setOf({"-ngl", "--gpu-layers", "--n-gpu-layers"}),
         setOf({"-np", "--parallel"}),       setOf({"-p", "--prompt"}),
+        setOf({"--ple", "--shard"}),
         setOf({"-sm", "--split-mode"}),     setOf({"-t", "--threads"}),
         setOf({"-tb", "--threads-batch"}),  setOf({"-ub", "--ubatch-size"}),
         setOf({"-cram", "--cache-ram"}),    setOf({"-rea", "--reasoning"}),

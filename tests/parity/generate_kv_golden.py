@@ -76,10 +76,19 @@ CASES = [
     ("moe-alt", {"general.architecture": "custom", "custom.num_local_experts": "64"}),
     ("moe-arch", {"general.architecture": "qwen3moe"}),
     ("dense", {"general.architecture": "qwen3"}),
+    # 5.6.5 / 5.6.6 MoE and hybrid architectures
+    ("zaya1", {"general.architecture": "zaya1"}),
+    ("inkling2", {"general.architecture": "inkling2"}),
+    ("inkling2-loop", {"general.architecture": "inkling2_loop"}),
+    ("raon1", {"general.architecture": "raon1"}),
+    ("raon1nano", {"general.architecture": "raon1nano"}),
+    ("sensenova-loop", {"general.architecture": "sensenova_loop"}),
+    ("zonos3", {"general.architecture": "zonos3"}),
+    ("hy4-flash", {"general.architecture": "hy_v4_flash"}),
 ]
 NAMES = ["Qwen3.6-35B-A3B-Q4_K_M", "Llama-3.1-8B-Instruct", "gemma-4-26B-A4B-it", "Model-7B", "Thing-30B_a3b"]
 QUANTS = ["f16", "BF16", "q8_0", "q8", "q5_1", "q4_0", "iq4_nl", "turbo4", "turbo3", "tq3_0", "turbo3_tcq", "turbo2",
-          "turbo2_tcq", "weird"]
+          "turbo2_tcq", "f8_e4m3", "FP8", "weird"]
 
 
 def entry(name, md):
@@ -100,6 +109,7 @@ def main():
                 "resolve_parts": list(tuner._resolve_kv_per_token_parts_mb(model, 30.0)),
                 "experts": tuner._moe_expert_count(model),
                 "mla": tuner._metadata_is_mla(md, str(md.get("general.architecture") or "")),
+                "hybrid": scanner.metadata_is_hybrid_architecture(md),
             })
     for q in QUANTS:
         out["quants"].append({"q": q, "factor": tuner.kv_quant_factor(q)})

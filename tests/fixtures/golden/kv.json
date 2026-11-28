@@ -25,7 +25,8 @@
     0.0625
    ],
    "experts": 2,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "llama-gqa",
@@ -52,7 +53,8 @@
     0.0625
    ],
    "experts": 0,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "no-gqa",
@@ -78,7 +80,8 @@
     0.09375
    ],
    "experts": 2,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "no-gqa",
@@ -104,7 +107,8 @@
     0.09375
    ],
    "experts": 0,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "explicit-dims",
@@ -133,7 +137,8 @@
     0.052734375
    ],
    "experts": 2,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "explicit-dims",
@@ -162,7 +167,8 @@
     0.052734375
    ],
    "experts": 0,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "gemma4-swa",
@@ -254,7 +260,8 @@
     0.0048828125
    ],
    "experts": 2,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "gemma4-swa",
@@ -346,7 +353,8 @@
     0.0048828125
    ],
    "experts": 0,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "gemma4-nopattern",
@@ -404,7 +412,8 @@
     0.07049560546875
    ],
    "experts": 2,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "gemma4-nopattern",
@@ -462,7 +471,8 @@
     0.07049560546875
    ],
    "experts": 0,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "broadcast",
@@ -494,7 +504,8 @@
     0.029296875
    ],
    "experts": 2,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "broadcast",
@@ -526,7 +537,8 @@
     0.029296875
    ],
    "experts": 0,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "hybrid-qwen35",
@@ -625,7 +637,8 @@
     0.03125
    ],
    "experts": 2,
-   "mla": false
+   "mla": false,
+   "hybrid": true
   },
   {
    "key": "hybrid-qwen35",
@@ -724,7 +737,8 @@
     0.03125
    ],
    "experts": 0,
-   "mla": false
+   "mla": false,
+   "hybrid": true
   },
   {
    "key": "gpt-oss",
@@ -754,7 +768,8 @@
     0.01171875
    ],
    "experts": 32,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "gpt-oss",
@@ -784,7 +799,8 @@
     0.01171875
    ],
    "experts": 32,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "mla",
@@ -815,7 +831,8 @@
     0.0
    ],
    "experts": 256,
-   "mla": true
+   "mla": true,
+   "hybrid": false
   },
   {
    "key": "mla",
@@ -846,7 +863,8 @@
     0.0
    ],
    "experts": 256,
-   "mla": true
+   "mla": true,
+   "hybrid": false
   },
   {
    "key": "qwen4exp",
@@ -880,7 +898,8 @@
     0.017578125
    ],
    "experts": 2,
-   "mla": false
+   "mla": false,
+   "hybrid": true
   },
   {
    "key": "qwen4exp",
@@ -914,7 +933,8 @@
     0.017578125
    ],
    "experts": 2,
-   "mla": false
+   "mla": false,
+   "hybrid": true
   },
   {
    "key": "rwkv7",
@@ -941,7 +961,8 @@
     1e-06
    ],
    "experts": 2,
-   "mla": false
+   "mla": false,
+   "hybrid": true
   },
   {
    "key": "rwkv7",
@@ -968,7 +989,8 @@
     1e-06
    ],
    "experts": 0,
-   "mla": false
+   "mla": false,
+   "hybrid": true
   },
   {
    "key": "mamba2",
@@ -996,7 +1018,8 @@
     1e-06
    ],
    "experts": 2,
-   "mla": false
+   "mla": false,
+   "hybrid": true
   },
   {
    "key": "mamba2",
@@ -1024,7 +1047,8 @@
     1e-06
    ],
    "experts": 0,
-   "mla": false
+   "mla": false,
+   "hybrid": true
   },
   {
    "key": "lfm2",
@@ -1052,7 +1076,8 @@
     0.00390625
    ],
    "experts": 2,
-   "mla": false
+   "mla": false,
+   "hybrid": true
   },
   {
    "key": "lfm2",
@@ -1080,7 +1105,8 @@
     0.00390625
    ],
    "experts": 0,
-   "mla": false
+   "mla": false,
+   "hybrid": true
   },
   {
    "key": "kimi-kda",
@@ -1110,7 +1136,8 @@
     0.09375
    ],
    "experts": 2,
-   "mla": false
+   "mla": false,
+   "hybrid": true
   },
   {
    "key": "kimi-kda",
@@ -1140,7 +1167,8 @@
     0.09375
    ],
    "experts": 2,
-   "mla": false
+   "mla": false,
+   "hybrid": true
   },
   {
    "key": "minimax",
@@ -1166,7 +1194,8 @@
     0.1171875
    ],
    "experts": 2,
-   "mla": false
+   "mla": false,
+   "hybrid": true
   },
   {
    "key": "minimax",
@@ -1192,7 +1221,8 @@
     0.1171875
    ],
    "experts": 2,
-   "mla": false
+   "mla": false,
+   "hybrid": true
   },
   {
    "key": "legacy-prefix",
@@ -1219,7 +1249,8 @@
     0.02734375
    ],
    "experts": 2,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "legacy-prefix",
@@ -1246,7 +1277,8 @@
     0.02734375
    ],
    "experts": 0,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "empty",
@@ -1267,7 +1299,8 @@
     0.25
    ],
    "experts": 2,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "empty",
@@ -1288,7 +1321,8 @@
     0.25
    ],
    "experts": 0,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "empty",
@@ -1309,7 +1343,8 @@
     0.25
    ],
    "experts": 2,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "empty",
@@ -1330,7 +1365,8 @@
     0.25
    ],
    "experts": 0,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "empty",
@@ -1351,7 +1387,8 @@
     0.25
    ],
    "experts": 2,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "no-arch",
@@ -1374,7 +1411,8 @@
     0.25
    ],
    "experts": 2,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "no-arch",
@@ -1397,7 +1435,8 @@
     0.25
    ],
    "experts": 0,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "moe-alt",
@@ -1421,7 +1460,8 @@
     0.25
    ],
    "experts": 64,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "moe-alt",
@@ -1445,7 +1485,8 @@
     0.25
    ],
    "experts": 64,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "moe-arch",
@@ -1468,7 +1509,8 @@
     0.25
    ],
    "experts": 2,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "moe-arch",
@@ -1491,7 +1533,8 @@
     0.25
    ],
    "experts": 2,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "dense",
@@ -1514,7 +1557,8 @@
     0.25
    ],
    "experts": 2,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "dense",
@@ -1537,7 +1581,8 @@
     0.25
    ],
    "experts": 0,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "dense",
@@ -1560,7 +1605,8 @@
     0.25
    ],
    "experts": 2,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "dense",
@@ -1583,7 +1629,8 @@
     0.25
    ],
    "experts": 0,
-   "mla": false
+   "mla": false,
+   "hybrid": false
   },
   {
    "key": "dense",
@@ -1606,7 +1653,392 @@
     0.25
    ],
    "experts": 2,
-   "mla": false
+   "mla": false,
+   "hybrid": false
+  },
+  {
+   "key": "zaya1",
+   "name": "Qwen3.6-35B-A3B-Q4_K_M",
+   "md": {
+    "general.architecture": "zaya1"
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": true
+  },
+  {
+   "key": "zaya1",
+   "name": "Llama-3.1-8B-Instruct",
+   "md": {
+    "general.architecture": "zaya1"
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": true
+  },
+  {
+   "key": "inkling2",
+   "name": "Qwen3.6-35B-A3B-Q4_K_M",
+   "md": {
+    "general.architecture": "inkling2"
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": true
+  },
+  {
+   "key": "inkling2",
+   "name": "Llama-3.1-8B-Instruct",
+   "md": {
+    "general.architecture": "inkling2"
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": true
+  },
+  {
+   "key": "inkling2-loop",
+   "name": "Qwen3.6-35B-A3B-Q4_K_M",
+   "md": {
+    "general.architecture": "inkling2_loop"
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": true
+  },
+  {
+   "key": "inkling2-loop",
+   "name": "Llama-3.1-8B-Instruct",
+   "md": {
+    "general.architecture": "inkling2_loop"
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": true
+  },
+  {
+   "key": "raon1",
+   "name": "Qwen3.6-35B-A3B-Q4_K_M",
+   "md": {
+    "general.architecture": "raon1"
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": true
+  },
+  {
+   "key": "raon1",
+   "name": "Llama-3.1-8B-Instruct",
+   "md": {
+    "general.architecture": "raon1"
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": true
+  },
+  {
+   "key": "raon1nano",
+   "name": "Qwen3.6-35B-A3B-Q4_K_M",
+   "md": {
+    "general.architecture": "raon1nano"
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": true
+  },
+  {
+   "key": "raon1nano",
+   "name": "Llama-3.1-8B-Instruct",
+   "md": {
+    "general.architecture": "raon1nano"
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 0,
+   "mla": false,
+   "hybrid": true
+  },
+  {
+   "key": "sensenova-loop",
+   "name": "Qwen3.6-35B-A3B-Q4_K_M",
+   "md": {
+    "general.architecture": "sensenova_loop"
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": true
+  },
+  {
+   "key": "sensenova-loop",
+   "name": "Llama-3.1-8B-Instruct",
+   "md": {
+    "general.architecture": "sensenova_loop"
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 0,
+   "mla": false,
+   "hybrid": true
+  },
+  {
+   "key": "zonos3",
+   "name": "Qwen3.6-35B-A3B-Q4_K_M",
+   "md": {
+    "general.architecture": "zonos3"
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": true
+  },
+  {
+   "key": "zonos3",
+   "name": "Llama-3.1-8B-Instruct",
+   "md": {
+    "general.architecture": "zonos3"
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 0,
+   "mla": false,
+   "hybrid": true
+  },
+  {
+   "key": "hy4-flash",
+   "name": "Qwen3.6-35B-A3B-Q4_K_M",
+   "md": {
+    "general.architecture": "hy_v4_flash"
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": true
+  },
+  {
+   "key": "hy4-flash",
+   "name": "Llama-3.1-8B-Instruct",
+   "md": {
+    "general.architecture": "hy_v4_flash"
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": true
   }
  ],
  "quants": [
@@ -1661,6 +2093,14 @@
   {
    "q": "turbo2_tcq",
    "factor": 0.13
+  },
+  {
+   "q": "f8_e4m3",
+   "factor": 0.5
+  },
+  {
+   "q": "FP8",
+   "factor": 0.5
   },
   {
    "q": "weird",

@@ -263,6 +263,8 @@ double kvQuantFactor(const QString &quant)
     const QString q = quant.toLower();
     if (q == QLatin1String("f16") || q == QLatin1String("fp16") || q == QLatin1String("bf16"))
         return 1.0;
+    if (q == QLatin1String("f8_e4m3") || q == QLatin1String("fp8"))
+        return 0.50;
     if (q == QLatin1String("q8_0") || q == QLatin1String("q8_1") || q == QLatin1String("q8"))
         return 0.55;
     if (q == QLatin1String("q5_0") || q == QLatin1String("q5_1") || q == QLatin1String("q5"))
@@ -293,13 +295,14 @@ const QSet<QString> &knownMoeArchs()
         QStringLiteral("glm4moe"), QStringLiteral("glm5next"), QStringLiteral("glm5-next"), QStringLiteral("gpt-oss"),
         QStringLiteral("granitemoe"), QStringLiteral("granitemoehybrid"), QStringLiteral("grok"), QStringLiteral("grovemoe"),
         QStringLiteral("hunyuan-moe"), QStringLiteral("hunyuan_moe"), QStringLiteral("hyv4"), QStringLiteral("hy_v4"),
-        QStringLiteral("jamba"), QStringLiteral("kimi-k3"), QStringLiteral("kimi_k3"), QStringLiteral("kimi-k31"),
+        QStringLiteral("hy_v4_flash"), QStringLiteral("jamba"), QStringLiteral("kimi-k3"), QStringLiteral("kimi_k3"), QStringLiteral("kimi-k31"),
         QStringLiteral("kimi-linear"), QStringLiteral("lfm2moe"), QStringLiteral("llada-moe"), QStringLiteral("llada_moe"),
         QStringLiteral("mellum"), QStringLiteral("metis16"), QStringLiteral("minimax-01"), QStringLiteral("minimax-m2"),
         QStringLiteral("minimax-m3"), QStringLiteral("nemotron_h_moe"), QStringLiteral("nemotron-h-moe"),
         QStringLiteral("nomic-bert-moe"), QStringLiteral("olmoe"), QStringLiteral("phimoe"), QStringLiteral("beam"),
-        QStringLiteral("clover_moe"), QStringLiteral("flint"), QStringLiteral("kolibri1"), QStringLiteral("mistral-large4"),
-        QStringLiteral("muse-spark"), QStringLiteral("xing4_0"), QStringLiteral("qwen2moe"), QStringLiteral("qwen3moe"),
+        QStringLiteral("clover_moe"), QStringLiteral("flint"), QStringLiteral("inkling2"),
+        QStringLiteral("inkling2_loop"), QStringLiteral("kolibri1"), QStringLiteral("mistral-large4"),
+        QStringLiteral("muse-spark"), QStringLiteral("raon1"), QStringLiteral("xing4_0"), QStringLiteral("zaya1"), QStringLiteral("qwen2moe"), QStringLiteral("qwen3moe"),
         QStringLiteral("qwen3vlmoe"), QStringLiteral("qwen35moe"), QStringLiteral("qwen4exp"), QStringLiteral("step35"),
     };
     return knownMoe;

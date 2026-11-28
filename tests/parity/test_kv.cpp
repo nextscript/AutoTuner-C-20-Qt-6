@@ -1,5 +1,6 @@
 // Parity of the KV / recurrent / MoE sizing helpers against golden/kv.json.
 
+#include "gguf/ModelMetadata.h"
 #include "tuning/KvMath.h"
 
 #include <QFile>
@@ -55,6 +56,8 @@ private slots:
             QVERIFY2(moeExpertCount(e) == c["experts"].get<long long>(), (where + " experts").c_str());
             const Json *arch = py::get(md, "general.architecture");
             QCOMPARE(metadataIsMla(md, arch ? py::q(py::strOrEmpty(*arch)) : QString()), c["mla"].get<bool>());
+            if (c.contains("hybrid"))
+                QVERIFY2(gguf::isHybridArchitecture(md) == c["hybrid"].get<bool>(), (where + " hybrid").c_str());
         }
         for (const auto &q : golden()["quants"])
             QCOMPARE(kvQuantFactor(py::q(q["q"].get<std::string>())), q["factor"].get<double>());

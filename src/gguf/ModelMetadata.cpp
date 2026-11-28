@@ -17,8 +17,9 @@ const std::set<std::string> kHybridArchs = {
     "nemotron_h", "nemotron-h", "nemotron_h_moe", "nemotron-h-moe", "granitemoehybrid", "granite-h",
     "granite_h", "jamba", "bamba", "bailing_hybrid", "bailingmoe2.5", "bailingmoe2_5", "bailingmoe3",
     "falcon_h1", "falcon-h1", "granitehybrid", "deepseek4", "plamo2", "zamba2", "lfm2", "lfm2moe", "lfm3",
+    "zaya1", "zonos3", "inkling2", "inkling2_loop", "raon1", "raon1nano", "sensenova_loop",
     "metis16", "clover_moe", "deepseek41", "qwen3next", "kimi-linear", "kimi_linear", "kimi-k3", "kimi_k3",
-    "kimi-k31", "glm5next", "glm5-next", "hyv4", "hy_v4", "qwen35", "qwen35moe", "qwen4exp", "minimax-01",
+    "kimi-k31", "glm5next", "glm5-next", "hyv4", "hy_v4", "hy_v4_flash", "qwen35", "qwen35moe", "qwen4exp", "minimax-01",
     "minimax_01", "rwkv6", "rwkv7",
 };
 

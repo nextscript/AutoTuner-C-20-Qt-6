@@ -29,7 +29,8 @@ namespace {
 
 const QStringList kKvQuantOptions{QStringLiteral("q8_0"),   QStringLiteral("q4_0"),   QStringLiteral("q4_1"),
                                   QStringLiteral("iq4_nl"), QStringLiteral("q5_0"),   QStringLiteral("q5_1"),
-                                  QStringLiteral("f16"),    QStringLiteral("bf16"),   QStringLiteral("turbo4"),
+                                  QStringLiteral("f16"),    QStringLiteral("bf16"),   QStringLiteral("f8_e4m3"),
+                                  QStringLiteral("turbo4"),
                                   QStringLiteral("turbo3"), QStringLiteral("turbo2")};
 const QStringList kNumaOptions{QStringLiteral("off"), QStringLiteral("distribute"), QStringLiteral("isolate"),
                                QStringLiteral("numactl")};

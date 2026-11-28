@@ -30,12 +30,19 @@ constexpr int kBrokenNextnBuildStart = 10741;
 constexpr int kFixedNextnBuild = 10749;
 constexpr int kNemotronLatentMtpBuild = 11025;
 constexpr int kMinQwen4expMtpBuild = 11330;
-constexpr int kQwen4expMtpHeadVerifiedBuild = 12187;
+constexpr int kQwen4expMtpHeadVerifiedBuild = 12811;
 constexpr int kMinMainlinePrismHadamardBuild = 11556;
 constexpr int kMinMainlineKolibriBuild = 11709;
 constexpr int kHobKolibriGatingFunc = 5;
 constexpr int kMinClefVisionBuild = 11418;
 constexpr int kMinLilicorrBuild = 11668;
+// Inkling 2 / Inkling 2 Mini DSpark drafters with dflash.has_markov_context: b12720 (PR #32218).
+constexpr int kMinInkling2DsparkBuild = 12720;
+// Inkling 2 Mini DFlash2 drafters with dflash.selector_softcap_after_correction: b12785 (PR #33073).
+constexpr int kMinInkling2Dflash2Build = 12785;
+// Multi-stream DFlash drafters (dflash.target_hidden_size != embedding_length): mainline dflash.cpp
+// ignores target_hidden_size and aborts on fc.weight (reproduced through b12811).
+constexpr int kDflashTargetHiddenSizeVerifiedBuild = 12811;
 constexpr int kMinGemmaDflashBuild = 11132;
 constexpr int kMinMimo2MtpSidecarBuild = 11195;
 constexpr int kMinLing3VlBuild = 11156;
@@ -116,6 +123,24 @@ const QMap<QString, BuildFloor> &mmprojProjectorMinBuild()
         {QStringLiteral("chatterbox"), {12097, "PR #30993"}},
         {QStringLiteral("chatterbox_spkenc"), {12097, "PR #30993"}},
         {QStringLiteral("drama3_gen"), {12116, "PR #31613"}},
+        {QStringLiteral("magevl"), {12192, "PR #31819"}},
+        {QStringLiteral("kimik31"), {12259, "PR #31980"}},
+        {QStringLiteral("inkling2v"), {12406, "PR #32217"}},
+        {QStringLiteral("zonos3_gen"), {12424, "PR #32020"}},
+        {QStringLiteral("zonos3_spkenc"), {12424, "PR #32020"}},
+        {QStringLiteral("higgs_audio"), {12426, "PR #32329"}},
+        {QStringLiteral("vibevoice_asr"), {12426, "PR #32329"}},
+        {QStringLiteral("fish_s2_gen"), {12452, "PR #32330"}},
+        {QStringLiteral("fish_s2_spkenc"), {12452, "PR #32330"}},
+        {QStringLiteral("yue2_gen"), {12458, "PR #32369"}},
+        {QStringLiteral("minimax_music3_gen"), {12479, "PR #32435"}},
+        {QStringLiteral("kokoro"), {12494, "PR #32413"}},
+        {QStringLiteral("tiny_voca"), {12497, "PR #32427"}},
+        {QStringLiteral("voxcpm2_gen"), {12531, "PR #32443"}},
+        {QStringLiteral("voxcpm2_spkenc"), {12531, "PR #32443"}},
+        {QStringLiteral("moshi"), {12619, "PR #32491"}},
+        {QStringLiteral("moshi_gen"), {12619, "PR #32491"}},
+        {QStringLiteral("hy_v4_flash"), {12755, "PR #32960"}},
     };
     return m;
 }
@@ -136,6 +161,15 @@ const QMap<QString, BuildFloor> &archMinBuild()
         {QStringLiteral("xing4_0"), {12156, "PR #31589"}},
         {QStringLiteral("ricursive"), {12158, "PR #31692"}},
         {QStringLiteral("kimi-k31"), {12180, "PR #31779"}},
+        {QStringLiteral("inkling2"), {12406, "PR #32217"}},
+        {QStringLiteral("zonos3"), {12424, "PR #32020"}},
+        {QStringLiteral("kokoro"), {12494, "PR #32413"}},
+        {QStringLiteral("tiny-voca"), {12497, "PR #32427"}},
+        {QStringLiteral("zaya1"), {12519, "PR #32071"}},
+        {QStringLiteral("domynedge"), {12568, "PR #32559"}},
+        {QStringLiteral("inkling2_loop"), {12600, "PR #32694"}},
+        {QStringLiteral("moshi"), {12619, "PR #32491"}},
+        {QStringLiteral("hy_v4_flash"), {12755, "PR #32960"}},
     };
     return m;
 }
@@ -700,6 +734,13 @@ QString modelRuntimeBlockReason(const gguf::ModelEntry &model)
                               "conversion-only PR #28696, which no released llama.cpp loads. llama.cpp b11870+ (PR "
                               "#31086) reads V4.1 as architecture 'deepseek41'; download or convert a current GGUF.")
             .arg(arch.isEmpty() ? QStringLiteral("unknown") : arch);
+    // Early pre-PR Inkling 2 Mini conversions: architecture 'inkling2' with
+    // inkling2.num_loops / inkling2.loop.core_start (b12600+ reads 'inkling2_loop').
+    if (arch == QLatin1String("inkling2") && (py::contains(md, "inkling2.num_loops") || py::contains(md, "inkling2.loop.core_start")))
+        return QStringLiteral("This Inkling 2 Mini GGUF predates mainline support: it uses the early 'inkling2' + "
+                              "'inkling2.num_loops' layout, which llama.cpp aborts on ('tensor blk.24.attn_q.weight not "
+                              "found'). llama.cpp b12600+ (PR #32694) reads Inkling 2 Mini as architecture "
+                              "'inkling2_loop'; download or convert a current GGUF.");
     return {};
 }
 
@@ -969,6 +1010,64 @@ PreflightResult checkDraftModelBuild(const gguf::ModelEntry *draftModel, const Q
                         .arg(*detected),
                     detected};
     }
+    const Json &draftMd = draftModel->metadata;
+    if (draftModel->architecture().toLower().trimmed() == QLatin1String("dflash")) {
+        const Json *markov = py::get(draftMd, "dflash.has_markov_context");
+        if (markov != nullptr && py::truthy(*markov)) {
+            const auto detected = probe.buildNumber(binary);
+            if (detected && *detected < kMinInkling2DsparkBuild)
+                return {false,
+                        QStringLiteral("The Inkling 2 DSpark draft %1 needs llama.cpp b%2+ (PR #32218); b%3 lacks "
+                                       "dflash.has_markov_context support. Update llama.cpp or disable the external "
+                                       "drafter.")
+                            .arg(draftFile)
+                            .arg(kMinInkling2DsparkBuild)
+                            .arg(*detected),
+                        detected};
+        }
+        const Json *softcap = py::get(draftMd, "dflash.selector_softcap_after_correction");
+        if (softcap != nullptr && py::truthy(*softcap)) {
+            const auto detected = probe.buildNumber(binary);
+            if (detected && *detected < kMinInkling2Dflash2Build)
+                return {false,
+                        QStringLiteral("The Inkling 2 Mini DFlash2 draft %1 needs llama.cpp b%2+ (PR #33073); b%3 lacks "
+                                       "post-correction softcap support. Update llama.cpp or disable the external "
+                                       "drafter.")
+                            .arg(draftFile)
+                            .arg(kMinInkling2Dflash2Build)
+                            .arg(*detected),
+                        detected};
+        }
+        // int(md.get(key) or 0) for both keys; any failure leaves both 0.
+        long long targetHidden = 0, embd = 0;
+        {
+            const Json *th = py::get(draftMd, "dflash.target_hidden_size");
+            const Json *el = py::get(draftMd, "dflash.embedding_length");
+            const auto thv = th != nullptr && py::truthy(*th) ? py::toInt(*th) : std::optional<long long>(0);
+            const auto elv = el != nullptr && py::truthy(*el) ? py::toInt(*el) : std::optional<long long>(0);
+            if (thv && elv) {
+                targetHidden = *thv;
+                embd = *elv;
+            }
+        }
+        if (targetHidden > 0 && embd > 0 && targetHidden != embd) {
+            const auto detected = probe.buildNumber(binary);
+            if (detected)
+                return {false,
+                        QStringLiteral("The DFlash draft %1 expects a multi-stream target projection "
+                                       "(dflash.target_hidden_size=%2 vs embedding_length=%3). Mainline llama.cpp "
+                                       "(reproduced through b%4 HIP and Vulkan) ignores target_hidden_size in dflash.cpp "
+                                       "and aborts with a fc.weight shape mismatch. Run the target model without this "
+                                       "draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. "
+                                       "krafton-ai/llama.cpp).")
+                            .arg(draftFile)
+                            .arg(targetHidden)
+                            .arg(embd)
+                            .arg(kDflashTargetHiddenSizeVerifiedBuild),
+                        detected};
+        }
+    }
+
     if (isGemmaBackboneDflash(draftModel)) {
         const auto detected = probe.buildNumber(binary);
         if (detected && *detected < kMinGemmaDflashBuild)
