@@ -3,6 +3,13 @@
 #include <QList>
 #include <QString>
 
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
 #include <algorithm>
 #include <charconv>
 #include <cmath>
@@ -526,6 +533,35 @@ QStringList splitlines(const QString &text)
     if (!current.isEmpty())
         lines << current;
     return lines;
+}
+
+QString pyWinErrorText(unsigned long code)
+{
+#ifdef Q_OS_WIN
+    wchar_t *buf = nullptr;
+    const DWORD n = FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM
+                                       | FORMAT_MESSAGE_IGNORE_INSERTS,
+                                   nullptr, DWORD(code), 0, reinterpret_cast<LPWSTR>(&buf), 0, nullptr);
+    QString text = n > 0 && buf ? QString::fromWCharArray(buf, int(n)) : QString();
+    if (buf)
+        LocalFree(buf);
+    // CPython: "remove trailing cr/lf and dots".
+    while (!text.isEmpty() && (text.back().unicode() <= u' ' || text.back() == QLatin1Char('.')))
+        text.chop(1);
+    return QStringLiteral("[WinError %1] %2").arg(code).arg(text);
+#else
+    return QStringLiteral("[WinError %1]").arg(code);
+#endif
+}
+
+QString pyMissingProgramError(const QString &program)
+{
+#ifdef Q_OS_WIN
+    Q_UNUSED(program);
+    return pyWinErrorText(2); // ERROR_FILE_NOT_FOUND
+#else
+    return QStringLiteral("[Errno 2] No such file or directory: %1").arg(q(reprString(s(program))));
+#endif
 }
 
 qsizetype codePointCount(const QString &text)

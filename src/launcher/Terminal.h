@@ -79,5 +79,7 @@ QString bar(); // _BAR
 // auto_tuner's print(): ASCII-normalised and hard-wrapped in plain mode.
 void tuiPrint(const QString &text = QString(), const QString &end = QStringLiteral("\n"));
 void tuiPrintErr(const QString &text);
+// _tui_print(..., file=sys.stderr): ASCII-normalized and hard-wrapped in plain mode.
+void tuiPrintStderr(const QString &text);
 
 } // namespace autotuner::launcher

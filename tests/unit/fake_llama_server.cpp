@@ -57,6 +57,11 @@ int main(int argc, char **argv)
     const int port = args.value(args.indexOf(QStringLiteral("--port")) + 1).toInt();
     const QString alias = args.value(args.indexOf(QStringLiteral("-a")) + 1);
     say("fake llama-server: loading model");
+    // Raw extra output (log viewer tests: "\r" progress lines, UTF-8, HTML-like text).
+    if (const QByteArray text = qgetenv("FAKE_LOG_TEXT"); !text.isEmpty()) {
+        std::fwrite(text.constData(), 1, size_t(text.size()), stdout);
+        std::fflush(stdout);
+    }
     if (qEnvironmentVariableIntValue("FAKE_EXIT") == 1) {
         say("fake llama-server: error: out of memory");
         return 3;

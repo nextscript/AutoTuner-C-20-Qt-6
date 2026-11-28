@@ -55,10 +55,8 @@ QString invocation(const ArgOption &o)
 {
     if (!takesValue(o))
         return o.optionStrings.join(QStringLiteral(", "));
-    QStringList parts;
-    for (const QString &s : o.optionStrings)
-        parts << s + QLatin1Char(' ') + formatArgs(o);
-    return parts.join(QStringLiteral(", "));
+    // Python 3.13 argparse: "-s, --long ARGS" (the metavar is shown once).
+    return o.optionStrings.join(QStringLiteral(", ")) + QLatin1Char(' ') + formatArgs(o);
 }
 
 QString collapseWhitespace(const QString &s)

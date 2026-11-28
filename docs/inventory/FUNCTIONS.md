@@ -30,7 +30,7 @@ Everything else is `open` - not yet available in the native build.
 | `adaptive_memory.py` | 3 | 3 | 0 |
 | `single_instance.py` | 14 | 0 | 14 |
 | `startup_manager.py` | 16 | 0 | 16 |
-| `qt_log_viewer.py` | 7 | 0 | 7 |
+| `qt_log_viewer.py` | 7 | 7 | 0 |
 | `get_metadata.py` | 8 | 7 | 1 |
 | `inspect_context_capacity.py` | 2 | 0 | 2 |
 | `merge_mtp_head.py` | 5 | 0 | 5 |
@@ -39,7 +39,7 @@ Everything else is `open` - not yet available in the native build.
 | `verify_auto_matrix.py` | 2 | 0 | 2 |
 | `publish_benchmarks.py` | 2 | 0 | 2 |
 | `build_exe.py` | 4 | 0 | 4 |
-| **total** | **1283** | **637** | **646** |
+| **total** | **1283** | **644** | **639** |
 
 ## qt_launcher.py
 
@@ -1399,13 +1399,13 @@ Everything else is `open` - not yet available in the native build.
 
 | Symbol | Kind | Source | Status | Native |
 |---|---|---|---|---|
-| `LogViewerWindow` | class | `qt_log_viewer.py:22` | open |  |
-| `LogViewerWindow.__init__` | method | `qt_log_viewer.py:23` | open |  |
-| `LogViewerWindow._poll_logs` | method | `qt_log_viewer.py:66` | open |  |
-| `LogViewerWindow._stop_server` | method | `qt_log_viewer.py:83` | open |  |
-| `LogViewerWindow._quit` | method | `qt_log_viewer.py:89` | open |  |
-| `LogViewerWindow._on_tray_activated` | method | `qt_log_viewer.py:94` | open |  |
-| `LogViewerWindow.closeEvent` | method | `qt_log_viewer.py:101` | open |  |
+| `LogViewerWindow` | class | `qt_log_viewer.py:22` | ported | gui::LogViewerWindow |
+| `LogViewerWindow.__init__` | method | `qt_log_viewer.py:23` | ported | LogViewerWindow::LogViewerWindow |
+| `LogViewerWindow._poll_logs` | method | `qt_log_viewer.py:66` | ported | LogViewerWindow::pollLogs |
+| `LogViewerWindow._stop_server` | method | `qt_log_viewer.py:83` | ported | LogViewerWindow::stopServer |
+| `LogViewerWindow._quit` | method | `qt_log_viewer.py:89` | ported | LogViewerWindow::quit |
+| `LogViewerWindow._on_tray_activated` | method | `qt_log_viewer.py:94` | ported | LogViewerWindow() tray activated handler |
+| `LogViewerWindow.closeEvent` | method | `qt_log_viewer.py:101` | ported | LogViewerWindow::closeEvent |
 
 ## autotuner_version.py
 

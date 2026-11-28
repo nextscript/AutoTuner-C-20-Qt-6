@@ -480,12 +480,19 @@ QString bar()
     return rendererStorage().line;
 }
 
-void tuiPrint(const QString &text, const QString &end)
+namespace {
+void tuiPrintImpl(const QString &text, const QString &end, bool toStderr)
 {
     Console &c = Console::instance();
     const Renderer &r = renderer();
+    const auto emitText = [&](const QString &t) {
+        if (toStderr)
+            c.writeErr(t);
+        else
+            c.write(t);
+    };
     if (!r.plain) {
-        c.write(text + end);
+        emitText(text + end);
         return;
     }
     const QString safe = asciiSafe(text);
@@ -497,7 +504,18 @@ void tuiPrint(const QString &text, const QString &end)
     for (const QString &line : raw)
         for (qsizetype i = 0; i < line.size(); i += width)
             out << line.mid(i, width);
-    c.write(out.join(QLatin1Char('\n')) + end);
+    emitText(out.join(QLatin1Char('\n')) + end);
+}
+} // namespace
+
+void tuiPrint(const QString &text, const QString &end)
+{
+    tuiPrintImpl(text, end, false);
+}
+
+void tuiPrintStderr(const QString &text)
+{
+    tuiPrintImpl(text, QStringLiteral("\n"), true);
 }
 
 void tuiPrintErr(const QString &text)

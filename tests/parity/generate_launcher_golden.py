@@ -120,6 +120,13 @@ CASES = [
     dict(name="dry-abbrev", argv=[*M, *S, "--mod", "Llama-3-8B", "--dry", "--perf", "safe"]),
     # launch path (binary missing -> 127)
     dict(name="launch-missing", argv=[*M, *S, "--model", "Llama-3-8B", "--yes"]),
+    # --gui (qt_log_viewer): accepted with dry runs, ignored for diffusion,
+    # and a server that cannot start returns to the model loop.
+    dict(name="gui-dry", argv=[*M, *S, "--model", "Llama-3-8B", "--dry-run", "--gui"]),
+    dict(name="gui-abbrev-dry", argv=[*M, *S, "--model", "Llama-3-8B", "--gu", "--dry-run"]),
+    dict(name="gui-diffusion", argv=[*M, *S, "--model", "LLaDA", "--yes", "--gui", "--prompt", "Hi"]),
+    dict(name="gui-start-fails", argv=[*M, *S, "--gui"], tty=True, stdin="1\n\ny\nq\n"),
+    dict(name="err-gui-value", argv=["--gui=1"]),
     # interactive (stdin reported as a terminal)
     dict(name="tty-menu-quit", argv=[*M, *S], tty=True, stdin="q\n"),
     dict(name="tty-menu-invalid", argv=[*M, *S], tty=True, stdin="abc\n999\n\n"),

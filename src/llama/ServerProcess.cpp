@@ -1,5 +1,7 @@
 #include "llama/ServerProcess.h"
 
+#include "core/PyCompat.h"
+
 #include <QElapsedTimer>
 #include <QFileInfo>
 
@@ -100,6 +102,7 @@ bool ServerProcess::start()
     m_process->start(program, m_command.mid(1));
     if (!m_process->waitForStarted(15000)) {
         const bool missing = m_process->error() == QProcess::FailedToStart && !QFileInfo::exists(program);
+        m_startErrorDetail = missing ? py::pyMissingProgramError(program) : m_process->errorString();
         m_errorString = missing ? QStringLiteral("server binary '%1' not found in PATH.\n  Install llama.cpp or pass "
                                                  "--server /path/to/llama-server")
                                       .arg(program)

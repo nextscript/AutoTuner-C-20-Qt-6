@@ -2,10 +2,8 @@
 // auto_tuner.py (golden/launcher.json): identical argv, stdin, environment
 // and SystemInfo; stdout, stderr and exit code are compared.
 //
-// Known, documented gap until stage 5c: Python's parser also lists the OCR,
-// --diagnose and --gui options, so --help text and the usage block printed
-// before argparse errors differ. Help cases are marked QEXPECT_FAIL; for
-// argparse errors the error line and the exit code are compared.
+// For argparse errors the error line and the exit code are compared (the
+// usage block above it is covered by the --help transcripts).
 
 #include "core/PyCompat.h"
 #include "ocr/OcrModels.h"
@@ -260,11 +258,8 @@ private slots:
         const QString wantErr = withOwnVersion(replaceWrapped(q(c["err"]), recordedModelsPath(), models_));
         const int wantCode = c["code"].get<int>();
 
-        const bool helpCase = name.startsWith(QLatin1String("help-"));
         const bool argparseError = wantErr.contains(QStringLiteral("auto_tuner: error:"));
         QCOMPARE(proc.exitCode(), wantCode);
-        if (helpCase)
-            QEXPECT_FAIL("", "--gui (Qt log viewer) is listed by Python; not yet ported", Continue);
         if (argparseError) {
             QCOMPARE(lastLine(err), lastLine(wantErr));
             QCOMPARE(out, wantOut);
@@ -284,8 +279,7 @@ private slots:
             }
         }
         QCOMPARE(out, wantOut);
-        if (!helpCase)
-            QCOMPARE(err, wantErr);
+        QCOMPARE(err, wantErr);
     }
 };
 

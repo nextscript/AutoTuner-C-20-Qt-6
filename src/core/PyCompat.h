@@ -68,6 +68,12 @@ QStringList splitlines(const QString &text);
 // invalid subpart (Qt's decoder emits one per byte).
 QString decodeUtf8Replace(const char *data, qsizetype size);
 inline QString decodeUtf8Replace(const QByteArray &bytes) { return decodeUtf8Replace(bytes.constData(), bytes.size()); }
+// str(FileNotFoundError) raised by subprocess.Popen for a missing program:
+// Windows "[WinError 2] <system text>", POSIX "[Errno 2] No such file or
+// directory: '<path>'".
+QString pyMissingProgramError(const QString &program);
+// Python's "[WinError N] <FormatMessage text>" (trailing dots/space removed).
+QString pyWinErrorText(unsigned long code);
 // Python len(str): number of code points.
 qsizetype codePointCount(const QString &text);
 

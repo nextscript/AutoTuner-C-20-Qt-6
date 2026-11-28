@@ -282,6 +282,16 @@ PORTED = {
         "_detect_system_locked": "hardware::detectSystemWith",
         "format_system": "hardware::formatSystem",
     },
+    "qt_log_viewer": {
+        # Stage 6l: test_log_viewer (window, streaming, stop/quit/close, runLogViewer end to end).
+        "LogViewerWindow": "gui::LogViewerWindow",
+        "LogViewerWindow.__init__": "LogViewerWindow::LogViewerWindow",
+        "LogViewerWindow._poll_logs": "LogViewerWindow::pollLogs",
+        "LogViewerWindow._stop_server": "LogViewerWindow::stopServer",
+        "LogViewerWindow._quit": "LogViewerWindow::quit",
+        "LogViewerWindow._on_tray_activated": "LogViewerWindow() tray activated handler",
+        "LogViewerWindow.closeEvent": "LogViewerWindow::closeEvent",
+    },
     "auto_tuner": {
         "_ocr_options_for_selection": "AutoTunerApp.cpp ocrOptionsForSelection",
         "_run_ocr_terminal_job": "AutoTunerApp.cpp runOcrTerminalJob",

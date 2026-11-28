@@ -145,6 +145,15 @@ if(AUTOTUNER_BUILD_GUI)
   target_link_libraries(autotuner_gui PUBLIC Qt6::Concurrent)
   autotuner_set_warnings(autotuner_gui)
 
+  # Log viewer for autotuner-cli --gui (qt_log_viewer.py).
+  add_library(autotuner_logviewer STATIC gui/LogViewerWindow.cpp)
+  set_target_properties(autotuner_logviewer PROPERTIES AUTOMOC ON)
+  target_include_directories(autotuner_logviewer PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+  target_link_libraries(autotuner_logviewer PUBLIC autotuner_core Qt6::Widgets)
+  autotuner_set_warnings(autotuner_logviewer)
+  target_link_libraries(autotuner-cli PRIVATE autotuner_logviewer)
+  target_compile_definitions(autotuner-cli PRIVATE AUTOTUNER_HAVE_LOG_VIEWER=1)
+
   add_executable(AutoTuner WIN32 app/gui_main.cpp)
   target_link_libraries(AutoTuner PRIVATE autotuner_gui)
   target_compile_definitions(AutoTuner PRIVATE AUTOTUNER_APP_VERSION="${AUTOTUNER_APP_VERSION}")

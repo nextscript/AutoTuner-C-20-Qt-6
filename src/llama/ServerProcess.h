@@ -40,6 +40,8 @@ public:
     QStringList recentLogs() const;
     int exitCode() const { return m_exitCode; }
     QString errorString() const { return m_errorString; }
+    // The OS/Qt reason of the last failed start() (Python: str(OSError)).
+    QString startErrorDetail() const { return m_startErrorDetail; }
 
 signals:
     void started(qint64 pid);
@@ -62,6 +64,7 @@ private:
     std::deque<QString> m_recent;
     int m_exitCode = 0;
     QString m_errorString;
+    QString m_startErrorDetail;
 };
 
 } // namespace autotuner::llama

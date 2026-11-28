@@ -14,6 +14,7 @@
 #include "launcher/Terminal.h"
 #include "launcher/TerminalLaunch.h"
 #include "llama/LlamaRuntime.h"
+#include "llama/ServerProcess.h"
 #include "ocr/OcrModels.h"
 #include "ocr/OcrWorkflow.h"
 #include "tuning/Benchmark.h"
@@ -61,6 +62,12 @@ QSet<QString> g_debugCategories;
 void print(const QString &text = QString())
 {
     tuiPrint(text);
+}
+
+// print(..., file=sys.stderr)
+void printErr(const QString &text)
+{
+    tuiPrintStderr(text);
 }
 
 QString f1(double v)
@@ -193,6 +200,7 @@ struct Args {
     bool debug = false;
     QStringList debugCategory;
     std::optional<QString> performanceTarget;
+    bool gui = false;
     std::optional<QString> diagnose; // nargs='?': "" = all models
     std::optional<QString> gpu;
     std::optional<QString> prompt;
@@ -415,6 +423,9 @@ Args parseArgs(const QStringList &argv)
         o.choices = tuning::listTargetNames();
         p.add(o);
     }
+    p.add(flag({QStringLiteral("--gui")}, QStringLiteral("gui"),
+               QStringLiteral("Open the Qt log-viewer window after the server starts (requires PyQt6; server "
+                              "stdout/stderr stream into the window).")));
     {
         ArgOption o = store({QStringLiteral("--diagnose")}, QStringLiteral("diagnose"),
                             QStringLiteral("Print a metadata diagnostic report for matching model(s) and exit without "
@@ -474,6 +485,7 @@ Args parseArgs(const QStringList &argv)
     a.debug = ns.value(QStringLiteral("debug")).toBool();
     a.debugCategory = ns.value(QStringLiteral("debug_category")).toStringList();
     a.performanceTarget = optStr(ns.value(QStringLiteral("performance_target")));
+    a.gui = ns.value(QStringLiteral("gui")).toBool();
     a.diagnose = optStr(ns.value(QStringLiteral("diagnose")));
     a.gpu = optStr(ns.value(QStringLiteral("gpu")));
     a.prompt = optStr(ns.value(QStringLiteral("prompt")));
@@ -1536,7 +1548,34 @@ int runMain(const QStringList &rawArgv)
             printClientSettings(args.host, args.port, cfg.ctx, model);
             print(QStringLiteral("\n[AutoTuner] Web UI will be available at http://%1:%2\n").arg(args.host).arg(args.port));
         }
-        lastExitCode = launch(cmd, cfg.envOverrides);
+
+        // Launch (terminal or GUI). The log viewer is built around a
+        // long-running server; a diffusion run is single-shot CLI output, so
+        // it always uses the terminal path even under --gui.
+        if (args.gui && !isDiffusionRun) {
+            if (!logViewerRunner()) {
+                print(QStringLiteral("[AutoTuner] --gui requires Qt Widgets and a desktop session: %1").arg(logViewerUnavailableReason()));
+                print(QStringLiteral("[AutoTuner] Falling back to terminal mode."));
+                lastExitCode = launch(cmd, cfg.envOverrides);
+            } else {
+                llama::ServerProcess srv(cmd);
+                QMap<QString, QString> env;
+                for (const auto &[k, v] : cfg.envOverrides)
+                    env.insert(k, v);
+                srv.setEnvironmentOverrides(env);
+                if (!srv.start()) {
+                    printErr(QStringLiteral("[AutoTuner] ERROR: server binary '%1' could not be started: %2")
+                                 .arg(cmd.value(0), srv.startErrorDetail()));
+                    lastExitCode = 126;
+                    continue;
+                }
+                return logViewerRunner()(srv);
+            }
+        } else {
+            if (args.gui && isDiffusionRun)
+                print(QStringLiteral("[AutoTuner] --gui ignored for diffusion (single-shot CLI); running in terminal mode."));
+            lastExitCode = launch(cmd, cfg.envOverrides);
+        }
 
         if (nonInteractive)
             return lastExitCode;
@@ -1557,6 +1596,49 @@ int runMain(const QStringList &rawArgv)
 }
 
 } // namespace
+
+namespace {
+LogViewerRunner &runnerSlot()
+{
+    static LogViewerRunner runner;
+    return runner;
+}
+QString &reasonSlot()
+{
+    static QString reason = QStringLiteral("this build has no Qt Widgets log viewer");
+    return reason;
+}
+} // namespace
+
+void setLogViewerRunner(LogViewerRunner runner, const QString &unavailableReason)
+{
+    runnerSlot() = std::move(runner);
+    if (!unavailableReason.isEmpty())
+        reasonSlot() = unavailableReason;
+}
+
+const LogViewerRunner &logViewerRunner()
+{
+    return runnerSlot();
+}
+
+QString logViewerUnavailableReason()
+{
+    return reasonSlot();
+}
+
+bool guiRequested(const QStringList &argv)
+{
+    // argparse accepts unique prefixes of long options ("--gu").
+    for (const QString &arg : argv) {
+        if (arg == QLatin1String("--"))
+            break;
+        const QString name = arg.section(QLatin1Char('='), 0, 0);
+        if (name.size() >= 4 && QStringLiteral("--gui").startsWith(name))
+            return true;
+    }
+    return false;
+}
 
 int runAutoTuner(const QStringList &argv)
 {
