@@ -304,7 +304,7 @@ private slots:
         const QString path = writeSupportReport(in, dir);
         QVERIFY2(QRegularExpression(QStringLiteral(R"(AutoTuner-support-\d{8}-\d{6}-\d{6}\.txt$)")).match(path).hasMatch(),
                  qPrintable(path));
-        QCOMPARE(QFileInfo(path).absolutePath(), QFileInfo(settings::pyResolve(dir)).absoluteFilePath());
+        QCOMPARE(settings::pyResolve(QFileInfo(path).absolutePath()), settings::pyResolve(dir));
         QFile f(path);
         QVERIFY(f.open(QIODevice::ReadOnly));
         const QByteArray bytes = f.readAll();
@@ -322,7 +322,7 @@ private slots:
         QVERIFY(bytes.endsWith("End of report" + eol));
         // Default folder: <app data>/reports.
         const QString def = writeSupportReport(in);
-        QCOMPARE(QFileInfo(def).absolutePath(), QFileInfo(settings::pyResolve(appDataDir() + QStringLiteral("/reports"))).absoluteFilePath());
+        QCOMPARE(settings::pyResolve(QFileInfo(def).absolutePath()), settings::pyResolve(appDataDir() + QStringLiteral("/reports")));
         // A file where the folder should be fails with an error, not a crash.
         const QString blocked = QDir(m_tmp.path()).filePath(QStringLiteral("blocked"));
         QVERIFY(writeBytes(blocked, "x"));
@@ -391,7 +391,7 @@ private slots:
             events.push_back(Json::array({done, total, name.toStdString()}));
         });
         QCOMPARE(result.count, int(files.size()));
-        QCOMPARE(QFileInfo(result.path).absoluteFilePath(), QFileInfo(output).absoluteFilePath());
+        QCOMPARE(settings::pyResolve(result.path), settings::pyResolve(output)); // /var -> /private/var on macOS
         QCOMPARE(Json(events).dump(), c["events"].dump());
         QFile f(result.path);
         QVERIFY(f.open(QIODevice::ReadOnly));

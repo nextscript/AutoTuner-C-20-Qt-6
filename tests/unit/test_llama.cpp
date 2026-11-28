@@ -58,7 +58,13 @@ private slots:
         QVERIFY(finished.wait(15000));
         QCOMPARE(p.exitCode(), 0);
         const QStringList logs = p.takeLogs();
-        QVERIFY2(logs.contains(QStringLiteral("hello Grüße")), qPrintable(logs.join(QLatin1Char('|'))));
+        // macOS may hand the argument over decomposed (NFD): compare normalised.
+        QStringList nfc;
+        for (const QString &line : logs)
+            nfc << line.normalized(QString::NormalizationForm_C);
+        QVERIFY2(nfc.contains(QStringLiteral("hello Grüße").normalized(QString::NormalizationForm_C)),
+                 qPrintable(logs.join(QLatin1Char('|')) + QStringLiteral(" / ")
+                            + QString::fromLatin1(logs.join(QLatin1Char('|')).toUtf8().toHex(' '))));
         QVERIFY(p.takeLogs().isEmpty());
     }
 

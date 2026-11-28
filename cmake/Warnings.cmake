@@ -6,6 +6,10 @@ function(autotuner_set_warnings target)
     endif()
   else()
     target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+    # Python rounds every float operation separately; clang (default on arm64)
+    # and GCC may fuse a*b+c into one FMA, which changes the last bit and
+    # with it rounded GB values in messages (macOS arm64 test_compute).
+    target_compile_options(${target} PRIVATE -ffp-contract=off)
     if(AUTOTUNER_WARNINGS_AS_ERRORS)
       target_compile_options(${target} PRIVATE -Werror)
       if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
