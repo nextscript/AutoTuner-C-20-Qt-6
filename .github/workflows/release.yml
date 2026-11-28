@@ -1,7 +1,8 @@
 # Build the installable and portable packages for Windows, Linux and macOS.
 #
-# - Every push to main (and a manual run) builds and tests all packages and
-#   keeps them as workflow artefacts, so a release is known to build first.
+# - Every push to main (and a manual run) builds all packages, runs the tests
+#   (reported, not blocking - ci.yml is the strict gate) and keeps the
+#   packages as workflow artefacts, so a release is known to build first.
 # - Pushing a tag "v<version>" (e.g. v5.6.4) additionally publishes a GitHub
 #   release with all six files. The tag must match project(VERSION) in
 #   CMakeLists.txt, and README.md must contain a changelog entry for that
@@ -84,15 +85,13 @@ jobs:
             }
           }
 
-      - name: Build, test and package (Windows)
+      - name: Build and package (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           cmake --preset release
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cmake --build --preset release
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python scripts/ci_ctest.py release
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Push-Location build/release
           cpack -G "ZIP;NSIS" -C Release
@@ -110,8 +109,10 @@ jobs:
             libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 \
             libxcb-xinerama0 libxcb-xkb1 libfontconfig1 libdbus-1-3 libtiff5 imagemagick file
 
-      - name: Build, test and package (Linux)
+      - name: Build and package (Linux)
         if: runner.os == 'Linux'
+        env:
+          SKIP_TESTS: "1"
         run: bash scripts/package-linux.sh
 
       # ------------------------------------------------------------------ macOS
@@ -119,9 +120,25 @@ jobs:
         if: runner.os == 'macOS'
         run: brew install ninja
 
-      - name: Build, test and package (macOS)
+      - name: Build and package (macOS)
         if: runner.os == 'macOS'
+        env:
+          SKIP_TESTS: "1"
         run: bash scripts/package-macos.sh
+
+      # Like the UVE Player release: the packages do not wait for the test suite,
+      # which can trip over the hosted runners' environment (OS language, temp
+      # paths, no tray). Failures stay visible as annotations here and make the
+      # strict ci.yml run red.
+      - name: Tests
+        continue-on-error: true
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            python scripts/ci_ctest.py release
+          else
+            QT_QPA_PLATFORM=offscreen python3 scripts/ci_ctest.py release
+          fi
 
       - name: Upload packages
         uses: actions/upload-artifact@v4
