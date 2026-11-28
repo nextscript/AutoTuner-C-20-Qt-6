@@ -1,0 +1,184 @@
+"""Golden outputs of tuner.py's launch preflight for synthetic models.
+
+probe_binary_build_number, _probe_binary_version_output,
+_runtime_has_required_markers and scanner.read_gguf_metadata are replaced by
+per-case fakes so every gate can be exercised without real binaries.
+
+Usage (repository root): python tests/parity/generate_preflight_golden.py
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from python_repo import python_repo  # noqa: E402
+
+HERE = Path(__file__).resolve().parent
+REPO = python_repo()
+OUT = HERE.parent / "fixtures" / "golden" / "preflight.json"
+sys.path.insert(0, str(REPO))
+
+import scanner  # noqa: E402
+import settings_loader  # noqa: E402
+import tuner  # noqa: E402
+
+COMPLETE = {"__tensor_scan_complete__": True, "__mtp_scan__": "found"}
+
+MODELS = {
+    "plain": {"name": "Llama-3-8B-Q4_K_M", "md": {"general.architecture": "llama", "llama.block_count": 32}},
+    "voxcpm": {"name": "VoxCPM2-BaseLM-F16", "md": {"general.architecture": "minicpm"}},
+    "v41-old": {"name": "DeepSeek-V4.1-Flash-Q4", "md": {"general.architecture": "deepseek4"}},
+    "v41-engram": {"name": "DS-Q4", "md": {"general.architecture": "deepseek4", "deepseek4.engram.x": 1}},
+    "v41-new": {"name": "DeepSeek-V4.1-Flash-Q4", "md": {"general.architecture": "deepseek41"}},
+    "prism": {"name": "Bonsai-2-PTQ1", "md": {"general.architecture": "qwen3", "prism.hadamard.size": 128,
+                                              "__ggml_types__": [0, 143]}},
+    "prism-ft": {"name": "Bonsai-2-PQ2", "md": {"general.architecture": "qwen3", "prism.hadamard.size": 128,
+                                                "general.file_type": 141}},
+    "prism-mainline": {"name": "Bonsai-2-Q1_0", "md": {"general.architecture": "qwen3", "prism.hadamard.size": 128,
+                                                       "__ggml_types__": [41]}},
+    "rocmfpx": {"name": "Agnes-ROCmFP4", "md": {"general.architecture": "qwen35", "__ggml_types__": [101, 100, 2],
+                                                "general.file_type": 106}},
+    "rocmfpx-ft": {"name": "Agnes-ROCmFP8", "md": {"general.architecture": "qwen35", "general.file_type": 111}},
+    "escha-dense": {"name": "Qwen3.8-27B-Escha-W2", "md": {"general.architecture": "qwen35", "qwen35.escha.version": 2}},
+    "escha-moe": {"name": "Qwen3.6-35B-Escha-W2", "md": {"general.architecture": "qwen35moe",
+                                                          "qwen35moe.expert_count": 128,
+                                                          "__root_tensors__": ["escha_lut", "token_embd.weight"]}},
+    "ling3vl": {"name": "Ling-3.0-flash-VL", "md": {"general.architecture": "bailingmoe3",
+                                                     "bailingmoe3.rope.dimension_sections": [0, 16, 24]}},
+    "arch-floor": {"name": "Metis-16-Q4", "md": {"general.architecture": "metis16"}},
+    "decision": {"name": "Clef-Q8", "md": {"general.architecture": "qwen3", "qwen3.decision.type": "Nimble"}},
+    "fork-decision": {"name": "Decision-2.0", "md": {"general.architecture": "qwen3", "qwen3.decision.type": "decision2"}},
+    "tokenizer": {"name": "PLaMo-3", "md": {"general.architecture": "plamo3", "tokenizer.ggml.model": "plamo3"}},
+    "projector": {"name": "LFM3-VL", "md": {"general.architecture": "lfm3"}, "mmproj": "mmproj-lfm3.gguf",
+                  "mmproj_md": {"clip.projector_type": "LFM3VL"}},
+    "clef-old": {"name": "Clef-Flash", "md": {"general.architecture": "clef",
+                                              "tokenizer.chat_template.systemone": "{{ text }}"},
+                 "mmproj": "mmproj-clef.gguf"},
+    "clef-new": {"name": "Clef-Flash", "md": {"general.architecture": "clef",
+                                              "tokenizer.chat_template.systemone": "{{ images }}"},
+                 "mmproj": "mmproj-clef.gguf"},
+    "nemotron-latent": {"name": "Nemotron-3-Super", "md": {"general.architecture": "nemotron_h_moe",
+                                                          "nemotron_h_moe.moe_latent_size": 1024,
+                                                          "nemotron_h_moe.nextn_predict_layers": 1, **COMPLETE}},
+    "qwen4exp-mtp": {"name": "Qwen3.8-Flash-Next-MTP", "md": {"general.architecture": "qwen4exp",
+                                                              "qwen4exp.nextn_predict_layers": 1, **COMPLETE}},
+    "nextn-arrays": {"name": "Qwen3.6-27B-MTP", "md": {"general.architecture": "qwen35", "qwen35.block_count": 5,
+                                                       "qwen35.nextn_predict_layers": 1,
+                                                       "qwen35.feed_forward_length": [1, 2, 3, 4, 5], **COMPLETE}},
+    "nextn-scalar": {"name": "Qwen3.6-27B-MTP", "md": {"general.architecture": "qwen35", "qwen35.block_count": 5,
+                                                       "qwen35.nextn_predict_layers": 1,
+                                                       "qwen35.feed_forward_length": 17408, **COMPLETE}},
+    "kolibri": {"name": "Kolibri-1", "md": {"general.architecture": "kolibri1", "tokenizer.ggml.pre": "kolibri1",
+                                            "kolibri1.expert_gating_func": 5}},
+    "kimi-k3": {"name": "Kimi-K3", "md": {"general.architecture": "kimi-k3"}},
+    "laya": {"name": "Laya", "md": {"general.architecture": "modern-bert", "modern-bert.attention.causal": False}},
+}
+
+DRAFTS = {
+    "none": None,
+    "mtp-head": {"name": "mtp-gemma-4", "md": {"general.architecture": "gemma4-assistant"}},
+    "lilicorr": {"name": "lilicorr-x", "md": {"general.architecture": "dflash", "lilicorr.candidate_topk": 4}},
+    "gemma-dflash": {"name": "dflash-gemma", "md": {"general.architecture": "dflash",
+                                                     "dflash.hidden_activation": "gelu_pytorch_tanh"}},
+    "mimo2": {"name": "mimo2-mtp", "md": {"general.architecture": "mimo2", "mimo2.nextn_predict_layers": 1}},
+    "qwen4exp-head": {"name": "mtp-qwen38", "md": {"general.architecture": "qwen4exp",
+                                                   "qwen4exp.nextn_predict_layers": 1}},
+    "dflash-embd": {"name": "dflash-nemo", "md": {"general.architecture": "dflash", "__tensor_scan_complete__": True,
+                                                   "__root_tensors__": ["token_embd.weight", "fc.weight"]}},
+    "dflash2": {"name": "dflash2-q38", "md": {"general.architecture": "dflash", "dflash.conv_kernel_size": 4,
+                                               "dflash.conv_group_size": 2, "dflash.selector_rank": 8,
+                                               "dflash.selector_top_k": 4, "dflash.block_size": 8}},
+    "sidecar-missing": {"name": "mtp-qwen35", "md": {"general.architecture": "qwen35",
+                                                     "qwen35.nextn_predict_layers": 1, "__tensor_scan_complete__": True,
+                                                     "__root_tensors__": ["output_norm.weight"]}},
+}
+TARGET_QWEN35 = {"name": "Qwen3.6-27B", "md": {"general.architecture": "qwen35", "__tensor_scan_complete__": True,
+                                                "__root_tensors__": ["token_embd.weight", "output_norm.weight",
+                                                                     "output.weight", "rope_freqs.weight"]}}
+
+RUNTIMES = [
+    {"build": None, "markers": False, "version": ""},
+    {"build": 10745, "markers": False, "version": "version: 0.2 (build 10745, commit 5ecbe1ac0)"},
+    {"build": 11000, "markers": False, "version": "version: 11000 (abcdef1)"},
+    {"build": 11400, "markers": True, "version": "version: 0.3 (build 11400, commit 1234567)"},
+    {"build": 12187, "markers": False, "version": "version: 0.7 (build 12187, commit e6d624b9a) dflash2"},
+]
+
+PROFILES = [
+    {"display_name": "Plain", "min_llama_build": 0, "required_runtime_markers": [], "runtime_block_reason": ""},
+    {"display_name": "Gated", "min_llama_build": 11300, "required_runtime_markers": [], "runtime_block_reason": ""},
+    {"display_name": "Fork", "min_llama_build": 0, "required_runtime_markers": ["Kolibri1 "], "runtime_block_reason": ""},
+    {"display_name": "Blocked", "min_llama_build": 0, "required_runtime_markers": [],
+     "runtime_block_reason": "not validated yet"},
+]
+
+
+def entry(spec):
+    if spec is None:
+        return None
+    path = Path("/models") / (spec["name"] + ".gguf")
+    return scanner.ModelEntry(path=path, name=spec["name"], group=".", size_bytes=1000, metadata=dict(spec["md"]),
+                              mmproj=Path("/models") / spec["mmproj"] if spec.get("mmproj") else None,
+                              part_paths=[path])
+
+
+def install(rt, side_md):
+    tuner.probe_binary_build_number = lambda binary: rt["build"]
+    tuner._probe_binary_version_output = lambda binary: rt["version"]
+    tuner._runtime_has_required_markers = lambda binary, markers: rt["markers"]
+    scanner.read_gguf_metadata = lambda path: dict(side_md.get(Path(path).name, {}))
+
+
+def triple(result):
+    ok, msg, detected = result
+    return [ok, msg, detected]
+
+
+def main():
+    side = {spec["mmproj"]: spec.get("mmproj_md", {}) for spec in MODELS.values() if spec.get("mmproj")}
+    cases = {"models": MODELS, "drafts": DRAFTS, "target_qwen35": TARGET_QWEN35, "runtimes": RUNTIMES,
+             "profiles": PROFILES, "side_metadata": side, "model_checks": [], "draft_checks": [],
+             "profile_checks": [], "helpers": []}
+    for ri, rt in enumerate(RUNTIMES):
+        install(rt, side)
+        for key, spec in MODELS.items():
+            model = entry(spec)
+            cases["model_checks"].append({"model": key, "runtime": ri,
+                                          "result": triple(tuner.check_model_build(model, "llama-server"))})
+            cases["helpers"].append({
+                "model": key, "runtime": ri,
+                "kolibri": tuner.kolibri_mainline_overrides(model, rt["build"]),
+                "decision": tuner.decision_model_type(model),
+                "single_batch": tuner.single_batch_prompt_tokens(model),
+                "escha": tuner.is_escha_model(model),
+                "block_reason": tuner._model_runtime_block_reason(model),
+            })
+        for dkey, dspec in DRAFTS.items():
+            for tkey, tspec in (("none", None), ("qwen35", TARGET_QWEN35), ("kimi", MODELS["kimi-k3"]),
+                                ("escha", MODELS["escha-dense"])):
+                result = tuner.check_draft_model_build(entry(dspec), "llama-server", entry(tspec))
+                cases["draft_checks"].append({"draft": dkey, "target": tkey, "runtime": ri, "result": triple(result)})
+        for pi, pspec in enumerate(PROFILES):
+            prof = settings_loader.ModelProfile(**pspec)
+            cases["profile_checks"].append({"profile": pi, "runtime": ri,
+                                            "result": triple(tuner.check_profile_build(prof, "llama-server"))})
+    nmax = []
+    for draft_max in (0, 3, 16):
+        prof = settings_loader.ModelProfile(display_name="p", draft_max=draft_max)
+        for dkey in ("none", "dflash2", "lilicorr"):
+            for forced in (None, 0, 5):
+                nmax.append({"draft_max": draft_max, "draft": dkey, "forced": forced,
+                             "result": tuner.resolve_draft_n_max(prof, entry(DRAFTS[dkey]), forced)})
+    cases["draft_n_max"] = nmax
+    cases["p_min"] = [{"value": v, "result": tuner._profile_draft_p_min(
+        settings_loader.ModelProfile(display_name="p", draft_p_min=v))} for v in (0.0, 0.5, 1.0, 1.5, -0.1)]
+    OUT.write_text(json.dumps(cases, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"wrote {OUT}: {len(cases['model_checks'])} model, {len(cases['draft_checks'])} draft, "
+          f"{len(cases['profile_checks'])} profile checks")
+
+
+if __name__ == "__main__":
+    main()

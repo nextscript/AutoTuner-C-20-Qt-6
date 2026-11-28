@@ -1,0 +1,4825 @@
+{
+ "classification": [
+  {
+   "name": "NVIDIA GeForce RTX 5060 Ti",
+   "vendor": "nvidia",
+   "total": 0,
+   "slot": "",
+   "integrated": null
+  },
+  {
+   "name": "NVIDIA GeForce RTX 5060 Ti",
+   "vendor": "nvidia",
+   "total": 512,
+   "slot": "",
+   "integrated": null
+  },
+  {
+   "name": "NVIDIA GeForce RTX 5060 Ti",
+   "vendor": "nvidia",
+   "total": 4096,
+   "slot": "",
+   "integrated": null
+  },
+  {
+   "name": "NVIDIA GeForce RTX 5060 Ti",
+   "vendor": "nvidia",
+   "total": 0,
+   "slot": "0000:00:02.0",
+   "integrated": null
+  },
+  {
+   "name": "NVIDIA GeForce RTX 5060 Ti",
+   "vendor": "nvidia",
+   "total": 16384,
+   "slot": "0000:03:00.0",
+   "integrated": null
+  },
+  {
+   "name": "AMD Radeon RX 9070 XT",
+   "vendor": "amd",
+   "total": 0,
+   "slot": "",
+   "integrated": false
+  },
+  {
+   "name": "AMD Radeon RX 9070 XT",
+   "vendor": "amd",
+   "total": 512,
+   "slot": "",
+   "integrated": false
+  },
+  {
+   "name": "AMD Radeon RX 9070 XT",
+   "vendor": "amd",
+   "total": 4096,
+   "slot": "",
+   "integrated": false
+  },
+  {
+   "name": "AMD Radeon RX 9070 XT",
+   "vendor": "amd",
+   "total": 0,
+   "slot": "0000:00:02.0",
+   "integrated": false
+  },
+  {
+   "name": "AMD Radeon RX 9070 XT",
+   "vendor": "amd",
+   "total": 16384,
+   "slot": "0000:03:00.0",
+   "integrated": false
+  },
+  {
+   "name": "AMD Radeon AI PRO R9700",
+   "vendor": "amd",
+   "total": 0,
+   "slot": "",
+   "integrated": false
+  },
+  {
+   "name": "AMD Radeon AI PRO R9700",
+   "vendor": "amd",
+   "total": 512,
+   "slot": "",
+   "integrated": false
+  },
+  {
+   "name": "AMD Radeon AI PRO R9700",
+   "vendor": "amd",
+   "total": 4096,
+   "slot": "",
+   "integrated": false
+  },
+  {
+   "name": "AMD Radeon AI PRO R9700",
+   "vendor": "amd",
+   "total": 0,
+   "slot": "0000:00:02.0",
+   "integrated": false
+  },
+  {
+   "name": "AMD Radeon AI PRO R9700",
+   "vendor": "amd",
+   "total": 16384,
+   "slot": "0000:03:00.0",
+   "integrated": false
+  },
+  {
+   "name": "AMD Radeon(TM) Graphics",
+   "vendor": "amd",
+   "total": 0,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "AMD Radeon(TM) Graphics",
+   "vendor": "amd",
+   "total": 512,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "AMD Radeon(TM) Graphics",
+   "vendor": "amd",
+   "total": 4096,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "AMD Radeon(TM) Graphics",
+   "vendor": "amd",
+   "total": 0,
+   "slot": "0000:00:02.0",
+   "integrated": true
+  },
+  {
+   "name": "AMD Radeon(TM) Graphics",
+   "vendor": "amd",
+   "total": 16384,
+   "slot": "0000:03:00.0",
+   "integrated": true
+  },
+  {
+   "name": "AMD Radeon 780M",
+   "vendor": "amd",
+   "total": 0,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "AMD Radeon 780M",
+   "vendor": "amd",
+   "total": 512,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "AMD Radeon 780M",
+   "vendor": "amd",
+   "total": 4096,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "AMD Radeon 780M",
+   "vendor": "amd",
+   "total": 0,
+   "slot": "0000:00:02.0",
+   "integrated": true
+  },
+  {
+   "name": "AMD Radeon 780M",
+   "vendor": "amd",
+   "total": 16384,
+   "slot": "0000:03:00.0",
+   "integrated": true
+  },
+  {
+   "name": "AMD Radeon Graphics",
+   "vendor": "amd",
+   "total": 0,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "AMD Radeon Graphics",
+   "vendor": "amd",
+   "total": 512,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "AMD Radeon Graphics",
+   "vendor": "amd",
+   "total": 4096,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "AMD Radeon Graphics",
+   "vendor": "amd",
+   "total": 0,
+   "slot": "0000:00:02.0",
+   "integrated": true
+  },
+  {
+   "name": "AMD Radeon Graphics",
+   "vendor": "amd",
+   "total": 16384,
+   "slot": "0000:03:00.0",
+   "integrated": true
+  },
+  {
+   "name": "Radeon Vega 8",
+   "vendor": "amd",
+   "total": 0,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "Radeon Vega 8",
+   "vendor": "amd",
+   "total": 512,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "Radeon Vega 8",
+   "vendor": "amd",
+   "total": 4096,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "Radeon Vega 8",
+   "vendor": "amd",
+   "total": 0,
+   "slot": "0000:00:02.0",
+   "integrated": true
+  },
+  {
+   "name": "Radeon Vega 8",
+   "vendor": "amd",
+   "total": 16384,
+   "slot": "0000:03:00.0",
+   "integrated": true
+  },
+  {
+   "name": "Intel(R) Arc(TM) B580 Graphics",
+   "vendor": "intel",
+   "total": 0,
+   "slot": "",
+   "integrated": false
+  },
+  {
+   "name": "Intel(R) Arc(TM) B580 Graphics",
+   "vendor": "intel",
+   "total": 512,
+   "slot": "",
+   "integrated": false
+  },
+  {
+   "name": "Intel(R) Arc(TM) B580 Graphics",
+   "vendor": "intel",
+   "total": 4096,
+   "slot": "",
+   "integrated": false
+  },
+  {
+   "name": "Intel(R) Arc(TM) B580 Graphics",
+   "vendor": "intel",
+   "total": 0,
+   "slot": "0000:00:02.0",
+   "integrated": true
+  },
+  {
+   "name": "Intel(R) Arc(TM) B580 Graphics",
+   "vendor": "intel",
+   "total": 16384,
+   "slot": "0000:03:00.0",
+   "integrated": false
+  },
+  {
+   "name": "Intel(R) Arc(TM) Graphics",
+   "vendor": "intel",
+   "total": 0,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "Intel(R) Arc(TM) Graphics",
+   "vendor": "intel",
+   "total": 512,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "Intel(R) Arc(TM) Graphics",
+   "vendor": "intel",
+   "total": 4096,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "Intel(R) Arc(TM) Graphics",
+   "vendor": "intel",
+   "total": 0,
+   "slot": "0000:00:02.0",
+   "integrated": true
+  },
+  {
+   "name": "Intel(R) Arc(TM) Graphics",
+   "vendor": "intel",
+   "total": 16384,
+   "slot": "0000:03:00.0",
+   "integrated": true
+  },
+  {
+   "name": "Intel(R) UHD Graphics 770",
+   "vendor": "intel",
+   "total": 0,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "Intel(R) UHD Graphics 770",
+   "vendor": "intel",
+   "total": 512,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "Intel(R) UHD Graphics 770",
+   "vendor": "intel",
+   "total": 4096,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "Intel(R) UHD Graphics 770",
+   "vendor": "intel",
+   "total": 0,
+   "slot": "0000:00:02.0",
+   "integrated": true
+  },
+  {
+   "name": "Intel(R) UHD Graphics 770",
+   "vendor": "intel",
+   "total": 16384,
+   "slot": "0000:03:00.0",
+   "integrated": true
+  },
+  {
+   "name": "Intel Iris Xe Graphics",
+   "vendor": "intel",
+   "total": 0,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "Intel Iris Xe Graphics",
+   "vendor": "intel",
+   "total": 512,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "Intel Iris Xe Graphics",
+   "vendor": "intel",
+   "total": 4096,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "Intel Iris Xe Graphics",
+   "vendor": "intel",
+   "total": 0,
+   "slot": "0000:00:02.0",
+   "integrated": true
+  },
+  {
+   "name": "Intel Iris Xe Graphics",
+   "vendor": "intel",
+   "total": 16384,
+   "slot": "0000:03:00.0",
+   "integrated": true
+  },
+  {
+   "name": "Intel Graphics",
+   "vendor": "intel",
+   "total": 0,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "Intel Graphics",
+   "vendor": "intel",
+   "total": 512,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "Intel Graphics",
+   "vendor": "intel",
+   "total": 4096,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "Intel Graphics",
+   "vendor": "intel",
+   "total": 0,
+   "slot": "0000:00:02.0",
+   "integrated": true
+  },
+  {
+   "name": "Intel Graphics",
+   "vendor": "intel",
+   "total": 16384,
+   "slot": "0000:03:00.0",
+   "integrated": true
+  },
+  {
+   "name": "Qualcomm Adreno X1-85",
+   "vendor": "qualcomm",
+   "total": 0,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "Qualcomm Adreno X1-85",
+   "vendor": "qualcomm",
+   "total": 512,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "Qualcomm Adreno X1-85",
+   "vendor": "qualcomm",
+   "total": 4096,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "Qualcomm Adreno X1-85",
+   "vendor": "qualcomm",
+   "total": 0,
+   "slot": "0000:00:02.0",
+   "integrated": true
+  },
+  {
+   "name": "Qualcomm Adreno X1-85",
+   "vendor": "qualcomm",
+   "total": 16384,
+   "slot": "0000:03:00.0",
+   "integrated": true
+  },
+  {
+   "name": "NVIDIA Tegra Orin",
+   "vendor": "nvidia",
+   "total": 0,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "NVIDIA Tegra Orin",
+   "vendor": "nvidia",
+   "total": 512,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "NVIDIA Tegra Orin",
+   "vendor": "nvidia",
+   "total": 4096,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "NVIDIA Tegra Orin",
+   "vendor": "nvidia",
+   "total": 0,
+   "slot": "0000:00:02.0",
+   "integrated": true
+  },
+  {
+   "name": "NVIDIA Tegra Orin",
+   "vendor": "nvidia",
+   "total": 16384,
+   "slot": "0000:03:00.0",
+   "integrated": true
+  },
+  {
+   "name": "Apple M3 Max",
+   "vendor": "unknown",
+   "total": 0,
+   "slot": "",
+   "integrated": null
+  },
+  {
+   "name": "Apple M3 Max",
+   "vendor": "unknown",
+   "total": 512,
+   "slot": "",
+   "integrated": null
+  },
+  {
+   "name": "Apple M3 Max",
+   "vendor": "unknown",
+   "total": 4096,
+   "slot": "",
+   "integrated": null
+  },
+  {
+   "name": "Apple M3 Max",
+   "vendor": "unknown",
+   "total": 0,
+   "slot": "0000:00:02.0",
+   "integrated": null
+  },
+  {
+   "name": "Apple M3 Max",
+   "vendor": "unknown",
+   "total": 16384,
+   "slot": "0000:03:00.0",
+   "integrated": null
+  },
+  {
+   "name": "Microsoft Basic Render Driver",
+   "vendor": "unknown",
+   "total": 0,
+   "slot": "",
+   "integrated": null
+  },
+  {
+   "name": "Microsoft Basic Render Driver",
+   "vendor": "unknown",
+   "total": 512,
+   "slot": "",
+   "integrated": null
+  },
+  {
+   "name": "Microsoft Basic Render Driver",
+   "vendor": "unknown",
+   "total": 4096,
+   "slot": "",
+   "integrated": null
+  },
+  {
+   "name": "Microsoft Basic Render Driver",
+   "vendor": "unknown",
+   "total": 0,
+   "slot": "0000:00:02.0",
+   "integrated": null
+  },
+  {
+   "name": "Microsoft Basic Render Driver",
+   "vendor": "unknown",
+   "total": 16384,
+   "slot": "0000:03:00.0",
+   "integrated": null
+  },
+  {
+   "name": "AMD Radeon PRO W7900",
+   "vendor": "amd",
+   "total": 0,
+   "slot": "",
+   "integrated": false
+  },
+  {
+   "name": "AMD Radeon PRO W7900",
+   "vendor": "amd",
+   "total": 512,
+   "slot": "",
+   "integrated": false
+  },
+  {
+   "name": "AMD Radeon PRO W7900",
+   "vendor": "amd",
+   "total": 4096,
+   "slot": "",
+   "integrated": false
+  },
+  {
+   "name": "AMD Radeon PRO W7900",
+   "vendor": "amd",
+   "total": 0,
+   "slot": "0000:00:02.0",
+   "integrated": false
+  },
+  {
+   "name": "AMD Radeon PRO W7900",
+   "vendor": "amd",
+   "total": 16384,
+   "slot": "0000:03:00.0",
+   "integrated": false
+  },
+  {
+   "name": "AMD Instinct MI300X",
+   "vendor": "amd",
+   "total": 0,
+   "slot": "",
+   "integrated": false
+  },
+  {
+   "name": "AMD Instinct MI300X",
+   "vendor": "amd",
+   "total": 512,
+   "slot": "",
+   "integrated": false
+  },
+  {
+   "name": "AMD Instinct MI300X",
+   "vendor": "amd",
+   "total": 4096,
+   "slot": "",
+   "integrated": false
+  },
+  {
+   "name": "AMD Instinct MI300X",
+   "vendor": "amd",
+   "total": 0,
+   "slot": "0000:00:02.0",
+   "integrated": false
+  },
+  {
+   "name": "AMD Instinct MI300X",
+   "vendor": "amd",
+   "total": 16384,
+   "slot": "0000:03:00.0",
+   "integrated": false
+  },
+  {
+   "name": "Navi 48 [Radeon RX 9070/9070 XT/9070 GRE]",
+   "vendor": "amd",
+   "total": 0,
+   "slot": "",
+   "integrated": false
+  },
+  {
+   "name": "Navi 48 [Radeon RX 9070/9070 XT/9070 GRE]",
+   "vendor": "amd",
+   "total": 512,
+   "slot": "",
+   "integrated": false
+  },
+  {
+   "name": "Navi 48 [Radeon RX 9070/9070 XT/9070 GRE]",
+   "vendor": "amd",
+   "total": 4096,
+   "slot": "",
+   "integrated": false
+  },
+  {
+   "name": "Navi 48 [Radeon RX 9070/9070 XT/9070 GRE]",
+   "vendor": "amd",
+   "total": 0,
+   "slot": "0000:00:02.0",
+   "integrated": false
+  },
+  {
+   "name": "Navi 48 [Radeon RX 9070/9070 XT/9070 GRE]",
+   "vendor": "amd",
+   "total": 16384,
+   "slot": "0000:03:00.0",
+   "integrated": false
+  },
+  {
+   "name": "Unknown Device",
+   "vendor": "unknown",
+   "total": 0,
+   "slot": "",
+   "integrated": null
+  },
+  {
+   "name": "Unknown Device",
+   "vendor": "unknown",
+   "total": 512,
+   "slot": "",
+   "integrated": null
+  },
+  {
+   "name": "Unknown Device",
+   "vendor": "unknown",
+   "total": 4096,
+   "slot": "",
+   "integrated": null
+  },
+  {
+   "name": "Unknown Device",
+   "vendor": "unknown",
+   "total": 0,
+   "slot": "0000:00:02.0",
+   "integrated": null
+  },
+  {
+   "name": "Unknown Device",
+   "vendor": "unknown",
+   "total": 16384,
+   "slot": "0000:03:00.0",
+   "integrated": null
+  },
+  {
+   "name": "Intel(R) Arc(TM) Pro A60M Graphics",
+   "vendor": "intel",
+   "total": 0,
+   "slot": "",
+   "integrated": false
+  },
+  {
+   "name": "Intel(R) Arc(TM) Pro A60M Graphics",
+   "vendor": "intel",
+   "total": 512,
+   "slot": "",
+   "integrated": false
+  },
+  {
+   "name": "Intel(R) Arc(TM) Pro A60M Graphics",
+   "vendor": "intel",
+   "total": 4096,
+   "slot": "",
+   "integrated": false
+  },
+  {
+   "name": "Intel(R) Arc(TM) Pro A60M Graphics",
+   "vendor": "intel",
+   "total": 0,
+   "slot": "0000:00:02.0",
+   "integrated": true
+  },
+  {
+   "name": "Intel(R) Arc(TM) Pro A60M Graphics",
+   "vendor": "intel",
+   "total": 16384,
+   "slot": "0000:03:00.0",
+   "integrated": false
+  },
+  {
+   "name": "search accelerator",
+   "vendor": "intel",
+   "total": 0,
+   "slot": "",
+   "integrated": null
+  },
+  {
+   "name": "search accelerator",
+   "vendor": "intel",
+   "total": 512,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "search accelerator",
+   "vendor": "intel",
+   "total": 4096,
+   "slot": "",
+   "integrated": false
+  },
+  {
+   "name": "search accelerator",
+   "vendor": "intel",
+   "total": 0,
+   "slot": "0000:00:02.0",
+   "integrated": true
+  },
+  {
+   "name": "search accelerator",
+   "vendor": "intel",
+   "total": 16384,
+   "slot": "0000:03:00.0",
+   "integrated": false
+  },
+  {
+   "name": "",
+   "vendor": "unknown",
+   "total": 0,
+   "slot": "",
+   "integrated": null
+  },
+  {
+   "name": "",
+   "vendor": "unknown",
+   "total": 512,
+   "slot": "",
+   "integrated": null
+  },
+  {
+   "name": "",
+   "vendor": "unknown",
+   "total": 4096,
+   "slot": "",
+   "integrated": null
+  },
+  {
+   "name": "",
+   "vendor": "unknown",
+   "total": 0,
+   "slot": "0000:00:02.0",
+   "integrated": null
+  },
+  {
+   "name": "",
+   "vendor": "unknown",
+   "total": 16384,
+   "slot": "0000:03:00.0",
+   "integrated": null
+  },
+  {
+   "name": "AMD Radeon 8060S",
+   "vendor": "amd",
+   "total": 0,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "AMD Radeon 8060S",
+   "vendor": "amd",
+   "total": 512,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "AMD Radeon 8060S",
+   "vendor": "amd",
+   "total": 4096,
+   "slot": "",
+   "integrated": true
+  },
+  {
+   "name": "AMD Radeon 8060S",
+   "vendor": "amd",
+   "total": 0,
+   "slot": "0000:00:02.0",
+   "integrated": true
+  },
+  {
+   "name": "AMD Radeon 8060S",
+   "vendor": "amd",
+   "total": 16384,
+   "slot": "0000:03:00.0",
+   "integrated": true
+  }
+ ],
+ "matching": [
+  {
+   "name": "NVIDIA GeForce RTX 5060 Ti",
+   "candidates": [
+    "amd radeon rx 9070 xt",
+    "amd radeon ai pro r9700",
+    "intel(r) graphics"
+   ],
+   "result": null,
+   "tokens": [
+    "5060",
+    "rtx"
+   ]
+  },
+  {
+   "name": "AMD Radeon RX 9070 XT",
+   "candidates": [
+    "amd radeon rx 9070 xt",
+    "amd radeon ai pro r9700",
+    "intel(r) graphics"
+   ],
+   "result": 0,
+   "tokens": [
+    "9070"
+   ]
+  },
+  {
+   "name": "AMD Radeon AI PRO R9700",
+   "candidates": [
+    "amd radeon rx 9070 xt",
+    "amd radeon ai pro r9700",
+    "intel(r) graphics"
+   ],
+   "result": 1,
+   "tokens": [
+    "pro",
+    "r9700"
+   ]
+  },
+  {
+   "name": "AMD Radeon(TM) Graphics",
+   "candidates": [
+    "amd radeon rx 9070 xt",
+    "amd radeon ai pro r9700",
+    "intel(r) graphics"
+   ],
+   "result": null,
+   "tokens": []
+  },
+  {
+   "name": "AMD Radeon 780M",
+   "candidates": [
+    "amd radeon rx 9070 xt",
+    "amd radeon ai pro r9700",
+    "intel(r) graphics"
+   ],
+   "result": null,
+   "tokens": [
+    "780m"
+   ]
+  },
+  {
+   "name": "AMD Radeon Graphics",
+   "candidates": [
+    "amd radeon rx 9070 xt",
+    "amd radeon ai pro r9700",
+    "intel(r) graphics"
+   ],
+   "result": null,
+   "tokens": []
+  },
+  {
+   "name": "Radeon Vega 8",
+   "candidates": [
+    "amd radeon rx 9070 xt",
+    "amd radeon ai pro r9700",
+    "intel(r) graphics"
+   ],
+   "result": null,
+   "tokens": [
+    "vega"
+   ]
+  },
+  {
+   "name": "Intel(R) Arc(TM) B580 Graphics",
+   "candidates": [
+    "amd radeon rx 9070 xt",
+    "amd radeon ai pro r9700",
+    "intel(r) graphics"
+   ],
+   "result": null,
+   "tokens": [
+    "arc",
+    "b580"
+   ]
+  },
+  {
+   "name": "Intel(R) Arc(TM) Graphics",
+   "candidates": [
+    "amd radeon rx 9070 xt",
+    "amd radeon ai pro r9700",
+    "intel(r) graphics"
+   ],
+   "result": null,
+   "tokens": [
+    "arc"
+   ]
+  },
+  {
+   "name": "Intel(R) UHD Graphics 770",
+   "candidates": [
+    "amd radeon rx 9070 xt",
+    "amd radeon ai pro r9700",
+    "intel(r) graphics"
+   ],
+   "result": null,
+   "tokens": [
+    "770",
+    "uhd"
+   ]
+  },
+  {
+   "name": "Intel Iris Xe Graphics",
+   "candidates": [
+    "amd radeon rx 9070 xt",
+    "amd radeon ai pro r9700",
+    "intel(r) graphics"
+   ],
+   "result": null,
+   "tokens": [
+    "iris"
+   ]
+  },
+  {
+   "name": "Intel Graphics",
+   "candidates": [
+    "amd radeon rx 9070 xt",
+    "amd radeon ai pro r9700",
+    "intel(r) graphics"
+   ],
+   "result": null,
+   "tokens": []
+  },
+  {
+   "name": "Qualcomm Adreno X1-85",
+   "candidates": [
+    "amd radeon rx 9070 xt",
+    "amd radeon ai pro r9700",
+    "intel(r) graphics"
+   ],
+   "result": null,
+   "tokens": [
+    "adreno",
+    "qualcomm"
+   ]
+  },
+  {
+   "name": "NVIDIA Tegra Orin",
+   "candidates": [
+    "amd radeon rx 9070 xt",
+    "amd radeon ai pro r9700",
+    "intel(r) graphics"
+   ],
+   "result": null,
+   "tokens": [
+    "orin",
+    "tegra"
+   ]
+  },
+  {
+   "name": "Apple M3 Max",
+   "candidates": [
+    "amd radeon rx 9070 xt",
+    "amd radeon ai pro r9700",
+    "intel(r) graphics"
+   ],
+   "result": null,
+   "tokens": [
+    "apple",
+    "max"
+   ]
+  },
+  {
+   "name": "Microsoft Basic Render Driver",
+   "candidates": [
+    "amd radeon rx 9070 xt",
+    "amd radeon ai pro r9700",
+    "intel(r) graphics"
+   ],
+   "result": null,
+   "tokens": [
+    "basic",
+    "driver",
+    "microsoft",
+    "render"
+   ]
+  },
+  {
+   "name": "AMD Radeon PRO W7900",
+   "candidates": [
+    "amd radeon rx 9070 xt",
+    "amd radeon ai pro r9700",
+    "intel(r) graphics"
+   ],
+   "result": null,
+   "tokens": [
+    "pro",
+    "w7900"
+   ]
+  },
+  {
+   "name": "AMD Instinct MI300X",
+   "candidates": [
+    "amd radeon rx 9070 xt",
+    "amd radeon ai pro r9700",
+    "intel(r) graphics"
+   ],
+   "result": null,
+   "tokens": [
+    "instinct",
+    "mi300x"
+   ]
+  },
+  {
+   "name": "Navi 48 [Radeon RX 9070/9070 XT/9070 GRE]",
+   "candidates": [
+    "amd radeon rx 9070 xt",
+    "amd radeon ai pro r9700",
+    "intel(r) graphics"
+   ],
+   "result": 0,
+   "tokens": [
+    "9070",
+    "gre"
+   ]
+  },
+  {
+   "name": "Unknown Device",
+   "candidates": [
+    "amd radeon rx 9070 xt",
+    "amd radeon ai pro r9700",
+    "intel(r) graphics"
+   ],
+   "result": null,
+   "tokens": [
+    "device",
+    "unknown"
+   ]
+  },
+  {
+   "name": "Intel(R) Arc(TM) Pro A60M Graphics",
+   "candidates": [
+    "amd radeon rx 9070 xt",
+    "amd radeon ai pro r9700",
+    "intel(r) graphics"
+   ],
+   "result": null,
+   "tokens": [
+    "a60m",
+    "arc",
+    "pro"
+   ]
+  },
+  {
+   "name": "search accelerator",
+   "candidates": [
+    "amd radeon rx 9070 xt",
+    "amd radeon ai pro r9700",
+    "intel(r) graphics"
+   ],
+   "result": null,
+   "tokens": [
+    "accelerator",
+    "search"
+   ]
+  },
+  {
+   "name": "",
+   "candidates": [
+    "amd radeon rx 9070 xt",
+    "amd radeon ai pro r9700",
+    "intel(r) graphics"
+   ],
+   "result": 0,
+   "tokens": []
+  },
+  {
+   "name": "AMD Radeon 8060S",
+   "candidates": [
+    "amd radeon rx 9070 xt",
+    "amd radeon ai pro r9700",
+    "intel(r) graphics"
+   ],
+   "result": null,
+   "tokens": [
+    "8060s"
+   ]
+  },
+  {
+   "name": "NVIDIA GeForce RTX 3060 Ti",
+   "candidates": [
+    "amd radeon rx 9070 xt",
+    "amd radeon ai pro r9700",
+    "intel(r) graphics"
+   ],
+   "result": null,
+   "tokens": [
+    "3060",
+    "rtx"
+   ]
+  },
+  {
+   "name": "AMD Radeon AI PRO R9700 [0001]",
+   "candidates": [
+    "amd radeon rx 9070 xt",
+    "amd radeon ai pro r9700",
+    "intel(r) graphics"
+   ],
+   "result": 1,
+   "tokens": [
+    "0001",
+    "pro",
+    "r9700"
+   ]
+  },
+  {
+   "name": "NVIDIA GeForce RTX 5060 Ti",
+   "candidates": [
+    "nvidia geforce rtx 3060",
+    "nvidia geforce rtx 3060 ti"
+   ],
+   "result": null,
+   "tokens": [
+    "5060",
+    "rtx"
+   ]
+  },
+  {
+   "name": "AMD Radeon RX 9070 XT",
+   "candidates": [
+    "nvidia geforce rtx 3060",
+    "nvidia geforce rtx 3060 ti"
+   ],
+   "result": null,
+   "tokens": [
+    "9070"
+   ]
+  },
+  {
+   "name": "AMD Radeon AI PRO R9700",
+   "candidates": [
+    "nvidia geforce rtx 3060",
+    "nvidia geforce rtx 3060 ti"
+   ],
+   "result": null,
+   "tokens": [
+    "pro",
+    "r9700"
+   ]
+  },
+  {
+   "name": "AMD Radeon(TM) Graphics",
+   "candidates": [
+    "nvidia geforce rtx 3060",
+    "nvidia geforce rtx 3060 ti"
+   ],
+   "result": null,
+   "tokens": []
+  },
+  {
+   "name": "AMD Radeon 780M",
+   "candidates": [
+    "nvidia geforce rtx 3060",
+    "nvidia geforce rtx 3060 ti"
+   ],
+   "result": null,
+   "tokens": [
+    "780m"
+   ]
+  },
+  {
+   "name": "AMD Radeon Graphics",
+   "candidates": [
+    "nvidia geforce rtx 3060",
+    "nvidia geforce rtx 3060 ti"
+   ],
+   "result": null,
+   "tokens": []
+  },
+  {
+   "name": "Radeon Vega 8",
+   "candidates": [
+    "nvidia geforce rtx 3060",
+    "nvidia geforce rtx 3060 ti"
+   ],
+   "result": null,
+   "tokens": [
+    "vega"
+   ]
+  },
+  {
+   "name": "Intel(R) Arc(TM) B580 Graphics",
+   "candidates": [
+    "nvidia geforce rtx 3060",
+    "nvidia geforce rtx 3060 ti"
+   ],
+   "result": null,
+   "tokens": [
+    "arc",
+    "b580"
+   ]
+  },
+  {
+   "name": "Intel(R) Arc(TM) Graphics",
+   "candidates": [
+    "nvidia geforce rtx 3060",
+    "nvidia geforce rtx 3060 ti"
+   ],
+   "result": null,
+   "tokens": [
+    "arc"
+   ]
+  },
+  {
+   "name": "Intel(R) UHD Graphics 770",
+   "candidates": [
+    "nvidia geforce rtx 3060",
+    "nvidia geforce rtx 3060 ti"
+   ],
+   "result": null,
+   "tokens": [
+    "770",
+    "uhd"
+   ]
+  },
+  {
+   "name": "Intel Iris Xe Graphics",
+   "candidates": [
+    "nvidia geforce rtx 3060",
+    "nvidia geforce rtx 3060 ti"
+   ],
+   "result": null,
+   "tokens": [
+    "iris"
+   ]
+  },
+  {
+   "name": "Intel Graphics",
+   "candidates": [
+    "nvidia geforce rtx 3060",
+    "nvidia geforce rtx 3060 ti"
+   ],
+   "result": null,
+   "tokens": []
+  },
+  {
+   "name": "Qualcomm Adreno X1-85",
+   "candidates": [
+    "nvidia geforce rtx 3060",
+    "nvidia geforce rtx 3060 ti"
+   ],
+   "result": null,
+   "tokens": [
+    "adreno",
+    "qualcomm"
+   ]
+  },
+  {
+   "name": "NVIDIA Tegra Orin",
+   "candidates": [
+    "nvidia geforce rtx 3060",
+    "nvidia geforce rtx 3060 ti"
+   ],
+   "result": null,
+   "tokens": [
+    "orin",
+    "tegra"
+   ]
+  },
+  {
+   "name": "Apple M3 Max",
+   "candidates": [
+    "nvidia geforce rtx 3060",
+    "nvidia geforce rtx 3060 ti"
+   ],
+   "result": null,
+   "tokens": [
+    "apple",
+    "max"
+   ]
+  },
+  {
+   "name": "Microsoft Basic Render Driver",
+   "candidates": [
+    "nvidia geforce rtx 3060",
+    "nvidia geforce rtx 3060 ti"
+   ],
+   "result": null,
+   "tokens": [
+    "basic",
+    "driver",
+    "microsoft",
+    "render"
+   ]
+  },
+  {
+   "name": "AMD Radeon PRO W7900",
+   "candidates": [
+    "nvidia geforce rtx 3060",
+    "nvidia geforce rtx 3060 ti"
+   ],
+   "result": null,
+   "tokens": [
+    "pro",
+    "w7900"
+   ]
+  },
+  {
+   "name": "AMD Instinct MI300X",
+   "candidates": [
+    "nvidia geforce rtx 3060",
+    "nvidia geforce rtx 3060 ti"
+   ],
+   "result": null,
+   "tokens": [
+    "instinct",
+    "mi300x"
+   ]
+  },
+  {
+   "name": "Navi 48 [Radeon RX 9070/9070 XT/9070 GRE]",
+   "candidates": [
+    "nvidia geforce rtx 3060",
+    "nvidia geforce rtx 3060 ti"
+   ],
+   "result": null,
+   "tokens": [
+    "9070",
+    "gre"
+   ]
+  },
+  {
+   "name": "Unknown Device",
+   "candidates": [
+    "nvidia geforce rtx 3060",
+    "nvidia geforce rtx 3060 ti"
+   ],
+   "result": null,
+   "tokens": [
+    "device",
+    "unknown"
+   ]
+  },
+  {
+   "name": "Intel(R) Arc(TM) Pro A60M Graphics",
+   "candidates": [
+    "nvidia geforce rtx 3060",
+    "nvidia geforce rtx 3060 ti"
+   ],
+   "result": null,
+   "tokens": [
+    "a60m",
+    "arc",
+    "pro"
+   ]
+  },
+  {
+   "name": "search accelerator",
+   "candidates": [
+    "nvidia geforce rtx 3060",
+    "nvidia geforce rtx 3060 ti"
+   ],
+   "result": null,
+   "tokens": [
+    "accelerator",
+    "search"
+   ]
+  },
+  {
+   "name": "",
+   "candidates": [
+    "nvidia geforce rtx 3060",
+    "nvidia geforce rtx 3060 ti"
+   ],
+   "result": 0,
+   "tokens": []
+  },
+  {
+   "name": "AMD Radeon 8060S",
+   "candidates": [
+    "nvidia geforce rtx 3060",
+    "nvidia geforce rtx 3060 ti"
+   ],
+   "result": null,
+   "tokens": [
+    "8060s"
+   ]
+  },
+  {
+   "name": "NVIDIA GeForce RTX 3060 Ti",
+   "candidates": [
+    "nvidia geforce rtx 3060",
+    "nvidia geforce rtx 3060 ti"
+   ],
+   "result": 0,
+   "tokens": [
+    "3060",
+    "rtx"
+   ]
+  },
+  {
+   "name": "AMD Radeon AI PRO R9700 [0001]",
+   "candidates": [
+    "nvidia geforce rtx 3060",
+    "nvidia geforce rtx 3060 ti"
+   ],
+   "result": null,
+   "tokens": [
+    "0001",
+    "pro",
+    "r9700"
+   ]
+  },
+  {
+   "name": "NVIDIA GeForce RTX 5060 Ti",
+   "candidates": [
+    "amd radeon graphics (radv navi48)",
+    "llvmpipe"
+   ],
+   "result": null,
+   "tokens": [
+    "5060",
+    "rtx"
+   ]
+  },
+  {
+   "name": "AMD Radeon RX 9070 XT",
+   "candidates": [
+    "amd radeon graphics (radv navi48)",
+    "llvmpipe"
+   ],
+   "result": null,
+   "tokens": [
+    "9070"
+   ]
+  },
+  {
+   "name": "AMD Radeon AI PRO R9700",
+   "candidates": [
+    "amd radeon graphics (radv navi48)",
+    "llvmpipe"
+   ],
+   "result": null,
+   "tokens": [
+    "pro",
+    "r9700"
+   ]
+  },
+  {
+   "name": "AMD Radeon(TM) Graphics",
+   "candidates": [
+    "amd radeon graphics (radv navi48)",
+    "llvmpipe"
+   ],
+   "result": null,
+   "tokens": []
+  },
+  {
+   "name": "AMD Radeon 780M",
+   "candidates": [
+    "amd radeon graphics (radv navi48)",
+    "llvmpipe"
+   ],
+   "result": null,
+   "tokens": [
+    "780m"
+   ]
+  },
+  {
+   "name": "AMD Radeon Graphics",
+   "candidates": [
+    "amd radeon graphics (radv navi48)",
+    "llvmpipe"
+   ],
+   "result": 0,
+   "tokens": []
+  },
+  {
+   "name": "Radeon Vega 8",
+   "candidates": [
+    "amd radeon graphics (radv navi48)",
+    "llvmpipe"
+   ],
+   "result": null,
+   "tokens": [
+    "vega"
+   ]
+  },
+  {
+   "name": "Intel(R) Arc(TM) B580 Graphics",
+   "candidates": [
+    "amd radeon graphics (radv navi48)",
+    "llvmpipe"
+   ],
+   "result": null,
+   "tokens": [
+    "arc",
+    "b580"
+   ]
+  },
+  {
+   "name": "Intel(R) Arc(TM) Graphics",
+   "candidates": [
+    "amd radeon graphics (radv navi48)",
+    "llvmpipe"
+   ],
+   "result": null,
+   "tokens": [
+    "arc"
+   ]
+  },
+  {
+   "name": "Intel(R) UHD Graphics 770",
+   "candidates": [
+    "amd radeon graphics (radv navi48)",
+    "llvmpipe"
+   ],
+   "result": null,
+   "tokens": [
+    "770",
+    "uhd"
+   ]
+  },
+  {
+   "name": "Intel Iris Xe Graphics",
+   "candidates": [
+    "amd radeon graphics (radv navi48)",
+    "llvmpipe"
+   ],
+   "result": null,
+   "tokens": [
+    "iris"
+   ]
+  },
+  {
+   "name": "Intel Graphics",
+   "candidates": [
+    "amd radeon graphics (radv navi48)",
+    "llvmpipe"
+   ],
+   "result": null,
+   "tokens": []
+  },
+  {
+   "name": "Qualcomm Adreno X1-85",
+   "candidates": [
+    "amd radeon graphics (radv navi48)",
+    "llvmpipe"
+   ],
+   "result": null,
+   "tokens": [
+    "adreno",
+    "qualcomm"
+   ]
+  },
+  {
+   "name": "NVIDIA Tegra Orin",
+   "candidates": [
+    "amd radeon graphics (radv navi48)",
+    "llvmpipe"
+   ],
+   "result": null,
+   "tokens": [
+    "orin",
+    "tegra"
+   ]
+  },
+  {
+   "name": "Apple M3 Max",
+   "candidates": [
+    "amd radeon graphics (radv navi48)",
+    "llvmpipe"
+   ],
+   "result": null,
+   "tokens": [
+    "apple",
+    "max"
+   ]
+  },
+  {
+   "name": "Microsoft Basic Render Driver",
+   "candidates": [
+    "amd radeon graphics (radv navi48)",
+    "llvmpipe"
+   ],
+   "result": null,
+   "tokens": [
+    "basic",
+    "driver",
+    "microsoft",
+    "render"
+   ]
+  },
+  {
+   "name": "AMD Radeon PRO W7900",
+   "candidates": [
+    "amd radeon graphics (radv navi48)",
+    "llvmpipe"
+   ],
+   "result": null,
+   "tokens": [
+    "pro",
+    "w7900"
+   ]
+  },
+  {
+   "name": "AMD Instinct MI300X",
+   "candidates": [
+    "amd radeon graphics (radv navi48)",
+    "llvmpipe"
+   ],
+   "result": null,
+   "tokens": [
+    "instinct",
+    "mi300x"
+   ]
+  },
+  {
+   "name": "Navi 48 [Radeon RX 9070/9070 XT/9070 GRE]",
+   "candidates": [
+    "amd radeon graphics (radv navi48)",
+    "llvmpipe"
+   ],
+   "result": null,
+   "tokens": [
+    "9070",
+    "gre"
+   ]
+  },
+  {
+   "name": "Unknown Device",
+   "candidates": [
+    "amd radeon graphics (radv navi48)",
+    "llvmpipe"
+   ],
+   "result": null,
+   "tokens": [
+    "device",
+    "unknown"
+   ]
+  },
+  {
+   "name": "Intel(R) Arc(TM) Pro A60M Graphics",
+   "candidates": [
+    "amd radeon graphics (radv navi48)",
+    "llvmpipe"
+   ],
+   "result": null,
+   "tokens": [
+    "a60m",
+    "arc",
+    "pro"
+   ]
+  },
+  {
+   "name": "search accelerator",
+   "candidates": [
+    "amd radeon graphics (radv navi48)",
+    "llvmpipe"
+   ],
+   "result": null,
+   "tokens": [
+    "accelerator",
+    "search"
+   ]
+  },
+  {
+   "name": "",
+   "candidates": [
+    "amd radeon graphics (radv navi48)",
+    "llvmpipe"
+   ],
+   "result": 0,
+   "tokens": []
+  },
+  {
+   "name": "AMD Radeon 8060S",
+   "candidates": [
+    "amd radeon graphics (radv navi48)",
+    "llvmpipe"
+   ],
+   "result": null,
+   "tokens": [
+    "8060s"
+   ]
+  },
+  {
+   "name": "NVIDIA GeForce RTX 3060 Ti",
+   "candidates": [
+    "amd radeon graphics (radv navi48)",
+    "llvmpipe"
+   ],
+   "result": null,
+   "tokens": [
+    "3060",
+    "rtx"
+   ]
+  },
+  {
+   "name": "AMD Radeon AI PRO R9700 [0001]",
+   "candidates": [
+    "amd radeon graphics (radv navi48)",
+    "llvmpipe"
+   ],
+   "result": null,
+   "tokens": [
+    "0001",
+    "pro",
+    "r9700"
+   ]
+  },
+  {
+   "name": "NVIDIA GeForce RTX 5060 Ti",
+   "candidates": [
+    "radeon rx 9070 xt",
+    "amd radeon ai pro r9700 (radv gfx1201)"
+   ],
+   "result": null,
+   "tokens": [
+    "5060",
+    "rtx"
+   ]
+  },
+  {
+   "name": "AMD Radeon RX 9070 XT",
+   "candidates": [
+    "radeon rx 9070 xt",
+    "amd radeon ai pro r9700 (radv gfx1201)"
+   ],
+   "result": 0,
+   "tokens": [
+    "9070"
+   ]
+  },
+  {
+   "name": "AMD Radeon AI PRO R9700",
+   "candidates": [
+    "radeon rx 9070 xt",
+    "amd radeon ai pro r9700 (radv gfx1201)"
+   ],
+   "result": 1,
+   "tokens": [
+    "pro",
+    "r9700"
+   ]
+  },
+  {
+   "name": "AMD Radeon(TM) Graphics",
+   "candidates": [
+    "radeon rx 9070 xt",
+    "amd radeon ai pro r9700 (radv gfx1201)"
+   ],
+   "result": null,
+   "tokens": []
+  },
+  {
+   "name": "AMD Radeon 780M",
+   "candidates": [
+    "radeon rx 9070 xt",
+    "amd radeon ai pro r9700 (radv gfx1201)"
+   ],
+   "result": null,
+   "tokens": [
+    "780m"
+   ]
+  },
+  {
+   "name": "AMD Radeon Graphics",
+   "candidates": [
+    "radeon rx 9070 xt",
+    "amd radeon ai pro r9700 (radv gfx1201)"
+   ],
+   "result": null,
+   "tokens": []
+  },
+  {
+   "name": "Radeon Vega 8",
+   "candidates": [
+    "radeon rx 9070 xt",
+    "amd radeon ai pro r9700 (radv gfx1201)"
+   ],
+   "result": null,
+   "tokens": [
+    "vega"
+   ]
+  },
+  {
+   "name": "Intel(R) Arc(TM) B580 Graphics",
+   "candidates": [
+    "radeon rx 9070 xt",
+    "amd radeon ai pro r9700 (radv gfx1201)"
+   ],
+   "result": null,
+   "tokens": [
+    "arc",
+    "b580"
+   ]
+  },
+  {
+   "name": "Intel(R) Arc(TM) Graphics",
+   "candidates": [
+    "radeon rx 9070 xt",
+    "amd radeon ai pro r9700 (radv gfx1201)"
+   ],
+   "result": null,
+   "tokens": [
+    "arc"
+   ]
+  },
+  {
+   "name": "Intel(R) UHD Graphics 770",
+   "candidates": [
+    "radeon rx 9070 xt",
+    "amd radeon ai pro r9700 (radv gfx1201)"
+   ],
+   "result": null,
+   "tokens": [
+    "770",
+    "uhd"
+   ]
+  },
+  {
+   "name": "Intel Iris Xe Graphics",
+   "candidates": [
+    "radeon rx 9070 xt",
+    "amd radeon ai pro r9700 (radv gfx1201)"
+   ],
+   "result": null,
+   "tokens": [
+    "iris"
+   ]
+  },
+  {
+   "name": "Intel Graphics",
+   "candidates": [
+    "radeon rx 9070 xt",
+    "amd radeon ai pro r9700 (radv gfx1201)"
+   ],
+   "result": null,
+   "tokens": []
+  },
+  {
+   "name": "Qualcomm Adreno X1-85",
+   "candidates": [
+    "radeon rx 9070 xt",
+    "amd radeon ai pro r9700 (radv gfx1201)"
+   ],
+   "result": null,
+   "tokens": [
+    "adreno",
+    "qualcomm"
+   ]
+  },
+  {
+   "name": "NVIDIA Tegra Orin",
+   "candidates": [
+    "radeon rx 9070 xt",
+    "amd radeon ai pro r9700 (radv gfx1201)"
+   ],
+   "result": null,
+   "tokens": [
+    "orin",
+    "tegra"
+   ]
+  },
+  {
+   "name": "Apple M3 Max",
+   "candidates": [
+    "radeon rx 9070 xt",
+    "amd radeon ai pro r9700 (radv gfx1201)"
+   ],
+   "result": null,
+   "tokens": [
+    "apple",
+    "max"
+   ]
+  },
+  {
+   "name": "Microsoft Basic Render Driver",
+   "candidates": [
+    "radeon rx 9070 xt",
+    "amd radeon ai pro r9700 (radv gfx1201)"
+   ],
+   "result": null,
+   "tokens": [
+    "basic",
+    "driver",
+    "microsoft",
+    "render"
+   ]
+  },
+  {
+   "name": "AMD Radeon PRO W7900",
+   "candidates": [
+    "radeon rx 9070 xt",
+    "amd radeon ai pro r9700 (radv gfx1201)"
+   ],
+   "result": null,
+   "tokens": [
+    "pro",
+    "w7900"
+   ]
+  },
+  {
+   "name": "AMD Instinct MI300X",
+   "candidates": [
+    "radeon rx 9070 xt",
+    "amd radeon ai pro r9700 (radv gfx1201)"
+   ],
+   "result": null,
+   "tokens": [
+    "instinct",
+    "mi300x"
+   ]
+  },
+  {
+   "name": "Navi 48 [Radeon RX 9070/9070 XT/9070 GRE]",
+   "candidates": [
+    "radeon rx 9070 xt",
+    "amd radeon ai pro r9700 (radv gfx1201)"
+   ],
+   "result": 0,
+   "tokens": [
+    "9070",
+    "gre"
+   ]
+  },
+  {
+   "name": "Unknown Device",
+   "candidates": [
+    "radeon rx 9070 xt",
+    "amd radeon ai pro r9700 (radv gfx1201)"
+   ],
+   "result": null,
+   "tokens": [
+    "device",
+    "unknown"
+   ]
+  },
+  {
+   "name": "Intel(R) Arc(TM) Pro A60M Graphics",
+   "candidates": [
+    "radeon rx 9070 xt",
+    "amd radeon ai pro r9700 (radv gfx1201)"
+   ],
+   "result": null,
+   "tokens": [
+    "a60m",
+    "arc",
+    "pro"
+   ]
+  },
+  {
+   "name": "search accelerator",
+   "candidates": [
+    "radeon rx 9070 xt",
+    "amd radeon ai pro r9700 (radv gfx1201)"
+   ],
+   "result": null,
+   "tokens": [
+    "accelerator",
+    "search"
+   ]
+  },
+  {
+   "name": "",
+   "candidates": [
+    "radeon rx 9070 xt",
+    "amd radeon ai pro r9700 (radv gfx1201)"
+   ],
+   "result": 0,
+   "tokens": []
+  },
+  {
+   "name": "AMD Radeon 8060S",
+   "candidates": [
+    "radeon rx 9070 xt",
+    "amd radeon ai pro r9700 (radv gfx1201)"
+   ],
+   "result": null,
+   "tokens": [
+    "8060s"
+   ]
+  },
+  {
+   "name": "NVIDIA GeForce RTX 3060 Ti",
+   "candidates": [
+    "radeon rx 9070 xt",
+    "amd radeon ai pro r9700 (radv gfx1201)"
+   ],
+   "result": null,
+   "tokens": [
+    "3060",
+    "rtx"
+   ]
+  },
+  {
+   "name": "AMD Radeon AI PRO R9700 [0001]",
+   "candidates": [
+    "radeon rx 9070 xt",
+    "amd radeon ai pro r9700 (radv gfx1201)"
+   ],
+   "result": 1,
+   "tokens": [
+    "0001",
+    "pro",
+    "r9700"
+   ]
+  },
+  {
+   "name": "NVIDIA GeForce RTX 5060 Ti",
+   "candidates": [],
+   "result": null,
+   "tokens": [
+    "5060",
+    "rtx"
+   ]
+  },
+  {
+   "name": "AMD Radeon RX 9070 XT",
+   "candidates": [],
+   "result": null,
+   "tokens": [
+    "9070"
+   ]
+  },
+  {
+   "name": "AMD Radeon AI PRO R9700",
+   "candidates": [],
+   "result": null,
+   "tokens": [
+    "pro",
+    "r9700"
+   ]
+  },
+  {
+   "name": "AMD Radeon(TM) Graphics",
+   "candidates": [],
+   "result": null,
+   "tokens": []
+  },
+  {
+   "name": "AMD Radeon 780M",
+   "candidates": [],
+   "result": null,
+   "tokens": [
+    "780m"
+   ]
+  },
+  {
+   "name": "AMD Radeon Graphics",
+   "candidates": [],
+   "result": null,
+   "tokens": []
+  },
+  {
+   "name": "Radeon Vega 8",
+   "candidates": [],
+   "result": null,
+   "tokens": [
+    "vega"
+   ]
+  },
+  {
+   "name": "Intel(R) Arc(TM) B580 Graphics",
+   "candidates": [],
+   "result": null,
+   "tokens": [
+    "arc",
+    "b580"
+   ]
+  },
+  {
+   "name": "Intel(R) Arc(TM) Graphics",
+   "candidates": [],
+   "result": null,
+   "tokens": [
+    "arc"
+   ]
+  },
+  {
+   "name": "Intel(R) UHD Graphics 770",
+   "candidates": [],
+   "result": null,
+   "tokens": [
+    "770",
+    "uhd"
+   ]
+  },
+  {
+   "name": "Intel Iris Xe Graphics",
+   "candidates": [],
+   "result": null,
+   "tokens": [
+    "iris"
+   ]
+  },
+  {
+   "name": "Intel Graphics",
+   "candidates": [],
+   "result": null,
+   "tokens": []
+  },
+  {
+   "name": "Qualcomm Adreno X1-85",
+   "candidates": [],
+   "result": null,
+   "tokens": [
+    "adreno",
+    "qualcomm"
+   ]
+  },
+  {
+   "name": "NVIDIA Tegra Orin",
+   "candidates": [],
+   "result": null,
+   "tokens": [
+    "orin",
+    "tegra"
+   ]
+  },
+  {
+   "name": "Apple M3 Max",
+   "candidates": [],
+   "result": null,
+   "tokens": [
+    "apple",
+    "max"
+   ]
+  },
+  {
+   "name": "Microsoft Basic Render Driver",
+   "candidates": [],
+   "result": null,
+   "tokens": [
+    "basic",
+    "driver",
+    "microsoft",
+    "render"
+   ]
+  },
+  {
+   "name": "AMD Radeon PRO W7900",
+   "candidates": [],
+   "result": null,
+   "tokens": [
+    "pro",
+    "w7900"
+   ]
+  },
+  {
+   "name": "AMD Instinct MI300X",
+   "candidates": [],
+   "result": null,
+   "tokens": [
+    "instinct",
+    "mi300x"
+   ]
+  },
+  {
+   "name": "Navi 48 [Radeon RX 9070/9070 XT/9070 GRE]",
+   "candidates": [],
+   "result": null,
+   "tokens": [
+    "9070",
+    "gre"
+   ]
+  },
+  {
+   "name": "Unknown Device",
+   "candidates": [],
+   "result": null,
+   "tokens": [
+    "device",
+    "unknown"
+   ]
+  },
+  {
+   "name": "Intel(R) Arc(TM) Pro A60M Graphics",
+   "candidates": [],
+   "result": null,
+   "tokens": [
+    "a60m",
+    "arc",
+    "pro"
+   ]
+  },
+  {
+   "name": "search accelerator",
+   "candidates": [],
+   "result": null,
+   "tokens": [
+    "accelerator",
+    "search"
+   ]
+  },
+  {
+   "name": "",
+   "candidates": [],
+   "result": null,
+   "tokens": []
+  },
+  {
+   "name": "AMD Radeon 8060S",
+   "candidates": [],
+   "result": null,
+   "tokens": [
+    "8060s"
+   ]
+  },
+  {
+   "name": "NVIDIA GeForce RTX 3060 Ti",
+   "candidates": [],
+   "result": null,
+   "tokens": [
+    "3060",
+    "rtx"
+   ]
+  },
+  {
+   "name": "AMD Radeon AI PRO R9700 [0001]",
+   "candidates": [],
+   "result": null,
+   "tokens": [
+    "0001",
+    "pro",
+    "r9700"
+   ]
+  }
+ ],
+ "filter": [
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "AMD Radeon RX 9070 XT",
+     "vendor": "unknown",
+     "total_vram_mb": 16304,
+     "free_vram_mb": 15000,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": false
+    },
+    {
+     "index": 1,
+     "name": "AMD Radeon AI PRO R9700",
+     "vendor": "unknown",
+     "total_vram_mb": 32624,
+     "free_vram_mb": 31000,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": false
+    },
+    {
+     "index": 2,
+     "name": "Intel(R) Graphics",
+     "vendor": "unknown",
+     "total_vram_mb": 0,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": true
+    }
+   ],
+   "used": [
+    {
+     "index": 1,
+     "name": "AMD Radeon AI PRO R9700",
+     "vendor": "unknown",
+     "total_vram_mb": 32624,
+     "free_vram_mb": 31000,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": false
+    },
+    {
+     "index": 0,
+     "name": "AMD Radeon RX 9070 XT",
+     "vendor": "unknown",
+     "total_vram_mb": 16304,
+     "free_vram_mb": 15000,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": false
+    }
+   ],
+   "ignored": [
+    {
+     "index": 2,
+     "name": "Intel(R) Graphics",
+     "vendor": "unknown",
+     "total_vram_mb": 0,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": true
+    }
+   ]
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "RTX A",
+     "vendor": "unknown",
+     "total_vram_mb": 24576,
+     "free_vram_mb": 20000,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    },
+    {
+     "index": 1,
+     "name": "Small",
+     "vendor": "unknown",
+     "total_vram_mb": 2048,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    }
+   ],
+   "used": [
+    {
+     "index": 0,
+     "name": "RTX A",
+     "vendor": "unknown",
+     "total_vram_mb": 24576,
+     "free_vram_mb": 20000,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    }
+   ],
+   "ignored": [
+    {
+     "index": 1,
+     "name": "Small",
+     "vendor": "unknown",
+     "total_vram_mb": 2048,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    }
+   ]
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "iGPU",
+     "vendor": "unknown",
+     "total_vram_mb": 8192,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": true,
+     "is_integrated": true
+    },
+    {
+     "index": 1,
+     "name": "dGPU",
+     "vendor": "unknown",
+     "total_vram_mb": 8192,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": false
+    }
+   ],
+   "used": [
+    {
+     "index": 1,
+     "name": "dGPU",
+     "vendor": "unknown",
+     "total_vram_mb": 8192,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": false
+    }
+   ],
+   "ignored": [
+    {
+     "index": 0,
+     "name": "iGPU",
+     "vendor": "unknown",
+     "total_vram_mb": 8192,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": true,
+     "is_integrated": true
+    }
+   ]
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "only",
+     "vendor": "unknown",
+     "total_vram_mb": 8000,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    }
+   ],
+   "used": [
+    {
+     "index": 0,
+     "name": "only",
+     "vendor": "unknown",
+     "total_vram_mb": 8000,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    }
+   ],
+   "ignored": []
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "a",
+     "vendor": "unknown",
+     "total_vram_mb": 0,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    },
+    {
+     "index": 1,
+     "name": "b",
+     "vendor": "unknown",
+     "total_vram_mb": 0,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    }
+   ],
+   "used": [
+    {
+     "index": 0,
+     "name": "a",
+     "vendor": "unknown",
+     "total_vram_mb": 0,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    },
+    {
+     "index": 1,
+     "name": "b",
+     "vendor": "unknown",
+     "total_vram_mb": 0,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    }
+   ],
+   "ignored": []
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "x",
+     "vendor": "unknown",
+     "total_vram_mb": 16000,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    },
+    {
+     "index": 1,
+     "name": "y",
+     "vendor": "unknown",
+     "total_vram_mb": 16000,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    },
+    {
+     "index": 2,
+     "name": "z",
+     "vendor": "unknown",
+     "total_vram_mb": 5000,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    }
+   ],
+   "used": [
+    {
+     "index": 0,
+     "name": "x",
+     "vendor": "unknown",
+     "total_vram_mb": 16000,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    },
+    {
+     "index": 1,
+     "name": "y",
+     "vendor": "unknown",
+     "total_vram_mb": 16000,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    }
+   ],
+   "ignored": [
+    {
+     "index": 2,
+     "name": "z",
+     "vendor": "unknown",
+     "total_vram_mb": 5000,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    }
+   ]
+  }
+ ],
+ "mapping": [
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "AMD Radeon RX 9070 XT",
+     "vendor": "unknown",
+     "total_vram_mb": 16304,
+     "free_vram_mb": 15000,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": false
+    },
+    {
+     "index": 1,
+     "name": "AMD Radeon AI PRO R9700",
+     "vendor": "unknown",
+     "total_vram_mb": 32624,
+     "free_vram_mb": 31000,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": false
+    },
+    {
+     "index": 2,
+     "name": "Intel(R) Graphics",
+     "vendor": "unknown",
+     "total_vram_mb": 0,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": true
+    }
+   ],
+   "devices": [
+    [
+     0,
+     "amd radeon ai pro r9700",
+     32624,
+     31704
+    ],
+    [
+     1,
+     "amd radeon rx 9070 xt",
+     16304,
+     15416
+    ]
+   ],
+   "mapping": {
+    "0": [
+     1,
+     "amd radeon rx 9070 xt",
+     16304,
+     15416
+    ],
+    "1": [
+     0,
+     "amd radeon ai pro r9700",
+     32624,
+     31704
+    ]
+   }
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "AMD Radeon RX 9070 XT",
+     "vendor": "unknown",
+     "total_vram_mb": 16304,
+     "free_vram_mb": 15000,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": false
+    },
+    {
+     "index": 1,
+     "name": "AMD Radeon AI PRO R9700",
+     "vendor": "unknown",
+     "total_vram_mb": 32624,
+     "free_vram_mb": 31000,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": false
+    },
+    {
+     "index": 2,
+     "name": "Intel(R) Graphics",
+     "vendor": "unknown",
+     "total_vram_mb": 0,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": true
+    }
+   ],
+   "devices": [
+    [
+     0,
+     "amd radeon graphics (radv navi48)",
+     16304,
+     16000
+    ],
+    [
+     1,
+     "amd radeon graphics (radv navi48)",
+     32624,
+     32000
+    ]
+   ],
+   "mapping": {
+    "0": [
+     0,
+     "amd radeon graphics (radv navi48)",
+     16304,
+     16000
+    ],
+    "1": [
+     1,
+     "amd radeon graphics (radv navi48)",
+     32624,
+     32000
+    ]
+   }
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "AMD Radeon RX 9070 XT",
+     "vendor": "unknown",
+     "total_vram_mb": 16304,
+     "free_vram_mb": 15000,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": false
+    },
+    {
+     "index": 1,
+     "name": "AMD Radeon AI PRO R9700",
+     "vendor": "unknown",
+     "total_vram_mb": 32624,
+     "free_vram_mb": 31000,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": false
+    },
+    {
+     "index": 2,
+     "name": "Intel(R) Graphics",
+     "vendor": "unknown",
+     "total_vram_mb": 0,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": true
+    }
+   ],
+   "devices": [
+    [
+     0,
+     "nvidia geforce rtx 5060 ti",
+     16283,
+     15172
+    ]
+   ],
+   "mapping": {
+    "0": [
+     0,
+     "nvidia geforce rtx 5060 ti",
+     16283,
+     15172
+    ]
+   }
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "AMD Radeon RX 9070 XT",
+     "vendor": "unknown",
+     "total_vram_mb": 16304,
+     "free_vram_mb": 15000,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": false
+    },
+    {
+     "index": 1,
+     "name": "AMD Radeon AI PRO R9700",
+     "vendor": "unknown",
+     "total_vram_mb": 32624,
+     "free_vram_mb": 31000,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": false
+    },
+    {
+     "index": 2,
+     "name": "Intel(R) Graphics",
+     "vendor": "unknown",
+     "total_vram_mb": 0,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": true
+    }
+   ],
+   "devices": [
+    [
+     0,
+     "unknown accelerator",
+     9000,
+     8000
+    ]
+   ],
+   "mapping": {}
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "RTX A",
+     "vendor": "unknown",
+     "total_vram_mb": 24576,
+     "free_vram_mb": 20000,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    },
+    {
+     "index": 1,
+     "name": "Small",
+     "vendor": "unknown",
+     "total_vram_mb": 2048,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    }
+   ],
+   "devices": [
+    [
+     0,
+     "amd radeon ai pro r9700",
+     32624,
+     31704
+    ],
+    [
+     1,
+     "amd radeon rx 9070 xt",
+     16304,
+     15416
+    ]
+   ],
+   "mapping": {}
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "RTX A",
+     "vendor": "unknown",
+     "total_vram_mb": 24576,
+     "free_vram_mb": 20000,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    },
+    {
+     "index": 1,
+     "name": "Small",
+     "vendor": "unknown",
+     "total_vram_mb": 2048,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    }
+   ],
+   "devices": [
+    [
+     0,
+     "amd radeon graphics (radv navi48)",
+     16304,
+     16000
+    ],
+    [
+     1,
+     "amd radeon graphics (radv navi48)",
+     32624,
+     32000
+    ]
+   ],
+   "mapping": {}
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "RTX A",
+     "vendor": "unknown",
+     "total_vram_mb": 24576,
+     "free_vram_mb": 20000,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    },
+    {
+     "index": 1,
+     "name": "Small",
+     "vendor": "unknown",
+     "total_vram_mb": 2048,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    }
+   ],
+   "devices": [
+    [
+     0,
+     "nvidia geforce rtx 5060 ti",
+     16283,
+     15172
+    ]
+   ],
+   "mapping": {
+    "0": [
+     0,
+     "nvidia geforce rtx 5060 ti",
+     16283,
+     15172
+    ]
+   }
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "RTX A",
+     "vendor": "unknown",
+     "total_vram_mb": 24576,
+     "free_vram_mb": 20000,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    },
+    {
+     "index": 1,
+     "name": "Small",
+     "vendor": "unknown",
+     "total_vram_mb": 2048,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    }
+   ],
+   "devices": [
+    [
+     0,
+     "unknown accelerator",
+     9000,
+     8000
+    ]
+   ],
+   "mapping": {}
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "iGPU",
+     "vendor": "unknown",
+     "total_vram_mb": 8192,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": true,
+     "is_integrated": true
+    },
+    {
+     "index": 1,
+     "name": "dGPU",
+     "vendor": "unknown",
+     "total_vram_mb": 8192,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": false
+    }
+   ],
+   "devices": [
+    [
+     0,
+     "amd radeon ai pro r9700",
+     32624,
+     31704
+    ],
+    [
+     1,
+     "amd radeon rx 9070 xt",
+     16304,
+     15416
+    ]
+   ],
+   "mapping": {}
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "iGPU",
+     "vendor": "unknown",
+     "total_vram_mb": 8192,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": true,
+     "is_integrated": true
+    },
+    {
+     "index": 1,
+     "name": "dGPU",
+     "vendor": "unknown",
+     "total_vram_mb": 8192,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": false
+    }
+   ],
+   "devices": [
+    [
+     0,
+     "amd radeon graphics (radv navi48)",
+     16304,
+     16000
+    ],
+    [
+     1,
+     "amd radeon graphics (radv navi48)",
+     32624,
+     32000
+    ]
+   ],
+   "mapping": {}
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "iGPU",
+     "vendor": "unknown",
+     "total_vram_mb": 8192,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": true,
+     "is_integrated": true
+    },
+    {
+     "index": 1,
+     "name": "dGPU",
+     "vendor": "unknown",
+     "total_vram_mb": 8192,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": false
+    }
+   ],
+   "devices": [
+    [
+     0,
+     "nvidia geforce rtx 5060 ti",
+     16283,
+     15172
+    ]
+   ],
+   "mapping": {}
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "iGPU",
+     "vendor": "unknown",
+     "total_vram_mb": 8192,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": true,
+     "is_integrated": true
+    },
+    {
+     "index": 1,
+     "name": "dGPU",
+     "vendor": "unknown",
+     "total_vram_mb": 8192,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": false
+    }
+   ],
+   "devices": [
+    [
+     0,
+     "unknown accelerator",
+     9000,
+     8000
+    ]
+   ],
+   "mapping": {}
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "only",
+     "vendor": "unknown",
+     "total_vram_mb": 8000,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    }
+   ],
+   "devices": [
+    [
+     0,
+     "amd radeon ai pro r9700",
+     32624,
+     31704
+    ],
+    [
+     1,
+     "amd radeon rx 9070 xt",
+     16304,
+     15416
+    ]
+   ],
+   "mapping": {}
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "only",
+     "vendor": "unknown",
+     "total_vram_mb": 8000,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    }
+   ],
+   "devices": [
+    [
+     0,
+     "amd radeon graphics (radv navi48)",
+     16304,
+     16000
+    ],
+    [
+     1,
+     "amd radeon graphics (radv navi48)",
+     32624,
+     32000
+    ]
+   ],
+   "mapping": {}
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "only",
+     "vendor": "unknown",
+     "total_vram_mb": 8000,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    }
+   ],
+   "devices": [
+    [
+     0,
+     "nvidia geforce rtx 5060 ti",
+     16283,
+     15172
+    ]
+   ],
+   "mapping": {
+    "0": [
+     0,
+     "nvidia geforce rtx 5060 ti",
+     16283,
+     15172
+    ]
+   }
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "only",
+     "vendor": "unknown",
+     "total_vram_mb": 8000,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    }
+   ],
+   "devices": [
+    [
+     0,
+     "unknown accelerator",
+     9000,
+     8000
+    ]
+   ],
+   "mapping": {
+    "0": [
+     0,
+     "unknown accelerator",
+     9000,
+     8000
+    ]
+   }
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "a",
+     "vendor": "unknown",
+     "total_vram_mb": 0,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    },
+    {
+     "index": 1,
+     "name": "b",
+     "vendor": "unknown",
+     "total_vram_mb": 0,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    }
+   ],
+   "devices": [
+    [
+     0,
+     "amd radeon ai pro r9700",
+     32624,
+     31704
+    ],
+    [
+     1,
+     "amd radeon rx 9070 xt",
+     16304,
+     15416
+    ]
+   ],
+   "mapping": {
+    "0": [
+     0,
+     "amd radeon ai pro r9700",
+     32624,
+     31704
+    ],
+    "1": [
+     1,
+     "amd radeon rx 9070 xt",
+     16304,
+     15416
+    ]
+   }
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "a",
+     "vendor": "unknown",
+     "total_vram_mb": 0,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    },
+    {
+     "index": 1,
+     "name": "b",
+     "vendor": "unknown",
+     "total_vram_mb": 0,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    }
+   ],
+   "devices": [
+    [
+     0,
+     "amd radeon graphics (radv navi48)",
+     16304,
+     16000
+    ],
+    [
+     1,
+     "amd radeon graphics (radv navi48)",
+     32624,
+     32000
+    ]
+   ],
+   "mapping": {
+    "0": [
+     0,
+     "amd radeon graphics (radv navi48)",
+     16304,
+     16000
+    ],
+    "1": [
+     1,
+     "amd radeon graphics (radv navi48)",
+     32624,
+     32000
+    ]
+   }
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "a",
+     "vendor": "unknown",
+     "total_vram_mb": 0,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    },
+    {
+     "index": 1,
+     "name": "b",
+     "vendor": "unknown",
+     "total_vram_mb": 0,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    }
+   ],
+   "devices": [
+    [
+     0,
+     "nvidia geforce rtx 5060 ti",
+     16283,
+     15172
+    ]
+   ],
+   "mapping": {
+    "0": [
+     0,
+     "nvidia geforce rtx 5060 ti",
+     16283,
+     15172
+    ]
+   }
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "a",
+     "vendor": "unknown",
+     "total_vram_mb": 0,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    },
+    {
+     "index": 1,
+     "name": "b",
+     "vendor": "unknown",
+     "total_vram_mb": 0,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    }
+   ],
+   "devices": [
+    [
+     0,
+     "unknown accelerator",
+     9000,
+     8000
+    ]
+   ],
+   "mapping": {
+    "0": [
+     0,
+     "unknown accelerator",
+     9000,
+     8000
+    ]
+   }
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "x",
+     "vendor": "unknown",
+     "total_vram_mb": 16000,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    },
+    {
+     "index": 1,
+     "name": "y",
+     "vendor": "unknown",
+     "total_vram_mb": 16000,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    },
+    {
+     "index": 2,
+     "name": "z",
+     "vendor": "unknown",
+     "total_vram_mb": 5000,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    }
+   ],
+   "devices": [
+    [
+     0,
+     "amd radeon ai pro r9700",
+     32624,
+     31704
+    ],
+    [
+     1,
+     "amd radeon rx 9070 xt",
+     16304,
+     15416
+    ]
+   ],
+   "mapping": {
+    "0": [
+     1,
+     "amd radeon rx 9070 xt",
+     16304,
+     15416
+    ]
+   }
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "x",
+     "vendor": "unknown",
+     "total_vram_mb": 16000,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    },
+    {
+     "index": 1,
+     "name": "y",
+     "vendor": "unknown",
+     "total_vram_mb": 16000,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    },
+    {
+     "index": 2,
+     "name": "z",
+     "vendor": "unknown",
+     "total_vram_mb": 5000,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    }
+   ],
+   "devices": [
+    [
+     0,
+     "amd radeon graphics (radv navi48)",
+     16304,
+     16000
+    ],
+    [
+     1,
+     "amd radeon graphics (radv navi48)",
+     32624,
+     32000
+    ]
+   ],
+   "mapping": {
+    "0": [
+     0,
+     "amd radeon graphics (radv navi48)",
+     16304,
+     16000
+    ]
+   }
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "x",
+     "vendor": "unknown",
+     "total_vram_mb": 16000,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    },
+    {
+     "index": 1,
+     "name": "y",
+     "vendor": "unknown",
+     "total_vram_mb": 16000,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    },
+    {
+     "index": 2,
+     "name": "z",
+     "vendor": "unknown",
+     "total_vram_mb": 5000,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    }
+   ],
+   "devices": [
+    [
+     0,
+     "nvidia geforce rtx 5060 ti",
+     16283,
+     15172
+    ]
+   ],
+   "mapping": {
+    "0": [
+     0,
+     "nvidia geforce rtx 5060 ti",
+     16283,
+     15172
+    ]
+   }
+  },
+  {
+   "gpus": [
+    {
+     "index": 0,
+     "name": "x",
+     "vendor": "unknown",
+     "total_vram_mb": 16000,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    },
+    {
+     "index": 1,
+     "name": "y",
+     "vendor": "unknown",
+     "total_vram_mb": 16000,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    },
+    {
+     "index": 2,
+     "name": "z",
+     "vendor": "unknown",
+     "total_vram_mb": 5000,
+     "free_vram_mb": 0,
+     "gpu_util_percent": 0.0,
+     "hip_index": null,
+     "pci_device_id": null,
+     "runtime_backend": null,
+     "runtime_device": null,
+     "unified_memory": false,
+     "is_integrated": null
+    }
+   ],
+   "devices": [
+    [
+     0,
+     "unknown accelerator",
+     9000,
+     8000
+    ]
+   ],
+   "mapping": {}
+  }
+ ],
+ "parsers": {
+  "nvidia": [
+   {
+    "input": "0, NVIDIA GeForce RTX 5060 Ti, 16311, 15172, 3\n1, NVIDIA GeForce RTX 4090, 24564, 1000, [N/A]\n",
+    "gpus": [
+     {
+      "index": 0,
+      "name": "NVIDIA GeForce RTX 5060 Ti",
+      "vendor": "nvidia",
+      "total_vram_mb": 16311,
+      "free_vram_mb": 15172,
+      "gpu_util_percent": 3.0,
+      "hip_index": null,
+      "pci_device_id": null,
+      "runtime_backend": null,
+      "runtime_device": null,
+      "unified_memory": false,
+      "is_integrated": false
+     },
+     {
+      "index": 1,
+      "name": "NVIDIA GeForce RTX 4090",
+      "vendor": "nvidia",
+      "total_vram_mb": 24564,
+      "free_vram_mb": 1000,
+      "gpu_util_percent": 0.0,
+      "hip_index": null,
+      "pci_device_id": null,
+      "runtime_backend": null,
+      "runtime_device": null,
+      "unified_memory": false,
+      "is_integrated": false
+     }
+    ],
+    "util": {
+     "nvidia geforce rtx 5060 ti": 3.0
+    },
+    "util_input": "0, NVIDIA GeForce RTX 5060 Ti, 3\n1, NVIDIA GeForce RTX 4090, [N/A]\n"
+   },
+   {
+    "input": "0, Broken, [N/A], 100, 5\n  \n",
+    "gpus": [],
+    "util": {},
+    "util_input": "0, Broken, [N/A], 100, 5\n  \n"
+   },
+   {
+    "input": "",
+    "gpus": [],
+    "util": {},
+    "util_input": ""
+   }
+  ],
+  "rocm": [
+   {
+    "json": "{\"card0\": {\"Card Series\": \"Radeon RX 9070 XT\", \"VRAM Total Memory (B)\": \"17095983104\", \"VRAM Total Used Memory (B)\": \"1073741824\", \"GPU use (%)\": \"3\", \"GPU Item (%)\": \"12.5\"}, \"card1\": {\"Card model\": \"0x7551\", \"Total Memory (B)\": \"34359738368 bytes\", \"Used Memory (B)\": \"x\"}, \"system\": {\"Driver version\": \"6.1\"}}",
+    "text": "GPU[0]\t\t: VRAM Total Memory (B): 17095983104\nGPU[0]\t\t: VRAM Total Used Memory (B): 536870912\nGPU[1]\t\t: VRAM Total Memory (B): 8589934592\n",
+    "gpus": [
+     {
+      "index": 0,
+      "name": "Radeon RX 9070 XT",
+      "vendor": "amd",
+      "total_vram_mb": 16304,
+      "free_vram_mb": 15280,
+      "gpu_util_percent": 12.5,
+      "hip_index": null,
+      "pci_device_id": null,
+      "runtime_backend": null,
+      "runtime_device": null,
+      "unified_memory": false,
+      "is_integrated": null
+     },
+     {
+      "index": 1,
+      "name": "0x7551",
+      "vendor": "amd",
+      "total_vram_mb": 32768,
+      "free_vram_mb": 32768,
+      "gpu_util_percent": 0.0,
+      "hip_index": null,
+      "pci_device_id": null,
+      "runtime_backend": null,
+      "runtime_device": null,
+      "unified_memory": false,
+      "is_integrated": null
+     }
+    ]
+   },
+   {
+    "json": "{\"system\": {}}",
+    "text": "GPU[0]\t\t: VRAM Total Memory (B): 17095983104\nGPU[0]\t\t: VRAM Total Used Memory (B): 536870912\nGPU[1]\t\t: VRAM Total Memory (B): 8589934592\n",
+    "gpus": [
+     {
+      "index": 0,
+      "name": "AMD GPU 0",
+      "vendor": "amd",
+      "total_vram_mb": 16304,
+      "free_vram_mb": 15792,
+      "gpu_util_percent": 0.0,
+      "hip_index": null,
+      "pci_device_id": null,
+      "runtime_backend": null,
+      "runtime_device": null,
+      "unified_memory": false,
+      "is_integrated": null
+     },
+     {
+      "index": 1,
+      "name": "AMD GPU 1",
+      "vendor": "amd",
+      "total_vram_mb": 8192,
+      "free_vram_mb": 0,
+      "gpu_util_percent": 0.0,
+      "hip_index": null,
+      "pci_device_id": null,
+      "runtime_backend": null,
+      "runtime_device": null,
+      "unified_memory": false,
+      "is_integrated": null
+     }
+    ]
+   },
+   {
+    "json": "not json",
+    "text": "GPU[0]\t\t: VRAM Total Memory (B): 17095983104\nGPU[0]\t\t: VRAM Total Used Memory (B): 536870912\nGPU[1]\t\t: VRAM Total Memory (B): 8589934592\n",
+    "gpus": [
+     {
+      "index": 0,
+      "name": "AMD GPU 0",
+      "vendor": "amd",
+      "total_vram_mb": 16304,
+      "free_vram_mb": 15792,
+      "gpu_util_percent": 0.0,
+      "hip_index": null,
+      "pci_device_id": null,
+      "runtime_backend": null,
+      "runtime_device": null,
+      "unified_memory": false,
+      "is_integrated": null
+     },
+     {
+      "index": 1,
+      "name": "AMD GPU 1",
+      "vendor": "amd",
+      "total_vram_mb": 8192,
+      "free_vram_mb": 0,
+      "gpu_util_percent": 0.0,
+      "hip_index": null,
+      "pci_device_id": null,
+      "runtime_backend": null,
+      "runtime_device": null,
+      "unified_memory": false,
+      "is_integrated": null
+     }
+    ]
+   }
+  ],
+  "lspci_input": "0000:03:00.0 \"VGA compatible controller [0300]\" \"Advanced Micro Devices, Inc. [AMD/ATI] [1002]\" \"Navi 48 [Radeon RX 9070/9070 XT/9070 GRE] [7550]\" -rc0 \"Sapphire [1da2]\" \"Device [e490]\"\n0000:00:02.0 \"VGA compatible controller [0300]\" \"Intel Corporation [8086]\" \"Arrow Lake-S [Intel Graphics] [7d67]\"\n01:00.0 \"3D controller [0302]\" \"NVIDIA Corporation [10de]\" \"AD102 [GeForce RTX 4090] [2684]\"\n00:1f.3 \"Audio device [0403]\" \"Intel Corporation [8086]\" \"Device [7f50]\"\n04:00.0 \"Display controller [0380]\" \"Advanced Micro Devices, Inc. [1002]\" \"Device [7551]\"\ngarbage line\n",
+  "lspci_map": [
+   [
+    "0000:03:00.0",
+    [
+     "Radeon RX 9070 XT",
+     30032
+    ]
+   ],
+   [
+    "03:00.0",
+    [
+     "Radeon RX 9070 XT",
+     30032
+    ]
+   ],
+   [
+    "0000:00:02.0",
+    [
+     "Intel Graphics",
+     32103
+    ]
+   ],
+   [
+    "00:02.0",
+    [
+     "Intel Graphics",
+     32103
+    ]
+   ],
+   [
+    "01:00.0",
+    [
+     "NVIDIA Corporation AD102 [GeForce RTX 4090]",
+     9860
+    ]
+   ],
+   [
+    "0000:01:00.0",
+    [
+     "NVIDIA Corporation AD102 [GeForce RTX 4090]",
+     9860
+    ]
+   ],
+   [
+    "04:00.0",
+    [
+     "Radeon AI PRO R9700",
+     30033
+    ]
+   ],
+   [
+    "0000:04:00.0",
+    [
+     "Radeon AI PRO R9700",
+     30033
+    ]
+   ]
+  ],
+  "lspci_lines": [
+   {
+    "line": "0000:03:00.0 \"VGA compatible controller [0300]\" \"Advanced Micro Devices, Inc. [AMD/ATI] [1002]\" \"Navi 48 [Radeon RX 9070/9070 XT/9070 GRE] [7550]\" -rc0 \"Sapphire [1da2]\" \"Device [e490]\"",
+    "parsed": [
+     "0000:03:00.0",
+     "VGA compatible controller",
+     "Radeon RX 9070 XT",
+     30032
+    ]
+   },
+   {
+    "line": "0000:00:02.0 \"VGA compatible controller [0300]\" \"Intel Corporation [8086]\" \"Arrow Lake-S [Intel Graphics] [7d67]\"",
+    "parsed": [
+     "0000:00:02.0",
+     "VGA compatible controller",
+     "Intel Graphics",
+     32103
+    ]
+   },
+   {
+    "line": "01:00.0 \"3D controller [0302]\" \"NVIDIA Corporation [10de]\" \"AD102 [GeForce RTX 4090] [2684]\"",
+    "parsed": [
+     "01:00.0",
+     "3D controller",
+     "NVIDIA Corporation AD102 [GeForce RTX 4090]",
+     9860
+    ]
+   },
+   {
+    "line": "00:1f.3 \"Audio device [0403]\" \"Intel Corporation [8086]\" \"Device [7f50]\"",
+    "parsed": [
+     "00:1f.3",
+     "Audio device",
+     "Intel Device",
+     32592
+    ]
+   },
+   {
+    "line": "04:00.0 \"Display controller [0380]\" \"Advanced Micro Devices, Inc. [1002]\" \"Device [7551]\"",
+    "parsed": [
+     "04:00.0",
+     "Display controller",
+     "Radeon AI PRO R9700",
+     30033
+    ]
+   },
+   {
+    "line": "garbage line",
+    "parsed": null
+   }
+  ],
+  "shorten": [
+   {
+    "name": "Advanced Micro Devices, Inc. [AMD/ATI] Navi 48 [Radeon RX 9070 XT]",
+    "id": null,
+    "result": "Radeon RX 9070 XT"
+   },
+   {
+    "name": "Advanced Micro Devices, Inc. Device",
+    "id": null,
+    "result": "Advanced Micro Devices, Inc. Device"
+   },
+   {
+    "name": "Advanced Micro Devices, Inc.  x",
+    "id": null,
+    "result": "Advanced Micro Devices, Inc. x"
+   },
+   {
+    "name": "Intel Corporation Arrow Lake-S [Intel Graphics]",
+    "id": null,
+    "result": "Intel Graphics"
+   },
+   {
+    "name": "Intel Corporation DG2 [Arc A770]",
+    "id": null,
+    "result": "Intel Arc A770"
+   },
+   {
+    "name": "Intel Corporation   Device 1234",
+    "id": null,
+    "result": "Intel Device 1234"
+   },
+   {
+    "name": "whatever",
+    "id": 30032,
+    "result": "Radeon RX 9070 XT"
+   },
+   {
+    "name": "whatever",
+    "id": 30033,
+    "result": "Radeon AI PRO R9700"
+   },
+   {
+    "name": "NVIDIA Corporation   AD102",
+    "id": null,
+    "result": "NVIDIA Corporation AD102"
+   }
+  ],
+  "vulkan_summary_input": "==========\nVULKANINFO\n==========\nDevices:\n========\nGPU0:\n\tapiVersion = 1.4.3\n\tdeviceID = 0x7551\n\tdeviceName = AMD Radeon AI PRO R9700\n\tdeviceName = ignored\nGPU1:\n\tdeviceName = AMD Radeon RX 9070 XT\n\tdeviceID = 0x7550\nGPU2:\n\tdeviceID = 0x1234\n",
+  "vulkan_summary": [
+   [
+    0,
+    "amd radeon ai pro r9700",
+    30033
+   ],
+   [
+    1,
+    "amd radeon rx 9070 xt",
+    30032
+   ]
+  ],
+  "vulkan_json_input": "WARNING: something\n{\"ArrayOfVkPhysicalDeviceProperties\": [{\"VkPhysicalDeviceProperties\": {\"deviceName\": \"AMD Radeon RX 9070 XT\"}}, {\"properties\": {\"deviceName\": \" Intel(R) Graphics \"}}]}",
+  "vulkan_json_order": [
+   "amd radeon rx 9070 xt",
+   "intel(r) graphics"
+  ],
+  "vulkan_text_input": "deviceName     = AMD Radeon RX 9070 XT\n  deviceName = amd radeon rx 9070 xt\ndeviceName = llvmpipe\n",
+  "vulkan_text_order": [
+   "amd radeon rx 9070 xt",
+   "llvmpipe"
+  ]
+ },
+ "scenarios": [
+  {
+   "input": {
+    "name": "windows-dual-amd-plus-igpu",
+    "llama": "Available devices:\n  Vulkan0: AMD Radeon AI PRO R9700 (32624 MiB, 31704 MiB free)\n  Vulkan1: AMD Radeon RX 9070 XT (16304 MiB, 15416 MiB free)\n",
+    "windows": [
+     {
+      "index": 0,
+      "name": "AMD Radeon RX 9070 XT",
+      "vendor": "amd",
+      "total_vram_mb": 16304,
+      "free_vram_mb": 14000,
+      "is_integrated": false
+     },
+     {
+      "index": 1,
+      "name": "AMD Radeon AI PRO R9700",
+      "vendor": "amd",
+      "total_vram_mb": 32624,
+      "free_vram_mb": 30000,
+      "is_integrated": false
+     },
+     {
+      "index": 2,
+      "name": "Intel(R) Graphics",
+      "vendor": "intel",
+      "total_vram_mb": 128,
+      "free_vram_mb": 0,
+      "is_integrated": true,
+      "unified_memory": true
+     }
+    ],
+    "pci_ids": {
+     "amd radeon rx 9070 xt": 30032,
+     "amd radeon ai pro r9700": 30033
+    }
+   },
+   "expected": {
+    "os_name": "TestOS 1.0",
+    "cpu_name": "Test CPU",
+    "cpu_cores_physical": 8,
+    "cpu_cores_logical": 16,
+    "total_ram_gb": 64.0,
+    "free_ram_gb": 40.0,
+    "gpus": [
+     {
+      "index": 1,
+      "name": "AMD Radeon AI PRO R9700",
+      "vendor": "amd",
+      "total_vram_mb": 32624,
+      "free_vram_mb": 31704,
+      "gpu_util_percent": 0.0,
+      "hip_index": 0,
+      "pci_device_id": 30033,
+      "runtime_backend": "Vulkan",
+      "runtime_device": "Vulkan0",
+      "unified_memory": false,
+      "is_integrated": false
+     },
+     {
+      "index": 0,
+      "name": "AMD Radeon RX 9070 XT",
+      "vendor": "amd",
+      "total_vram_mb": 16304,
+      "free_vram_mb": 15416,
+      "gpu_util_percent": 0.0,
+      "hip_index": 1,
+      "pci_device_id": 30032,
+      "runtime_backend": "Vulkan",
+      "runtime_device": "Vulkan1",
+      "unified_memory": false,
+      "is_integrated": false
+     }
+    ],
+    "ignored_gpus": [
+     {
+      "index": 2,
+      "name": "Intel(R) Graphics",
+      "vendor": "intel",
+      "total_vram_mb": 128,
+      "free_vram_mb": 0,
+      "gpu_util_percent": 0.0,
+      "hip_index": null,
+      "pci_device_id": null,
+      "runtime_backend": null,
+      "runtime_device": null,
+      "unified_memory": true,
+      "is_integrated": true
+     }
+    ]
+   },
+   "formatted": "OS:   TestOS 1.0\nCPU:  Test CPU (8C/16T)\nRAM:  64.0 GB total, 40.0 GB free\nGPU1: [amd] AMD Radeon AI PRO R9700 (31.9 GB total, 31.0 GB free, Vulkan)\nGPU0: [amd] AMD Radeon RX 9070 XT (15.9 GB total, 15.1 GB free, Vulkan)\n      (not used by selected runtime: [intel] Intel(R) Graphics, 0.1 GB)"
+  },
+  {
+   "input": {
+    "name": "nvidia-skip-windows-dup",
+    "llama": "Available devices:\n  CUDA0: NVIDIA GeForce RTX 5060 Ti (16283 MiB, 15172 MiB free)\n",
+    "nvidia": [
+     {
+      "index": 0,
+      "name": "NVIDIA GeForce RTX 5060 Ti",
+      "vendor": "nvidia",
+      "total_vram_mb": 16311,
+      "free_vram_mb": 15000,
+      "gpu_util_percent": 4.0,
+      "is_integrated": false
+     }
+    ],
+    "windows": [
+     {
+      "index": 0,
+      "name": "NVIDIA GeForce RTX 5060 Ti",
+      "vendor": "nvidia",
+      "total_vram_mb": 16311
+     },
+     {
+      "index": 1,
+      "name": "AMD Radeon(TM) Graphics",
+      "vendor": "amd",
+      "total_vram_mb": 512,
+      "is_integrated": true,
+      "unified_memory": true
+     }
+    ]
+   },
+   "expected": {
+    "os_name": "TestOS 1.0",
+    "cpu_name": "Test CPU",
+    "cpu_cores_physical": 8,
+    "cpu_cores_logical": 16,
+    "total_ram_gb": 64.0,
+    "free_ram_gb": 40.0,
+    "gpus": [
+     {
+      "index": 0,
+      "name": "NVIDIA GeForce RTX 5060 Ti",
+      "vendor": "nvidia",
+      "total_vram_mb": 16283,
+      "free_vram_mb": 15172,
+      "gpu_util_percent": 4.0,
+      "hip_index": 0,
+      "pci_device_id": null,
+      "runtime_backend": "CUDA",
+      "runtime_device": "CUDA0",
+      "unified_memory": false,
+      "is_integrated": false
+     }
+    ],
+    "ignored_gpus": [
+     {
+      "index": 1,
+      "name": "AMD Radeon(TM) Graphics",
+      "vendor": "amd",
+      "total_vram_mb": 512,
+      "free_vram_mb": 0,
+      "gpu_util_percent": 0.0,
+      "hip_index": null,
+      "pci_device_id": null,
+      "runtime_backend": null,
+      "runtime_device": null,
+      "unified_memory": true,
+      "is_integrated": true
+     }
+    ]
+   },
+   "formatted": "OS:   TestOS 1.0\nCPU:  Test CPU (8C/16T)\nRAM:  64.0 GB total, 40.0 GB free\nGPU0: [nvidia] NVIDIA GeForce RTX 5060 Ti (15.9 GB total, 14.8 GB free, CUDA)\n      (not used by selected runtime: [amd] AMD Radeon(TM) Graphics, 0.5 GB)"
+  },
+  {
+   "input": {
+    "name": "linux-rocm-drm-merge",
+    "llama": null,
+    "amd": [
+     {
+      "index": 0,
+      "name": "Radeon RX 9070 XT",
+      "vendor": "amd",
+      "total_vram_mb": 0,
+      "free_vram_mb": 0,
+      "gpu_util_percent": 0.0
+     }
+    ],
+    "linux_drm": [
+     {
+      "index": 0,
+      "name": "Radeon RX 9070 XT",
+      "vendor": "amd",
+      "total_vram_mb": 16304,
+      "free_vram_mb": 15900,
+      "gpu_util_percent": 7.0,
+      "pci_device_id": 30032,
+      "is_integrated": false
+     },
+     {
+      "index": 1,
+      "name": "Intel Graphics",
+      "vendor": "intel",
+      "total_vram_mb": 0,
+      "pci_device_id": 32103,
+      "is_integrated": true,
+      "unified_memory": true
+     }
+    ],
+    "vulkan_summary": [
+     [
+      0,
+      "amd radeon rx 9070 xt (radv gfx1201)",
+      30032
+     ],
+     [
+      1,
+      "intel(r) graphics",
+      32103
+     ]
+    ]
+   },
+   "expected": {
+    "os_name": "TestOS 1.0",
+    "cpu_name": "Test CPU",
+    "cpu_cores_physical": 8,
+    "cpu_cores_logical": 16,
+    "total_ram_gb": 64.0,
+    "free_ram_gb": 40.0,
+    "gpus": [
+     {
+      "index": 0,
+      "name": "Radeon RX 9070 XT",
+      "vendor": "amd",
+      "total_vram_mb": 0,
+      "free_vram_mb": 0,
+      "gpu_util_percent": 0.0,
+      "hip_index": 0,
+      "pci_device_id": null,
+      "runtime_backend": null,
+      "runtime_device": null,
+      "unified_memory": false,
+      "is_integrated": null
+     }
+    ],
+    "ignored_gpus": [
+     {
+      "index": 1,
+      "name": "Intel Graphics",
+      "vendor": "intel",
+      "total_vram_mb": 0,
+      "free_vram_mb": 0,
+      "gpu_util_percent": 0.0,
+      "hip_index": 1,
+      "pci_device_id": 32103,
+      "runtime_backend": null,
+      "runtime_device": null,
+      "unified_memory": true,
+      "is_integrated": true
+     }
+    ]
+   },
+   "formatted": "OS:   TestOS 1.0\nCPU:  Test CPU (8C/16T)\nRAM:  64.0 GB total, 40.0 GB free\nGPU0: [amd] Radeon RX 9070 XT (VRAM unknown)\n      (not used by selected runtime: [intel] Intel Graphics, VRAM unknown)"
+  },
+  {
+   "input": {
+    "name": "apple-metal",
+    "llama": "Available devices:\n  Metal0: Apple M3 Max (98304 MiB, 98304 MiB free)\n",
+    "apple": [
+     {
+      "index": 0,
+      "name": "Apple Silicon (Apple M3 Max)",
+      "vendor": "apple",
+      "total_vram_mb": 131072,
+      "free_vram_mb": 60000,
+      "unified_memory": true,
+      "is_integrated": true
+     }
+    ],
+    "memory": {
+     "total": 137438953472,
+     "available": 41943040000
+    }
+   },
+   "expected": {
+    "os_name": "TestOS 1.0",
+    "cpu_name": "Test CPU",
+    "cpu_cores_physical": 8,
+    "cpu_cores_logical": 16,
+    "total_ram_gb": 128.0,
+    "free_ram_gb": 39.0625,
+    "gpus": [
+     {
+      "index": 0,
+      "name": "Apple Silicon (Apple M3 Max)",
+      "vendor": "apple",
+      "total_vram_mb": 98304,
+      "free_vram_mb": 40000,
+      "gpu_util_percent": 0.0,
+      "hip_index": 0,
+      "pci_device_id": null,
+      "runtime_backend": "Metal",
+      "runtime_device": "Metal0",
+      "unified_memory": true,
+      "is_integrated": true
+     }
+    ],
+    "ignored_gpus": []
+   },
+   "formatted": "OS:   TestOS 1.0\nCPU:  Test CPU (8C/16T)\nMEM:  128.0 GB unified, 39.1 GB accelerator-addressable/available (CPU + GPU shared)\nGPU0: [apple] Apple Silicon (Apple M3 Max) (unified/shared memory, Metal)"
+  },
+  {
+   "input": {
+    "name": "openvino-synthetic",
+    "llama": "Available devices:\n  OPENVINO0: OpenVINO Runtime (32000 MiB, 30000 MiB free)\n  CPU0: cpu (1 MiB, 1 MiB free)\n",
+    "windows": [
+     {
+      "index": 0,
+      "name": "Intel(R) Arc(TM) Graphics",
+      "vendor": "intel",
+      "total_vram_mb": 0,
+      "is_integrated": true,
+      "unified_memory": true
+     }
+    ]
+   },
+   "expected": {
+    "os_name": "TestOS 1.0",
+    "cpu_name": "Test CPU",
+    "cpu_cores_physical": 8,
+    "cpu_cores_logical": 16,
+    "total_ram_gb": 64.0,
+    "free_ram_gb": 40.0,
+    "gpus": [
+     {
+      "index": 0,
+      "name": "OpenVINO Runtime",
+      "vendor": "intel",
+      "total_vram_mb": 32000,
+      "free_vram_mb": 30000,
+      "gpu_util_percent": 0.0,
+      "hip_index": 0,
+      "pci_device_id": null,
+      "runtime_backend": "OPENVINO",
+      "runtime_device": "OPENVINO0",
+      "unified_memory": true,
+      "is_integrated": false
+     }
+    ],
+    "ignored_gpus": [
+     {
+      "index": 0,
+      "name": "Intel(R) Arc(TM) Graphics",
+      "vendor": "intel",
+      "total_vram_mb": 0,
+      "free_vram_mb": 0,
+      "gpu_util_percent": 0.0,
+      "hip_index": null,
+      "pci_device_id": null,
+      "runtime_backend": null,
+      "runtime_device": null,
+      "unified_memory": true,
+      "is_integrated": true
+     }
+    ]
+   },
+   "formatted": "OS:   TestOS 1.0\nCPU:  Test CPU (8C/16T)\nMEM:  64.0 GB unified, 29.3 GB accelerator-addressable/available (CPU + GPU shared)\nGPU0: [intel] OpenVINO Runtime (unified/shared memory, OPENVINO)\n      (not used by selected runtime: [intel] Intel(R) Arc(TM) Graphics, VRAM unknown)"
+  },
+  {
+   "input": {
+    "name": "cpu-only-runtime",
+    "llama": "Available devices:\n",
+    "windows": [
+     {
+      "index": 0,
+      "name": "AMD Radeon RX 9070 XT",
+      "vendor": "amd",
+      "total_vram_mb": 16304,
+      "free_vram_mb": 16000,
+      "is_integrated": false
+     }
+    ]
+   },
+   "expected": {
+    "os_name": "TestOS 1.0",
+    "cpu_name": "Test CPU",
+    "cpu_cores_physical": 8,
+    "cpu_cores_logical": 16,
+    "total_ram_gb": 64.0,
+    "free_ram_gb": 40.0,
+    "gpus": [],
+    "ignored_gpus": [
+     {
+      "index": 0,
+      "name": "AMD Radeon RX 9070 XT",
+      "vendor": "amd",
+      "total_vram_mb": 16304,
+      "free_vram_mb": 16000,
+      "gpu_util_percent": 0.0,
+      "hip_index": null,
+      "pci_device_id": null,
+      "runtime_backend": null,
+      "runtime_device": null,
+      "unified_memory": false,
+      "is_integrated": false
+     }
+    ]
+   },
+   "formatted": "OS:   TestOS 1.0\nCPU:  Test CPU (8C/16T)\nRAM:  64.0 GB total, 40.0 GB free\nGPU:  none detected (CPU-only inference)\n      (not used by selected runtime: [amd] AMD Radeon RX 9070 XT, 15.9 GB)"
+  },
+  {
+   "input": {
+    "name": "no-runtime-vulkan-fallback",
+    "llama": null,
+    "windows": [
+     {
+      "index": 0,
+      "name": "AMD Radeon RX 9070 XT",
+      "vendor": "amd",
+      "total_vram_mb": 16304,
+      "is_integrated": false
+     },
+     {
+      "index": 1,
+      "name": "AMD Radeon AI PRO R9700",
+      "vendor": "amd",
+      "total_vram_mb": 32624,
+      "is_integrated": false
+     }
+    ],
+    "pci_ids": {
+     "amd radeon ai pro r9700": 30033
+    },
+    "vulkan_summary": [
+     [
+      0,
+      "amd radeon ai pro r9700",
+      30033
+     ]
+    ],
+    "vulkan_order": [
+     "amd radeon ai pro r9700",
+     "amd radeon rx 9070 xt"
+    ]
+   },
+   "expected": {
+    "os_name": "TestOS 1.0",
+    "cpu_name": "Test CPU",
+    "cpu_cores_physical": 8,
+    "cpu_cores_logical": 16,
+    "total_ram_gb": 64.0,
+    "free_ram_gb": 40.0,
+    "gpus": [
+     {
+      "index": 1,
+      "name": "AMD Radeon AI PRO R9700",
+      "vendor": "amd",
+      "total_vram_mb": 32624,
+      "free_vram_mb": 0,
+      "gpu_util_percent": 0.0,
+      "hip_index": 0,
+      "pci_device_id": 30033,
+      "runtime_backend": null,
+      "runtime_device": null,
+      "unified_memory": false,
+      "is_integrated": false
+     },
+     {
+      "index": 0,
+      "name": "AMD Radeon RX 9070 XT",
+      "vendor": "amd",
+      "total_vram_mb": 16304,
+      "free_vram_mb": 0,
+      "gpu_util_percent": 0.0,
+      "hip_index": null,
+      "pci_device_id": null,
+      "runtime_backend": null,
+      "runtime_device": null,
+      "unified_memory": false,
+      "is_integrated": false
+     }
+    ],
+    "ignored_gpus": []
+   },
+   "formatted": "OS:   TestOS 1.0\nCPU:  Test CPU (8C/16T)\nRAM:  64.0 GB total, 40.0 GB free\nGPU1: [amd] AMD Radeon AI PRO R9700 (31.9 GB total, 0.0 GB free)\nGPU0: [amd] AMD Radeon RX 9070 XT (15.9 GB total, 0.0 GB free)"
+  },
+  {
+   "input": {
+    "name": "same-detector-similar-names",
+    "llama": null,
+    "nvidia": [
+     {
+      "index": 0,
+      "name": "NVIDIA GeForce RTX 3060",
+      "vendor": "nvidia",
+      "total_vram_mb": 12288
+     },
+     {
+      "index": 1,
+      "name": "NVIDIA GeForce RTX 3060 Ti",
+      "vendor": "nvidia",
+      "total_vram_mb": 8192
+     }
+    ],
+    "vulkan_order": [
+     "nvidia geforce rtx 3060 ti",
+     "nvidia geforce rtx 3060"
+    ]
+   },
+   "expected": {
+    "os_name": "TestOS 1.0",
+    "cpu_name": "Test CPU",
+    "cpu_cores_physical": 8,
+    "cpu_cores_logical": 16,
+    "total_ram_gb": 64.0,
+    "free_ram_gb": 40.0,
+    "gpus": [
+     {
+      "index": 0,
+      "name": "NVIDIA GeForce RTX 3060",
+      "vendor": "nvidia",
+      "total_vram_mb": 12288,
+      "free_vram_mb": 0,
+      "gpu_util_percent": 0.0,
+      "hip_index": 0,
+      "pci_device_id": null,
+      "runtime_backend": null,
+      "runtime_device": null,
+      "unified_memory": false,
+      "is_integrated": null
+     },
+     {
+      "index": 1,
+      "name": "NVIDIA GeForce RTX 3060 Ti",
+      "vendor": "nvidia",
+      "total_vram_mb": 8192,
+      "free_vram_mb": 0,
+      "gpu_util_percent": 0.0,
+      "hip_index": null,
+      "pci_device_id": null,
+      "runtime_backend": null,
+      "runtime_device": null,
+      "unified_memory": false,
+      "is_integrated": null
+     }
+    ],
+    "ignored_gpus": []
+   },
+   "formatted": "OS:   TestOS 1.0\nCPU:  Test CPU (8C/16T)\nRAM:  64.0 GB total, 40.0 GB free\nGPU0: [nvidia] NVIDIA GeForce RTX 3060 (12.0 GB total, 0.0 GB free)\nGPU1: [nvidia] NVIDIA GeForce RTX 3060 Ti (8.0 GB total, 0.0 GB free)"
+  },
+  {
+   "input": {
+    "name": "no-memory-info",
+    "llama": null,
+    "memory": null,
+    "windows": []
+   },
+   "expected": {
+    "os_name": "TestOS 1.0",
+    "cpu_name": "Test CPU",
+    "cpu_cores_physical": 8,
+    "cpu_cores_logical": 16,
+    "total_ram_gb": 0.0,
+    "free_ram_gb": 0.0,
+    "gpus": [],
+    "ignored_gpus": []
+   },
+   "formatted": "OS:   TestOS 1.0\nCPU:  Test CPU (8C/16T)\nRAM:  0.0 GB total, 0.0 GB free\nGPU:  none detected (CPU-only inference)"
+  }
+ ]
+}

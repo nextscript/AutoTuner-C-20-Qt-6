@@ -1,0 +1,357 @@
+#include "tuning/KvMath.h"
+
+#include "gguf/ModelMetadata.h"
+#include "tuning/CommandAdapt.h"
+#include "tuning/Preflight.h"
+
+#include <QRegularExpression>
+#include <QSet>
+
+namespace autotuner::tuning {
+
+const QStringList &kvHeadCountSuffixes()
+{
+    static const QStringList s = {QStringLiteral("attention.head_count_kv"), QStringLiteral("attention.kv_head_count"),
+                                  QStringLiteral("attention.num_key_value_heads"), QStringLiteral("kv_head_count"),
+                                  QStringLiteral("num_key_value_heads")};
+    return s;
+}
+
+namespace {
+
+long long archInt(const Json &md, const QString &arch, const char *suffix)
+{
+    return metadataArchInt(md, arch, {QString::fromLatin1(suffix)});
+}
+
+constexpr double kMiB = 1024.0 * 1024.0;
+
+const QSet<QString> &recurrentArchs()
+{
+    static const QSet<QString> s = {QStringLiteral("mamba"), QStringLiteral("mamba2"), QStringLiteral("rwkv6"),
+                                    QStringLiteral("rwkv6qwen2"), QStringLiteral("rwkv7"), QStringLiteral("arwkv7")};
+    return s;
+}
+
+} // namespace
+
+double kvPerTokenForInterleavedAttention(const Json &md, const QString &arch, Json heads)
+{
+    const Json *patternPtr = metadataArchValue(md, arch, {QStringLiteral("attention.sliding_window_pattern")});
+    Json pattern = patternPtr ? *patternPtr : Json(nullptr);
+    long long kl = archInt(md, arch, "attention.key_length");
+    long long vl = archInt(md, arch, "attention.value_length");
+    const long long nHeads = archInt(md, arch, "attention.head_count");
+    const long long embd = archInt(md, arch, "embedding_length");
+    const long long nLayers = archInt(md, arch, "block_count");
+
+    if (nLayers > 1 && heads.is_array() && !heads.empty() && (long long)heads.size() < nLayers) {
+        const Json scalar = heads[0];
+        heads = Json::array();
+        for (long long i = 0; i < nLayers; ++i)
+            heads.push_back(scalar);
+    }
+    if (nLayers > 1 && pattern.is_array() && !pattern.empty() && (long long)pattern.size() < nLayers) {
+        const Json scalar = pattern[0];
+        pattern = Json::array();
+        for (long long i = 0; i < nLayers; ++i)
+            pattern.push_back(scalar);
+    }
+    if (kl <= 0 || vl <= 0) {
+        if (nHeads > 0 && embd > 0) {
+            const long long headSize = std::max<long long>(1, embd / nHeads);
+            if (kl <= 0)
+                kl = headSize;
+            if (vl <= 0)
+                vl = headSize;
+        } else {
+            return 0.0;
+        }
+    }
+    long long fullKv = 0;
+    if (pattern.is_array() && !pattern.empty()) {
+        for (size_t i = 0; i < heads.size(); ++i) {
+            if (i >= pattern.size())
+                break;
+            if (!py::truthy(pattern[i]))
+                if (auto h = py::toInt(heads[i]))
+                    fullKv += *h;
+        }
+    } else {
+        for (const auto &h : heads)
+            if (auto v = py::toInt(h))
+                fullKv += *v;
+    }
+    if (fullKv <= 0)
+        return 0.0;
+    return double(fullKv * (kl + vl) * 2) / kMiB;
+}
+
+bool metadataIsMla(const Json &md, const QString &arch)
+{
+    return archInt(md, arch, "attention.key_length_mla") > 0 && archInt(md, arch, "attention.value_length_mla") > 0;
+}
+
+double kvPerTokenTotalMbFromMetadata(const Json &md)
+{
+    if (!py::truthy(md))
+        return 0.0;
+    const Json *archV = py::get(md, "general.architecture");
+    if (archV == nullptr || !py::truthy(*archV))
+        return 0.0;
+    const QString arch = py::q(py::str(*archV));
+    const Json *nkvRaw = metadataArchValue(md, arch, kvHeadCountSuffixes());
+    if (nkvRaw != nullptr && nkvRaw->is_array() && !nkvRaw->empty())
+        return kvPerTokenForInterleavedAttention(md, arch, *nkvRaw);
+
+    long long nLayers = gguf::attentionLayerCount(md);
+    if (nLayers <= 0)
+        nLayers = archInt(md, arch, "block_count");
+    const long long nHeads = archInt(md, arch, "attention.head_count");
+    long long nKv = metadataArchInt(md, arch, kvHeadCountSuffixes());
+    const long long embd = archInt(md, arch, "embedding_length");
+    long long kl = archInt(md, arch, "attention.key_length");
+    long long vl = archInt(md, arch, "attention.value_length");
+    if (nLayers <= 0)
+        return 0.0;
+    if (kl <= 0 || vl <= 0) {
+        if (nHeads > 0 && embd > 0) {
+            const long long headSize = std::max<long long>(1, embd / nHeads);
+            if (kl <= 0)
+                kl = headSize;
+            if (vl <= 0)
+                vl = headSize;
+        } else {
+            return 0.0;
+        }
+    }
+    if (nKv <= 0)
+        nKv = nHeads > 0 ? nHeads : 1;
+    if (arch.toLower() == QLatin1String("gpt-oss") && archInt(md, arch, "attention.sliding_window") > 0
+        && metadataArchValue(md, arch, {QStringLiteral("attention.sliding_window_pattern")}) == nullptr)
+        nLayers = (nLayers + 1) / 2;
+    if (metadataIsMla(md, arch))
+        vl = 0;
+    return double(nLayers * nKv * (kl + vl) * 2) / kMiB;
+}
+
+std::pair<double, double> kvPerTokenPartsMbFromMetadata(const Json &md)
+{
+    const double total = kvPerTokenTotalMbFromMetadata(md);
+    if (total <= 0)
+        return {0.0, 0.0};
+    const Json *archV = py::get(md, "general.architecture");
+    const QString arch = archV == nullptr ? QString() : py::q(py::strOrEmpty(*archV));
+    if (metadataIsMla(md, arch))
+        return {total, 0.0};
+    long long kl = archInt(md, arch, "attention.key_length");
+    long long vl = archInt(md, arch, "attention.value_length");
+    if (kl <= 0 || vl <= 0) {
+        const long long nHeads = archInt(md, arch, "attention.head_count");
+        const long long embd = archInt(md, arch, "embedding_length");
+        if (nHeads > 0 && embd > 0) {
+            const long long headSize = std::max<long long>(1, embd / nHeads);
+            kl = kl > 0 ? kl : headSize;
+            vl = vl > 0 ? vl : headSize;
+        }
+    }
+    const long long denom = kl + vl;
+    double keyMb, valueMb;
+    if (denom <= 0) {
+        keyMb = total / 2.0;
+        valueMb = total / 2.0;
+    } else {
+        keyMb = total * double(kl) / double(denom);
+        valueMb = total * double(vl) / double(denom);
+    }
+    if (arch.toLower() == QLatin1String("qwen4exp")) {
+        const long long nAttention = gguf::attentionLayerCount(md);
+        const long long indexerKl = archInt(md, arch, "attention.indexer.key_length");
+        if (nAttention > 0 && indexerKl > 0 && vl > 0) {
+            keyMb += double(nAttention * indexerKl * 2) / kMiB;
+            valueMb += double(nAttention * vl * 2) / kMiB;
+        }
+    }
+    return {keyMb, valueMb};
+}
+
+double kvPerTokenMbFromMetadata(const Json &md)
+{
+    const auto [k, v] = kvPerTokenPartsMbFromMetadata(md);
+    return k + v;
+}
+
+double recurrentStateGbFromMetadata(const Json &md, long long nParallel, long long snapshotCount)
+{
+    if (!py::truthy(md))
+        return 0.0;
+    const Json *archV = py::get(md, "general.architecture");
+    const QString arch = archV == nullptr ? QString() : py::q(py::strOrEmpty(*archV)).toLower();
+    if (arch.isEmpty())
+        return 0.0;
+    const long long totalLayers = gguf::layerCount(md);
+    if (totalLayers <= 0 || !gguf::isHybridArchitecture(md))
+        return 0.0;
+    const long long recurrentLayers = recurrentArchs().contains(arch)
+                                          ? totalLayers
+                                          : std::max<long long>(0, totalLayers - gguf::attentionLayerCount(md));
+    if (recurrentLayers <= 0)
+        return 0.0;
+    const long long nEmbd = archInt(md, arch, "embedding_length");
+    const long long nHeads = archInt(md, arch, "attention.head_count");
+    long long keyLength = archInt(md, arch, "attention.key_length");
+    const long long conv = archInt(md, arch, "ssm.conv_kernel");
+    const long long inner = archInt(md, arch, "ssm.inner_size");
+    const long long state = archInt(md, arch, "ssm.state_size");
+    const long long groups = archInt(md, arch, "ssm.group_count");
+    long long r = 0, sEl = 0;
+    const long long wkvHead = archInt(md, arch, "wkv.head_size");
+    if (wkvHead > 0 && nEmbd > 0) {
+        const long long shifts = std::max<long long>(1, archInt(md, arch, "token_shift_count"));
+        r = shifts * nEmbd;
+        sEl = nEmbd * wkvHead;
+    } else {
+        const long long shortconv = archInt(md, arch, "shortconv.l_cache");
+        const long long kdaHead = archInt(md, arch, "kda.head_dim");
+        if (shortconv > 0 && nEmbd > 0) {
+            r = nEmbd * std::max<long long>(0, shortconv - 1);
+        } else if (kdaHead > 0 && nHeads > 0) {
+            r = 3 * std::max<long long>(0, conv - 1) * nHeads * kdaHead;
+            sEl = kdaHead * kdaHead * nHeads;
+        } else if (arch == QLatin1String("minimax-01") || arch == QLatin1String("minimax_01")) {
+            if (keyLength <= 0 && nHeads > 0 && nEmbd > 0)
+                keyLength = std::max<long long>(1, nEmbd / nHeads);
+            if (keyLength > 0 && nHeads > 0)
+                sEl = keyLength * keyLength * nHeads;
+        } else {
+            if (conv > 0 && inner > 0)
+                r = std::max<long long>(0, conv - 1)
+                    * (inner + 2 * std::max<long long>(0, groups) * std::max<long long>(0, state));
+            if (state > 0 && inner > 0)
+                sEl = state * inner;
+        }
+    }
+    const long long perLayer = r + sEl;
+    if (perLayer <= 0)
+        return 0.0;
+    const long long rows = std::max<long long>(1, nParallel) * (1 + std::max<long long>(0, snapshotCount));
+    const double totalBytes = double(recurrentLayers) * double(perLayer) * double(rows) * 4.0;
+    return totalBytes / (1024.0 * 1024.0 * 1024.0);
+}
+
+double resolveKvPerTokenMb(const gguf::ModelEntry &model, double paramsBillion)
+{
+    const double md = kvPerTokenMbFromMetadata(model.metadata);
+    return md > 0 ? md : kvPerTokenMbF16(paramsBillion);
+}
+
+std::pair<double, double> resolveKvPerTokenPartsMb(const gguf::ModelEntry &model, double paramsBillion)
+{
+    const auto [k, v] = kvPerTokenPartsMbFromMetadata(model.metadata);
+    if (k + v > 0)
+        return {k, v};
+    const Json *archV = py::get(model.metadata, "general.architecture");
+    const QString arch = archV == nullptr ? QString() : py::q(py::strOrEmpty(*archV)).toLower();
+    if (recurrentArchs().contains(arch))
+        return {1e-6, 1e-6};
+    const double total = kvPerTokenMbF16(paramsBillion);
+    return {total / 2.0, total / 2.0};
+}
+
+double kvQuantFactor(const QString &quant)
+{
+    const QString q = quant.toLower();
+    if (q == QLatin1String("f16") || q == QLatin1String("fp16") || q == QLatin1String("bf16"))
+        return 1.0;
+    if (q == QLatin1String("q8_0") || q == QLatin1String("q8_1") || q == QLatin1String("q8"))
+        return 0.55;
+    if (q == QLatin1String("q5_0") || q == QLatin1String("q5_1") || q == QLatin1String("q5"))
+        return 0.40;
+    if (q == QLatin1String("q4_0") || q == QLatin1String("q4_1") || q == QLatin1String("q4") || q == QLatin1String("iq4_nl"))
+        return 0.32;
+    if (q == QLatin1String("turbo4"))
+        return 0.27;
+    if (q == QLatin1String("turbo3") || q == QLatin1String("tq3_0"))
+        return 0.24;
+    if (q == QLatin1String("turbo3_tcq"))
+        return 0.20;
+    if (q == QLatin1String("turbo2"))
+        return 0.16;
+    if (q == QLatin1String("turbo2_tcq"))
+        return 0.13;
+    return 0.55;
+}
+
+const QSet<QString> &knownMoeArchs()
+{
+    static const QSet<QString> knownMoe = {
+        QStringLiteral("afmoe"), QStringLiteral("arctic"), QStringLiteral("bailingmoe"), QStringLiteral("bailingmoe2"),
+        QStringLiteral("bailingmoe2.5"), QStringLiteral("bailingmoe3"), QStringLiteral("bailingmoe2_5"),
+        QStringLiteral("bailing_hybrid"), QStringLiteral("cohere2moe"), QStringLiteral("dbrx"), QStringLiteral("deepseek"),
+        QStringLiteral("deepseek2"), QStringLiteral("deepseek32"), QStringLiteral("deepseek4"), QStringLiteral("deepseek41"),
+        QStringLiteral("dots1"), QStringLiteral("ernie4_5-moe"), QStringLiteral("ernie4_5_moe"), QStringLiteral("exaone-moe"),
+        QStringLiteral("glm4moe"), QStringLiteral("glm5next"), QStringLiteral("glm5-next"), QStringLiteral("gpt-oss"),
+        QStringLiteral("granitemoe"), QStringLiteral("granitemoehybrid"), QStringLiteral("grok"), QStringLiteral("grovemoe"),
+        QStringLiteral("hunyuan-moe"), QStringLiteral("hunyuan_moe"), QStringLiteral("hyv4"), QStringLiteral("hy_v4"),
+        QStringLiteral("jamba"), QStringLiteral("kimi-k3"), QStringLiteral("kimi_k3"), QStringLiteral("kimi-k31"),
+        QStringLiteral("kimi-linear"), QStringLiteral("lfm2moe"), QStringLiteral("llada-moe"), QStringLiteral("llada_moe"),
+        QStringLiteral("mellum"), QStringLiteral("metis16"), QStringLiteral("minimax-01"), QStringLiteral("minimax-m2"),
+        QStringLiteral("minimax-m3"), QStringLiteral("nemotron_h_moe"), QStringLiteral("nemotron-h-moe"),
+        QStringLiteral("nomic-bert-moe"), QStringLiteral("olmoe"), QStringLiteral("phimoe"), QStringLiteral("beam"),
+        QStringLiteral("clover_moe"), QStringLiteral("flint"), QStringLiteral("kolibri1"), QStringLiteral("mistral-large4"),
+        QStringLiteral("muse-spark"), QStringLiteral("xing4_0"), QStringLiteral("qwen2moe"), QStringLiteral("qwen3moe"),
+        QStringLiteral("qwen3vlmoe"), QStringLiteral("qwen35moe"), QStringLiteral("qwen4exp"), QStringLiteral("step35"),
+    };
+    return knownMoe;
+}
+
+const QRegularExpression &moeFilenameRegex()
+{
+    static const QRegularExpression fileRe(
+        QStringLiteral("(?<![A-Za-z0-9])(\\d+(?:\\.\\d+)?)B[-_.]?A(\\d+(?:\\.\\d+)?)B(?![A-Za-z0-9])"),
+        QRegularExpression::CaseInsensitiveOption);
+    return fileRe;
+}
+
+const QStringList &moeAltKeySuffixes()
+{
+    static const QStringList suffixes = {QStringLiteral(".expert_count"), QStringLiteral(".num_local_experts"),
+                                         QStringLiteral(".num_experts"), QStringLiteral(".moe.expert_count")};
+    return suffixes;
+}
+
+long long moeExpertCount(const gguf::ModelEntry &model)
+{
+    const QStringList &suffixes = moeAltKeySuffixes();
+    const QSet<QString> &knownMoe = knownMoeArchs();
+    const Json &md = model.metadata;
+    if (py::truthy(md)) {
+        const Json *arch = py::get(md, "general.architecture");
+        if (arch != nullptr && py::truthy(*arch)) {
+            const QString a = py::q(py::str(*arch));
+            for (const QString &suffix : suffixes)
+                if (const Json *v = py::get(md, py::s(a + suffix)))
+                    if (auto n = py::toInt(*v); n && *n > 0)
+                        return *n;
+        }
+        for (auto it = md.begin(); it != md.end(); ++it) {
+            const QString k = py::q(it.key());
+            bool match = false;
+            for (const QString &suffix : suffixes)
+                if (k.endsWith(suffix))
+                    match = true;
+            if (match)
+                if (auto n = py::toInt(it.value()); n && *n > 0)
+                    return *n;
+        }
+    }
+    const Json *archV = py::get(md, "general.architecture");
+    const QString arch = archV == nullptr ? QString() : py::q(py::strOrEmpty(*archV)).toLower();
+    if (knownMoe.contains(arch))
+        return 2;
+    if (moeFilenameRegex().match(model.name).hasMatch())
+        return 2;
+    return 0;
+}
+
+} // namespace autotuner::tuning

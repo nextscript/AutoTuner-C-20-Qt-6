@@ -1,0 +1,63 @@
+display_name: "Qwen 2.5 / 3 (Alibaba)"
+patterns:
+  - qwen-2.5
+  - qwen-3
+  - qwen2.5
+  - qwen3-coder
+
+# Angehoben von 131072 -> 262144.
+#
+# Grund: Qwen3-Coder-30B-A3B-Instruct UND Qwen3-Coder-Next melden in der
+# GGUF-Metadata native_context = 262144 (256k). Mit dem alten Wert 131072
+# wurden beide kuenstlich auf die Haelfte ihres nativen Kontexts gedeckelt
+# (effektiv = min(profile.max_context, native_ctx) = min(131072, 262144)).
+#
+# Der Wert ist sicher fuer die echten Qwen2.5-Modelle: deren GGUF-native_ctx
+# ist 32768 bzw. 131072, und der Tuner cappt automatisch auf das Minimum aus
+# profile.max_context und GGUF-native_context (tuner.py: profile_max =
+# min(profile.max_context, native_ctx)). Qwen2.5 bleibt damit unveraendert,
+# nur Qwen3-Coder bekommt seine vollen 256k.
+max_context: 262144
+recommended_kv_quant: q8_0
+
+# RoPE-Scaling (YaRN): Optional aktivierbar wenn genuegend Speicher frei ist
+# und der berechnete Context das native Limit ueberschreitet.
+rope_scale:
+  enabled: false       # Standard aus - User kann in GUI aktivieren
+  max_context: 1048576  # 1M tokens mit YaRN moeglich
+  scale_factor: 4.0     # yarn scaling factor (4x fuer Qwen3.5/3.6)
+
+# Sampling-Profile pro Modus.
+sampling:
+  chat:
+    # Generischer Allround-Default, funktioniert quer durch die Familie
+    # (Instruct, Chat, VL). Kein offizieller Qwen-2.5-Empfehlungswert
+    # bekannt - das hier ist die alte Flat-Konfiguration.
+    temperature: 0.7
+    top_k: 40
+    top_p: 0.9
+    min_p: 0.05
+    repeat_penalty: 1.05
+  coding:
+    # Qwen3-Coder und die Qwen2.5-Coder-Varianten profitieren stark
+    # von niedriger Temperatur - siehe Notes-Tipp im alten Profil.
+    # 0.2 ist der Mittelweg zwischen "deterministic" (0.1) und
+    # "etwas Kreativitaet bei Algorithmus-Suche" (0.3).
+    temperature: 0.2
+    top_k: 40
+    top_p: 0.9
+    min_p: 0.05
+    repeat_penalty: 1.05
+
+notes: >
+  Excellent all-round model. The coding profile runs at temp=0.2 (vs. 0.7
+  chat); the Coder variants can also be run at an even lower temperature
+  (0.1). Selectable through the GUI mode. Also catches
+  Qwen3-Coder-30B-A3B-Instruct (architecture qwen3moe) and Qwen3-Coder-Next
+  (architecture qwen3next) through the pattern "qwen3-coder". Both have 256k
+  native context, hence max_context 262144 (previously wrongly capped at
+  131072). Qwen3-Coder-Next is a hybrid (Gated DeltaNet + gated attention) and
+  needs a current llama.cpp version with the DeltaNet operators, present on
+  b9310. Note: Qwen3-Coder-Instruct is a pure instruct model without thinking;
+  Alibaba recommends temp 0.7 / top_p 0.8 for it (chat mode at 0.7/0.9 is
+  close). For deterministic code editing use coding mode (temp 0.2).

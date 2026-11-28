@@ -1,0 +1,55 @@
+#pragma once
+// Helpers that reproduce the exact Python coercion semantics the original
+// AutoTuner code relies on (int(x), float(x), bool(x), str(x or "")).
+// Metadata and YAML values are represented as nlohmann::ordered_json because
+// Python dicts preserve insertion order and several detection rules take the
+// *first* matching key.
+
+#include <nlohmann/json.hpp>
+
+#include <QString>
+
+#include <optional>
+#include <string>
+
+namespace autotuner {
+
+using Json = nlohmann::ordered_json;
+
+namespace py {
+
+// Python int(value); nullopt where Python raises TypeError/ValueError.
+std::optional<long long> toInt(const Json &value);
+// Python float(value); nullopt where Python raises.
+std::optional<double> toFloat(const Json &value);
+// Python truthiness.
+bool truthy(const Json &value);
+// Python str(value) for the scalar types we encounter.
+std::string str(const Json &value);
+// Python repr(float) / str(float): shortest round-trip form.
+std::string repr(double value);
+// Python `str(value or "")`.
+std::string strOrEmpty(const Json &value);
+// dict.get(key) -> pointer or nullptr (missing). A present JSON null is
+// returned as a pointer to null, just like Python returns None for a key
+// whose value is None; callers use isNone() to treat both alike.
+const Json *get(const Json &object, const std::string &key);
+// A pointer into a temporary would dangle immediately: forbid it at compile time.
+const Json *get(const Json &&object, const std::string &key) = delete;
+bool isNone(const Json *value);
+bool contains(const Json &object, const std::string &key);
+
+// Python `int(md.get(key, dflt) or dflt)` with failure -> nullopt.
+std::optional<long long> intOr(const Json &object, const std::string &key, long long dflt);
+
+// Python str.lower()/strip() on UTF-8 text.
+std::string lower(const std::string &text);
+std::string strip(const std::string &text);
+bool endsWith(const std::string &text, const std::string &suffix);
+bool startsWith(const std::string &text, const std::string &prefix);
+
+inline QString q(const std::string &s) { return QString::fromUtf8(s.data(), qsizetype(s.size())); }
+inline std::string s(const QString &q) { return q.toUtf8().toStdString(); }
+
+} // namespace py
+} // namespace autotuner

@@ -1,0 +1,63 @@
+display_name: "Hunyuan / Hunyuan-MT (Tencent)"
+patterns:
+  - hunyuan-mt
+  - hunyuan_mt
+  - hy-mt
+
+# Architektur-Fallback: nur die DENSE-Übersetzungsarchitektur. So fängt
+# dieses Profil keine MoE-Chat-Modelle mehr (Hunyuan-A13B = "hunyuan_moe"
+# -> eigenes hunyuan-moe.yaml). Früher stand hier das breite Pattern
+# "hunyuan", das fälschlich auch A13B-MoE mit den Übersetzer-Settings
+# (top_p 0.6) gefangen hätte.
+# HINWEIS: Die NEUE Hy-MT2-Generation (Mai 2026: 1.8B/7B/30B-A3B, Arch
+# "hy_v3", top_p 1.0) hat ein eigenes hy-mt2.yaml — dessen Pattern
+# "hy-mt2" ist länger als das "hy-mt" hier und gewinnt daher im Matcher.
+arch_fallback:
+  - hunyuan-dense
+  - hunyuan_dense
+
+# Hunyuan-MT-7B (Sept 2025) und HY-MT2-7B sind dichte Übersetzungs-Modelle
+# (general.architecture = "hunyuan-dense"). Die hunyuan-dense-Architektur ist
+# seit Längerem in llama.cpp-Mainline unterstützt (kein Hybrid, normaler KV-
+# Cache über alle Layer). HY-MT2 trägt einen Trainings-Checkpoint-Namen in
+# general.name ("Global_Step_560") - das ist kein Problem für den Loader,
+# die Architektur entscheidet.
+#
+# Native Kontextlänge der MT-Reihe ist 32768. Wird via GGUF-Metadata
+# automatisch gecappt - daher hier den nativen Wert.
+max_context: 32768
+recommended_kv_quant: q8_0
+
+# Sampling-Profile pro Modus.
+# Hunyuan-MT ist KEIN Chat-/Coding-Modell, sondern ein reines
+# Übersetzungs-Modell. Die "chat"-Defaults entsprechen Tencents offizieller
+# Empfehlung für Hunyuan-MT (generation_config: temp=0.7, top_p=0.6,
+# top_k=20, repetition_penalty=1.05). Der "coding"-Modus ist hier als
+# "literal / deterministisch" zu verstehen - nützlich für reproduzierbare
+# Fachübersetzungen, weniger paraphrasierend.
+sampling:
+  chat:
+    temperature: 0.7
+    top_k: 20
+    top_p: 0.6
+    min_p: 0.0
+    repeat_penalty: 1.05
+  coding:
+    # Deterministischer für reproduzierbare/literale Übersetzungen.
+    temperature: 0.3
+    top_k: 20
+    top_p: 0.6
+    min_p: 0.0
+    repeat_penalty: 1.05
+
+notes: >
+  Tencent Hunyuan-MT (HY-MT2-7B): dense 7B translation model, architecture
+  "hunyuan-dense" (supported in llama.cpp mainline, no mmproj, no hybrid). The
+  sampling defaults are Tencent's official Hunyuan-MT values (temp 0.7 / top_p
+  0.6 / top_k 20 / rep 1.05), deliberately different from the usual chat
+  profiles because the model is trained for translation rather than free
+  writing. NOTE: should this profile later also catch generic Hunyuan CHAT
+  models (for example Hunyuan-A13B), temp 1.0 would be more appropriate there;
+  create a separate profile with a more specific pattern in that case.
+  general.name shows a checkpoint name ("Global_Step_560") for this GGUF; that
+  is cosmetic and does not affect loading.

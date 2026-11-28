@@ -1,0 +1,83 @@
+display_name: "gpt-oss (OpenAI)"
+patterns:
+  - gpt-oss
+  - gpt_oss
+  - vibecoder      # EpistemeAI VibeCoder (gpt-oss arch, MXFP4-MoE merge)
+
+# Architektur-Fallback: greift NUR wenn KEIN Pattern oben gematcht hat.
+# Jede GGUF mit general.architecture == "gpt-oss" (z.B. eine umbenannte
+# Community-Variante oder ein Merge mit ungewöhnlichem Dateinamen) bekommt
+# dann trotzdem dieses Profil — entscheidend, weil gpt-oss ZWINGEND --jinja
+# braucht (harmony-Format) und sonst auf _default.yaml ohne --jinja landen
+# würde. Dateiname-Patterns haben immer Vorrang vor diesem Fallback.
+arch_fallback:
+  - gpt-oss
+
+# OpenAI gpt-oss (Aug 2025): zwei offene MoE-Modelle unter Apache 2.0.
+#   * gpt-oss-20b  — 21B total / 3.6B active, läuft in 16 GB VRAM
+#   * gpt-oss-120b — 117B total / 5.1B active (eine H100)
+# Architektur "gpt-oss" ist seit dem Release in llama.cpp-Mainline. Beide
+# Varianten sind nativ MXFP4-quantisiert (die MoE-Layer); deshalb sind die
+# GGUF-Größen über alle "Quant"-Stufen fast identisch (~11–13 GB beim 20B) —
+# die Stufe ändert praktisch nur Embeddings/Attention, nicht die Experten.
+# Native Kontextlänge 131072 (128k). Wird via GGUF-Metadata automatisch
+# gecappt — daher hier den nativen Wert.
+max_context: 131072
+
+# KV-Quant: q8_0. gpt-oss reagiert empfindlich auf aggressive KV-Quantisierung;
+# der harmony-Reasoning-Trace verliert bei q4/q5 spürbar an Kohärenz. Das 20B
+# passt mit q8_0-KV bei 128k locker neben das Modell ins VRAM der 32-GB-Karte.
+recommended_kv_quant: q8_0
+
+# Sampling — WICHTIG: gpt-oss ist auf das harmony-Format trainiert und hat
+# unübliche Sampler-Anforderungen. OpenAI/llama.cpp empfehlen ausdrücklich:
+#   * temperature 1.0, top_p 1.0  (Default; NICHT runterdrehen für Chat)
+#   * KEIN top_k  (0 = deaktiviert) — top_k schneidet harmony-Steuertokens ab
+#   * KEIN repeat_penalty (1.0)    — Penalty bricht den Reasoning-Trace
+#   * KEIN min_p (0.0)
+# Diese Werte sind bewusst "untypisch hoch", weil das Modell sonst aus dem
+# harmony-Format fällt (abgebrochene <|channel|>/<|message|>-Tokens →
+# kaputter Chain-of-Thought → wirres Output).
+sampling:
+  chat:
+    # OpenAI-Default für gpt-oss. Greedy/niedrige Temp funktioniert, ist aber
+    # laut System-Card schwächer bei Reasoning; harmony will den vollen Raum.
+    temperature: 1.0
+    top_k: 0          # deaktiviert — harmony-Steuertokens nicht beschneiden
+    top_p: 1.0
+    min_p: 0.0
+    repeat_penalty: 1.0
+  coding:
+    # Etwas deterministischer für Code/strukturierte Ausgabe. top_p leicht
+    # gedrückt statt top_k zu aktivieren (top_k bleibt für harmony tabu).
+    # Wer noch determ. will, NICHT top_k setzen, sondern temp weiter senken.
+    temperature: 0.6
+    top_k: 0
+    top_p: 0.95
+    min_p: 0.0
+    repeat_penalty: 1.0
+
+extra_args:
+  # --jinja: gpt-oss MUSS mit seinem eingebetteten harmony-Chat-Template
+  # laufen — ohne --jinja erzeugt llama-server falsch formatierte Prompts
+  # und das Modell antwortet wirr. Das ist hier kein Komfort-Flag sondern
+  # Pflicht. Trennt außerdem die Reasoning-Channel sauber ins
+  # reasoning_content-API-Feld.
+  - --jinja
+
+notes: >
+  OpenAI gpt-oss (20B: 21B total / 3.6B active; 120B: 117B / 5.1B active),
+  architecture "gpt-oss", native MXFP4 MoE (in llama.cpp mainline). The 20B
+  runs in 16 GB VRAM. MUST be run with the harmony format: `--jinja` is
+  mandatory here, otherwise the output is garbled. Sampling is deliberately
+  unusual (temp 1.0 / top_p 1.0 / NO top_k / NO repeat_penalty): top_k and
+  penalties truncate or break the harmony control tokens and destroy the
+  chain-of-thought. Reasoning effort is NOT controlled by a sampler but
+  through the system prompt ("Reasoning: low|medium|high"); in the AutoTuner
+  GUI it can be set per model as reasoning_effort (low/medium/high), which
+  llama-server passes through via `--chat-template-kwargs
+  '{"reasoning_effort":"high"}'`. The full chain-of-thought is visible through
+  the API but, according to OpenAI, NOT intended for end users. Native
+  tool/function-calling capabilities are present. Quant levels change almost
+  nothing about the file size of the MXFP4 MoE: the experts are always MXFP4;
+  q8_0/F16 only affect embeddings/attention.

@@ -1,0 +1,109 @@
+display_name: "DiffusionGemma (diffusion LLM)"
+patterns:
+  - diffusiongemma
+  - diffusion-gemma
+
+# Architektur-Fallback: greift wenn KEIN Pattern oben matcht. Die
+# general.architecture dieser GGUFs ist "diffusion-gemma" (fork-only,
+# NICHT in llama.cpp-Mainline b9700). Der Scanner erkennt sie ohnehin als
+# Diffusionsmodell (is_diffusion -> True) und der Launcher schaltet
+# automatisch auf llama-diffusion-cli um; der Fallback ist hier zur
+# Sicherheit, falls eine Variante einen unüblichen Dateinamen trägt.
+arch_fallback:
+  - diffusion-gemma
+  - diffusion_gemma
+  - diffusiongemma
+
+# WICHTIG — Runner: DiffusionGemma läuft ab PR #24427 über einen
+# EIGENEN OpenAI-kompatiblen HTTP-Server (llama-diffusion-gemma-server):
+# /health, /v1/chat/completions, /props, Port, API-Key — wie llama-server,
+# aber mit Diffusions-Sampling-Pfad. Damit ist der Server persistent
+# abfragbar (Chat-UI, RooCode, etc.), nicht mehr single-shot.
+# Mainline-Diffusionsmodelle (Dream/LLaDA/RND1) ohne eigenen Server nutzen
+# stattdessen runner: llama-diffusion-cli (single-shot). Der Scanner
+# erkennt die Architektur automatisch; dieses Feld macht es explizit.
+runner: llama-diffusion-gemma-server
+
+# Binary: KEIN server_binary/Pfad hier eintragen. llama-diffusion-cli wird
+# automatisch in dem llama.cpp-Build gesucht, den du im Fork-Dropdown der
+# GUI auswählst (bzw. unter LLAMA_CPP_DIR). Wähle einfach deinen
+# diffusionsfähigen Build (z.B. "d_b9654_vulkan_llama.cpp" oder
+# "d_b9654_hip_llama.cpp") im Dropdown — der
+# AutoTuner findet darin build/bin/[Release/]llama-diffusion-cli. So musst
+# du bei jedem neuen Compile NICHTS am Code/Profil ändern.
+#
+# Nur falls du einen Diffusions-Build an einen FESTEN, vom Dropdown
+# abweichenden Ort zwingen willst, kannst du optional server_binary auf
+# "<fork-ordnername>/llama-diffusion-cli" setzen — normalerweise NICHT nötig.
+
+# Native Kontextlänge: wird via GGUF-Metadata automatisch gecappt; hier der
+# Familien-Maximalwert (diffusiongemma-26B-A4B-it). HINWEIS: DiffusionGemma
+# generiert in 256-Token-Blöcken (canvas_length=256) — selbst mit
+# Prompt+Ausgabe reicht ein moderater Kontext. 262144 ist das
+# Modell-Maximum; der KV-Cache (k/v_length=512, 30 Layer) wächst dabei auf
+# ~30 GiB, was auf 16-GB-Vulkan-Karten crash ("failed to allocate Vulkan0
+# buffer of size 1073741824"). compute_config deckelt den Kontext anhand der
+# echten F16-KV-Schätzung automatisch nach unten. 4096 ist der sichere
+# Auto-Wert (KV ~0,47 GiB); 8192 erreicht mit Allocator-Overhead eine
+# zusammenhängende ~1-GiB-Vulkan-Allokation und kann trotz freiem Gesamt-VRAM
+# scheitern. Größere explizite Context-Pins bleiben für HIP-Builds möglich.
+max_context: 4096
+
+# Diffusions-Parameter (nur auf dem Diffusionspfad ausgewertet). Mapping auf
+# die b9672-Mainline-Flags:
+#   steps        -> --diffusion-steps        (Anzahl Denoising-Schritte)
+#   algorithm    -> --diffusion-algorithm    (0..4; "confidence" = 4 = Default)
+#   eps          -> --diffusion-eps          (Timestep-Scheduling)
+#   block_length -> --diffusion-block-length (Block-Scheduling; ENTWEDER eps
+#                   ODER block_length, nicht beides)
+#   visual       -> --diffusion-visual       (Live-Visualisierung der Tokens)
+#   n_predict    -> -n                       (max. zu generierende Tokens)
+diffusion:
+  # steps: Doku-Empfehlung max 48 (adaptives Early-Stop meist bei 12-16).
+  # 256 war zu hoch und nur Langsamkeit ohne Qualitäts-Gewinn.
+  steps: 48
+  algorithm: confidence   # 0=origin 1=entropy 2=margin 3=random 4=confidence
+  block_length: 32        # Block-Scheduling (Gemma-Diffusion nutzt Blöcke)
+  visual: false
+  n_predict: 2048
+
+  # Fork-only Extras: NICHT in mainline b9700. Der DiffusionGemma-Fork kennt
+  # zusätzliche Flags (entropy-bounding, KV-Cache für Diffusion). Werden
+  # verbatim ans CLI angehängt. Auskommentiert lassen, wenn dein Fork sie
+  # nicht unterstützt — sonst bricht der Start mit "unknown argument" ab.
+  # Einkommentieren, sobald dein d_b96...-Build sie hat:
+  # fork_args:
+  #   - --diffusion-eb
+  #   - --diffusion-kv-cache
+
+# Sampling: Diffusion-CLI honoriert --temp (und --top-k/--top-p). Für
+# Gemma-Diffusion ist eine moderate Temperatur sinnvoll; der Builder zieht
+# temperature aus dem chat-Block.
+sampling:
+  chat:
+    temperature: 0.7
+  coding:
+    temperature: 0.3
+
+notes: >
+  DiffusionGemma is a diffusion text model (not an autoregressive GGUF for the
+  normal llama-server). It runs through llama-diffusion-gemma-server (PR
+  #24427), a SEPARATE OpenAI-compatible HTTP server with /health,
+  /v1/chat/completions, /props, and port binding. Select your diffusion build
+  in the GUI's fork dropdown (for example "d_bXXXX_vulkan_llama.cpp" or
+  "d_bXXXX_hip_llama.cpp"); AutoTuner finds llama-diffusion-gemma-server
+  inside it automatically, no path needs to be hard-coded. The server stays
+  queryable (chat UI, RooCode, OpenAI clients); port and state behave like any
+  other server. Mainline b9700 does not recognise the "diffusion-gemma"
+  architecture; AutoTuner still detects it (is_diffusion) and automatically
+  selects the gemma-server runner. Mainline diffusion models
+  (Dream/LLaDA/RND1) have NO server of their own and instead run single-shot
+  through llama-diffusion-cli. Scheduling: EITHER --diffusion-eps OR
+  --diffusion-block-length, not both (DiffusionGemma uses block scheduling).
+  Fork-specific flags must be enabled through diffusion.fork_args if your
+  build knows them. IMPORTANT for VRAM: DiffusionGemma has an extremely large
+  F16 KV cache (k/v_length=512, 5x normal). Auto is therefore capped at 4096
+  (KV ~0.47 GiB); 8192 can, with allocator overhead, reach a contiguous 1 GiB
+  Vulkan allocation and crash despite free total VRAM. The calculation also
+  reserves 1.5 GiB of diffusion runtime overhead. Pinning to the 32 GB R9700
+  happens automatically (env_overrides).

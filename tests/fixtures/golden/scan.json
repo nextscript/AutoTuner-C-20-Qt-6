@@ -1,0 +1,851 @@
+[
+ {
+  "path": "arrays/Vocab-Model-F16.gguf",
+  "name": "Vocab-Model-F16",
+  "group": "arrays",
+  "size_bytes": 6112,
+  "mmproj": null,
+  "mmproj_candidates": [],
+  "draft": null,
+  "folder_mmprojs": [],
+  "folder_drafts": [],
+  "part_paths": [
+   "arrays/Vocab-Model-F16.gguf"
+  ],
+  "architecture": "llama",
+  "n_layers": 2,
+  "native_context": 4096,
+  "n_attention_layers": 2,
+  "is_hybrid": false,
+  "is_diffusion": false,
+  "supports_rope_scale": false,
+  "supports_thinking": false,
+  "supports_tool_use": false,
+  "has_embedded_mtp": false,
+  "is_standalone_drafter": false,
+  "drafter_spec_type": null,
+  "read_lazy_size_bytes": 0,
+  "recommended_sampling": {},
+  "metadata": {
+   "general.architecture": "llama",
+   "llama.block_count": 2,
+   "llama.context_length": 4096,
+   "tokenizer.ggml.tokens": null,
+   "tokenizer.ggml.scores": null,
+   "custom.small": [
+    1,
+    -2,
+    3
+   ],
+   "custom.nested": [
+    [
+     1,
+     2
+    ],
+    [
+     3
+    ]
+   ],
+   "custom.u64": 9223372036854775813,
+   "custom.i8": -7,
+   "custom.utf8": "Grüße ✓",
+   "__mtp_scan__": "absent",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 1,
+   "__min_block_index__": 0,
+   "__root_tensors__": [
+    "token_embd.weight",
+    "output.weight"
+   ],
+   "__ggml_types__": [
+    1
+   ]
+  }
+ },
+ {
+  "path": "assist/Qwen3-32B-Q4_K_M.gguf",
+  "name": "Qwen3-32B-Q4_K_M",
+  "group": "assist",
+  "size_bytes": 704,
+  "mmproj": null,
+  "mmproj_candidates": [],
+  "draft": "assist/Qwen3-32B-Assistant-Q4_K_M.gguf",
+  "folder_mmprojs": [],
+  "folder_drafts": [
+   "assist/Qwen3-0.6B-draft-Q8_0.gguf",
+   "assist/Qwen3-32B-Assistant-Q4_K_M.gguf"
+  ],
+  "part_paths": [
+   "assist/Qwen3-32B-Q4_K_M.gguf"
+  ],
+  "architecture": "qwen3",
+  "n_layers": 4,
+  "native_context": 4096,
+  "n_attention_layers": 4,
+  "is_hybrid": false,
+  "is_diffusion": false,
+  "supports_rope_scale": true,
+  "supports_thinking": false,
+  "supports_tool_use": false,
+  "has_embedded_mtp": false,
+  "is_standalone_drafter": false,
+  "drafter_spec_type": null,
+  "read_lazy_size_bytes": 0,
+  "recommended_sampling": {},
+  "metadata": {
+   "general.architecture": "qwen3",
+   "qwen3.block_count": 4,
+   "qwen3.context_length": 4096,
+   "__mtp_scan__": "absent",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 3,
+   "__min_block_index__": 0,
+   "__root_tensors__": [
+    "token_embd.weight",
+    "output.weight"
+   ],
+   "__ggml_types__": [
+    1
+   ]
+  }
+ },
+ {
+  "path": "audio/LFM2.5-Audio-1.5B-Q8_0.gguf",
+  "name": "LFM2.5-Audio-1.5B-Q8_0",
+  "group": "audio",
+  "size_bytes": 864,
+  "mmproj": "audio/LFM2.5-Audio-1.5B-f32.mmproj",
+  "mmproj_candidates": [
+   "audio/LFM2.5-Audio-1.5B-f32.mmproj"
+  ],
+  "draft": null,
+  "folder_mmprojs": [
+   "audio/LFM2.5-Audio-1.5B-f32.mmproj"
+  ],
+  "folder_drafts": [],
+  "part_paths": [
+   "audio/LFM2.5-Audio-1.5B-Q8_0.gguf"
+  ],
+  "architecture": "lfm2",
+  "n_layers": 6,
+  "native_context": 4096,
+  "n_attention_layers": 2,
+  "is_hybrid": true,
+  "is_diffusion": false,
+  "supports_rope_scale": false,
+  "supports_thinking": false,
+  "supports_tool_use": false,
+  "has_embedded_mtp": false,
+  "is_standalone_drafter": false,
+  "drafter_spec_type": null,
+  "read_lazy_size_bytes": 0,
+  "recommended_sampling": {},
+  "metadata": {
+   "general.architecture": "lfm2",
+   "lfm2.block_count": 6,
+   "lfm2.context_length": 4096,
+   "__mtp_scan__": "absent",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 5,
+   "__min_block_index__": 0,
+   "__root_tensors__": [
+    "token_embd.weight",
+    "output.weight"
+   ],
+   "__ggml_types__": [
+    1
+   ]
+  }
+ },
+ {
+  "path": "broken/not-a-gguf.gguf",
+  "name": "not-a-gguf",
+  "group": "broken",
+  "size_bytes": 71,
+  "mmproj": null,
+  "mmproj_candidates": [],
+  "draft": null,
+  "folder_mmprojs": [],
+  "folder_drafts": [],
+  "part_paths": [
+   "broken/not-a-gguf.gguf"
+  ],
+  "architecture": "",
+  "n_layers": 0,
+  "native_context": 0,
+  "n_attention_layers": 0,
+  "is_hybrid": false,
+  "is_diffusion": false,
+  "supports_rope_scale": false,
+  "supports_thinking": false,
+  "supports_tool_use": false,
+  "has_embedded_mtp": false,
+  "is_standalone_drafter": false,
+  "drafter_spec_type": null,
+  "read_lazy_size_bytes": 0,
+  "recommended_sampling": {},
+  "metadata": {}
+ },
+ {
+  "path": "broken/Tensors-Cut-Q4_K_M.gguf",
+  "name": "Tensors-Cut-Q4_K_M",
+  "group": "broken",
+  "size_bytes": 304,
+  "mmproj": null,
+  "mmproj_candidates": [],
+  "draft": null,
+  "folder_mmprojs": [],
+  "folder_drafts": [],
+  "part_paths": [
+   "broken/Tensors-Cut-Q4_K_M.gguf"
+  ],
+  "architecture": "llama",
+  "n_layers": 4,
+  "native_context": 4096,
+  "n_attention_layers": 4,
+  "is_hybrid": false,
+  "is_diffusion": false,
+  "supports_rope_scale": false,
+  "supports_thinking": false,
+  "supports_tool_use": false,
+  "has_embedded_mtp": false,
+  "is_standalone_drafter": false,
+  "drafter_spec_type": null,
+  "read_lazy_size_bytes": 0,
+  "recommended_sampling": {},
+  "metadata": {
+   "general.architecture": "llama",
+   "llama.block_count": 4,
+   "llama.context_length": 4096,
+   "__mtp_scan__": "inconclusive",
+   "__tensor_scan_complete__": false,
+   "__max_block_index__": 1,
+   "__min_block_index__": 0,
+   "__root_tensors__": [
+    "token_embd.weight"
+   ],
+   "__ggml_types__": [
+    1
+   ]
+  }
+ },
+ {
+  "path": "broken/Truncated-Q4_K_M.gguf",
+  "name": "Truncated-Q4_K_M",
+  "group": "broken",
+  "size_bytes": 60,
+  "mmproj": null,
+  "mmproj_candidates": [],
+  "draft": null,
+  "folder_mmprojs": [],
+  "folder_drafts": [],
+  "part_paths": [
+   "broken/Truncated-Q4_K_M.gguf"
+  ],
+  "architecture": "",
+  "n_layers": 0,
+  "native_context": 0,
+  "n_attention_layers": 0,
+  "is_hybrid": false,
+  "is_diffusion": false,
+  "supports_rope_scale": false,
+  "supports_thinking": false,
+  "supports_tool_use": false,
+  "has_embedded_mtp": false,
+  "is_standalone_drafter": false,
+  "drafter_spec_type": null,
+  "read_lazy_size_bytes": 0,
+  "recommended_sampling": {},
+  "metadata": {}
+ },
+ {
+  "path": "broken/Version1-Q4_K_M.gguf",
+  "name": "Version1-Q4_K_M",
+  "group": "broken",
+  "size_bytes": 160,
+  "mmproj": null,
+  "mmproj_candidates": [],
+  "draft": null,
+  "folder_mmprojs": [],
+  "folder_drafts": [],
+  "part_paths": [
+   "broken/Version1-Q4_K_M.gguf"
+  ],
+  "architecture": "",
+  "n_layers": 0,
+  "native_context": 0,
+  "n_attention_layers": 0,
+  "is_hybrid": false,
+  "is_diffusion": false,
+  "supports_rope_scale": false,
+  "supports_thinking": false,
+  "supports_tool_use": false,
+  "has_embedded_mtp": false,
+  "is_standalone_drafter": false,
+  "drafter_spec_type": null,
+  "read_lazy_size_bytes": 0,
+  "recommended_sampling": {},
+  "metadata": {}
+ },
+ {
+  "path": "dflash/Nemotron-3-Nano-30B-A3B-Q4_K_M.gguf",
+  "name": "Nemotron-3-Nano-30B-A3B-Q4_K_M",
+  "group": "dflash",
+  "size_bytes": 1056,
+  "mmproj": null,
+  "mmproj_candidates": [],
+  "draft": "dflash/lilicorr-Nemotron-3-Nano-30B-A3B.gguf",
+  "folder_mmprojs": [],
+  "folder_drafts": [
+   "dflash/dflash-Nemotron-3.5-Bolt-74B-A9B.gguf",
+   "dflash/lilicorr-Nemotron-3-Nano-30B-A3B.gguf"
+  ],
+  "part_paths": [
+   "dflash/Nemotron-3-Nano-30B-A3B-Q4_K_M.gguf"
+  ],
+  "architecture": "nemotron_h",
+  "n_layers": 8,
+  "native_context": 4096,
+  "n_attention_layers": 2,
+  "is_hybrid": true,
+  "is_diffusion": false,
+  "supports_rope_scale": false,
+  "supports_thinking": false,
+  "supports_tool_use": false,
+  "has_embedded_mtp": false,
+  "is_standalone_drafter": false,
+  "drafter_spec_type": null,
+  "read_lazy_size_bytes": 0,
+  "recommended_sampling": {},
+  "metadata": {
+   "general.architecture": "nemotron_h",
+   "nemotron_h.block_count": 8,
+   "nemotron_h.context_length": 4096,
+   "__mtp_scan__": "absent",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 7,
+   "__min_block_index__": 0,
+   "__root_tensors__": [
+    "token_embd.weight",
+    "output.weight"
+   ],
+   "__ggml_types__": [
+    1
+   ]
+  }
+ },
+ {
+  "path": "diffusion/LLaDA-8B-Q4_K_M.gguf",
+  "name": "LLaDA-8B-Q4_K_M",
+  "group": "diffusion",
+  "size_bytes": 704,
+  "mmproj": null,
+  "mmproj_candidates": [],
+  "draft": null,
+  "folder_mmprojs": [],
+  "folder_drafts": [],
+  "part_paths": [
+   "diffusion/LLaDA-8B-Q4_K_M.gguf"
+  ],
+  "architecture": "llada",
+  "n_layers": 4,
+  "native_context": 4096,
+  "n_attention_layers": 4,
+  "is_hybrid": false,
+  "is_diffusion": true,
+  "supports_rope_scale": false,
+  "supports_thinking": false,
+  "supports_tool_use": false,
+  "has_embedded_mtp": false,
+  "is_standalone_drafter": false,
+  "drafter_spec_type": null,
+  "read_lazy_size_bytes": 0,
+  "recommended_sampling": {},
+  "metadata": {
+   "general.architecture": "llada",
+   "llada.block_count": 4,
+   "llada.context_length": 4096,
+   "__mtp_scan__": "absent",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 3,
+   "__min_block_index__": 0,
+   "__root_tensors__": [
+    "token_embd.weight",
+    "output.weight"
+   ],
+   "__ggml_types__": [
+    1
+   ]
+  }
+ },
+ {
+  "path": "gemma/gemma-4-12b-it-qat-q4_0.gguf",
+  "name": "gemma-4-12b-it-qat-q4_0",
+  "group": "gemma",
+  "size_bytes": 1056,
+  "mmproj": null,
+  "mmproj_candidates": [],
+  "draft": "gemma/mtp-gemma-4-12B-it-qat-UD.gguf",
+  "folder_mmprojs": [],
+  "folder_drafts": [
+   "gemma/gemma-4-12B-helper-head.gguf",
+   "gemma/mtp-gemma-4-12B-it-qat-UD.gguf"
+  ],
+  "part_paths": [
+   "gemma/gemma-4-12b-it-qat-q4_0.gguf"
+  ],
+  "architecture": "gemma4",
+  "n_layers": 6,
+  "native_context": 131072,
+  "n_attention_layers": 1,
+  "is_hybrid": false,
+  "is_diffusion": false,
+  "supports_rope_scale": false,
+  "supports_thinking": false,
+  "supports_tool_use": false,
+  "has_embedded_mtp": false,
+  "is_standalone_drafter": false,
+  "drafter_spec_type": null,
+  "read_lazy_size_bytes": 0,
+  "recommended_sampling": {},
+  "metadata": {
+   "general.architecture": "gemma4",
+   "gemma4.block_count": 6,
+   "gemma4.context_length": 131072,
+   "gemma4.attention.sliding_window": 512,
+   "gemma4.attention.sliding_window_pattern": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ],
+   "tokenizer.chat_template": "<start_of_turn>",
+   "__mtp_scan__": "absent",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 5,
+   "__min_block_index__": 0,
+   "__root_tensors__": [
+    "token_embd.weight",
+    "output.weight"
+   ],
+   "__ggml_types__": [
+    1
+   ]
+  }
+ },
+ {
+  "path": "gemma/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf",
+  "name": "gemma-4-12B-it-qat-UD-Q4_K_XL",
+  "group": "gemma",
+  "size_bytes": 1056,
+  "mmproj": null,
+  "mmproj_candidates": [],
+  "draft": "gemma/mtp-gemma-4-12B-it-qat-UD.gguf",
+  "folder_mmprojs": [],
+  "folder_drafts": [
+   "gemma/gemma-4-12B-helper-head.gguf",
+   "gemma/mtp-gemma-4-12B-it-qat-UD.gguf"
+  ],
+  "part_paths": [
+   "gemma/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf"
+  ],
+  "architecture": "gemma4",
+  "n_layers": 6,
+  "native_context": 131072,
+  "n_attention_layers": 1,
+  "is_hybrid": false,
+  "is_diffusion": false,
+  "supports_rope_scale": false,
+  "supports_thinking": false,
+  "supports_tool_use": false,
+  "has_embedded_mtp": false,
+  "is_standalone_drafter": false,
+  "drafter_spec_type": null,
+  "read_lazy_size_bytes": 0,
+  "recommended_sampling": {},
+  "metadata": {
+   "general.architecture": "gemma4",
+   "gemma4.block_count": 6,
+   "gemma4.context_length": 131072,
+   "gemma4.attention.sliding_window": 512,
+   "gemma4.attention.sliding_window_pattern": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ],
+   "tokenizer.chat_template": "<start_of_turn>",
+   "__mtp_scan__": "absent",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 5,
+   "__min_block_index__": 0,
+   "__root_tensors__": [
+    "token_embd.weight",
+    "output.weight"
+   ],
+   "__ggml_types__": [
+    1
+   ]
+  }
+ },
+ {
+  "path": "laguna/Laguna-XS-Q8_0.gguf",
+  "name": "Laguna-XS-Q8_0",
+  "group": "laguna",
+  "size_bytes": 1088,
+  "mmproj": null,
+  "mmproj_candidates": [],
+  "draft": null,
+  "folder_mmprojs": [],
+  "folder_drafts": [],
+  "part_paths": [
+   "laguna/Laguna-XS-Q8_0.gguf"
+  ],
+  "architecture": "laguna",
+  "n_layers": 8,
+  "native_context": 4096,
+  "n_attention_layers": 2,
+  "is_hybrid": false,
+  "is_diffusion": false,
+  "supports_rope_scale": false,
+  "supports_thinking": false,
+  "supports_tool_use": false,
+  "has_embedded_mtp": false,
+  "is_standalone_drafter": false,
+  "drafter_spec_type": null,
+  "read_lazy_size_bytes": 0,
+  "recommended_sampling": {},
+  "metadata": {
+   "general.architecture": "laguna",
+   "laguna.block_count": 8,
+   "laguna.context_length": 4096,
+   "laguna.attention.sliding_window": 512,
+   "__mtp_scan__": "absent",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 7,
+   "__min_block_index__": 0,
+   "__root_tensors__": [
+    "token_embd.weight",
+    "output.weight"
+   ],
+   "__ggml_types__": [
+    1
+   ]
+  }
+ },
+ {
+  "path": "moe/Mixtral-Tiny-Q4_K_M.gguf",
+  "name": "Mixtral-Tiny-Q4_K_M",
+  "group": "moe",
+  "size_bytes": 1408,
+  "mmproj": null,
+  "mmproj_candidates": [],
+  "draft": null,
+  "folder_mmprojs": [],
+  "folder_drafts": [],
+  "part_paths": [
+   "moe/Mixtral-Tiny-Q4_K_M.gguf"
+  ],
+  "architecture": "llama",
+  "n_layers": 3,
+  "native_context": 4096,
+  "n_attention_layers": 3,
+  "is_hybrid": false,
+  "is_diffusion": false,
+  "supports_rope_scale": false,
+  "supports_thinking": false,
+  "supports_tool_use": false,
+  "has_embedded_mtp": false,
+  "is_standalone_drafter": false,
+  "drafter_spec_type": null,
+  "read_lazy_size_bytes": 0,
+  "recommended_sampling": {},
+  "metadata": {
+   "general.architecture": "llama",
+   "llama.block_count": 3,
+   "llama.context_length": 4096,
+   "__mtp_scan__": "absent",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 2,
+   "__min_block_index__": 0,
+   "__root_tensors__": [
+    "token_embd.weight"
+   ],
+   "__ggml_types__": [
+    1
+   ],
+   "__moe_expert_bytes_by_layer__": [
+    160,
+    160,
+    160
+   ],
+   "__input_embedding_bytes__": 128,
+   "__tied_output_embedding__": true
+  }
+ },
+ {
+  "path": "mtp/Qwen3.6-27B-UD-Q3_K_XL.gguf",
+  "name": "Qwen3.6-27B-UD-Q3_K_XL",
+  "group": "mtp",
+  "size_bytes": 768,
+  "mmproj": null,
+  "mmproj_candidates": [],
+  "draft": "mtp/Qwen3.6-27B-MTP-Q4_K_M.gguf",
+  "folder_mmprojs": [],
+  "folder_drafts": [
+   "mtp/Escha-Qwen3.8-27B-headQ4.gguf",
+   "mtp/Qwen3.6-27B-MTP-Q4_K_M.gguf"
+  ],
+  "part_paths": [
+   "mtp/Qwen3.6-27B-UD-Q3_K_XL.gguf"
+  ],
+  "architecture": "qwen35",
+  "n_layers": 4,
+  "native_context": 4096,
+  "n_attention_layers": 1,
+  "is_hybrid": true,
+  "is_diffusion": false,
+  "supports_rope_scale": true,
+  "supports_thinking": false,
+  "supports_tool_use": false,
+  "has_embedded_mtp": false,
+  "is_standalone_drafter": false,
+  "drafter_spec_type": null,
+  "read_lazy_size_bytes": 0,
+  "recommended_sampling": {},
+  "metadata": {
+   "general.architecture": "qwen35",
+   "qwen35.block_count": 4,
+   "qwen35.context_length": 4096,
+   "qwen35.nextn_predict_layers": 1,
+   "__mtp_scan__": "absent",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 3,
+   "__min_block_index__": 0,
+   "__root_tensors__": [
+    "token_embd.weight",
+    "output.weight"
+   ],
+   "__ggml_types__": [
+    1
+   ]
+  }
+ },
+ {
+  "path": "mxfp4/qwen3.6-35b-a3b-mxfp4_moe.gguf",
+  "name": "qwen3.6-35b-a3b-mxfp4_moe",
+  "group": "mxfp4",
+  "size_bytes": 704,
+  "mmproj": "mxfp4/qwen3.6-35b-a3b-mxfp4-moe-mmproj-f16.gguf",
+  "mmproj_candidates": [
+   "mxfp4/qwen3.6-35b-a3b-mxfp4-moe-mmproj-f16.gguf"
+  ],
+  "draft": null,
+  "folder_mmprojs": [
+   "mxfp4/qwen3.6-35b-a3b-mxfp4-moe-mmproj-f16.gguf"
+  ],
+  "folder_drafts": [],
+  "part_paths": [
+   "mxfp4/qwen3.6-35b-a3b-mxfp4_moe.gguf"
+  ],
+  "architecture": "qwen35moe",
+  "n_layers": 4,
+  "native_context": 4096,
+  "n_attention_layers": 1,
+  "is_hybrid": true,
+  "is_diffusion": false,
+  "supports_rope_scale": true,
+  "supports_thinking": false,
+  "supports_tool_use": false,
+  "has_embedded_mtp": false,
+  "is_standalone_drafter": false,
+  "drafter_spec_type": null,
+  "read_lazy_size_bytes": 0,
+  "recommended_sampling": {},
+  "metadata": {
+   "general.architecture": "qwen35moe",
+   "qwen35moe.block_count": 4,
+   "qwen35moe.context_length": 4096,
+   "__mtp_scan__": "absent",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 3,
+   "__min_block_index__": 0,
+   "__root_tensors__": [
+    "token_embd.weight",
+    "output.weight"
+   ],
+   "__ggml_types__": [
+    1
+   ]
+  }
+ },
+ {
+  "path": "plain/Llama-3-8B-Instruct-Q4_K_M.gguf",
+  "name": "Llama-3-8B-Instruct-Q4_K_M",
+  "group": "plain",
+  "size_bytes": 864,
+  "mmproj": null,
+  "mmproj_candidates": [],
+  "draft": null,
+  "folder_mmprojs": [],
+  "folder_drafts": [],
+  "part_paths": [
+   "plain/Llama-3-8B-Instruct-Q4_K_M.gguf"
+  ],
+  "architecture": "llama",
+  "n_layers": 4,
+  "native_context": 8192,
+  "n_attention_layers": 4,
+  "is_hybrid": false,
+  "is_diffusion": false,
+  "supports_rope_scale": false,
+  "supports_thinking": false,
+  "supports_tool_use": true,
+  "has_embedded_mtp": false,
+  "is_standalone_drafter": false,
+  "drafter_spec_type": null,
+  "read_lazy_size_bytes": 0,
+  "recommended_sampling": {
+   "temperature": 0.6000000238418579,
+   "top_k": 20.0
+  },
+  "metadata": {
+   "general.architecture": "llama",
+   "llama.block_count": 4,
+   "llama.context_length": 8192,
+   "tokenizer.chat_template": "{%- if tools %}<tool_call>{% endif %}",
+   "general.sampling.temp": 0.6000000238418579,
+   "general.sampling.top_k": 20,
+   "__mtp_scan__": "absent",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 3,
+   "__min_block_index__": 0,
+   "__root_tensors__": [
+    "token_embd.weight",
+    "output.weight"
+   ],
+   "__ggml_types__": [
+    1
+   ]
+  }
+ },
+ {
+  "path": "vision/Qwen3.6-27B-Q4_K_M.gguf",
+  "name": "Qwen3.6-27B-Q4_K_M",
+  "group": "vision",
+  "size_bytes": 1312,
+  "mmproj": "vision/mmproj-Qwen3.6-27B-f32.gguf",
+  "mmproj_candidates": [
+   "vision/mmproj-Qwen3.6-27B-f32.gguf",
+   "vision/mmproj-Qwen3.6-27B-F16.gguf",
+   "vision/mmproj-Qwen3.6-27B-BF16.gguf"
+  ],
+  "draft": null,
+  "folder_mmprojs": [
+   "vision/mmproj-Other-Model-F16.gguf",
+   "vision/mmproj-Qwen3.6-27B-BF16.gguf",
+   "vision/mmproj-Qwen3.6-27B-F16.gguf",
+   "vision/mmproj-Qwen3.6-27B-f32.gguf"
+  ],
+  "folder_drafts": [],
+  "part_paths": [
+   "vision/Qwen3.6-27B-Q4_K_M.gguf"
+  ],
+  "architecture": "qwen35",
+  "n_layers": 8,
+  "native_context": 262144,
+  "n_attention_layers": 2,
+  "is_hybrid": true,
+  "is_diffusion": false,
+  "supports_rope_scale": true,
+  "supports_thinking": true,
+  "supports_tool_use": true,
+  "has_embedded_mtp": false,
+  "is_standalone_drafter": false,
+  "drafter_spec_type": null,
+  "read_lazy_size_bytes": 0,
+  "recommended_sampling": {
+   "min_p": 0.0,
+   "top_p": 0.949999988079071
+  },
+  "metadata": {
+   "general.architecture": "qwen35",
+   "qwen35.block_count": 8,
+   "qwen35.context_length": 262144,
+   "qwen35.attention.recurrent_layers": [
+    true,
+    true,
+    true,
+    false,
+    true,
+    true,
+    true,
+    false
+   ],
+   "tokenizer.chat_template": "<think>{{ messages }}</think>{%- if tools %}<tool_call>{% endif %}",
+   "general.sampling.top_p": 0.949999988079071,
+   "general.sampling.min_p": 0.0,
+   "__mtp_scan__": "absent",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 7,
+   "__min_block_index__": 0,
+   "__root_tensors__": [
+    "token_embd.weight",
+    "output.weight"
+   ],
+   "__ggml_types__": [
+    1
+   ]
+  }
+ },
+ {
+  "path": "split/Big-Model-Q4_K_M-00001-of-00002.gguf",
+  "name": "Big-Model-Q4_K_M",
+  "group": "split",
+  "size_bytes": 992,
+  "mmproj": null,
+  "mmproj_candidates": [],
+  "draft": null,
+  "folder_mmprojs": [],
+  "folder_drafts": [],
+  "part_paths": [
+   "split/Big-Model-Q4_K_M-00001-of-00002.gguf",
+   "split/Big-Model-Q4_K_M-00002-of-00002.gguf"
+  ],
+  "architecture": "qwen35moe",
+  "n_layers": 4,
+  "native_context": 4096,
+  "n_attention_layers": 1,
+  "is_hybrid": true,
+  "is_diffusion": false,
+  "supports_rope_scale": true,
+  "supports_thinking": false,
+  "supports_tool_use": false,
+  "has_embedded_mtp": true,
+  "is_standalone_drafter": false,
+  "drafter_spec_type": null,
+  "read_lazy_size_bytes": 0,
+  "recommended_sampling": {},
+  "metadata": {
+   "general.architecture": "qwen35moe",
+   "qwen35moe.block_count": 4,
+   "qwen35moe.context_length": 4096,
+   "qwen35moe.nextn_predict_layers": 1,
+   "split.count": 2,
+   "__mtp_scan__": "found",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 1,
+   "__min_block_index__": 0,
+   "__root_tensors__": [
+    "token_embd.weight"
+   ],
+   "__ggml_types__": [
+    1
+   ]
+  }
+ }
+]

@@ -1,0 +1,322 @@
+#include "core/PyCompat.h"
+
+#include <QString>
+
+#include <charconv>
+#include <cmath>
+#include <limits>
+
+namespace autotuner::py {
+
+namespace {
+
+bool isPySpace(char c)
+{
+    return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v';
+}
+
+std::string trimAscii(const std::string &text)
+{
+    size_t a = 0;
+    size_t b = text.size();
+    while (a < b && isPySpace(text[a]))
+        ++a;
+    while (b > a && isPySpace(text[b - 1]))
+        --b;
+    return text.substr(a, b - a);
+}
+
+// Python int("...") accepts optional sign, decimal digits and single
+// underscores between digits, surrounded by whitespace.
+std::optional<long long> parseIntString(const std::string &raw)
+{
+    std::string t = trimAscii(raw);
+    if (t.empty())
+        return std::nullopt;
+    bool negative = false;
+    size_t i = 0;
+    if (t[0] == '+' || t[0] == '-') {
+        negative = t[0] == '-';
+        i = 1;
+    }
+    if (i >= t.size())
+        return std::nullopt;
+    std::string digits;
+    bool lastUnderscore = true; // forbid a leading underscore
+    for (; i < t.size(); ++i) {
+        const char c = t[i];
+        if (c >= '0' && c <= '9') {
+            digits.push_back(c);
+            lastUnderscore = false;
+        } else if (c == '_' && !lastUnderscore) {
+            lastUnderscore = true;
+        } else {
+            return std::nullopt;
+        }
+    }
+    if (lastUnderscore || digits.empty())
+        return std::nullopt;
+    unsigned long long magnitude = 0;
+    auto [ptr, ec] = std::from_chars(digits.data(), digits.data() + digits.size(), magnitude);
+    if (ec == std::errc::result_out_of_range)
+        return negative ? std::numeric_limits<long long>::min() : std::numeric_limits<long long>::max();
+    if (ec != std::errc() || ptr != digits.data() + digits.size())
+        return std::nullopt;
+    if (negative) {
+        if (magnitude > static_cast<unsigned long long>(std::numeric_limits<long long>::max()) + 1ULL)
+            return std::numeric_limits<long long>::min();
+        return static_cast<long long>(0ULL - magnitude);
+    }
+    if (magnitude > static_cast<unsigned long long>(std::numeric_limits<long long>::max()))
+        return std::numeric_limits<long long>::max();
+    return static_cast<long long>(magnitude);
+}
+
+std::optional<double> parseFloatString(const std::string &raw)
+{
+    std::string t = lower(trimAscii(raw));
+    if (t.empty())
+        return std::nullopt;
+    std::string body = t;
+    double sign = 1.0;
+    if (body[0] == '+' || body[0] == '-') {
+        sign = body[0] == '-' ? -1.0 : 1.0;
+        body = body.substr(1);
+    }
+    if (body == "inf" || body == "infinity")
+        return sign * std::numeric_limits<double>::infinity();
+    if (body == "nan")
+        return std::numeric_limits<double>::quiet_NaN();
+    std::string cleaned;
+    char prev = 0;
+    for (char c : t) {
+        if (c == '_') {
+            if (!(prev >= '0' && prev <= '9'))
+                return std::nullopt;
+            prev = c;
+            continue;
+        }
+        if (prev == '_' && !(c >= '0' && c <= '9'))
+            return std::nullopt;
+        cleaned.push_back(c);
+        prev = c;
+    }
+    if (prev == '_')
+        return std::nullopt;
+    if (!cleaned.empty() && cleaned[0] == '+')
+        cleaned.erase(0, 1);
+    double value = 0.0;
+    auto [ptr, ec] = std::from_chars(cleaned.data(), cleaned.data() + cleaned.size(), value);
+    if (ec != std::errc() || ptr != cleaned.data() + cleaned.size())
+        return std::nullopt;
+    return value;
+}
+
+std::string reprFloat(double value)
+{
+    if (std::isnan(value))
+        return "nan";
+    if (std::isinf(value))
+        return value > 0 ? "inf" : "-inf";
+    // CPython float_repr: shortest round-trip digits, then fixed notation for
+    // decimal exponents -4 <= exp < 16 and "d.ddde+XX" otherwise.
+    char buffer[64];
+    auto [ptr, ec] = std::to_chars(buffer, buffer + sizeof(buffer), value, std::chars_format::scientific);
+    if (ec != std::errc())
+        return "nan";
+    const std::string sci(buffer, ptr);
+    const size_t ePos = sci.find('e');
+    std::string mantissa = sci.substr(0, ePos);
+    const int exp = std::stoi(sci.substr(ePos + 1));
+    const bool negative = !mantissa.empty() && mantissa[0] == '-';
+    if (negative)
+        mantissa.erase(0, 1);
+    std::string digits;
+    for (const char c : mantissa)
+        if (c != '.')
+            digits += c;
+    std::string out;
+    if (-4 <= exp && exp < 16) {
+        if (exp < 0) {
+            out = "0." + std::string(size_t(-exp - 1), '0') + digits;
+        } else if (size_t(exp) + 1 >= digits.size()) {
+            out = digits + std::string(size_t(exp) + 1 - digits.size(), '0') + ".0";
+        } else {
+            out = digits.substr(0, size_t(exp) + 1) + "." + digits.substr(size_t(exp) + 1);
+        }
+    } else {
+        out = digits.substr(0, 1);
+        if (digits.size() > 1)
+            out += "." + digits.substr(1);
+        const int absExp = exp < 0 ? -exp : exp;
+        out += std::string(exp < 0 ? "e-" : "e+") + (absExp < 10 ? "0" : "") + std::to_string(absExp);
+    }
+    return negative ? "-" + out : out;
+}
+
+} // namespace
+
+std::string repr(double value)
+{
+    return reprFloat(value);
+}
+
+std::optional<long long> toInt(const Json &value)
+{
+    switch (value.type()) {
+    case Json::value_t::boolean:
+        return value.get<bool>() ? 1 : 0;
+    case Json::value_t::number_integer:
+        return value.get<long long>();
+    case Json::value_t::number_unsigned: {
+        const auto u = value.get<unsigned long long>();
+        if (u > static_cast<unsigned long long>(std::numeric_limits<long long>::max()))
+            return std::numeric_limits<long long>::max();
+        return static_cast<long long>(u);
+    }
+    case Json::value_t::number_float: {
+        const double d = value.get<double>();
+        if (!std::isfinite(d))
+            return std::nullopt;
+        const double t = std::trunc(d);
+        if (t >= 9.2233720368547758e18)
+            return std::numeric_limits<long long>::max();
+        if (t <= -9.2233720368547758e18)
+            return std::numeric_limits<long long>::min();
+        return static_cast<long long>(t);
+    }
+    case Json::value_t::string:
+        return parseIntString(value.get_ref<const std::string &>());
+    default:
+        return std::nullopt;
+    }
+}
+
+std::optional<double> toFloat(const Json &value)
+{
+    switch (value.type()) {
+    case Json::value_t::boolean:
+        return value.get<bool>() ? 1.0 : 0.0;
+    case Json::value_t::number_integer:
+        return static_cast<double>(value.get<long long>());
+    case Json::value_t::number_unsigned:
+        return static_cast<double>(value.get<unsigned long long>());
+    case Json::value_t::number_float:
+        return value.get<double>();
+    case Json::value_t::string:
+        return parseFloatString(value.get_ref<const std::string &>());
+    default:
+        return std::nullopt;
+    }
+}
+
+bool truthy(const Json &value)
+{
+    switch (value.type()) {
+    case Json::value_t::null:
+    case Json::value_t::discarded:
+        return false;
+    case Json::value_t::boolean:
+        return value.get<bool>();
+    case Json::value_t::number_integer:
+        return value.get<long long>() != 0;
+    case Json::value_t::number_unsigned:
+        return value.get<unsigned long long>() != 0;
+    case Json::value_t::number_float:
+        return value.get<double>() != 0.0;
+    case Json::value_t::string:
+        return !value.get_ref<const std::string &>().empty();
+    case Json::value_t::array:
+    case Json::value_t::object:
+    case Json::value_t::binary:
+        return !value.empty();
+    }
+    return false;
+}
+
+std::string str(const Json &value)
+{
+    switch (value.type()) {
+    case Json::value_t::null:
+        return "None";
+    case Json::value_t::boolean:
+        return value.get<bool>() ? "True" : "False";
+    case Json::value_t::number_integer:
+        return std::to_string(value.get<long long>());
+    case Json::value_t::number_unsigned:
+        return std::to_string(value.get<unsigned long long>());
+    case Json::value_t::number_float:
+        return reprFloat(value.get<double>());
+    case Json::value_t::string:
+        return value.get<std::string>();
+    default:
+        return value.dump();
+    }
+}
+
+std::string strOrEmpty(const Json &value)
+{
+    return truthy(value) ? str(value) : std::string();
+}
+
+const Json *get(const Json &object, const std::string &key)
+{
+    if (!object.is_object())
+        return nullptr;
+    auto it = object.find(key);
+    return it == object.end() ? nullptr : &*it;
+}
+
+bool isNone(const Json *value)
+{
+    return value == nullptr || value->is_null();
+}
+
+bool contains(const Json &object, const std::string &key)
+{
+    return object.is_object() && object.contains(key);
+}
+
+std::optional<long long> intOr(const Json &object, const std::string &key, long long dflt)
+{
+    const Json *v = get(object, key);
+    if (v == nullptr || !truthy(*v))
+        return dflt;
+    return toInt(*v);
+}
+
+std::string lower(const std::string &text)
+{
+    bool ascii = true;
+    for (unsigned char c : text) {
+        if (c >= 0x80) {
+            ascii = false;
+            break;
+        }
+    }
+    if (ascii) {
+        std::string out = text;
+        for (char &c : out)
+            if (c >= 'A' && c <= 'Z')
+                c = char(c - 'A' + 'a');
+        return out;
+    }
+    return s(q(text).toLower());
+}
+
+std::string strip(const std::string &text)
+{
+    return s(q(text).trimmed());
+}
+
+bool endsWith(const std::string &text, const std::string &suffix)
+{
+    return text.size() >= suffix.size() && text.compare(text.size() - suffix.size(), suffix.size(), suffix) == 0;
+}
+
+bool startsWith(const std::string &text, const std::string &prefix)
+{
+    return text.size() >= prefix.size() && text.compare(0, prefix.size(), prefix) == 0;
+}
+
+} // namespace autotuner::py

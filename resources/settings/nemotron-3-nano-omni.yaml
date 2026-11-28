@@ -1,0 +1,53 @@
+display_name: "Nemotron 3 Nano Omni Reasoning (NVIDIA)"
+patterns:
+  - nemotron-3-nano-omni
+  - nemotron-3-nano
+
+# Native bis 1M, aber 256k ist der praktische Default in den Unsloth-
+# Beispielen - alles darüber wird auf Consumer-Hardware schnell zum
+# OOM-Risiko, weil multimodale Inputs (Bild/Audio-Tokens) den KV-Cache
+# zusätzlich aufblähen.
+max_context: 262144
+recommended_kv_quant: q8_0
+
+# Sampling-Profile pro Modus.
+sampling:
+  chat:
+    # NVIDIA-Empfehlung aus generation_config.json fuer Reasoning ON.
+    # Greedy (temp=0.0) funktioniert auch, ist aber laut Modell-Card
+    # leicht schwächer bei harten Reasoning-Tasks.
+    temperature: 0.6
+    top_k: 40
+    top_p: 0.95
+    min_p: 0.0
+    repeat_penalty: 1.05
+  coding:
+    # Deterministischer für Code-Tasks. Nemotron's Reasoning-Trace ist
+    # auch bei niedrigerer Temperatur stabil, weil die <think>-Tokens
+    # explizit injiziert werden.
+    temperature: 0.2
+    top_k: 40
+    top_p: 0.95
+    min_p: 0.0
+    repeat_penalty: 1.05
+
+extra_args:
+  # --jinja: nutzt das eingebettete Chat-Template korrekt; wichtig damit
+  # llama-server die <think>-Blöcke ins reasoning_content-Feld trennt
+  # (statt sie im content stehen zu lassen). Braucht eine recht aktuelle
+  # llama.cpp-Version (>= b7400 ungefähr).
+  - --jinja
+  # --no-context-shift: empfohlen für Hybrid-Mamba/Transformer-Modelle,
+  # damit bei vollem Kontext nicht stillschweigend rausgerollt wird.
+  - --no-context-shift
+
+notes: >
+  Hybrid Mamba2-Transformer MoE, 30B total / ~3B active. Multimodal: text +
+  image + audio + video (via mmproj). Reasoning variant with native
+  <think>/</think> tokens (12/13). Chat profile = NVIDIA's official reasoning
+  recommendation (temp 0.6). The coding profile is more deterministic (temp
+  0.2) for stable code output. CAUTION: do NOT use with CUDA 13.2; it produces
+  gibberish output. NVIDIA is working on a fix; until then use CUDA 12.9 or
+  13.0. Tip: to force or disable thinking explicitly, append at start: --
+  --chat-template-kwargs '{"enable_thinking":true}' or --
+  --chat-template-kwargs '{"enable_thinking":false}'

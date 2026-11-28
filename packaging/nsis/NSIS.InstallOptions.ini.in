@@ -1,0 +1,43 @@
+[Settings]
+NumFields=5
+
+[Field 1]
+Type=label
+Text=Additional tasks:
+Left=0
+Right=-1
+Top=0
+Bottom=20
+
+[Field 2]
+Type=label
+Text=
+Left=0
+Right=-1
+Top=30
+Bottom=31
+
+[Field 3]
+Type=label
+Text=
+Left=0
+Right=-1
+Top=32
+Bottom=33
+
+[Field 4]
+Type=label
+Text=
+Left=0
+Right=-1
+Top=34
+Bottom=35
+
+[Field 5]
+Type=CheckBox
+Text=Create a desktop shortcut for @CPACK_PACKAGE_NAME@
+Left=0
+Right=-1
+Top=40
+Bottom=52
+State=1

@@ -1,0 +1,49 @@
+display_name: "DeepSeek (V3.2 / R1 Reasoning)"
+patterns:
+  - deepseek-v3
+  - deepseek-r1
+  - deepseek-v3.2
+
+# V3.1-Terminus / V3.2 wurden auf 128k erweitert (vorher 64k).
+# DSA (DeepSeek Sparse Attention) hilft bei Long-Context.
+max_context: 131072
+recommended_kv_quant: q8_0
+
+# Sampling-Profile pro Modus.
+sampling:
+  chat:
+    # Offizielle DeepSeek-Empfehlung für lokales Deployment (V3.2 HF Card):
+    # "We recommend setting the sampling parameters to temperature = 1.0,
+    # top_p = 0.95." Niedrigere temp (~0.6) funktioniert auch, kann aber
+    # Reasoning-Qualität reduzieren.
+    temperature: 1.0
+    top_k: 50
+    top_p: 0.95
+    min_p: 0.05
+    repeat_penalty: 1.0
+  coding:
+    # DeepSeek-V3.2 / R1 fürs reine Code-Editing profitieren von deutlich
+    # niedrigerer Temperatur als die Reasoning-Kette: der <think>-Block darf
+    # "kreativ" sein, der finale Code soll deterministisch werden. 0.3 ist
+    # der praktische Sweet-Spot für agentisches Code-Editing (näher an den
+    # üblichen Coder-Werten 0.1–0.2). DeepSeeks eigener Coder-Setup nennt
+    # zwar 0.6, das ist aber für längere Reasoning-Antworten gemeint; für
+    # stabile Diffs/Tool-Calls ist 0.6 zu sprunghaft. Wer die volle
+    # Reasoning-Tiefe will, im Chat-Modus bleiben oder per CLI hochsetzen.
+    temperature: 0.3
+    top_k: 50
+    top_p: 0.95
+    min_p: 0.05
+    repeat_penalty: 1.0
+
+extra_args:
+  # Ohne --jinja landen die <think>-Blöcke der R1-Modelle im content-Feld
+  # statt sauber als reasoning_content getrennt zu werden.
+  - --jinja
+
+notes: >
+  DeepSeek-V3.2 (671B MoE / 37B active) with DSA for efficient long-context
+  attention, or R1 (reasoning). The R1 and V3.2 models use <think> tags for
+  chain-of-thought. The coding profile uses temp=0.3 (vs. 1.0 chat) for more
+  deterministic final code while the reasoning chain stays "creative".
+  CAUTION: the Speciale variant (V3.2-Speciale) does NOT support tool calling.

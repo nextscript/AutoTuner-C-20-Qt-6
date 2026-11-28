@@ -1,0 +1,87 @@
+#pragma once
+// Port of tuner.TunedConfig (field order and defaults identical, so toJson()
+// equals dataclasses.asdict() of the Python object).
+
+#include "core/PyCompat.h"
+
+#include <QMap>
+#include <QString>
+#include <QStringList>
+
+#include <optional>
+
+namespace autotuner::tuning {
+
+struct TunedConfig {
+    long long ctx = 0;
+    long long ngl = 0;
+    long long threads = 0;
+    long long batchThreads = 0;
+    long long batch = 0;
+    long long ubatch = 0;
+    QString cacheK;
+    QString cacheV;
+    bool flashAttn = false;
+    Json sampling = Json::object();
+    bool adaptiveMemory = false;
+    bool memoryDisableVision = false;
+    bool memoryDisableDraft = false;
+    QStringList memoryAdjustments;
+    QString loadMode = QStringLiteral("auto");
+    bool mlock = false;
+    bool noMmap = false;
+    std::optional<QString> numa;
+    std::optional<QString> tensorSplit;
+    std::optional<long long> mainGpu;
+    std::optional<QString> mmprojDevice;
+    std::optional<QString> draftDevice;
+    std::optional<long long> nCpuMoe;
+    bool isMoe = false;
+    long long expertCount = 0;
+    double estimatedModelVramGb = 0.0;
+    double estimatedModelRamGb = 0.0;
+    double mappedModelRamGb = 0.0;
+    double mappedModelResidentGb = 0.0;
+    double estimatedKvGb = 0.0;
+    bool fullOffload = false;
+    bool unifiedMemory = false;
+    double visionVramGb = 0.0;
+    double visionRamGb = 0.0;
+    double draftVramGb = 0.0;
+    bool noMmprojOffload = false;
+    long long promptCacheRamMib = 2048;
+    double promptCacheRamGb = 0.0;
+    double runtimeVramOverheadGb = 0.0;
+    double runtimeRamOverheadGb = 0.0;
+    double batchVramOverheadGb = 0.0;
+    double computeVramGb = 0.0;
+    double computeRamGb = 0.0;
+    double kvVramGb = 0.0;
+    double kvRamGb = 0.0;
+    double kvKeyFraction = 0.5;
+    double recurrentStateVramGb = 0.0;
+    double recurrentStateRamGb = 0.0;
+    QString kvQuantStrategy = QStringLiteral("symmetric");
+    bool noContextShift = false;
+    bool noKvOffload = false;
+    bool ropeScaling = false;
+    double ropeScaleFactor = 1.0;
+    long long draftNMax = 0;
+    QStringList extraCliFlags;
+    QList<std::pair<QString, QString>> envOverrides; // insertion-ordered dict
+    QString performanceTarget = QStringLiteral("balanced");
+    long long nParallel = 1;
+    bool nParallelForced = false;
+    bool metricsEnabled = true;
+    bool slotsApiEnabled = false;
+    std::optional<QString> warning;
+
+    void setEnv(const QString &key, const QString &value);
+    Json toJson() const;
+    static TunedConfig fromJson(const Json &j);
+};
+
+// effective_load_mode
+std::optional<QString> effectiveLoadMode(const TunedConfig &config);
+
+} // namespace autotuner::tuning

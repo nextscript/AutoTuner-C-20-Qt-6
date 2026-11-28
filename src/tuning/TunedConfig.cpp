@@ -1,0 +1,221 @@
+#include "tuning/TunedConfig.h"
+
+namespace autotuner::tuning {
+
+namespace {
+
+Json optS(const std::optional<QString> &v)
+{
+    return v ? Json(py::s(*v)) : Json(nullptr);
+}
+
+Json optI(const std::optional<long long> &v)
+{
+    return v ? Json(*v) : Json(nullptr);
+}
+
+Json list(const QStringList &l)
+{
+    Json a = Json::array();
+    for (const QString &s : l)
+        a.push_back(py::s(s));
+    return a;
+}
+
+std::optional<QString> getOptS(const Json &j, const char *k)
+{
+    if (!j.contains(k) || j[k].is_null())
+        return std::nullopt;
+    return py::q(j[k].get<std::string>());
+}
+
+std::optional<long long> getOptI(const Json &j, const char *k)
+{
+    if (!j.contains(k) || j[k].is_null())
+        return std::nullopt;
+    return py::toInt(j[k]);
+}
+
+QStringList getList(const Json &j, const char *k)
+{
+    QStringList out;
+    if (j.contains(k) && j[k].is_array())
+        for (const auto &x : j[k])
+            out << py::q(py::str(x));
+    return out;
+}
+
+} // namespace
+
+void TunedConfig::setEnv(const QString &key, const QString &value)
+{
+    for (auto &kv : envOverrides)
+        if (kv.first == key) {
+            kv.second = value;
+            return;
+        }
+    envOverrides.append({key, value});
+}
+
+Json TunedConfig::toJson() const
+{
+    Json j = Json::object();
+    j["ctx"] = ctx;
+    j["ngl"] = ngl;
+    j["threads"] = threads;
+    j["batch_threads"] = batchThreads;
+    j["batch"] = batch;
+    j["ubatch"] = ubatch;
+    j["cache_k"] = py::s(cacheK);
+    j["cache_v"] = py::s(cacheV);
+    j["flash_attn"] = flashAttn;
+    j["sampling"] = sampling;
+    j["adaptive_memory"] = adaptiveMemory;
+    j["memory_disable_vision"] = memoryDisableVision;
+    j["memory_disable_draft"] = memoryDisableDraft;
+    j["memory_adjustments"] = list(memoryAdjustments);
+    j["load_mode"] = py::s(loadMode);
+    j["mlock"] = mlock;
+    j["no_mmap"] = noMmap;
+    j["numa"] = optS(numa);
+    j["tensor_split"] = optS(tensorSplit);
+    j["main_gpu"] = optI(mainGpu);
+    j["mmproj_device"] = optS(mmprojDevice);
+    j["draft_device"] = optS(draftDevice);
+    j["n_cpu_moe"] = optI(nCpuMoe);
+    j["is_moe"] = isMoe;
+    j["expert_count"] = expertCount;
+    j["estimated_model_vram_gb"] = estimatedModelVramGb;
+    j["estimated_model_ram_gb"] = estimatedModelRamGb;
+    j["mapped_model_ram_gb"] = mappedModelRamGb;
+    j["mapped_model_resident_gb"] = mappedModelResidentGb;
+    j["estimated_kv_gb"] = estimatedKvGb;
+    j["full_offload"] = fullOffload;
+    j["unified_memory"] = unifiedMemory;
+    j["vision_vram_gb"] = visionVramGb;
+    j["vision_ram_gb"] = visionRamGb;
+    j["draft_vram_gb"] = draftVramGb;
+    j["no_mmproj_offload"] = noMmprojOffload;
+    j["prompt_cache_ram_mib"] = promptCacheRamMib;
+    j["prompt_cache_ram_gb"] = promptCacheRamGb;
+    j["runtime_vram_overhead_gb"] = runtimeVramOverheadGb;
+    j["runtime_ram_overhead_gb"] = runtimeRamOverheadGb;
+    j["batch_vram_overhead_gb"] = batchVramOverheadGb;
+    j["compute_vram_gb"] = computeVramGb;
+    j["compute_ram_gb"] = computeRamGb;
+    j["kv_vram_gb"] = kvVramGb;
+    j["kv_ram_gb"] = kvRamGb;
+    j["kv_key_fraction"] = kvKeyFraction;
+    j["recurrent_state_vram_gb"] = recurrentStateVramGb;
+    j["recurrent_state_ram_gb"] = recurrentStateRamGb;
+    j["kv_quant_strategy"] = py::s(kvQuantStrategy);
+    j["no_context_shift"] = noContextShift;
+    j["no_kv_offload"] = noKvOffload;
+    j["rope_scaling"] = ropeScaling;
+    j["rope_scale_factor"] = ropeScaleFactor;
+    j["draft_n_max"] = draftNMax;
+    j["extra_cli_flags"] = list(extraCliFlags);
+    Json env = Json::object();
+    for (const auto &[k, v] : envOverrides)
+        env[py::s(k)] = py::s(v);
+    j["env_overrides"] = env;
+    j["performance_target"] = py::s(performanceTarget);
+    j["n_parallel"] = nParallel;
+    j["n_parallel_forced"] = nParallelForced;
+    j["metrics_enabled"] = metricsEnabled;
+    j["slots_api_enabled"] = slotsApiEnabled;
+    j["warning"] = optS(warning);
+    return j;
+}
+
+TunedConfig TunedConfig::fromJson(const Json &j)
+{
+    TunedConfig c;
+    auto i = [&](const char *k, long long d) { return j.contains(k) && !j[k].is_null() ? py::toInt(j[k]).value_or(d) : d; };
+    auto f = [&](const char *k, double d) { return j.contains(k) && !j[k].is_null() ? py::toFloat(j[k]).value_or(d) : d; };
+    auto b = [&](const char *k, bool d) { return j.contains(k) && !j[k].is_null() ? py::truthy(j[k]) : d; };
+    auto s = [&](const char *k, const QString &d) {
+        return j.contains(k) && j[k].is_string() ? py::q(j[k].get<std::string>()) : d;
+    };
+    c.ctx = i("ctx", 0);
+    c.ngl = i("ngl", 0);
+    c.threads = i("threads", 0);
+    c.batchThreads = i("batch_threads", 0);
+    c.batch = i("batch", 0);
+    c.ubatch = i("ubatch", 0);
+    c.cacheK = s("cache_k", {});
+    c.cacheV = s("cache_v", {});
+    c.flashAttn = b("flash_attn", false);
+    if (j.contains("sampling") && j["sampling"].is_object())
+        c.sampling = j["sampling"];
+    c.adaptiveMemory = b("adaptive_memory", false);
+    c.memoryDisableVision = b("memory_disable_vision", false);
+    c.memoryDisableDraft = b("memory_disable_draft", false);
+    c.memoryAdjustments = getList(j, "memory_adjustments");
+    c.loadMode = s("load_mode", QStringLiteral("auto"));
+    c.mlock = b("mlock", false);
+    c.noMmap = b("no_mmap", false);
+    c.numa = getOptS(j, "numa");
+    c.tensorSplit = getOptS(j, "tensor_split");
+    c.mainGpu = getOptI(j, "main_gpu");
+    c.mmprojDevice = getOptS(j, "mmproj_device");
+    c.draftDevice = getOptS(j, "draft_device");
+    c.nCpuMoe = getOptI(j, "n_cpu_moe");
+    c.isMoe = b("is_moe", false);
+    c.expertCount = i("expert_count", 0);
+    c.estimatedModelVramGb = f("estimated_model_vram_gb", 0);
+    c.estimatedModelRamGb = f("estimated_model_ram_gb", 0);
+    c.mappedModelRamGb = f("mapped_model_ram_gb", 0);
+    c.mappedModelResidentGb = f("mapped_model_resident_gb", 0);
+    c.estimatedKvGb = f("estimated_kv_gb", 0);
+    c.fullOffload = b("full_offload", false);
+    c.unifiedMemory = b("unified_memory", false);
+    c.visionVramGb = f("vision_vram_gb", 0);
+    c.visionRamGb = f("vision_ram_gb", 0);
+    c.draftVramGb = f("draft_vram_gb", 0);
+    c.noMmprojOffload = b("no_mmproj_offload", false);
+    c.promptCacheRamMib = i("prompt_cache_ram_mib", 2048);
+    c.promptCacheRamGb = f("prompt_cache_ram_gb", 0);
+    c.runtimeVramOverheadGb = f("runtime_vram_overhead_gb", 0);
+    c.runtimeRamOverheadGb = f("runtime_ram_overhead_gb", 0);
+    c.batchVramOverheadGb = f("batch_vram_overhead_gb", 0);
+    c.computeVramGb = f("compute_vram_gb", 0);
+    c.computeRamGb = f("compute_ram_gb", 0);
+    c.kvVramGb = f("kv_vram_gb", 0);
+    c.kvRamGb = f("kv_ram_gb", 0);
+    c.kvKeyFraction = f("kv_key_fraction", 0.5);
+    c.recurrentStateVramGb = f("recurrent_state_vram_gb", 0);
+    c.recurrentStateRamGb = f("recurrent_state_ram_gb", 0);
+    c.kvQuantStrategy = s("kv_quant_strategy", QStringLiteral("symmetric"));
+    c.noContextShift = b("no_context_shift", false);
+    c.noKvOffload = b("no_kv_offload", false);
+    c.ropeScaling = b("rope_scaling", false);
+    c.ropeScaleFactor = f("rope_scale_factor", 1.0);
+    c.draftNMax = i("draft_n_max", 0);
+    c.extraCliFlags = getList(j, "extra_cli_flags");
+    if (j.contains("env_overrides") && j["env_overrides"].is_object())
+        for (auto it = j["env_overrides"].begin(); it != j["env_overrides"].end(); ++it)
+            c.envOverrides.append({py::q(it.key()), py::q(py::str(it.value()))});
+    c.performanceTarget = s("performance_target", QStringLiteral("balanced"));
+    c.nParallel = i("n_parallel", 1);
+    c.nParallelForced = b("n_parallel_forced", false);
+    c.metricsEnabled = b("metrics_enabled", true);
+    c.slotsApiEnabled = b("slots_api_enabled", false);
+    c.warning = getOptS(j, "warning");
+    return c;
+}
+
+std::optional<QString> effectiveLoadMode(const TunedConfig &config)
+{
+    const QString mode = (config.loadMode.isEmpty() ? QStringLiteral("auto") : config.loadMode).trimmed().toLower();
+    if (mode == QLatin1String("none") || mode == QLatin1String("mmap") || mode == QLatin1String("mlock")
+        || mode == QLatin1String("mmap+mlock") || mode == QLatin1String("dio"))
+        return mode;
+    if (config.mlock)
+        return config.noMmap ? QStringLiteral("mlock") : QStringLiteral("mmap+mlock");
+    if (config.noMmap)
+        return QStringLiteral("none");
+    return std::nullopt;
+}
+
+} // namespace autotuner::tuning

@@ -1,0 +1,1917 @@
+{
+ "runtimes": [
+  {
+   "build": null,
+   "flags": null
+  },
+  {
+   "build": null,
+   "flags": [
+    "--cache-ram",
+    "--ctx-size",
+    "--fit",
+    "--flash-attn",
+    "--jinja",
+    "--lazy-mode",
+    "--load-mode",
+    "--metrics",
+    "--model",
+    "--override-tensor",
+    "--port",
+    "--spec-draft-n-max",
+    "--spec-ngram-mod-n-match",
+    "--spec-type",
+    "-c",
+    "-ctk",
+    "-ctv",
+    "-fa",
+    "-lm",
+    "-m",
+    "-md",
+    "-ngl",
+    "-ot"
+   ]
+  },
+  {
+   "build": 10100,
+   "flags": [
+    "--mlock",
+    "--mmap",
+    "--model",
+    "--no-mmap",
+    "--port",
+    "--spec-type",
+    "-c",
+    "-m",
+    "-md",
+    "-ngl"
+   ]
+  },
+  {
+   "build": 10100,
+   "flags": [
+    "--cache-ram",
+    "--ctx-size",
+    "--fit",
+    "--flash-attn",
+    "--jinja",
+    "--lazy-mode",
+    "--load-mode",
+    "--metrics",
+    "--model",
+    "--override-tensor",
+    "--port",
+    "--spec-draft-n-max",
+    "--spec-ngram-mod-n-match",
+    "--spec-type",
+    "-c",
+    "-ctk",
+    "-ctv",
+    "-fa",
+    "-lm",
+    "-m",
+    "-md",
+    "-ngl",
+    "-ot"
+   ]
+  },
+  {
+   "build": 10150,
+   "flags": [
+    "--cache-ram",
+    "--ctx-size",
+    "--fit",
+    "--flash-attn",
+    "--jinja",
+    "--load-mode",
+    "--metrics",
+    "--model",
+    "--override-tensor",
+    "--port",
+    "--spec-draft-n-max",
+    "--spec-ngram-mod-n-match",
+    "--spec-type",
+    "--tensor-read-lazy",
+    "-c",
+    "-ctk",
+    "-ctv",
+    "-fa",
+    "-lm",
+    "-m",
+    "-md",
+    "-ngl",
+    "-ot"
+   ]
+  },
+  {
+   "build": 10745,
+   "flags": [
+    "--cache-ram",
+    "--ctx-size",
+    "--fit",
+    "--flash-attn",
+    "--jinja",
+    "--lazy-mode",
+    "--load-mode",
+    "--metrics",
+    "--model",
+    "--override-tensor",
+    "--port",
+    "--spec-draft-n-max",
+    "--spec-ngram-mod-n-match",
+    "--spec-type",
+    "-c",
+    "-ctk",
+    "-ctv",
+    "-fa",
+    "-lm",
+    "-m",
+    "-md",
+    "-ngl",
+    "-ot"
+   ]
+  },
+  {
+   "build": 12187,
+   "flags": [
+    "--cache-ram",
+    "--ctx-size",
+    "--fit",
+    "--flash-attn",
+    "--jinja",
+    "--lazy-mode",
+    "--load-mode",
+    "--metrics",
+    "--model",
+    "--override-tensor",
+    "--port",
+    "--spec-draft-n-max",
+    "--spec-ngram-mod-n-match",
+    "--spec-type",
+    "-c",
+    "-ctk",
+    "-ctv",
+    "-fa",
+    "-lm",
+    "-m",
+    "-md",
+    "-ngl",
+    "-ot"
+   ]
+  },
+  {
+   "build": 12187,
+   "flags": [
+    "--port"
+   ]
+  }
+ ],
+ "commands": [
+  [
+   "llama-server",
+   "-m",
+   "a.gguf",
+   "-c",
+   "8192",
+   "--no-mmap",
+   "--mlock",
+   "--port",
+   "1234"
+  ],
+  [
+   "llama-server",
+   "-m",
+   "a.gguf",
+   "--load-mode",
+   "mmap+mlock",
+   "--lazy-mode",
+   "on",
+   "--cache-ram",
+   "-1"
+  ],
+  [
+   "llama-server",
+   "-m",
+   "a.gguf",
+   "-lm=mlock",
+   "--tensor-read-lazy=auto",
+   "--fit",
+   "on"
+  ],
+  [
+   "llama-server",
+   "-m",
+   "a.gguf",
+   "--spec-type",
+   "draft-dspark,ngram-mod",
+   "-md",
+   "d.gguf",
+   "--spec-draft-n-max",
+   "7",
+   "--spec-ngram-mod-n-match",
+   "24"
+  ],
+  [
+   "llama-server",
+   "-m",
+   "a.gguf",
+   "--spec-type=draft-mtp",
+   "--spec-draft-p-min=0.5",
+   "-md",
+   "h.gguf",
+   "--metrics"
+  ],
+  [
+   "llama-server",
+   "-m",
+   "a.gguf",
+   "--spec-type",
+   "draft-mtp,ngram-map-k4v",
+   "--direct-io",
+   "-ndio",
+   "--unknown-flag",
+   "value",
+   "--perf",
+   "-ot",
+   "exps=CPU",
+   "--override-tensor",
+   "x=CPU"
+  ],
+  [
+   "llama-server",
+   "-m",
+   "a.gguf",
+   "--mmap",
+   "--load-mode",
+   "none",
+   "--mlock",
+   "-n",
+   "-1",
+   "--jinja"
+  ],
+  [
+   "llama-server"
+  ]
+ ],
+ "prepare": [
+  {
+   "runtime": 0,
+   "command": 0,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "-c",
+    "8192",
+    "--no-mmap",
+    "--mlock",
+    "--port",
+    "1234"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 0,
+   "command": 1,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--load-mode",
+    "mmap+mlock",
+    "--lazy-mode",
+    "on",
+    "--cache-ram",
+    "-1"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 0,
+   "command": 2,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "-lm=mlock",
+    "--tensor-read-lazy=auto",
+    "--fit",
+    "on"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 0,
+   "command": 3,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--spec-type",
+    "draft-dspark,ngram-mod",
+    "-md",
+    "d.gguf",
+    "--spec-draft-n-max",
+    "7",
+    "--spec-ngram-mod-n-match",
+    "24"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 0,
+   "command": 4,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--spec-type=draft-mtp",
+    "--spec-draft-p-min=0.5",
+    "-md",
+    "h.gguf",
+    "--metrics"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 0,
+   "command": 5,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--spec-type",
+    "draft-mtp,ngram-map-k4v",
+    "--direct-io",
+    "-ndio",
+    "--unknown-flag",
+    "value",
+    "--perf",
+    "-ot",
+    "exps=CPU",
+    "--override-tensor",
+    "x=CPU"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 0,
+   "command": 6,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--mmap",
+    "--load-mode",
+    "none",
+    "--mlock",
+    "-n",
+    "-1",
+    "--jinja"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 0,
+   "command": 7,
+   "out": [
+    "llama-server"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 1,
+   "command": 0,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "-c",
+    "8192",
+    "--load-mode",
+    "mlock",
+    "--port",
+    "1234"
+   ],
+   "notes": [
+    "--no-mmap -> --load-mode none (removed in b10875)",
+    "--mlock -> --load-mode mlock (removed in b10875)"
+   ]
+  },
+  {
+   "runtime": 1,
+   "command": 1,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--load-mode",
+    "mmap+mlock",
+    "--lazy-mode",
+    "on",
+    "--cache-ram",
+    "-1"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 1,
+   "command": 2,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "-lm=mlock",
+    "--lazy-mode=auto",
+    "--fit",
+    "on"
+   ],
+   "notes": [
+    "--tensor-read-lazy -> --lazy-mode (llama.cpp b10700 option rename)"
+   ]
+  },
+  {
+   "runtime": 1,
+   "command": 3,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--spec-type",
+    "draft-dspark,ngram-mod",
+    "-md",
+    "d.gguf",
+    "--spec-draft-n-max",
+    "7",
+    "--spec-ngram-mod-n-match",
+    "24"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 1,
+   "command": 4,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--spec-type=draft-mtp",
+    "-md",
+    "h.gguf",
+    "--metrics"
+   ],
+   "notes": [
+    "--spec-draft-p-min=0.5"
+   ]
+  },
+  {
+   "runtime": 1,
+   "command": 5,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--spec-type",
+    "draft-mtp,ngram-map-k4v",
+    "--load-mode",
+    "none",
+    "-ot",
+    "exps=CPU",
+    "--override-tensor",
+    "x=CPU"
+   ],
+   "notes": [
+    "--direct-io -> --load-mode dio (removed in b10875)",
+    "-ndio -> --load-mode none (removed in b10875)",
+    "--unknown-flag value",
+    "--perf"
+   ]
+  },
+  {
+   "runtime": 1,
+   "command": 6,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--load-mode",
+    "mlock",
+    "--jinja"
+   ],
+   "notes": [
+    "--mmap -> --load-mode mmap (removed in b10875)",
+    "--mlock -> --load-mode mlock (removed in b10875)",
+    "-n -1"
+   ]
+  },
+  {
+   "runtime": 1,
+   "command": 7,
+   "out": [
+    "llama-server"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 2,
+   "command": 0,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "-c",
+    "8192",
+    "--no-mmap",
+    "--mlock",
+    "--port",
+    "1234"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 2,
+   "command": 1,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--lazy-mode",
+    "on"
+   ],
+   "notes": [
+    "--load-mode mmap+mlock -> --load-mode mlock (legacy equivalent before b10151)",
+    "--load-mode mlock",
+    "--cache-ram -1"
+   ]
+  },
+  {
+   "runtime": 2,
+   "command": 2,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--tensor-read-lazy=auto"
+   ],
+   "notes": [
+    "--load-mode mlock (non-mmap mlock requires b10151+)",
+    "--fit on"
+   ]
+  },
+  {
+   "runtime": 2,
+   "command": 3,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--spec-type",
+    "ngram-mod"
+   ],
+   "notes": [
+    "draft-dspark and its external draft model disabled (requires llama.cpp b10164+, selected b10100)",
+    "--spec-ngram-mod-n-match 24"
+   ]
+  },
+  {
+   "runtime": 2,
+   "command": 4,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--spec-type=draft-mtp",
+    "-md",
+    "h.gguf"
+   ],
+   "notes": [
+    "--spec-draft-p-min=0.5",
+    "--metrics"
+   ]
+  },
+  {
+   "runtime": 2,
+   "command": 5,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--spec-type",
+    "draft-mtp,ngram-map-k4v"
+   ],
+   "notes": [
+    "--direct-io",
+    "-ndio",
+    "--unknown-flag value",
+    "--perf",
+    "-ot exps=CPU",
+    "--override-tensor x=CPU"
+   ]
+  },
+  {
+   "runtime": 2,
+   "command": 6,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--mmap",
+    "--mlock"
+   ],
+   "notes": [
+    "--load-mode none",
+    "-n -1",
+    "--jinja"
+   ]
+  },
+  {
+   "runtime": 2,
+   "command": 7,
+   "out": [
+    "llama-server"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 3,
+   "command": 0,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "-c",
+    "8192",
+    "--port",
+    "1234"
+   ],
+   "notes": [
+    "--no-mmap -> --load-mode none (removed in b10875)",
+    "--mlock -> --load-mode mlock (removed in b10875)",
+    "--load-mode mlock (non-mmap mlock requires b10151+)"
+   ]
+  },
+  {
+   "runtime": 3,
+   "command": 1,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--load-mode",
+    "mlock",
+    "--lazy-mode",
+    "on",
+    "--cache-ram",
+    "-1"
+   ],
+   "notes": [
+    "--load-mode mmap+mlock -> --load-mode mlock (legacy equivalent before b10151)"
+   ]
+  },
+  {
+   "runtime": 3,
+   "command": 2,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--lazy-mode=auto",
+    "--fit",
+    "on"
+   ],
+   "notes": [
+    "--load-mode mlock (non-mmap mlock requires b10151+)",
+    "--tensor-read-lazy -> --lazy-mode (llama.cpp b10700 option rename)"
+   ]
+  },
+  {
+   "runtime": 3,
+   "command": 3,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--spec-type",
+    "ngram-mod",
+    "--spec-ngram-mod-n-match",
+    "24"
+   ],
+   "notes": [
+    "draft-dspark and its external draft model disabled (requires llama.cpp b10164+, selected b10100)"
+   ]
+  },
+  {
+   "runtime": 3,
+   "command": 4,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--spec-type=draft-mtp",
+    "-md",
+    "h.gguf",
+    "--metrics"
+   ],
+   "notes": [
+    "--spec-draft-p-min=0.5"
+   ]
+  },
+  {
+   "runtime": 3,
+   "command": 5,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--spec-type",
+    "draft-mtp,ngram-map-k4v",
+    "--load-mode",
+    "none",
+    "-ot",
+    "exps=CPU",
+    "--override-tensor",
+    "x=CPU"
+   ],
+   "notes": [
+    "--direct-io -> --load-mode dio (removed in b10875)",
+    "-ndio -> --load-mode none (removed in b10875)",
+    "--unknown-flag value",
+    "--perf"
+   ]
+  },
+  {
+   "runtime": 3,
+   "command": 6,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--jinja"
+   ],
+   "notes": [
+    "--mmap -> --load-mode mmap (removed in b10875)",
+    "--mlock -> --load-mode mlock (removed in b10875)",
+    "--load-mode mlock (non-mmap mlock requires b10151+)",
+    "-n -1"
+   ]
+  },
+  {
+   "runtime": 3,
+   "command": 7,
+   "out": [
+    "llama-server"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 4,
+   "command": 0,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "-c",
+    "8192",
+    "--port",
+    "1234"
+   ],
+   "notes": [
+    "--no-mmap -> --load-mode none (removed in b10875)",
+    "--mlock -> --load-mode mlock (removed in b10875)",
+    "--load-mode mlock (non-mmap mlock requires b10151+)"
+   ]
+  },
+  {
+   "runtime": 4,
+   "command": 1,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--load-mode",
+    "mlock",
+    "--tensor-read-lazy",
+    "on",
+    "--cache-ram",
+    "-1"
+   ],
+   "notes": [
+    "--load-mode mmap+mlock -> --load-mode mlock (legacy equivalent before b10151)",
+    "--lazy-mode -> --tensor-read-lazy (llama.cpp b10700 option rename)"
+   ]
+  },
+  {
+   "runtime": 4,
+   "command": 2,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--tensor-read-lazy=auto",
+    "--fit",
+    "on"
+   ],
+   "notes": [
+    "--load-mode mlock (non-mmap mlock requires b10151+)"
+   ]
+  },
+  {
+   "runtime": 4,
+   "command": 3,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--spec-type",
+    "ngram-mod",
+    "--spec-ngram-mod-n-match",
+    "24"
+   ],
+   "notes": [
+    "draft-dspark and its external draft model disabled (requires llama.cpp b10164+, selected b10150)"
+   ]
+  },
+  {
+   "runtime": 4,
+   "command": 4,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--spec-type=draft-mtp",
+    "-md",
+    "h.gguf",
+    "--metrics"
+   ],
+   "notes": [
+    "--spec-draft-p-min=0.5"
+   ]
+  },
+  {
+   "runtime": 4,
+   "command": 5,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--spec-type",
+    "draft-mtp,ngram-map-k4v",
+    "--load-mode",
+    "none",
+    "-ot",
+    "exps=CPU",
+    "--override-tensor",
+    "x=CPU"
+   ],
+   "notes": [
+    "--direct-io -> --load-mode dio (removed in b10875)",
+    "-ndio -> --load-mode none (removed in b10875)",
+    "--unknown-flag value",
+    "--perf"
+   ]
+  },
+  {
+   "runtime": 4,
+   "command": 6,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--jinja"
+   ],
+   "notes": [
+    "--mmap -> --load-mode mmap (removed in b10875)",
+    "--mlock -> --load-mode mlock (removed in b10875)",
+    "--load-mode mlock (non-mmap mlock requires b10151+)",
+    "-n -1"
+   ]
+  },
+  {
+   "runtime": 4,
+   "command": 7,
+   "out": [
+    "llama-server"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 5,
+   "command": 0,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "-c",
+    "8192",
+    "--load-mode",
+    "mlock",
+    "--port",
+    "1234"
+   ],
+   "notes": [
+    "--no-mmap -> --load-mode none (removed in b10875)",
+    "--mlock -> --load-mode mlock (removed in b10875)"
+   ]
+  },
+  {
+   "runtime": 5,
+   "command": 1,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--load-mode",
+    "mmap+mlock",
+    "--lazy-mode",
+    "on",
+    "--cache-ram",
+    "-1"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 5,
+   "command": 2,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "-lm=mlock",
+    "--lazy-mode=auto",
+    "--fit",
+    "on"
+   ],
+   "notes": [
+    "--tensor-read-lazy -> --lazy-mode (llama.cpp b10700 option rename)"
+   ]
+  },
+  {
+   "runtime": 5,
+   "command": 3,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--spec-type",
+    "draft-dspark,ngram-mod",
+    "-md",
+    "d.gguf",
+    "--spec-draft-n-max",
+    "7",
+    "--spec-ngram-mod-n-match",
+    "24"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 5,
+   "command": 4,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--metrics"
+   ],
+   "notes": [
+    "draft-mtp disabled for llama.cpp b10745 (upstream NextN regression in b10741-b10748; fixed in b10749+)"
+   ]
+  },
+  {
+   "runtime": 5,
+   "command": 5,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--spec-type",
+    "ngram-map-k4v",
+    "--load-mode",
+    "none",
+    "-ot",
+    "exps=CPU",
+    "--override-tensor",
+    "x=CPU"
+   ],
+   "notes": [
+    "--direct-io -> --load-mode dio (removed in b10875)",
+    "-ndio -> --load-mode none (removed in b10875)",
+    "draft-mtp disabled for llama.cpp b10745 (upstream NextN regression in b10741-b10748; fixed in b10749+)",
+    "--unknown-flag value",
+    "--perf"
+   ]
+  },
+  {
+   "runtime": 5,
+   "command": 6,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--load-mode",
+    "mlock",
+    "--jinja"
+   ],
+   "notes": [
+    "--mmap -> --load-mode mmap (removed in b10875)",
+    "--mlock -> --load-mode mlock (removed in b10875)",
+    "-n -1"
+   ]
+  },
+  {
+   "runtime": 5,
+   "command": 7,
+   "out": [
+    "llama-server"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 6,
+   "command": 0,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "-c",
+    "8192",
+    "--load-mode",
+    "mlock",
+    "--port",
+    "1234"
+   ],
+   "notes": [
+    "--no-mmap -> --load-mode none (removed in b10875)",
+    "--mlock -> --load-mode mlock (removed in b10875)"
+   ]
+  },
+  {
+   "runtime": 6,
+   "command": 1,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--load-mode",
+    "mmap+mlock",
+    "--lazy-mode",
+    "on",
+    "--cache-ram",
+    "-1"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 6,
+   "command": 2,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "-lm=mlock",
+    "--lazy-mode=auto",
+    "--fit",
+    "on"
+   ],
+   "notes": [
+    "--tensor-read-lazy -> --lazy-mode (llama.cpp b10700 option rename)"
+   ]
+  },
+  {
+   "runtime": 6,
+   "command": 3,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--spec-type",
+    "draft-dspark,ngram-mod",
+    "-md",
+    "d.gguf",
+    "--spec-draft-n-max",
+    "7",
+    "--spec-ngram-mod-n-match",
+    "24"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 6,
+   "command": 4,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--spec-type=draft-mtp",
+    "-md",
+    "h.gguf",
+    "--metrics"
+   ],
+   "notes": [
+    "--spec-draft-p-min=0.5"
+   ]
+  },
+  {
+   "runtime": 6,
+   "command": 5,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--spec-type",
+    "draft-mtp,ngram-map-k4v",
+    "--load-mode",
+    "none",
+    "-ot",
+    "exps=CPU",
+    "--override-tensor",
+    "x=CPU"
+   ],
+   "notes": [
+    "--direct-io -> --load-mode dio (removed in b10875)",
+    "-ndio -> --load-mode none (removed in b10875)",
+    "--unknown-flag value",
+    "--perf"
+   ]
+  },
+  {
+   "runtime": 6,
+   "command": 6,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--load-mode",
+    "mlock",
+    "--jinja"
+   ],
+   "notes": [
+    "--mmap -> --load-mode mmap (removed in b10875)",
+    "--mlock -> --load-mode mlock (removed in b10875)",
+    "-n -1"
+   ]
+  },
+  {
+   "runtime": 6,
+   "command": 7,
+   "out": [
+    "llama-server"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 7,
+   "command": 0,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "-c",
+    "8192",
+    "--no-mmap",
+    "--mlock",
+    "--port",
+    "1234"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 7,
+   "command": 1,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--load-mode",
+    "mmap+mlock",
+    "--lazy-mode",
+    "on",
+    "--cache-ram",
+    "-1"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 7,
+   "command": 2,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "-lm=mlock",
+    "--tensor-read-lazy=auto",
+    "--fit",
+    "on"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 7,
+   "command": 3,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--spec-type",
+    "draft-dspark,ngram-mod",
+    "-md",
+    "d.gguf",
+    "--spec-draft-n-max",
+    "7",
+    "--spec-ngram-mod-n-match",
+    "24"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 7,
+   "command": 4,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--spec-type=draft-mtp",
+    "--spec-draft-p-min=0.5",
+    "-md",
+    "h.gguf",
+    "--metrics"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 7,
+   "command": 5,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--spec-type",
+    "draft-mtp,ngram-map-k4v",
+    "--direct-io",
+    "-ndio",
+    "--unknown-flag",
+    "value",
+    "--perf",
+    "-ot",
+    "exps=CPU",
+    "--override-tensor",
+    "x=CPU"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 7,
+   "command": 6,
+   "out": [
+    "llama-server",
+    "-m",
+    "a.gguf",
+    "--mmap",
+    "--load-mode",
+    "none",
+    "--mlock",
+    "-n",
+    "-1",
+    "--jinja"
+   ],
+   "notes": []
+  },
+  {
+   "runtime": 7,
+   "command": 7,
+   "out": [
+    "llama-server"
+   ],
+   "notes": []
+  }
+ ],
+ "normalize": [
+  {
+   "args": [
+    "-m",
+    "a.gguf",
+    "-c",
+    "8192",
+    "--no-mmap",
+    "--mlock",
+    "--port",
+    "1234"
+   ],
+   "out": [
+    "-m",
+    "a.gguf",
+    "-c",
+    "8192",
+    "--load-mode",
+    "mlock",
+    "--port",
+    "1234"
+   ],
+   "notes": [
+    "--no-mmap -> --load-mode none (removed in b10875)",
+    "--mlock -> --load-mode mlock (removed in b10875)"
+   ]
+  },
+  {
+   "args": [
+    "-m",
+    "a.gguf",
+    "--load-mode",
+    "mmap+mlock",
+    "--lazy-mode",
+    "on",
+    "--cache-ram",
+    "-1"
+   ],
+   "out": [
+    "-m",
+    "a.gguf",
+    "--load-mode",
+    "mmap+mlock",
+    "--lazy-mode",
+    "on",
+    "--cache-ram",
+    "-1"
+   ],
+   "notes": []
+  },
+  {
+   "args": [
+    "-m",
+    "a.gguf",
+    "-lm=mlock",
+    "--tensor-read-lazy=auto",
+    "--fit",
+    "on"
+   ],
+   "out": [
+    "-m",
+    "a.gguf",
+    "-lm=mlock",
+    "--tensor-read-lazy=auto",
+    "--fit",
+    "on"
+   ],
+   "notes": []
+  },
+  {
+   "args": [
+    "-m",
+    "a.gguf",
+    "--spec-type",
+    "draft-dspark,ngram-mod",
+    "-md",
+    "d.gguf",
+    "--spec-draft-n-max",
+    "7",
+    "--spec-ngram-mod-n-match",
+    "24"
+   ],
+   "out": [
+    "-m",
+    "a.gguf",
+    "--spec-type",
+    "draft-dspark,ngram-mod",
+    "-md",
+    "d.gguf",
+    "--spec-draft-n-max",
+    "7",
+    "--spec-ngram-mod-n-match",
+    "24"
+   ],
+   "notes": []
+  },
+  {
+   "args": [
+    "-m",
+    "a.gguf",
+    "--spec-type=draft-mtp",
+    "--spec-draft-p-min=0.5",
+    "-md",
+    "h.gguf",
+    "--metrics"
+   ],
+   "out": [
+    "-m",
+    "a.gguf",
+    "--spec-type=draft-mtp",
+    "--spec-draft-p-min=0.5",
+    "-md",
+    "h.gguf",
+    "--metrics"
+   ],
+   "notes": []
+  },
+  {
+   "args": [
+    "-m",
+    "a.gguf",
+    "--spec-type",
+    "draft-mtp,ngram-map-k4v",
+    "--direct-io",
+    "-ndio",
+    "--unknown-flag",
+    "value",
+    "--perf",
+    "-ot",
+    "exps=CPU",
+    "--override-tensor",
+    "x=CPU"
+   ],
+   "out": [
+    "-m",
+    "a.gguf",
+    "--spec-type",
+    "draft-mtp,ngram-map-k4v",
+    "--load-mode",
+    "none",
+    "--unknown-flag",
+    "value",
+    "--perf",
+    "-ot",
+    "exps=CPU",
+    "--override-tensor",
+    "x=CPU"
+   ],
+   "notes": [
+    "--direct-io -> --load-mode dio (removed in b10875)",
+    "-ndio -> --load-mode none (removed in b10875)"
+   ]
+  },
+  {
+   "args": [
+    "-m",
+    "a.gguf",
+    "--mmap",
+    "--load-mode",
+    "none",
+    "--mlock",
+    "-n",
+    "-1",
+    "--jinja"
+   ],
+   "out": [
+    "-m",
+    "a.gguf",
+    "--load-mode",
+    "mlock",
+    "-n",
+    "-1",
+    "--jinja"
+   ],
+   "notes": [
+    "--mmap -> --load-mode mmap (removed in b10875)",
+    "--mlock -> --load-mode mlock (removed in b10875)"
+   ]
+  },
+  {
+   "args": [],
+   "out": [],
+   "notes": []
+  },
+  {
+   "args": [
+    "--mlock=1"
+   ],
+   "raises": "--mlock was a value-less switch; use --load-mode MODE instead."
+  }
+ ],
+ "gpu_match": [
+  {
+   "token": "R9700",
+   "result": 0
+  },
+  {
+   "token": "9070",
+   "result": 1
+  },
+  {
+   "token": "Radeon RX 9070 XT",
+   "result": 1
+  },
+  {
+   "token": "amd radeon ai pro r9700",
+   "result": 0
+  },
+  {
+   "token": "3060ti",
+   "result": null
+  },
+  {
+   "token": "rtx 3060 ti",
+   "result": 2
+  },
+  {
+   "token": "",
+   "result": null
+  },
+  {
+   "token": "  ",
+   "result": null
+  },
+  {
+   "token": "48",
+   "result": 1
+  },
+  {
+   "token": "navi48",
+   "result": 1
+  },
+  {
+   "token": "nothing",
+   "result": null
+  },
+  {
+   "token": "GeForce",
+   "result": 2
+  }
+ ],
+ "params": [
+  {
+   "name": "Qwen3.6-35B-A3B-Q4_K_M",
+   "result": 35.0
+  },
+  {
+   "name": "Llama-3.1-8B",
+   "result": 8.0
+  },
+  {
+   "name": "Kimi-K2-1T",
+   "result": 1000.0
+  },
+  {
+   "name": "gemma-3n-E4B-it",
+   "result": 4.0
+  },
+  {
+   "name": "model-0.6B-x",
+   "result": 0.6
+  },
+  {
+   "name": "Mixtral-8x7B",
+   "result": 0.0
+  },
+  {
+   "name": "DeepSeek-V3-671B-UD",
+   "result": 671.0
+  },
+  {
+   "name": "no-size",
+   "result": 0.0
+  },
+  {
+   "name": "x-1.5 B",
+   "result": 1.5
+  },
+  {
+   "name": "x-2.5T-y",
+   "result": 2500.0
+  },
+  {
+   "name": "BB-7B",
+   "result": 7.0
+  }
+ ],
+ "kv_f16": [
+  {
+   "p": 0,
+   "result": 0.2
+  },
+  {
+   "p": 1,
+   "result": 0.04
+  },
+  {
+   "p": 1.5,
+   "result": 0.1
+  },
+  {
+   "p": 3.9,
+   "result": 0.1
+  },
+  {
+   "p": 8,
+   "result": 0.18
+  },
+  {
+   "p": 15.9,
+   "result": 0.3
+  },
+  {
+   "p": 31,
+   "result": 0.5
+  },
+  {
+   "p": 69,
+   "result": 0.85
+  },
+  {
+   "p": 70,
+   "result": 1.4
+  },
+  {
+   "p": 400,
+   "result": 1.4
+  }
+ ],
+ "gemma_ik": [
+  {
+   "runtime": 0,
+   "name": "Gemma-4-12B-it",
+   "use": false,
+   "result": false
+  },
+  {
+   "runtime": 0,
+   "name": "Gemma-4-12B-it",
+   "use": true,
+   "result": false
+  },
+  {
+   "runtime": 0,
+   "name": "gemma4-mini",
+   "use": false,
+   "result": false
+  },
+  {
+   "runtime": 0,
+   "name": "gemma4-mini",
+   "use": true,
+   "result": false
+  },
+  {
+   "runtime": 0,
+   "name": "Qwen3",
+   "use": false,
+   "result": false
+  },
+  {
+   "runtime": 0,
+   "name": "Qwen3",
+   "use": true,
+   "result": false
+  },
+  {
+   "runtime": 1,
+   "name": "Gemma-4-12B-it",
+   "use": false,
+   "result": false
+  },
+  {
+   "runtime": 1,
+   "name": "Gemma-4-12B-it",
+   "use": true,
+   "result": false
+  },
+  {
+   "runtime": 1,
+   "name": "gemma4-mini",
+   "use": false,
+   "result": false
+  },
+  {
+   "runtime": 1,
+   "name": "gemma4-mini",
+   "use": true,
+   "result": false
+  },
+  {
+   "runtime": 1,
+   "name": "Qwen3",
+   "use": false,
+   "result": false
+  },
+  {
+   "runtime": 1,
+   "name": "Qwen3",
+   "use": true,
+   "result": false
+  },
+  {
+   "runtime": 2,
+   "name": "Gemma-4-12B-it",
+   "use": false,
+   "result": false
+  },
+  {
+   "runtime": 2,
+   "name": "Gemma-4-12B-it",
+   "use": true,
+   "result": false
+  },
+  {
+   "runtime": 2,
+   "name": "gemma4-mini",
+   "use": false,
+   "result": false
+  },
+  {
+   "runtime": 2,
+   "name": "gemma4-mini",
+   "use": true,
+   "result": false
+  },
+  {
+   "runtime": 2,
+   "name": "Qwen3",
+   "use": false,
+   "result": false
+  },
+  {
+   "runtime": 2,
+   "name": "Qwen3",
+   "use": true,
+   "result": false
+  },
+  {
+   "runtime": 3,
+   "name": "Gemma-4-12B-it",
+   "use": false,
+   "result": false
+  },
+  {
+   "runtime": 3,
+   "name": "Gemma-4-12B-it",
+   "use": true,
+   "result": false
+  },
+  {
+   "runtime": 3,
+   "name": "gemma4-mini",
+   "use": false,
+   "result": false
+  },
+  {
+   "runtime": 3,
+   "name": "gemma4-mini",
+   "use": true,
+   "result": false
+  },
+  {
+   "runtime": 3,
+   "name": "Qwen3",
+   "use": false,
+   "result": false
+  },
+  {
+   "runtime": 3,
+   "name": "Qwen3",
+   "use": true,
+   "result": false
+  },
+  {
+   "runtime": 4,
+   "name": "Gemma-4-12B-it",
+   "use": false,
+   "result": false
+  },
+  {
+   "runtime": 4,
+   "name": "Gemma-4-12B-it",
+   "use": true,
+   "result": false
+  },
+  {
+   "runtime": 4,
+   "name": "gemma4-mini",
+   "use": false,
+   "result": false
+  },
+  {
+   "runtime": 4,
+   "name": "gemma4-mini",
+   "use": true,
+   "result": false
+  },
+  {
+   "runtime": 4,
+   "name": "Qwen3",
+   "use": false,
+   "result": false
+  },
+  {
+   "runtime": 4,
+   "name": "Qwen3",
+   "use": true,
+   "result": false
+  },
+  {
+   "runtime": 5,
+   "name": "Gemma-4-12B-it",
+   "use": false,
+   "result": false
+  },
+  {
+   "runtime": 5,
+   "name": "Gemma-4-12B-it",
+   "use": true,
+   "result": false
+  },
+  {
+   "runtime": 5,
+   "name": "gemma4-mini",
+   "use": false,
+   "result": false
+  },
+  {
+   "runtime": 5,
+   "name": "gemma4-mini",
+   "use": true,
+   "result": false
+  },
+  {
+   "runtime": 5,
+   "name": "Qwen3",
+   "use": false,
+   "result": false
+  },
+  {
+   "runtime": 5,
+   "name": "Qwen3",
+   "use": true,
+   "result": false
+  },
+  {
+   "runtime": 6,
+   "name": "Gemma-4-12B-it",
+   "use": false,
+   "result": false
+  },
+  {
+   "runtime": 6,
+   "name": "Gemma-4-12B-it",
+   "use": true,
+   "result": false
+  },
+  {
+   "runtime": 6,
+   "name": "gemma4-mini",
+   "use": false,
+   "result": false
+  },
+  {
+   "runtime": 6,
+   "name": "gemma4-mini",
+   "use": true,
+   "result": false
+  },
+  {
+   "runtime": 6,
+   "name": "Qwen3",
+   "use": false,
+   "result": false
+  },
+  {
+   "runtime": 6,
+   "name": "Qwen3",
+   "use": true,
+   "result": false
+  },
+  {
+   "runtime": 7,
+   "name": "Gemma-4-12B-it",
+   "use": false,
+   "result": false
+  },
+  {
+   "runtime": 7,
+   "name": "Gemma-4-12B-it",
+   "use": true,
+   "result": true
+  },
+  {
+   "runtime": 7,
+   "name": "gemma4-mini",
+   "use": false,
+   "result": false
+  },
+  {
+   "runtime": 7,
+   "name": "gemma4-mini",
+   "use": true,
+   "result": true
+  },
+  {
+   "runtime": 7,
+   "name": "Qwen3",
+   "use": false,
+   "result": false
+  },
+  {
+   "runtime": 7,
+   "name": "Qwen3",
+   "use": true,
+   "result": false
+  }
+ ],
+ "gpus": [
+  {
+   "name": "AMD Radeon AI PRO R9700"
+  },
+  {
+   "name": "AMD Radeon RX 9070 XT (RADV NAVI48)"
+  },
+  {
+   "name": "NVIDIA GeForce RTX 3060 Ti"
+  }
+ ]
+}

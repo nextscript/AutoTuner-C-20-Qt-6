@@ -1,0 +1,1581 @@
+// Port of tuner._compute_config. The body follows the Python function
+// section by section with the same local variable names, so each block can
+// be compared with tuner.py directly. Section markers quote the Python ones.
+
+#include "tuning/ComputeConfig.h"
+
+#include "gguf/MetadataCache.h"
+#include "gguf/ModelMetadata.h"
+#include "tuning/CommandAdapt.h"
+#include "tuning/CommandFlags.h"
+#include "tuning/KvMath.h"
+#include "tuning/Preflight.h"
+
+#include <QFileInfo>
+#include <QRegularExpression>
+#include <QSet>
+
+#include <algorithm>
+#include <cmath>
+#include <functional>
+#include <limits>
+#include <map>
+#include <stdexcept>
+#include <tuple>
+#include <vector>
+
+#ifdef Q_OS_WIN
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
+#  include <windows.h>
+#  include <shlobj.h>
+#else
+#  include <unistd.h>
+#endif
+
+namespace autotuner::tuning {
+
+namespace {
+
+using hardware::GpuInfo;
+
+constexpr double kGiB = 1024.0 * 1024.0 * 1024.0;
+constexpr double kReadLazyResidentFraction = 0.05;
+constexpr double kReadLazyResidentMinGb = 0.5;
+constexpr double kQwen4expFixedHostRuntimeGb = 5.5;
+
+QSet<QString> digitTokens(const QString &s)
+{
+    static const QRegularExpression tok(QStringLiteral("[a-z0-9]+"));
+    QSet<QString> out;
+    for (auto it = tok.globalMatch(s); it.hasNext();) {
+        const QString t = it.next().captured(0);
+        for (const QChar c : t)
+            if (c.isDigit()) {
+                out.insert(t);
+                break;
+            }
+    }
+    return out;
+}
+
+// _gpu_priority (nested in _compute_config)
+long long gpuPriority(const GpuInfo &g, const QList<std::pair<QString, long long>> &prio)
+{
+    for (const auto &[k, v] : prio)
+        if (k == g.name)
+            return std::max<long long>(1, v);
+    const QString gLower = g.name.trimmed().toLower();
+    if (gLower.isEmpty())
+        return 1;
+    for (const auto &[k, v] : prio) {
+        const QString kLower = k.trimmed().toLower();
+        if (kLower == gLower || gLower.contains(kLower) || kLower.contains(gLower))
+            return std::max<long long>(1, v);
+    }
+    const QSet<QString> gTokens = digitTokens(gLower);
+    if (!gTokens.isEmpty())
+        for (const auto &[k, v] : prio) {
+            const QSet<QString> kTokens = digitTokens(k.toLower());
+            if (!kTokens.isEmpty() && gTokens.intersects(kTokens))
+                return std::max<long long>(1, v);
+        }
+    return 1;
+}
+
+bool hostIsWindows()
+{
+#ifdef Q_OS_WIN
+    return true;
+#else
+    return false;
+#endif
+}
+
+// ctypes.windll.shell32.IsUserAnAdmin() / os.getuid() == 0
+bool hostIsAdmin(bool isWindows)
+{
+#ifdef Q_OS_WIN
+    if (isWindows)
+        return IsUserAnAdmin() != FALSE;
+    return true; // Python: getattr(os, "getuid", None) is None on Windows -> True
+#else
+    if (isWindows)
+        return false;
+    return ::getuid() == 0;
+#endif
+}
+
+// Python floor division for possibly negative values.
+long long pyFloorDiv(long long a, long long b)
+{
+    long long q = a / b;
+    if ((a % b != 0) && ((a < 0) != (b < 0)))
+        --q;
+    return q;
+}
+
+// Python f"{n:,}"
+QString pyThousands(long long n)
+{
+    QString digits = QString::number(n < 0 ? -n : n);
+    for (qsizetype i = digits.size() - 3; i > 0; i -= 3)
+        digits.insert(i, QLatin1Char(','));
+    return n < 0 ? QLatin1Char('-') + digits : digits;
+}
+
+} // namespace
+
+long long noncausalVisionTokenBudget(const std::optional<QString> &mmprojPath)
+{
+    if (!mmprojPath || mmprojPath->isEmpty())
+        return 0;
+    qint64 size = 0;
+    long long mtimeNs = 0;
+    if (!gguf::statSignature(*mmprojPath, &size, &mtimeNs))
+        return 0;
+    Json metadata;
+    try {
+        metadata = gguf::MetadataCache::instance().read(*mmprojPath);
+    } catch (...) {
+        return 0;
+    }
+    if (!metadata.is_object())
+        return 0;
+    const QString projector =
+        QString::fromStdString(py::strOrEmpty(metadata.value("clip.vision.projector_type", Json()))).toLower();
+    if (projector == QLatin1String("gemma4uv"))
+        return kGemma4ImageMaxTokens;
+    if (projector == QLatin1String("gemma4v")) {
+        long long width = 0;
+        if (const Json *w = py::get(metadata, "clip.vision.projection_dim")) {
+            if (py::truthy(*w))
+                width = py::toInt(*w).value_or(0);
+        }
+        return (width == 1536 || width == 2560) ? 0 : kGemma4ImageMaxTokens;
+    }
+    return 0;
+}
+
+TunedConfig computeConfigCore(const ComputeArgs &a)
+{
+    const gguf::ModelEntry &model = a.model;
+    const hardware::SystemInfo &system = a.system;
+    const profiles::ModelProfile &profile = a.profile;
+    const gguf::ModelEntry *draftModel = a.draftModel ? &*a.draftModel : nullptr;
+    const std::optional<long long> userCtx = a.userCtx;
+    const auto &forceRopeScale = a.forceRopeScale;
+    long long promptCacheRamMib = a.promptCacheRamMib;
+
+    // ---- Resolve performance target.
+    const PerformanceTarget perfTarget = a.perfTarget ? *a.perfTarget
+                                                      : resolvePerformanceTarget(QString(), profile.performanceTarget);
+    const double ramSafetyGb = a.ramSafetyGb ? *a.ramSafetyGb : perfTarget.ramSafetyGb;
+    const double vramSafetyGb = a.vramSafetyGb ? *a.vramSafetyGb : perfTarget.denseVramSafetyGb;
+
+    const bool nParallelForced = a.forceNParallel.has_value();
+    const long long nParallel = a.forceNParallel ? std::max<long long>(1, *a.forceNParallel)
+                                                 : std::max<long long>(1, perfTarget.nParallel);
+
+    const bool hasGpu = !system.gpus.isEmpty() && system.totalVramGb() > 1;
+    const bool unifiedMemory = system.hasUnifiedMemory();
+    double freeVram = std::max(0.0, system.freeVramGb());
+    const long long nLayers = model.nLayers();
+    const QString modelArch = py::q(py::strOrEmpty(model.metadata.value("general.architecture", Json("")))).toLower();
+    double placementModelSizeGb = model.placementSizeGb();
+    const Json *expertBytes = py::get(model.metadata, "__moe_expert_bytes_by_layer__");
+    std::optional<QList<double>> expertLayerGb;
+    {
+        const Json *exact = py::get(model.metadata, "__exact_moe_placement__");
+        if (exact != nullptr && py::truthy(*exact) && expertBytes != nullptr && expertBytes->is_array()
+            && (long long)expertBytes->size() == nLayers) {
+            bool allInts = true;
+            long long sum = 0;
+            for (const auto &v : *expertBytes) {
+                if (!(v.is_number_integer() || v.is_number_unsigned()) || py::toInt(v).value_or(-1) < 0) {
+                    allInts = false;
+                    break;
+                }
+                sum += py::toInt(v).value_or(0);
+            }
+            if (allInts && 0 < sum && sum <= model.sizeBytes) {
+                QList<double> l;
+                for (const auto &v : *expertBytes)
+                    l << double(py::toInt(v).value_or(0)) / kGiB;
+                expertLayerGb = l;
+            }
+        }
+    }
+    double inputRamGb = 0.0;
+    bool cpuTiedOutput = false;
+    if (expertLayerGb && hasGpu) {
+        inputRamGb = double(std::max<long long>(0, py::intOr(model.metadata, "__input_embedding_bytes__", 0).value_or(0)))
+                     / kGiB;
+        if (const Json *t = py::get(model.metadata, "__tied_output_embedding__"); t && py::truthy(*t)) {
+            const Json *pref = py::get(model.metadata, "__prefer_cpu_tied_output__");
+            cpuTiedOutput = pref != nullptr && py::truthy(*pref);
+            if (!cpuTiedOutput)
+                placementModelSizeGb += inputRamGb;
+        }
+    }
+    const double readLazyTableGb = model.readLazySizeGb();
+    const double mappedModelRamGb = readLazyTableGb;
+    const double mappedModelResidentGb =
+        readLazyTableGb > 0
+            ? std::min(readLazyTableGb, std::max(kReadLazyResidentMinGb, readLazyTableGb * kReadLazyResidentFraction))
+            : 0.0;
+    const bool isQwen4exp = modelArch == QLatin1String("qwen4exp");
+    const long long qwen4expUbatch = qwen4expUbatchForTarget(perfTarget.name);
+
+    // ---- (0) MoE detection
+    const long long expertCount = moeExpertCount(model);
+    const bool isMoe = expertCount > 1;
+    const double paramsB = extractParamsBillion(model.name);
+
+    // ---- (0.2) Primary inference GPU selection (multi-GPU only)
+    auto gpuScore = [&](const GpuInfo &g) { return double(gpuPriority(g, a.gpuPriorities)) * double(g.totalVramMb); };
+    std::optional<int> forcedGpu;
+    if (!a.forceGpu.isEmpty() && hasGpu && !system.gpus.isEmpty())
+        forcedGpu = matchGpuByToken(a.forceGpu, system.gpus);
+    std::optional<int> primaryGpu;
+    double primaryFreeVramGb = freeVram;
+    if (hasGpu && !system.gpus.isEmpty()) {
+        if (forcedGpu) {
+            primaryGpu = forcedGpu;
+        } else if (system.gpus.size() > 1) {
+            QList<int> ranked;
+            for (int i = 0; i < system.gpus.size(); ++i)
+                ranked << i;
+            std::stable_sort(ranked.begin(), ranked.end(),
+                             [&](int x, int y) { return gpuScore(system.gpus[x]) > gpuScore(system.gpus[y]); });
+            primaryGpu = ranked.first();
+            const double needGb = placementModelSizeGb;
+            if (needGb > 0)
+                for (int i : ranked)
+                    if (double(system.gpus[i].freeVramMb) / 1024.0 >= needGb) {
+                        primaryGpu = i;
+                        break;
+                    }
+        } else {
+            int best = 0;
+            for (int i = 1; i < system.gpus.size(); ++i)
+                if (gpuScore(system.gpus[i]) > gpuScore(system.gpus[best]))
+                    best = i;
+            primaryGpu = best;
+        }
+        if (system.gpus.size() > 1 && primaryGpu)
+            primaryFreeVramGb = std::max(0.0, double(system.gpus[*primaryGpu].freeVramMb) / 1024.0);
+    }
+    if (forcedGpu)
+        freeVram = primaryFreeVramGb;
+
+    // ---- (0.1) KV per-token
+    const auto [baseKMb, baseVMb] = resolveKvPerTokenPartsMb(model, paramsB);
+    const double baseKvMb = baseKMb + baseVMb;
+
+    const bool hasStateSnapshots = draftModel != nullptr || model.hasEmbeddedMtp();
+    const long long resolvedDraftNMax = resolveDraftNMax(profile, draftModel, a.forceDraftNMax);
+    const long long snapshotCount = hasStateSnapshots ? resolvedDraftNMax : 0;
+    const double recurrentStateTotalGb = recurrentStateGbFromMetadata(model.metadata, nParallel, snapshotCount);
+
+    const long long nativeCtx = model.nativeContext();
+    const bool profileRopeScale = profile.ropeScaleEnabled;
+    const long long profileRopeMax = profile.ropeScaleMaxCtx;
+    const double profileRopeFactor = profile.ropeScaleFactor;
+    long long ropeScaledCtx = 0;
+    bool ropeScalingActive = false;
+
+    long long profileMax = profile.maxContext;
+    if (nativeCtx > 0)
+        profileMax = std::min(profileMax, nativeCtx);
+    const long long targetCtxForPlacement = userCtx ? *userCtx : profileMax;
+
+    // ---- DiffusionGemma runner special case
+    const bool isDiffusionGemma = profile.runner == QLatin1String("llama-diffusion-gemma-server");
+    double runtimeVramOverheadGb = isDiffusionGemma ? kDiffusionGemmaRuntimeVramOverheadGb : 0.0;
+    double runtimeRamOverheadGb = 0.0;
+    if (const Json *r = py::get(model.metadata, "__host_runtime_reserve_gb__"))
+        runtimeRamOverheadGb = py::toFloat(*r).value_or(0.0);
+
+    bool flashAttn = profile.flashAttn ? *profile.flashAttn : true;
+    if (a.forceFlashAttn)
+        flashAttn = *a.forceFlashAttn;
+    if (modelArch == QLatin1String("grok"))
+        flashAttn = false;
+    const QString kvCompatibilityReason = autoKvRequiresF16(model, flashAttn);
+    const QString autoQuant = !kvCompatibilityReason.isEmpty() ? QStringLiteral("f16") : kDefaultKvCacheType;
+    QString placementK = a.forceCacheK.isEmpty() ? autoQuant : a.forceCacheK;
+    QString placementV = a.forceCacheV.isEmpty() ? autoQuant : a.forceCacheV;
+    if (isDiffusionGemma) {
+        placementK = placementV = QStringLiteral("f16");
+    } else if (a.turboKv && kvCompatibilityReason.isEmpty()) {
+        placementK = turboQuantFor(placementK);
+        placementV = turboQuantFor(placementV);
+    }
+    const double placementKvPerTok = baseKMb * kvQuantFactor(placementK) + baseVMb * kvQuantFactor(placementV);
+    const double placementKvScale = baseKvMb > 0 ? placementKvPerTok / baseKvMb : 1.0;
+
+    // ---- (0.5) VRAM reserved for Vision + Draft models
+    double visionVramGb = 0.0;
+    double visionRamGb = 0.0;
+    double draftVramGb = 0.0;
+    if (model.mmproj) {
+        double mmprojGb = 6.0;
+        if (a.mmprojSizeGbOverride) {
+            mmprojGb = *a.mmprojSizeGbOverride;
+        } else {
+            const QFileInfo fi(*model.mmproj);
+            if (fi.exists())
+                mmprojGb = double(fi.size()) / kGiB;
+        }
+        if (a.noMmprojOffload)
+            visionRamGb = mmprojGb;
+        else
+            visionVramGb = mmprojGb;
+    }
+    if (draftModel)
+        draftVramGb = draftModel->sizeGb();
+
+    // ---- Host-memory prompt cache RAM reservation
+    if (!decisionModelType(model).isEmpty())
+        promptCacheRamMib = 0;
+    double promptCacheRamGb = 0.0;
+    if (promptCacheRamMib > 0)
+        promptCacheRamGb = double(promptCacheRamMib) / 1024.0;
+    else if (promptCacheRamMib == -1)
+        promptCacheRamGb = kPromptCacheUnlimitedReserveGb;
+
+    long long qwen4expPlanCtx = 0;
+    if (isQwen4exp) {
+        qwen4expPlanCtx = std::max<long long>(
+            2048, std::min(targetCtxForPlacement, userCtx ? targetCtxForPlacement : perfTarget.moePlacementCtxTarget));
+        const auto [qg, qh] = qwen4expComputeBuffersGb(qwen4expPlanCtx, qwen4expUbatch, nParallel);
+        runtimeVramOverheadGb += qg;
+        runtimeRamOverheadGb = kQwen4expFixedHostRuntimeGb + qh;
+    }
+
+    const double effectiveFreeRamForWeights =
+        std::max(0.0, system.freeRamGb - ramSafetyGb - mappedModelResidentGb - runtimeRamOverheadGb - visionRamGb
+                          - promptCacheRamGb);
+    const double sharedHostReserveGb =
+        unifiedMemory ? visionRamGb + promptCacheRamGb + mappedModelResidentGb + runtimeRamOverheadGb : 0.0;
+    double effectiveFreeVram = freeVram - visionVramGb - draftVramGb - runtimeVramOverheadGb - sharedHostReserveGb;
+    if (effectiveFreeVram < 0)
+        effectiveFreeVram = 0.0;
+    double effectivePrimaryFreeVram =
+        primaryFreeVramGb - visionVramGb - draftVramGb - runtimeVramOverheadGb - sharedHostReserveGb;
+    if (effectivePrimaryFreeVram < 0)
+        effectivePrimaryFreeVram = 0.0;
+
+    const bool multiGpuCandidate = hasGpu && system.gpus.size() > 1 && !forcedGpu && primaryGpu.has_value();
+    std::map<int, double> gpuUsableCaps;
+    if (multiGpuCandidate)
+        for (int i = 0; i < system.gpus.size(); ++i)
+            gpuUsableCaps[i] = gpuUsableCapGb(system.gpus[i], i == *primaryGpu);
+    bool hasMultipleGpus = false;
+    if (multiGpuCandidate)
+        for (int i = 0; i < system.gpus.size(); ++i)
+            if (i != *primaryGpu && gpuUsableCaps[i] > 0)
+                hasMultipleGpus = true;
+    double combinedUsableVramGb = 0.0;
+    double effectiveMoeVram = 0.0;
+    if (hasMultipleGpus) {
+        for (const auto &[i, cap] : gpuUsableCaps)
+            combinedUsableVramGb += cap;
+        effectiveMoeVram = combinedUsableVramGb - visionVramGb - draftVramGb - runtimeVramOverheadGb;
+    } else {
+        if (multiGpuCandidate && primaryGpu) {
+            const double primaryPoolCap = gpuUsableCaps.count(*primaryGpu)
+                                              ? gpuUsableCaps[*primaryGpu]
+                                              : gpuUsableCapGb(system.gpus[*primaryGpu], true);
+            freeVram = primaryPoolCap;
+            effectiveFreeVram = std::max(0.0, primaryPoolCap - visionVramGb - draftVramGb - runtimeVramOverheadGb
+                                                  - sharedHostReserveGb);
+            effectivePrimaryFreeVram = effectiveFreeVram;
+        }
+        effectiveMoeVram = effectivePrimaryFreeVram;
+    }
+    if (effectiveMoeVram < 0)
+        effectiveMoeVram = 0.0;
+
+    // ---- (1) Model placement
+    const bool disableMoePlacement = isDiffusionGemma || modelArch == QLatin1String("k2-horizon");
+    const double stateVramReserveForPlacement = perfTarget.kvToRam ? 0.0 : recurrentStateTotalGb;
+    const double densePlacementSafetyGb = unifiedMemory ? std::max(vramSafetyGb, ramSafetyGb) : vramSafetyGb;
+    const double moePlacementSafetyGb =
+        unifiedMemory ? std::max(perfTarget.moeVramSafetyGb, ramSafetyGb) : perfTarget.moeVramSafetyGb;
+    std::optional<long long> nCpuMoe;
+    long long ngl = 0;
+    double modelVram = 0.0;
+    double modelRam = 0.0;
+    bool fullOff = false;
+    const bool placementRope = forceRopeScale == std::optional<bool>(true)
+                               || (profileRopeScale && nativeCtx > 0 && targetCtxForPlacement > nativeCtx);
+    if (isMoe && hasGpu && nLayers > 0 && !disableMoePlacement) {
+        MoeOffloadInput in;
+        in.modelSizeGb = placementModelSizeGb;
+        in.freeVramGb = effectiveMoeVram;
+        in.freeRamGb = effectiveFreeRamForWeights;
+        in.nLayers = nLayers;
+        in.expertCount = expertCount;
+        in.paramsBillion = paramsB;
+        in.targetCtx = targetCtxForPlacement;
+        in.baseKvPerTokenMb = baseKvMb;
+        in.kvQuantScale = placementKvScale;
+        in.kvToRam = perfTarget.kvToRam;
+        in.expertLayerGb = expertLayerGb;
+        in.fixedCpuGb = inputRamGb;
+        in.ramSafetyGb = ramSafetyGb;
+        in.moeVramSafetyGb = moePlacementSafetyGb;
+        in.moePlacementCtxTarget = perfTarget.moePlacementCtxTarget;
+        in.batchVramReserveGb = perfTarget.moeBatchVramReserveGb + stateVramReserveForPlacement;
+        in.nParallel = nParallel;
+        in.ropeScaling = placementRope;
+        auto d = decideMoeOffload(in);
+        ngl = d.ngl;
+        nCpuMoe = d.nCpuMoe;
+        modelVram = d.modelVramGb;
+        modelRam = d.modelRamGb;
+        fullOff = d.fullOffload;
+        if (nCpuMoe && nLayers > 0 && *nCpuMoe >= nLayers && effectiveMoeVram > 4.0
+            && perfTarget.moePlacementCtxTarget > 16384) {
+            MoeOffloadInput in2 = in;
+            in2.moePlacementCtxTarget = std::max<long long>(16384, perfTarget.moePlacementCtxTarget / 2);
+            auto d2 = decideMoeOffload(in2);
+            if (d2.nCpuMoe && *d2.nCpuMoe < *nCpuMoe) {
+                ngl = d2.ngl;
+                nCpuMoe = d2.nCpuMoe;
+                modelVram = d2.modelVramGb;
+                modelRam = d2.modelRamGb;
+                fullOff = d2.fullOffload;
+            }
+        }
+        if (ngl <= 0)
+            nCpuMoe.reset();
+        else if (nCpuMoe == std::optional<long long>(0))
+            nCpuMoe.reset();
+    } else {
+        double desiredDenseKvReserveGb = stateVramReserveForPlacement;
+        if (!perfTarget.kvToRam && perfTarget.denseKvReserveCtx > 0) {
+            long long reserveCtx = perfTarget.denseKvReserveCtx;
+            if (nativeCtx > 0)
+                reserveCtx = std::min(reserveCtx, nativeCtx);
+            desiredDenseKvReserveGb += double(reserveCtx) * placementKvPerTok * double(nParallel) / 1024.0;
+        }
+        const bool modelWeightsFitVram = placementModelSizeGb + kFullOffHeadroomGb + stateVramReserveForPlacement
+                                         <= effectiveFreeVram - densePlacementSafetyGb;
+        bool modelAndKvFitVram = placementModelSizeGb + kFullOffHeadroomGb + desiredDenseKvReserveGb
+                                 <= effectiveFreeVram - densePlacementSafetyGb;
+        if (hasMultipleGpus && modelWeightsFitVram)
+            modelAndKvFitVram = true;
+        const double denseKvReserveGb = modelAndKvFitVram ? 0.0 : desiredDenseKvReserveGb;
+        const auto d = decideOffload(placementModelSizeGb, effectiveFreeVram, nLayers, hasGpu, densePlacementSafetyGb,
+                                     denseKvReserveGb, effectiveFreeRamForWeights);
+        ngl = d.ngl;
+        modelVram = d.modelVramGb;
+        modelRam = d.modelRamGb;
+        fullOff = d.fullOffload;
+    }
+
+    // ---- (1.5) Expert overrides: force_ngl / force_n_cpu_moe
+    if (a.forceNCpuMoe && isMoe && hasGpu && nLayers > 0 && !disableMoePlacement) {
+        const long long newCpuMoe = std::max<long long>(0, std::min(nLayers, *a.forceNCpuMoe));
+        const double sharedOverheadGb = placementModelSizeGb * 0.08;
+        const double perLayerExpertGb = std::max(0.001, (placementModelSizeGb - sharedOverheadGb) / double(nLayers));
+        const long long layersOnGpu = nLayers - newCpuMoe;
+        modelVram = sharedOverheadGb + double(layersOnGpu) * perLayerExpertGb;
+        modelRam = double(newCpuMoe) * perLayerExpertGb;
+        if (expertLayerGb) {
+            double s = 0;
+            for (long long i = 0; i < newCpuMoe && i < expertLayerGb->size(); ++i)
+                s += (*expertLayerGb)[i];
+            modelRam = inputRamGb + s;
+            modelVram = placementModelSizeGb - modelRam;
+        }
+        nCpuMoe = newCpuMoe > 0 ? std::optional<long long>(newCpuMoe) : std::nullopt;
+        fullOff = newCpuMoe == 0;
+        ngl = 999;
+    }
+    if (a.forceNgl && nLayers > 0 && !(isMoe && hasGpu && !disableMoePlacement)) {
+        const long long newNgl = std::max<long long>(0, std::min(nLayers, *a.forceNgl));
+        const double perLayerGb = placementModelSizeGb / double(nLayers);
+        ngl = newNgl < nLayers ? newNgl : 999;
+        if (newNgl >= nLayers) {
+            modelVram = placementModelSizeGb;
+            modelRam = 0.0;
+            fullOff = true;
+        } else {
+            modelVram = double(newNgl) * perLayerGb;
+            modelRam = double(nLayers - newNgl) * perLayerGb + placementModelSizeGb * 0.02;
+            fullOff = false;
+        }
+    }
+    if (cpuTiedOutput && ngl > 0) {
+        ngl = nLayers;
+        fullOff = false;
+    }
+
+    double recurrentStateVramGb = 0.0;
+    double recurrentStateRamGb = 0.0;
+    if (perfTarget.kvToRam || !hasGpu || ngl <= 0) {
+        recurrentStateRamGb = recurrentStateTotalGb;
+    } else if (fullOff || ngl == 999 || nLayers <= 0) {
+        recurrentStateVramGb = recurrentStateTotalGb;
+    } else {
+        const double frac = std::min(1.0, std::max(0.0, double(ngl) / double(nLayers)));
+        recurrentStateVramGb = recurrentStateTotalGb * frac;
+        recurrentStateRamGb = recurrentStateTotalGb - recurrentStateVramGb;
+    }
+
+    // ---- (2) Remaining KV budget — include vision/draft/state in total
+    double effectiveVramSafety = nCpuMoe ? perfTarget.moeVramSafetyGb : vramSafetyGb;
+    if (unifiedMemory)
+        effectiveVramSafety = std::max(effectiveVramSafety, ramSafetyGb);
+    const double moeBatchVramReserveGb =
+        (nCpuMoe && *nCpuMoe > 0 && ngl > 0) ? perfTarget.moeBatchVramReserveGb : 0.0;
+
+    bool plannedSingleGpu = forcedGpu.has_value();
+    double gpuBudgetFreeVram = freeVram;
+    const double fixedGpuFootprint = modelVram + visionVramGb + draftVramGb + runtimeVramOverheadGb
+                                     + moeBatchVramReserveGb + recurrentStateVramGb;
+    if (!plannedSingleGpu && hasMultipleGpus && primaryGpu) {
+        gpuBudgetFreeVram = combinedUsableVramGb;
+        const double primaryCap = gpuUsableCapGb(system.gpus[*primaryGpu], true);
+        if (fixedGpuFootprint <= primaryCap) {
+            const long long qualityTargetCtx = std::max<long long>(2048, targetCtxForPlacement);
+            const bool qualityRopeScaling =
+                forceRopeScale == std::optional<bool>(true) || profileRopeScale
+                || (userCtx && nativeCtx > 0 && *userCtx > nativeCtx && (model.supportsRopeScale() || profileRopeScale));
+            const double primaryRawKvBudget = std::max(0.0, primaryCap - effectiveVramSafety - fixedGpuFootprint);
+            const double primaryUsableKvBudget =
+                usableKvBudgetAfterHeadroom(primaryRawKvBudget, qualityTargetCtx, nParallel, qualityRopeScaling);
+            const double defaultKvGb = double(qualityTargetCtx) * placementKvPerTok * double(nParallel) / 1024.0;
+            if (defaultKvGb <= primaryUsableKvBudget * 0.98) {
+                plannedSingleGpu = true;
+                gpuBudgetFreeVram = primaryCap;
+            }
+        }
+    }
+
+    double freeVramAfter = std::max(0.0, gpuBudgetFreeVram - effectiveVramSafety - modelVram - visionVramGb - draftVramGb
+                                             - runtimeVramOverheadGb - moeBatchVramReserveGb - recurrentStateVramGb);
+    double freeRamAfter = std::max(0.0, system.freeRamGb - ramSafetyGb - modelRam - mappedModelResidentGb - visionRamGb
+                                            - promptCacheRamGb - runtimeRamOverheadGb - recurrentStateRamGb);
+    if (unifiedMemory) {
+        const double sharedAvailable = std::min(freeVram, std::max(0.0, system.freeRamGb));
+        const double sharedRemaining =
+            std::max(0.0, sharedAvailable - std::max(effectiveVramSafety, ramSafetyGb) - modelVram - modelRam
+                              - mappedModelResidentGb - visionVramGb - visionRamGb - draftVramGb - runtimeVramOverheadGb
+                              - runtimeRamOverheadGb - promptCacheRamGb - moeBatchVramReserveGb - recurrentStateVramGb
+                              - recurrentStateRamGb);
+        freeVramAfter = sharedRemaining;
+        freeRamAfter = sharedRemaining;
+    }
+
+    bool noKvOffload = false;
+    double kvBudgetGb = 0.0;
+    if (isDiffusionGemma && hasGpu) {
+        kvBudgetGb = freeVramAfter;
+    } else if (perfTarget.kvToRam && hasGpu) {
+        kvBudgetGb = std::min(freeRamAfter, perfTarget.kvRamCapGb);
+        noKvOffload = true;
+    } else if (unifiedMemory && hasGpu) {
+        kvBudgetGb = std::min(freeVramAfter, freeRamAfter);
+    } else if (isMoe && hasGpu && ngl > 0 && !disableMoePlacement) {
+        if (hasMultipleGpus && !plannedSingleGpu)
+            kvBudgetGb = std::max(0.0, combinedUsableVramGb - effectiveVramSafety - modelVram - visionVramGb
+                                           - draftVramGb - runtimeVramOverheadGb - moeBatchVramReserveGb
+                                           - recurrentStateVramGb);
+        else
+            kvBudgetGb = freeVramAfter;
+    } else if (fullOff) {
+        kvBudgetGb = freeVramAfter;
+    } else if (ngl > 0 && nLayers > 0) {
+        const double gpuLayerFraction = double(ngl) / double(nLayers);
+        const double ramCap = std::min(freeRamAfter, perfTarget.denseKvRamCapGb);
+        if (gpuLayerFraction >= 0.99) {
+            kvBudgetGb = freeVramAfter;
+        } else if (gpuLayerFraction <= 0.0) {
+            kvBudgetGb = ramCap;
+        } else {
+            const double cpuLayerFraction = 1.0 - gpuLayerFraction;
+            kvBudgetGb = std::max(0.0, std::min(freeVramAfter / gpuLayerFraction, ramCap / cpuLayerFraction));
+        }
+    } else {
+        kvBudgetGb = freeRamAfter;
+    }
+
+    // ---- (2.5) RoPE-Scaling (YaRN) auto-detection
+    ropeScaledCtx = 0;
+    ropeScalingActive = false;
+    if ((model.supportsRopeScale() || profileRopeScale) && nativeCtx > 0 && nativeCtx < profileRopeMax) {
+        const double kvPerTokMin = baseKvMb * kvQuantFactor(kKvCapacityFallbackType);
+        long long ropeTargetCtx = 0;
+        if (profileRopeScale)
+            ropeTargetCtx = userCtx ? *userCtx : profileRopeMax;
+        else if (userCtx && *userCtx > nativeCtx)
+            ropeTargetCtx = *userCtx;
+        if (ropeTargetCtx > nativeCtx) {
+            const double kvBudgetPerSlotGb = kvBudgetGb / double(nParallel);
+            const long long budgetCtx = kvPerTokMin > 0 ? (long long)((kvBudgetPerSlotGb * 1024) / kvPerTokMin) : 0;
+            if (budgetCtx > nativeCtx) {
+                ropeScaledCtx = std::min({budgetCtx, ropeTargetCtx, profileRopeMax});
+                ropeScalingActive = true;
+            }
+        }
+    }
+    if (forceRopeScale == std::optional<bool>(true)) {
+        ropeScaledCtx = std::min(userCtx ? *userCtx : profileRopeMax, profileRopeMax);
+        ropeScalingActive = true;
+    } else if (forceRopeScale == std::optional<bool>(false)) {
+        ropeScaledCtx = 0;
+        ropeScalingActive = false;
+    }
+
+    // ---- (2.6) Compute-buffer reserve (long-context / YaRN OOM guard)
+    const long long reserveTargetCtx = userCtx ? *userCtx : (ropeScalingActive ? ropeScaledCtx : profileMax);
+    kvBudgetGb = usableKvBudgetAfterHeadroom(kvBudgetGb, reserveTargetCtx, nParallel, ropeScalingActive);
+
+    // ---- (3) Context + KV quant
+    long long modelCtxLimit = ropeScaledCtx > 0 ? ropeScaledCtx : nativeCtx;
+    if (modelCtxLimit <= 0)
+        modelCtxLimit = profileMax;
+    if (isDiffusionGemma && !userCtx)
+        modelCtxLimit = std::min(modelCtxLimit, profileMax);
+    if ((!decisionModelType(model).isEmpty() || singleBatchPromptTokens(model)) && !userCtx)
+        modelCtxLimit = std::min(modelCtxLimit, profileMax);
+    long long targetCtx = userCtx ? *userCtx : modelCtxLimit;
+
+    const QString primaryVendor =
+        (primaryGpu ? system.gpus[*primaryGpu].vendor : system.primaryVendor()).toLower();
+    const bool autoAsymmetricKv = primaryVendor != QLatin1String("nvidia");
+
+    QString kvQuantStrategy = QStringLiteral("symmetric");
+    QString cacheK, cacheV;
+    const bool pinK = !a.forceCacheK.isEmpty();
+    const bool pinV = !a.forceCacheV.isEmpty();
+    if (isDiffusionGemma) {
+        cacheK = cacheV = QStringLiteral("f16");
+        kvQuantStrategy = QStringLiteral("symmetric");
+    } else if (pinK && pinV) {
+        cacheK = a.forceCacheK;
+        cacheV = a.forceCacheV;
+        if (a.turboKv) {
+            cacheK = turboQuantFor(cacheK);
+            cacheV = turboQuantFor(cacheV);
+            kvQuantStrategy = QStringLiteral("manual+turbo");
+        } else {
+            kvQuantStrategy = QStringLiteral("manual");
+        }
+    } else {
+        if (!kvCompatibilityReason.isEmpty()) {
+            cacheK = cacheV = QStringLiteral("f16");
+            kvQuantStrategy = QStringLiteral("compatibility-f16");
+        } else {
+            KvQuantPickInput pick;
+            pick.profileRecommended = profile.recommendedKvQuant;
+            pick.targetCtx = targetCtx;
+            pick.baseKvPerTokenMb = baseKvMb;
+            pick.kvBudgetGb = kvBudgetGb / double(nParallel);
+            pick.modelMaxCtx = modelCtxLimit;
+            pick.turbo = a.turboKv;
+            pick.asymmetric = autoAsymmetricKv;
+            pick.baseKPerTokenMb = baseKMb;
+            pick.baseVPerTokenMb = baseVMb;
+            pick.forceCacheK = a.forceCacheK;
+            pick.forceCacheV = a.forceCacheV;
+            std::tie(cacheK, cacheV) = pickKvQuant(pick);
+        }
+        if (pinK)
+            cacheK = a.turboKv ? turboQuantFor(a.forceCacheK) : a.forceCacheK;
+        if (pinV)
+            cacheV = a.turboKv ? turboQuantFor(a.forceCacheV) : a.forceCacheV;
+        if (cacheK != cacheV)
+            kvQuantStrategy = QStringLiteral("asymmetric");
+        if (a.turboKv && kvCompatibilityReason.isEmpty())
+            kvQuantStrategy = kvQuantStrategy != QLatin1String("symmetric") ? kvQuantStrategy + QStringLiteral("+turbo")
+                                                                            : QStringLiteral("turbo");
+    }
+
+    const double actualPerTokMb = baseKMb * kvQuantFactor(cacheK) + baseVMb * kvQuantFactor(cacheV);
+    long long maxFitCtx = 0;
+    std::optional<long long> pinClampedToBudget;
+    const double kvBudgetPerSlotGb = kvBudgetGb / double(nParallel);
+    if (actualPerTokMb > 0)
+        maxFitCtx = (long long)((kvBudgetPerSlotGb * 1024 * 0.995) / actualPerTokMb);
+    else
+        maxFitCtx = profileMax;
+    if (actualPerTokMb > 0 && maxFitCtx < 2048)
+        throw PlacementMemoryError(
+            ("Insufficient KV/compute memory for the minimum 2,048-token context (estimated capacity: "
+             + pyThousands(maxFitCtx)
+             + " tokens). Disable vision/drafting or the host prompt cache, free memory, or use a smaller model; "
+               "low_vram requires spare system RAM.")
+                .toStdString());
+    long long ctx = 0;
+    if (userCtx) {
+        ctx = *userCtx;
+        if (modelCtxLimit > 0 && ctx > modelCtxLimit)
+            ctx = modelCtxLimit;
+        if (actualPerTokMb > 0 && ctx > maxFitCtx) {
+            pinClampedToBudget = ctx;
+            ctx = maxFitCtx;
+        }
+    } else {
+        ctx = modelCtxLimit > 0 ? std::min(maxFitCtx, modelCtxLimit) : std::min(maxFitCtx, profileMax * 3);
+    }
+    if (!userCtx) {
+        long long effectiveMin = 32768;
+        if (modelCtxLimit > 0 && modelCtxLimit < effectiveMin)
+            effectiveMin = (modelCtxLimit / 1024) * 1024;
+        if (actualPerTokMb > 0 && maxFitCtx < effectiveMin)
+            effectiveMin = std::max<long long>(2048, (maxFitCtx / 1024) * 1024);
+        ctx = std::max(effectiveMin, pyFloorDiv(ctx, 1024) * 1024);
+    } else {
+        ctx = std::max<long long>(2048, ctx);
+    }
+
+    // qwen4exp final two-pool ceiling
+    double actualPerTok = actualPerTokMb;
+    if (isQwen4exp) {
+        const double baseRuntimeVramGb = isDiffusionGemma ? kDiffusionGemmaRuntimeVramOverheadGb : 0.0;
+        const double kvPerCtxGb = actualPerTok * double(nParallel) / 1024.0;
+        const double qwenGpuPerCtxGb = 72.0 * double(qwen4expUbatch) * double(nParallel) / kGiB;
+        const double qwenHostPerCtxGb = 215.0 * double(qwen4expUbatch) * double(nParallel) / kGiB;
+        long long qwenPhysicalMaxCtx = 0;
+        double sharedFixedGb = 0, sharedCapGb = 0, gpuFixedGb = 0, hostFixedGb = 0;
+        if (unifiedMemory) {
+            sharedFixedGb = modelVram + modelRam + mappedModelResidentGb + visionVramGb + visionRamGb + draftVramGb
+                            + baseRuntimeVramGb + kQwen4expFixedHostRuntimeGb + promptCacheRamGb + moeBatchVramReserveGb
+                            + recurrentStateTotalGb + std::max(effectiveVramSafety, ramSafetyGb);
+            const double sharedDynamic = qwenGpuPerCtxGb + qwenHostPerCtxGb + kvPerCtxGb;
+            sharedCapGb = std::min(freeVram, std::max(0.0, system.freeRamGb));
+            qwenPhysicalMaxCtx = (long long)(std::max(0.0, sharedCapGb - sharedFixedGb) / std::max(sharedDynamic, 1e-12));
+        } else {
+            gpuFixedGb = modelVram + visionVramGb + draftVramGb + baseRuntimeVramGb + moeBatchVramReserveGb
+                         + recurrentStateVramGb + effectiveVramSafety;
+            hostFixedGb = modelRam + mappedModelResidentGb + visionRamGb + promptCacheRamGb + recurrentStateRamGb
+                          + kQwen4expFixedHostRuntimeGb + ramSafetyGb;
+            const double gpuDynamic = qwenGpuPerCtxGb + (noKvOffload ? 0.0 : kvPerCtxGb);
+            const double hostDynamic = qwenHostPerCtxGb + (noKvOffload ? kvPerCtxGb : 0.0);
+            const long long gpuMax = (long long)(std::max(0.0, gpuBudgetFreeVram - gpuFixedGb) / std::max(gpuDynamic, 1e-12));
+            const long long hostMax = (long long)(std::max(0.0, system.freeRamGb - hostFixedGb) / std::max(hostDynamic, 1e-12));
+            qwenPhysicalMaxCtx = std::min(gpuMax, hostMax);
+        }
+        if (qwenPhysicalMaxCtx < 2048)
+            throw PlacementMemoryError("qwen4exp fixed model/runtime reservations leave insufficient RAM or VRAM for the "
+                                       "minimum 2,048-token context");
+        if (ctx > qwenPhysicalMaxCtx) {
+            if (userCtx && !pinClampedToBudget)
+                pinClampedToBudget = ctx;
+            ctx = qwenPhysicalMaxCtx;
+        }
+        const auto [qGpuActual, qHostActual] = qwen4expComputeBuffersGb(ctx, qwen4expUbatch, nParallel);
+        runtimeVramOverheadGb = baseRuntimeVramGb + qGpuActual;
+        runtimeRamOverheadGb = kQwen4expFixedHostRuntimeGb + qHostActual;
+        if (!a.turboKv && kvCompatibilityReason.isEmpty() && !pinK && !pinV && cacheK == cacheV
+            && cacheK == kKvCapacityFallbackType) {
+            KvQuantPickInput pick;
+            pick.profileRecommended = profile.recommendedKvQuant;
+            pick.targetCtx = ctx;
+            pick.baseKvPerTokenMb = baseKvMb;
+            pick.kvBudgetGb = kvBudgetGb / double(nParallel);
+            pick.modelMaxCtx = modelCtxLimit;
+            pick.baseKPerTokenMb = baseKMb;
+            pick.baseVPerTokenMb = baseVMb;
+            const auto candidate = pickKvQuant(pick);
+            const double candidatePerTok = baseKvMb * kvQuantFactor(candidate.first);
+            const double candidateGb = double(ctx) * candidatePerTok * double(nParallel) / 1024.0;
+            bool fits = false;
+            if (unifiedMemory)
+                fits = sharedFixedGb + qGpuActual + qHostActual + candidateGb <= sharedCapGb;
+            else
+                fits = gpuFixedGb + qGpuActual + (noKvOffload ? 0.0 : candidateGb) <= gpuBudgetFreeVram
+                       && hostFixedGb + qHostActual + (noKvOffload ? candidateGb : 0.0) <= system.freeRamGb;
+            if (fits) {
+                cacheK = candidate.first;
+                cacheV = candidate.second;
+                actualPerTok = candidatePerTok;
+            }
+        }
+    }
+
+    const double estimatedKvGb = (double(ctx) * actualPerTok * double(nParallel)) / 1024;
+
+    // ---- (3b) VRAM Overcommit Warning
+    std::optional<QString> warning;
+    auto appendWarning = [&](const QString &detail) {
+        warning = warning ? *warning + QLatin1Char(' ') + detail : detail;
+    };
+    auto f1 = [](double v) { return pyFixed(v, 1); };
+    if (pinClampedToBudget)
+        warning = QStringLiteral("Requested context %1 exceeds the safe KV/compute-memory budget; clamped to %2 to avoid "
+                                 "VRAM/RAM OOM.")
+                      .arg(pyThousands(*pinClampedToBudget), pyThousands(ctx));
+    if (kvQuantStrategy == QLatin1String("compatibility-f16")) {
+        appendWarning(QStringLiteral("F16 KV compatibility fallback: %1.").arg(kvCompatibilityReason));
+    } else if (cacheK == cacheV && cacheK == kKvCapacityFallbackType && !pinK && !pinV && !a.turboKv) {
+        kvQuantStrategy = QStringLiteral("capacity-q4");
+        appendWarning(QStringLiteral("Q8 KV cannot hold the target in the available memory; using Q4. For "
+                                     "long-context/tool-calling quality, reduce context or pin Q8."));
+    }
+    if (unifiedMemory) {
+        const double sharedTotal = modelVram + modelRam + mappedModelResidentGb + estimatedKvGb + recurrentStateTotalGb
+                                   + visionVramGb + visionRamGb + draftVramGb + runtimeVramOverheadGb
+                                   + runtimeRamOverheadGb + promptCacheRamGb + moeBatchVramReserveGb
+                                   + std::max(effectiveVramSafety, ramSafetyGb);
+        const double sharedFree = std::min(freeVram, std::max(0.0, system.freeRamGb));
+        if (sharedTotal > sharedFree * 0.98)
+            appendWarning(QStringLiteral("Unified-memory budget tight: resident model %1 GB + KV %2 GB + overhead/reserves "
+                                         "%3 GB ≈ %4 GB of %5 GB available.")
+                              .arg(f1(modelVram + modelRam + mappedModelResidentGb), f1(estimatedKvGb),
+                                   f1(sharedTotal - modelVram - modelRam - mappedModelResidentGb - estimatedKvGb),
+                                   f1(sharedTotal), f1(sharedFree)));
+    } else if (nCpuMoe || fullOff) {
+        const double vramKvComponent = noKvOffload ? 0.0 : estimatedKvGb;
+        const double gpuTotal = modelVram + vramKvComponent + runtimeVramOverheadGb + moeBatchVramReserveGb
+                                + recurrentStateVramGb + effectiveVramSafety;
+        if (gpuTotal > gpuBudgetFreeVram * 0.98)
+            appendWarning(QStringLiteral("VRAM budget tight: model %1 GB + KV %2 GB + runtime/batch %3 GB + recurrent "
+                                         "state %4 GB + safety %5 GB ≈ %6 GB of %7 GB free.")
+                              .arg(f1(modelVram), f1(vramKvComponent), f1(runtimeVramOverheadGb + moeBatchVramReserveGb),
+                                   f1(recurrentStateVramGb), f1(effectiveVramSafety), f1(gpuTotal), f1(gpuBudgetFreeVram)));
+    }
+    if (!unifiedMemory) {
+        const double hostTotal = modelRam + mappedModelResidentGb + visionRamGb + promptCacheRamGb + runtimeRamOverheadGb
+                                 + recurrentStateRamGb + (noKvOffload ? estimatedKvGb : 0.0) + ramSafetyGb;
+        if (hostTotal > system.freeRamGb * 0.98)
+            appendWarning(QStringLiteral("RAM budget tight: CPU weights %1 GB + lazy-map resident budget %2 GB + "
+                                         "runtime/cache/state %3 GB + safety %4 GB ≈ %5 GB of %6 GB free.")
+                              .arg(f1(modelRam), f1(mappedModelResidentGb),
+                                   f1(hostTotal - modelRam - mappedModelResidentGb - ramSafetyGb), f1(ramSafetyGb),
+                                   f1(hostTotal), f1(system.freeRamGb)));
+        const double fullLazyPressureGb = hostTotal - mappedModelResidentGb + mappedModelRamGb;
+        if (mappedModelRamGb > mappedModelResidentGb + 0.05 && fullLazyPressureGb > system.freeRamGb * 0.98)
+            appendWarning(QStringLiteral("Lazy tensor map is %1 GB file-backed (%2 GB active-row budget); Windows/OS may "
+                                         "reclaim or page cold rows under current RAM pressure.")
+                              .arg(f1(mappedModelRamGb), f1(mappedModelResidentGb)));
+    }
+
+    // ---- (4) Threads
+    const long long physical = system.cpuCoresPhysical;
+    const long long logical = system.cpuCoresLogical;
+    const long long optimalThreads = logical > 8 ? logical / 2 : logical;
+    long long threads = 0, batchThreads = 0;
+    if (fullOff) {
+        threads = std::min<long long>(optimalThreads, 16);
+        batchThreads = std::min<long long>(physical, 16);
+    } else if (nCpuMoe && *nCpuMoe > 0) {
+        threads = std::min<long long>(optimalThreads, 24);
+        batchThreads = std::min<long long>(logical, 32);
+    } else if (ngl > 0) {
+        threads = std::min<long long>(optimalThreads, 20);
+        batchThreads = std::min<long long>(logical, 32);
+    } else {
+        threads = std::min<long long>(optimalThreads, 32);
+        batchThreads = std::min<long long>(logical, 64);
+    }
+
+    // ---- (4b) Batch / ubatch sizing
+    long long batch = 0, ubatch = 0;
+    if (singleBatchPromptTokens(model) > 0) {
+        batch = ubatch = std::max<long long>(512, std::min<long long>(ctx, singleBatchPromptTokens(model)));
+    } else if (isQwen4exp) {
+        batch = 1024;
+        ubatch = qwen4expUbatch;
+    } else if (nCpuMoe && *nCpuMoe > 0) {
+        batch = perfTarget.moeHybridBatch;
+        ubatch = perfTarget.moeHybridUbatch;
+        if (model.hasEmbeddedMtp() && ubatch > 512)
+            ubatch = 512;
+    } else if (placementModelSizeGb > 30 || ctx > 32768 || placementModelSizeGb > 10) {
+        batch = ubatch = 1024;
+    } else {
+        batch = 2048;
+        ubatch = 512;
+    }
+    const long long visionUbatch =
+        a.visionTokenBudgetOverride ? *a.visionTokenBudgetOverride : noncausalVisionTokenBudget(model.mmproj);
+    if (visionUbatch > ubatch && !isQwen4exp) {
+        ubatch = visionUbatch;
+        batch = std::max(batch, ubatch);
+    }
+    Q_UNUSED(qwen4expPlanCtx);
+
+    // ---- (4c) mlock + no_mmap
+    const double ramResidentGb = modelRam;
+    const bool isWindows = a.isWindowsOverride ? *a.isWindowsOverride : hostIsWindows();
+    const bool isAdmin = a.isAdminOverride ? *a.isAdminOverride : hostIsAdmin(isWindows);
+    const double vramResidentGb = modelVram;
+    const bool hasEnoughVram = system.totalVramGb() > 8;
+    bool mlock = false;
+    if (a.forceMlock) {
+        const bool cpuLockFits = !hasGpu && modelRam > 0
+                                 && modelRam + estimatedKvGb + mappedModelResidentGb + recurrentStateTotalGb
+                                            + runtimeRamOverheadGb + visionRamGb + promptCacheRamGb + ramSafetyGb
+                                        < system.freeRamGb;
+        mlock = (hasEnoughVram || vramResidentGb > 0 || cpuLockFits) && ((isWindows && isAdmin) || !isWindows);
+    } else if (fullOff) {
+        mlock = hasEnoughVram && vramResidentGb > 0 && vramResidentGb < (system.freeVramGb() - 2)
+                && (!isWindows || isAdmin);
+    } else {
+        mlock = system.totalRamGb > 32 && ramResidentGb > 0 && ramResidentGb < (system.freeRamGb - 8)
+                && (!isWindows || isAdmin);
+    }
+    if (mlock && readLazyTableGb > 0 && !a.forceMlock)
+        mlock = false;
+    if (mlock && mlockUnsafeWithGpu(system, a.forceMlock, QString()))
+        mlock = false;
+    if (mlock && !isWindows && !isAdmin) {
+        const std::optional<double> limit = a.memlockLimitGbOverride ? *a.memlockLimitGbOverride : memlockLimitGb();
+        const double modelTotalGb = ramResidentGb + vramResidentGb;
+        if (limit && *limit < modelTotalGb + 0.25)
+            mlock = false;
+    }
+    const bool noMmap = mlock;
+
+    // ---- (4d) Multi-GPU placement & device visibility.
+    std::optional<QString> tensorSplit;
+    std::optional<long long> mainGpu;
+    std::optional<QString> mmprojDevice;
+    std::optional<QString> draftDevice;
+    TunedConfig cfg; // env_overrides collected here (insertion ordered)
+
+    if (hasGpu && system.gpus.size() > 1 && primaryGpu) {
+        const int primaryPos = *primaryGpu;
+        const int nGpus = int(system.gpus.size());
+        bool hipKnown = true;
+        for (const auto &g : system.gpus)
+            if (!g.hipIndex)
+                hipKnown = false;
+        const bool isMoeCfg = isMoe && hasGpu && ngl > 0 && !disableMoePlacement;
+        const double primaryCap = gpuUsableCapGb(system.gpus[primaryPos], true);
+
+        double gpuKvFootprintGb = (noKvOffload || ngl <= 0) ? 0.0 : estimatedKvGb;
+        if (!fullOff && !isMoeCfg && 0 < ngl && ngl < nLayers)
+            gpuKvFootprintGb *= double(ngl) / double(nLayers);
+        const double fixedPrimaryFootprintGb = modelVram + visionVramGb + draftVramGb + runtimeVramOverheadGb
+                                               + moeBatchVramReserveGb + recurrentStateVramGb;
+        const double modelFootprintGb = fixedPrimaryFootprintGb + gpuKvFootprintGb;
+        const double primaryRawKvBudget = std::max(0.0, primaryCap - effectiveVramSafety - fixedPrimaryFootprintGb);
+        const double primaryUsableKvBudget =
+            usableKvBudgetAfterHeadroom(primaryRawKvBudget, ctx, nParallel, ropeScalingActive);
+        const bool fixedFootprintFitsPrimary = fixedPrimaryFootprintGb + effectiveVramSafety <= primaryCap;
+        const bool selectedCacheFitsPrimary =
+            fixedFootprintFitsPrimary && gpuKvFootprintGb <= primaryUsableKvBudget * 0.98;
+        const bool pinToPrimary = forcedGpu.has_value() || !hasMultipleGpus || selectedCacheFitsPrimary;
+
+        auto oneHot = [&](int hotPos) {
+            QStringList parts;
+            for (int i = 0; i < nGpus; ++i)
+                parts << (i == hotPos ? QStringLiteral("1.000") : QStringLiteral("0.000"));
+            return parts.join(QLatin1Char(','));
+        };
+
+        if (pinToPrimary) {
+            if (hipKnown) {
+                const int primaryIndex = *system.gpus[primaryPos].hipIndex;
+                const auto [selectors, remapped] = visibilityEnvForGpus({system.gpus[primaryPos]}, {primaryIndex});
+                for (const auto &[k, v] : selectors)
+                    cfg.setEnv(k, v);
+                if (remapped) {
+                    mainGpu = 0;
+                } else {
+                    QList<int> idxOrder;
+                    for (int i = 0; i < nGpus; ++i)
+                        idxOrder << i;
+                    std::stable_sort(idxOrder.begin(), idxOrder.end(), [&](int x, int y) {
+                        return *system.gpus[x].hipIndex < *system.gpus[y].hipIndex;
+                    });
+                    tensorSplit = oneHot(int(idxOrder.indexOf(primaryPos)));
+                    mainGpu = primaryIndex;
+                }
+            } else {
+                tensorSplit = oneHot(primaryPos);
+                mainGpu = primaryPos;
+            }
+        } else {
+            // ---- Spread across GPUs
+            QList<int> ordered; // indices into system.gpus, score descending (stable)
+            for (int i = 0; i < nGpus; ++i)
+                ordered << i;
+            std::stable_sort(ordered.begin(), ordered.end(),
+                             [&](int x, int y) { return gpuScore(system.gpus[x]) > gpuScore(system.gpus[y]); });
+            QList<double> caps;
+            for (int gi : ordered)
+                caps << gpuUsableCapGb(system.gpus[gi], gi == primaryPos);
+            const double primaryOnlyGpuGb = visionVramGb + draftVramGb + runtimeVramOverheadGb + moeBatchVramReserveGb;
+            QList<double> distributionCaps;
+            double distributionFootprintGb = 0;
+            if (isMoeCfg) {
+                distributionCaps = caps;
+                distributionFootprintGb = modelFootprintGb;
+            } else {
+                for (int i = 0; i < ordered.size(); ++i)
+                    distributionCaps << (ordered[i] == primaryPos ? std::max(0.0, caps[i] - primaryOnlyGpuGb) : caps[i]);
+                distributionFootprintGb = std::max(0.0, modelFootprintGb - primaryOnlyGpuGb);
+            }
+            double totalCap = 0;
+            for (double c : distributionCaps)
+                totalCap += c;
+
+            QList<double> layerGpuBytes;
+            if (isMoeCfg && nLayers > 0) {
+                const long long cpuMoeLayers = std::min(nLayers, nCpuMoe.value_or(0));
+                const double sharedGb = placementModelSizeGb * 0.08;
+                const double perLayerExpert = std::max(0.001, (placementModelSizeGb - sharedGb) / double(nLayers));
+                const double lightGb = sharedGb / double(nLayers);
+                const double kvLayerGb = noKvOffload ? 0.0 : std::max(0.0, estimatedKvGb) / double(nLayers);
+                const double recurrentLayerGb = std::max(0.0, recurrentStateVramGb) / double(nLayers);
+                for (long long li = 0; li < nLayers; ++li)
+                    layerGpuBytes << lightGb + kvLayerGb + recurrentLayerGb
+                                         + (li < cpuMoeLayers ? 0.0 : perLayerExpert);
+            }
+
+            QList<double> weights;
+            if (isMoeCfg)
+                weights = caps;
+            else
+                for (int gi : ordered)
+                    weights << gpuScore(system.gpus[gi]);
+            double totalWeight = 0;
+            for (double w : weights)
+                totalWeight += w;
+
+            QList<double> alloc;
+            for (int i = 0; i < distributionCaps.size(); ++i) {
+                const double proportion = totalWeight > 0 ? weights[i] / totalWeight : 0.0;
+                alloc << std::min(distributionCaps[i], distributionFootprintGb * proportion);
+            }
+            auto sum = [](const QList<double> &l) {
+                double s = 0;
+                for (double v : l)
+                    s += v;
+                return s;
+            };
+            const double remaining = std::max(0.0, distributionFootprintGb - sum(alloc));
+            if (remaining > 1e-9) {
+                QList<double> spaces;
+                for (int i = 0; i < alloc.size(); ++i)
+                    spaces << std::max(0.0, distributionCaps[i] - alloc[i]);
+                const double totalSpace = sum(spaces);
+                if (totalSpace > 0) {
+                    for (int i = 0; i < alloc.size(); ++i)
+                        alloc[i] = remaining >= totalSpace ? alloc[i] + spaces[i]
+                                                           : alloc[i] + remaining * (spaces[i] / totalSpace);
+                }
+            }
+            const double allocSum = sum(alloc);
+            const double denom = allocSum > 0 ? allocSum : (totalCap != 0 ? totalCap : 1.0);
+            const double primaryReservedOnly =
+                visionVramGb + draftVramGb + runtimeVramOverheadGb + moeBatchVramReserveGb;
+            auto joinCounts = [](const QList<long long> &counts) {
+                QStringList parts;
+                for (long long c : counts)
+                    parts << pyFixed(double(c), 3);
+                return parts.join(QLatin1Char(','));
+            };
+
+            if (hipKnown) {
+                QList<int> idxOrder; // positions into `ordered`
+                for (int i = 0; i < ordered.size(); ++i)
+                    idxOrder << i;
+                std::stable_sort(idxOrder.begin(), idxOrder.end(), [&](int x, int y) {
+                    return *system.gpus[ordered[x]].hipIndex < *system.gpus[ordered[y]].hipIndex;
+                });
+                QSet<QString> orderedBackends;
+                for (int gi : ordered)
+                    orderedBackends.insert(system.gpus[gi].runtimeBackend.value_or(QString()).trimmed().toLower());
+                static const QSet<QString> kTailBackends{QStringLiteral("vulkan"), QStringLiteral("cuda"),
+                                                         QStringLiteral("hip"), QStringLiteral("rocm")};
+                if (draftModel != nullptr && orderedBackends.size() == 1 && kTailBackends.contains(*orderedBackends.begin())) {
+                    const int primaryIndexInOrdered = int(ordered.indexOf(primaryPos));
+                    idxOrder.removeOne(primaryIndexInOrdered);
+                    idxOrder.append(primaryIndexInOrdered);
+                }
+                QList<GpuInfo> visibleGpus;
+                QList<int> visibleIndices;
+                for (int i : idxOrder) {
+                    visibleGpus << system.gpus[ordered[i]];
+                    visibleIndices << *system.gpus[ordered[i]].hipIndex;
+                }
+                const auto [selectors, remapped] = visibilityEnvForGpus(visibleGpus, visibleIndices);
+                for (const auto &[k, v] : selectors)
+                    cfg.setEnv(k, v);
+                if (!layerGpuBytes.isEmpty()) {
+                    QList<double> capsVis;
+                    for (int i : idxOrder) {
+                        double c = caps[i];
+                        if (ordered[i] == primaryPos)
+                            c = std::max(0.0, c - primaryReservedOnly);
+                        capsVis << c;
+                    }
+                    tensorSplit = joinCounts(splitLayersByBytes(layerGpuBytes, capsVis));
+                } else {
+                    QStringList parts;
+                    for (int i : idxOrder)
+                        parts << pyFixed(alloc[i] / denom, 3);
+                    tensorSplit = parts.join(QLatin1Char(','));
+                }
+                const int primaryVisiblePos = int(idxOrder.indexOf(int(ordered.indexOf(primaryPos))));
+                mainGpu = remapped ? (long long)primaryVisiblePos : (long long)*system.gpus[primaryPos].hipIndex;
+            } else {
+                if (!layerGpuBytes.isEmpty()) {
+                    QList<double> capsPos;
+                    for (int gi = 0; gi < nGpus; ++gi) {
+                        double c = gpuUsableCapGb(system.gpus[gi], gi == primaryPos);
+                        if (gi == primaryPos)
+                            c = std::max(0.0, c - primaryReservedOnly);
+                        capsPos << c;
+                    }
+                    tensorSplit = joinCounts(splitLayersByBytes(layerGpuBytes, capsPos));
+                } else {
+                    QStringList parts;
+                    for (int gi = 0; gi < nGpus; ++gi) {
+                        const qsizetype at = ordered.indexOf(gi);
+                        parts << pyFixed((at >= 0 ? alloc[at] : 0.0) / denom, 3);
+                    }
+                    tensorSplit = parts.join(QLatin1Char(','));
+                }
+                mainGpu = primaryPos;
+            }
+        }
+    }
+
+    if (primaryGpu) {
+        static const QRegularExpression backendRe(QStringLiteral("^[A-Za-z][A-Za-z0-9]*\\z"));
+        static const QRegularExpression deviceRe(QStringLiteral("^[A-Za-z][A-Za-z0-9]*\\d+\\z"));
+        const GpuInfo &pg = system.gpus[*primaryGpu];
+        std::optional<QString> primaryDevice;
+        const QString backend = pg.runtimeBackend.value_or(QString()).trimmed();
+        if (mainGpu && backendRe.match(backend).hasMatch()) {
+            primaryDevice = backend + QString::number(*mainGpu);
+        } else if (cfg.envOverrides.isEmpty()) {
+            const QString runtimeDevice = pg.runtimeDevice.value_or(QString()).trimmed();
+            if (deviceRe.match(runtimeDevice).hasMatch())
+                primaryDevice = runtimeDevice;
+        }
+        if (model.mmproj && !a.noMmprojOffload)
+            mmprojDevice = primaryDevice;
+        if (draftModel)
+            draftDevice = primaryDevice;
+    }
+
+    // ---- (4d) NUMA
+    std::optional<QString> numa;
+    if (system.cpuCoresPhysical >= 16)
+        numa = QStringLiteral("distribute");
+
+    // ---- (4f) Sampling
+    const Json rawSampling = profile.sampling.is_object() ? profile.sampling : Json::object();
+    const bool hasChatBlock = rawSampling.contains("chat") && rawSampling["chat"].is_object();
+    const bool hasCodingBlock = rawSampling.contains("coding") && rawSampling["coding"].is_object();
+    Json sd = Json::object();
+    if (hasChatBlock || hasCodingBlock) {
+        const std::string modeKey = a.mode.toStdString();
+        if (rawSampling.contains(modeKey) && rawSampling[modeKey].is_object()) {
+            sd = rawSampling[modeKey];
+        } else {
+            const std::string other = a.mode == QLatin1String("chat") ? "coding" : "chat";
+            if (rawSampling.contains(other) && rawSampling[other].is_object())
+                sd = rawSampling[other];
+        }
+    } else {
+        for (auto it = rawSampling.begin(); it != rawSampling.end(); ++it)
+            if (!it.value().is_object())
+                sd[it.key()] = it.value();
+    }
+    const std::map<std::string, double> ggufSampling = model.recommendedSampling();
+    const bool profileIsFallback = profile.patterns.isEmpty();
+    static const std::map<std::string, double> kDefaults{{"temperature", 0.7},   {"top_k", 40.0},
+                                                         {"top_p", 0.9},         {"min_p", 0.05},
+                                                         {"repeat_penalty", 1.05}, {"presence_penalty", 0.0}};
+    auto resolveSampling = [&](const std::string &field) -> double {
+        const Json *profileVal = py::get(sd, field);
+        if (profileVal != nullptr && profileVal->is_null())
+            profileVal = nullptr;
+        const auto ggufIt = ggufSampling.find(field);
+        auto profileFloat = [&]() {
+            const auto f = py::toFloat(*profileVal);
+            if (!f)
+                throw std::invalid_argument("could not convert sampling value to float: " + field);
+            return *f;
+        };
+        if (profileIsFallback) {
+            if (ggufIt != ggufSampling.end())
+                return ggufIt->second;
+            if (profileVal)
+                return profileFloat();
+        } else {
+            if (profileVal)
+                return profileFloat();
+            if (ggufIt != ggufSampling.end())
+                return ggufIt->second;
+        }
+        return kDefaults.at(field);
+    };
+    Json sampling = Json::object();
+    sampling["temperature"] = resolveSampling("temperature");
+    {
+        const double topK = resolveSampling("top_k");
+        if (!std::isfinite(topK))
+            throw std::invalid_argument("cannot convert float infinity or NaN to integer");
+        sampling["top_k"] = (long long)std::trunc(topK);
+    }
+    sampling["top_p"] = resolveSampling("top_p");
+    sampling["min_p"] = resolveSampling("min_p");
+    sampling["repeat_penalty"] = resolveSampling("repeat_penalty");
+    sampling["presence_penalty"] = resolveSampling("presence_penalty");
+
+    const bool noContextShift = (ctx >= 32768) || fullOff;
+
+    double kvVramGb = 0.0, kvRamGb = 0.0;
+    if (noKvOffload) {
+        kvRamGb = estimatedKvGb;
+    } else if (isMoe && hasGpu && ngl > 0 && !disableMoePlacement) {
+        kvVramGb = estimatedKvGb;
+    } else if (fullOff) {
+        kvVramGb = estimatedKvGb;
+    } else if (ngl > 0 && nLayers > 0) {
+        const double gpuLayerFraction = std::min(1.0, double(ngl) / double(nLayers));
+        kvVramGb = estimatedKvGb * gpuLayerFraction;
+        kvRamGb = estimatedKvGb * (1.0 - gpuLayerFraction);
+    } else {
+        kvRamGb = estimatedKvGb;
+    }
+
+    QStringList seedExtras;
+    for (const QString &arg : profile.extraArgs)
+        if (!arg.isEmpty())
+            seedExtras << arg;
+
+    cfg.ctx = ctx;
+    cfg.ngl = ngl;
+    cfg.threads = threads;
+    cfg.batchThreads = batchThreads;
+    cfg.batch = batch;
+    cfg.ubatch = ubatch;
+    cfg.cacheK = cacheK;
+    cfg.cacheV = cacheV;
+    cfg.flashAttn = flashAttn;
+    cfg.sampling = sampling;
+    cfg.mlock = mlock;
+    cfg.noMmap = noMmap;
+    cfg.numa = numa;
+    cfg.tensorSplit = tensorSplit;
+    cfg.mainGpu = mainGpu;
+    cfg.mmprojDevice = mmprojDevice;
+    cfg.draftDevice = draftDevice;
+    cfg.nCpuMoe = nCpuMoe;
+    cfg.isMoe = isMoe;
+    cfg.expertCount = expertCount;
+    cfg.estimatedModelVramGb = modelVram;
+    cfg.estimatedModelRamGb = modelRam;
+    cfg.mappedModelRamGb = mappedModelRamGb;
+    cfg.mappedModelResidentGb = mappedModelResidentGb;
+    cfg.estimatedKvGb = estimatedKvGb;
+    cfg.fullOffload = fullOff;
+    cfg.unifiedMemory = unifiedMemory;
+    cfg.visionVramGb = visionVramGb;
+    cfg.visionRamGb = visionRamGb;
+    cfg.draftVramGb = draftVramGb;
+    cfg.noMmprojOffload = a.noMmprojOffload && model.mmproj.has_value();
+    cfg.promptCacheRamMib = promptCacheRamMib;
+    cfg.promptCacheRamGb = promptCacheRamGb;
+    cfg.runtimeVramOverheadGb = runtimeVramOverheadGb;
+    cfg.runtimeRamOverheadGb = runtimeRamOverheadGb;
+    cfg.batchVramOverheadGb = moeBatchVramReserveGb;
+    cfg.kvVramGb = kvVramGb;
+    cfg.kvRamGb = kvRamGb;
+    cfg.kvKeyFraction = actualPerTok > 0 ? baseKMb * kvQuantFactor(cacheK) / actualPerTok : 0.5;
+    cfg.recurrentStateVramGb = recurrentStateVramGb;
+    cfg.recurrentStateRamGb = recurrentStateRamGb;
+    cfg.kvQuantStrategy = kvQuantStrategy;
+    cfg.noContextShift = noContextShift;
+    cfg.noKvOffload = noKvOffload;
+    cfg.ropeScaling = ropeScalingActive;
+    if (ropeScalingActive) {
+        const double inner = nativeCtx > 0 ? std::ceil(double(ctx) / double(nativeCtx)) : profileRopeFactor;
+        cfg.ropeScaleFactor = std::max(1.0, std::min(profileRopeFactor, inner));
+    } else {
+        cfg.ropeScaleFactor = 1.0;
+    }
+    cfg.performanceTarget = perfTarget.name;
+    cfg.nParallel = nParallel;
+    cfg.nParallelForced = nParallelForced;
+    cfg.draftNMax = (a.forceDraftNMax && *a.forceDraftNMax > 0) ? std::max<long long>(1, *a.forceDraftNMax) : 0;
+    cfg.warning = warning;
+    cfg.extraCliFlags = seedExtras;
+    return cfg;
+}
+
+// ---------------------------------------------------------------------------
+// compute_buffer_estimate_gb / _split_device_count / _finalize_runtime_buffers
+
+std::pair<double, double> computeBufferEstimateGb(long long ctx, long long ubatch, bool splitDevices, bool gpu,
+                                                  long long nEmbd)
+{
+    const long long ub = std::max<long long>(1, ubatch);
+    const double maskGb = double(std::max<long long>(0, ctx) * ub * 2) / kGiB;
+    const long long width = nEmbd > 0 ? nEmbd : kComputeDefaultEmbd;
+    const double activationGb = double(ub * width * kComputeActivationBytes) / kGiB;
+    const int index = splitDevices ? 1 : 0;
+    if (!gpu)
+        return {0.0, (kComputeMaskCopiesVram[0] + 1.0) * maskGb + activationGb};
+    return {kComputeMaskCopiesVram[index] * maskGb + activationGb, kComputeMaskCopiesRam[index] * maskGb};
+}
+
+int splitDeviceCount(const TunedConfig &config)
+{
+    int count = 0;
+    for (const QString &part : config.tensorSplit.value_or(QString()).split(QLatin1Char(','))) {
+        const auto v = py::toFloat(Json(part.toStdString()));
+        if (v && *v > 0)
+            ++count;
+    }
+    return count;
+}
+
+double finalizeRuntimeBuffers(TunedConfig &config, const gguf::ModelEntry &model, const hardware::SystemInfo &system,
+                              std::optional<long long> visionTokenBudget)
+{
+    const QString arch = model.architecture();
+    if (config.adaptiveMemory || arch.toLower() == QLatin1String("qwen4exp"))
+        return 0.0;
+    double overflowGb = 0.0;
+    const bool onGpu = config.ngl > 0 && !system.gpus.isEmpty();
+    const int devices = splitDeviceCount(config);
+    const bool split = devices > 1;
+    const long long nEmbd = metadataArchInt(model.metadata, arch, {QStringLiteral("embedding_length")});
+    const bool fullyOnGpu = onGpu && config.fullOffload && !(config.nCpuMoe && *config.nCpuMoe != 0);
+
+    if (split && fullyOnGpu && singleBatchPromptTokens(model) == 0) {
+        std::vector<double> frees;
+        for (const auto &g : system.gpus)
+            frees.push_back(double(g.freeVramMb) / 1024.0);
+        std::stable_sort(frees.begin(), frees.end(), std::greater<double>());
+        double freeGb = 0.0;
+        for (size_t i = 0; i < frees.size() && i < size_t(devices); ++i)
+            freeGb += frees[i];
+        const double fixedGb = config.estimatedModelVramGb + config.visionVramGb + config.draftVramGb
+                               + config.kvVramGb + config.recurrentStateVramGb + config.runtimeVramOverheadGb
+                               + config.batchVramOverheadGb;
+        const double budgetGb = freeGb - kSplitComputeReserveGbPerGpu * double(devices);
+        const long long vision = visionTokenBudget ? *visionTokenBudget : noncausalVisionTokenBudget(model.mmproj);
+        const long long floor = std::max<long long>(kMinSplitUbatch, vision);
+        long long ubatch = config.ubatch;
+        while (ubatch / 2 >= floor
+               && fixedGb + computeBufferEstimateGb(config.ctx, ubatch, true, true, nEmbd).first > budgetGb)
+            ubatch /= 2;
+        config.ubatch = ubatch;
+        overflowGb =
+            std::max(0.0, fixedGb + computeBufferEstimateGb(config.ctx, ubatch, true, true, nEmbd).first - budgetGb);
+    }
+
+    const auto [computeVram, computeRam] =
+        computeBufferEstimateGb(config.ctx, config.ubatch, split && fullyOnGpu, onGpu, nEmbd);
+    double hostGb = computeRam;
+    if (onGpu) {
+        hostGb += kHostRuntimeBaseGb;
+        if (fullyOnGpu && config.estimatedModelRamGb < 0.05) {
+            long long embeddingBytes = 0;
+            if (const Json *v = py::get(model.metadata, "__input_embedding_bytes__"); v && py::truthy(*v))
+                embeddingBytes = py::toInt(*v).value_or(0);
+            if (embeddingBytes > 0)
+                hostGb += double(embeddingBytes) / kGiB;
+            else
+                hostGb += std::min(0.6, 0.05 * double(model.sizeBytes) / kGiB);
+        }
+    }
+    config.computeVramGb = pyRound(computeVram, 3);
+    config.computeRamGb = pyRound(hostGb, 3);
+
+    if (system.osName.toLower().startsWith(QLatin1String("windows")) && fullyOnGpu && !config.unifiedMemory
+        && config.loadMode == QLatin1String("auto") && !config.mlock && !config.noMmap
+        && config.mappedModelRamGb <= 0 && model.readLazySizeBytes() == 0) {
+        config.loadMode = QStringLiteral("none");
+        config.noMmap = true;
+    }
+    return overflowGb;
+}
+
+// ---------------------------------------------------------------------------
+// adaptive_memory.py
+
+namespace adaptive {
+
+bool eligible(const gguf::ModelEntry &model, const hardware::SystemInfo &system)
+{
+    if (!system.osName.toLower().startsWith(QLatin1String("windows")) || system.gpus.size() != 1
+        || system.hasUnifiedMemory()
+        || system.gpus[0].runtimeBackend.value_or(QString()).toLower() != QLatin1String("vulkan")
+        || !(system.totalVramGb() <= 12) || !(system.totalRamGb <= 32)
+        || !(model.placementSizeGb() > system.freeVramGb()) || model.readLazySizeBytes() != 0)
+        return false;
+    const Json *spans = py::get(model.metadata, "__moe_expert_bytes_by_layer__");
+    if (spans == nullptr || !spans->is_array() || (long long)spans->size() != model.nLayers())
+        return false;
+    long long sum = 0;
+    for (const auto &v : *spans) {
+        // isinstance(v, int): bool is an int in Python.
+        long long x = 0;
+        if (v.is_boolean())
+            x = v.get<bool>() ? 1 : 0;
+        else if (v.is_number_integer() || v.is_number_unsigned())
+            x = v.get<long long>();
+        else
+            return false;
+        if (x < 0)
+            return false;
+        sum += x;
+    }
+    if (!(0 < sum && sum <= model.sizeBytes))
+        return false;
+    const QString arch = model.architecture();
+    return arch != QLatin1String("qwen4exp") && arch != QLatin1String("k2-horizon");
+}
+
+bool fits(const TunedConfig &cfg, const hardware::SystemInfo &system, const PerformanceTarget &target,
+          std::optional<double> ramSafety, std::optional<double> vramSafety)
+{
+    double host = cfg.estimatedModelRamGb + cfg.mappedModelResidentGb + cfg.visionRamGb + cfg.promptCacheRamGb
+                  + cfg.kvRamGb + cfg.runtimeRamOverheadGb + cfg.recurrentStateRamGb;
+    double device = cfg.estimatedModelVramGb + cfg.visionVramGb + cfg.draftVramGb + cfg.kvVramGb
+                    + cfg.recurrentStateVramGb + cfg.runtimeVramOverheadGb + 0.6 * double(cfg.nParallel)
+                    + cfg.batchVramOverheadGb;
+    host += ramSafety ? *ramSafety : target.ramSafetyGb;
+    device += vramSafety ? *vramSafety : (cfg.nCpuMoe ? target.moeVramSafetyGb : target.denseVramSafetyGb);
+    return host <= system.freeRamGb && device <= system.freeVramGb();
+}
+
+TunedConfig plan(const ComputeArgs &arguments)
+{
+    ComputeArgs args = arguments;
+    gguf::ModelEntry model = arguments.model;
+    model.metadata["__exact_moe_placement__"] = true;
+    model.metadata["__prefer_cpu_tied_output__"] = true;
+    model.metadata["__host_runtime_reserve_gb__"] = 0.5;
+    args.model = model;
+    const PerformanceTarget target =
+        args.perfTarget ? *args.perfTarget : resolvePerformanceTarget(QString(), arguments.profile.performanceTarget);
+    PerformanceTarget smallTarget = target;
+    smallTarget.moeHybridBatch = 256;
+    smallTarget.moeHybridUbatch = 128;
+    smallTarget.moeBatchVramReserveGb = 0.0;
+    args.perfTarget = smallTarget;
+    QList<TunedConfig> candidates;
+    QString error;
+    const Json *tiedValue = py::get(model.metadata, "__tied_output_embedding__");
+    const bool tied = tiedValue != nullptr && py::truthy(*tiedValue);
+    for (int stage = 0; stage < 4; ++stage) {
+        if (stage >= 1)
+            args.promptCacheRamMib = 0;
+        if (stage >= 2) {
+            args.draftModel.reset();
+            args.forceDraftNMax = 0;
+        }
+        if (stage >= 3) {
+            args.model = model;
+            args.model.mmproj.reset();
+        }
+        TunedConfig cfg;
+        try {
+            cfg = computeConfigCore(args);
+        } catch (const PlacementMemoryError &exc) {
+            error = QString::fromStdString(exc.what());
+            continue;
+        }
+        if (!fits(cfg, args.system, smallTarget, args.ramSafetyGb, args.vramSafetyGb)) {
+            error = QStringLiteral("Fixed weights, runtime workspace and safety reserves exceed available RAM/VRAM.");
+            continue;
+        }
+        cfg.adaptiveMemory = true;
+        cfg.memoryDisableVision = stage >= 3 && model.mmproj.has_value();
+        cfg.memoryDisableDraft = stage >= 2;
+        cfg.batch = std::min<long long>(cfg.batch, 256);
+        cfg.ubatch = std::min<long long>(cfg.ubatch, 128);
+        if (args.system.osName.toLower().startsWith(QLatin1String("windows")) && !args.forceMlock) {
+            cfg.loadMode = QStringLiteral("none");
+            cfg.noMmap = true;
+            cfg.mlock = false;
+        }
+        cfg.extraCliFlags << QStringLiteral("--no-op-offload");
+        QStringList adjustments{QStringLiteral("small Vulkan batches (256/128)"),
+                                QStringLiteral("0.5 GiB host runtime reserve"),
+                                QStringLiteral("CPU experts computed on CPU (no Vulkan operation staging)")};
+        if (tied)
+            adjustments << QStringLiteral("tied output on CPU (no duplicate vocabulary tensor)");
+        if (stage >= 1 && arguments.promptCacheRamMib != 0)
+            adjustments << QStringLiteral("host prompt cache disabled");
+        if (cfg.memoryDisableDraft)
+            adjustments << QStringLiteral("drafting disabled");
+        if (cfg.memoryDisableVision)
+            adjustments << QStringLiteral("vision disabled (text-only)");
+        cfg.memoryAdjustments = adjustments;
+        const QString detail =
+            QStringLiteral("Adaptive low-memory Auto: ") + adjustments.join(QStringLiteral("; ")) + QLatin1Char('.');
+        const bool hasWarning = cfg.warning && !cfg.warning->isEmpty();
+        cfg.warning = (hasWarning ? *cfg.warning + QLatin1Char(' ') : QString()) + detail;
+        candidates << cfg;
+    }
+    if (!candidates.isEmpty()) {
+        int best = 0;
+        for (int i = 1; i < candidates.size(); ++i)
+            if (candidates[i].ctx > candidates[best].ctx)
+                best = i;
+        return candidates[best];
+    }
+    const QString message = QStringLiteral("No safe Auto placement even after disabling optional vision, drafting "
+                                           "and host prompt cache. Free more RAM/VRAM or use a smaller model. ")
+                            + error;
+    throw PlacementMemoryError(message.toStdString());
+}
+
+} // namespace adaptive
+
+TunedConfig computeConfig(const ComputeArgs &arguments)
+{
+    const bool diffusion = arguments.profile.runner == QLatin1String("llama-diffusion-gemma-server");
+    if (adaptive::eligible(arguments.model, arguments.system) && !arguments.forceMlock && !diffusion)
+        return adaptive::plan(arguments);
+    TunedConfig config = computeConfigCore(arguments);
+    if (diffusion)
+        return config;
+    const auto &model = arguments.model;
+    const auto &system = arguments.system;
+    double overflow = finalizeRuntimeBuffers(config, model, system, arguments.visionTokenBudgetOverride);
+    const long long originalCtx = config.ctx;
+    for (int i = 0; i < 6; ++i) {
+        if (overflow <= 0 || arguments.userCtx || config.ctx <= 16384)
+            break;
+        const double perTokenGb = (config.kvVramGb + computeBufferEstimateGb(config.ctx, config.ubatch, true).first)
+                                  / double(std::max<long long>(1, config.ctx));
+        if (perTokenGb <= 0)
+            break;
+        long long target = config.ctx - (long long)((overflow + 0.25) / perTokenGb);
+        const long long capped = std::min<long long>((long long)(double(config.ctx) * 0.97), target);
+        target = std::max<long long>(16384, pyFloorDiv(capped, 1024) * 1024);
+        ComputeArgs next = arguments;
+        next.userCtx = target;
+        TunedConfig candidate;
+        try {
+            candidate = computeConfigCore(next);
+        } catch (const PlacementMemoryError &) {
+            break;
+        } catch (const std::invalid_argument &) {
+            break;
+        }
+        overflow = finalizeRuntimeBuffers(candidate, model, system, arguments.visionTokenBudgetOverride);
+        config = candidate;
+    }
+    if (config.ctx != originalCtx)
+        config.memoryAdjustments << QStringLiteral(
+                                        "context %1 -> %2: multi-GPU compute buffers would not fit beside the "
+                                        "weights and KV cache")
+                                        .arg(originalCtx)
+                                        .arg(config.ctx);
+    return config;
+}
+
+} // namespace autotuner::tuning

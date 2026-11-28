@@ -1,0 +1,3525 @@
+{
+ "user": "parity-user",
+ "instance_keys": [
+  {
+   "dir": "C:\\Users\\Example\\.autotuner",
+   "key": "AutoTuner-85b9b2b3f59d69e22757"
+  },
+  {
+   "dir": "D:\\Data\\AutoTuner Data",
+   "key": "AutoTuner-52f57f70ba3653df13a0"
+  },
+  {
+   "dir": "c:\\temp\\x",
+   "key": "AutoTuner-4955b747870a74c77578"
+  }
+ ],
+ "list2cmdline": [
+  {
+   "args": [
+    "C:\\Program Files\\AutoTuner\\AutoTuner.exe",
+    "--autostart"
+   ],
+   "out": "\"C:\\Program Files\\AutoTuner\\AutoTuner.exe\" --autostart"
+  },
+  {
+   "args": [
+    "a b",
+    "c\"d",
+    "e\\\\",
+    "f\\\" g",
+    ""
+   ],
+   "out": "\"a b\" c\\\"d e\\\\ \"f\\\\\\\" g\" \"\""
+  },
+  {
+   "args": [
+    "plain"
+   ],
+   "out": "plain"
+  },
+  {
+   "args": [
+    "back\\slash end\\"
+   ],
+   "out": "\"back\\slash end\\\\\""
+  },
+  {
+   "args": [
+    "tab\there"
+   ],
+   "out": "\"tab\there\""
+  }
+ ],
+ "desktop": [
+  {
+   "args": [
+    "C:\\Program Files\\AutoTuner\\AutoTuner.exe",
+    "--autostart"
+   ],
+   "out": "\"C:\\\\Program Files\\\\AutoTuner\\\\AutoTuner.exe\" \"--autostart\""
+  },
+  {
+   "args": [
+    "a b",
+    "c\"d",
+    "e\\\\",
+    "f\\\" g",
+    ""
+   ],
+   "out": "\"a b\" \"c\\\"d\" \"e\\\\\\\\\" \"f\\\\\\\" g\" \"\""
+  },
+  {
+   "args": [
+    "plain"
+   ],
+   "out": "\"plain\""
+  },
+  {
+   "args": [
+    "back\\slash end\\"
+   ],
+   "out": "\"back\\\\slash end\\\\\""
+  },
+  {
+   "args": [
+    "tab\there"
+   ],
+   "out": "\"tab\there\""
+  }
+ ],
+ "clean_names": [
+  {
+   "name": "Qwen3.6-27B-Q4_K_M",
+   "out": "Qwen3.6-27B"
+  },
+  {
+   "name": "gemma-4-12B-it-qat-UD-Q4_K_XL",
+   "out": "gemma-4-12B-it-qat"
+  },
+  {
+   "name": "Llama-3-8B-Instruct-IQ4_XS",
+   "out": "Llama-3-8B-Instruct"
+  },
+  {
+   "name": "model-bf16",
+   "out": "model"
+  },
+  {
+   "name": "Mistral-7B-v0.3-Q8_0",
+   "out": "Mistral-7B-v0.3"
+  },
+  {
+   "name": "x-UD",
+   "out": "x"
+  },
+  {
+   "name": "Model-unsloth",
+   "out": "Model"
+  },
+  {
+   "name": "Foo-iq2_xxs-2.5bpw",
+   "out": "Foo"
+  },
+  {
+   "name": "Plain",
+   "out": "Plain"
+  },
+  {
+   "name": "Name-TQ1_0",
+   "out": "Name-T"
+  },
+  {
+   "name": "a_f32",
+   "out": "a"
+  }
+ ],
+ "reasoning_extras": [
+  {
+   "reasoning": "auto",
+   "budget": -1,
+   "leftover": [],
+   "extras": []
+  },
+  {
+   "reasoning": "auto",
+   "budget": -1,
+   "leftover": [
+    "--jinja"
+   ],
+   "extras": [
+    "--jinja"
+   ]
+  },
+  {
+   "reasoning": "off",
+   "budget": -1,
+   "leftover": [],
+   "extras": [
+    "--reasoning",
+    "off"
+   ]
+  },
+  {
+   "reasoning": "auto",
+   "budget": -1,
+   "leftover": [
+    "--verbose"
+   ],
+   "extras": [
+    "--reasoning",
+    "on",
+    "--verbose"
+   ]
+  },
+  {
+   "reasoning": "off",
+   "budget": -1,
+   "leftover": [],
+   "extras": [
+    "--reasoning",
+    "FALSE"
+   ]
+  },
+  {
+   "reasoning": "auto",
+   "budget": 0,
+   "leftover": [],
+   "extras": [
+    "--think",
+    "0"
+   ]
+  },
+  {
+   "reasoning": "auto",
+   "budget": -1,
+   "leftover": [
+    "--think",
+    "abc"
+   ],
+   "extras": [
+    "--think",
+    "abc"
+   ]
+  },
+  {
+   "reasoning": "auto",
+   "budget": 512,
+   "leftover": [],
+   "extras": [
+    "--reasoning-budget",
+    "512"
+   ]
+  },
+  {
+   "reasoning": "auto",
+   "budget": -1,
+   "leftover": [],
+   "extras": [
+    "--think-budget",
+    "-1"
+   ]
+  },
+  {
+   "reasoning": "auto",
+   "budget": -1,
+   "leftover": [
+    "--reasoning-budget",
+    "x1"
+   ],
+   "extras": [
+    "--reasoning-budget",
+    "x1"
+   ]
+  },
+  {
+   "reasoning": "high",
+   "budget": -1,
+   "leftover": [],
+   "extras": [
+    "--chat-template-kwargs",
+    "{\"reasoning_effort\":\"high\"}"
+   ]
+  },
+  {
+   "reasoning": "off",
+   "budget": -1,
+   "leftover": [],
+   "extras": [
+    "--chat-template-kwargs",
+    "{\"reasoning_effort\" : \"NONE\"}"
+   ]
+  },
+  {
+   "reasoning": "auto",
+   "budget": -1,
+   "leftover": [],
+   "extras": [
+    "--chat-template-kwargs",
+    "{\"reasoning_effort\":\"weird\"}"
+   ]
+  },
+  {
+   "reasoning": "auto",
+   "budget": -1,
+   "leftover": [
+    "--chat-template-kwargs",
+    "{\"enable_thinking\":false}"
+   ],
+   "extras": [
+    "--chat-template-kwargs",
+    "{\"enable_thinking\":false}"
+   ]
+  },
+  {
+   "reasoning": "auto",
+   "budget": -1,
+   "leftover": [
+    "--reasoning"
+   ],
+   "extras": [
+    "--reasoning"
+   ]
+  },
+  {
+   "reasoning": "auto",
+   "budget": -1,
+   "leftover": [
+    "--think-budget"
+   ],
+   "extras": [
+    "--think-budget"
+   ]
+  },
+  {
+   "reasoning": "extra_high",
+   "budget": -1,
+   "leftover": [
+    "--metrics",
+    "--slots",
+    "-x"
+   ],
+   "extras": [
+    "--metrics",
+    "--REASONING",
+    "off",
+    "--slots",
+    "--chat-template-kwargs",
+    "{\"reasoning_effort\":\"extra_high\"}",
+    "-x"
+   ]
+  }
+ ],
+ "control": {
+  "model_ids": [
+   {
+    "name": "Qwen3.6-27B-Q4_K_M",
+    "path": "M:\\airllm-main\\lmstudio-models\\a\\b.gguf",
+    "out": "qwen3.6-27b-q4_k_m--dac4b10f0e"
+   },
+   {
+    "name": "Qwen3.6-27B-Q4_K_M",
+    "path": "C:\\Models\\X Y\\model.gguf",
+    "out": "qwen3.6-27b-q4_k_m--7b2c7800d1"
+   },
+   {
+    "name": "Qwen3.6-27B-Q4_K_M",
+    "path": "d:\\m\\..\\n\\q.gguf",
+    "out": "qwen3.6-27b-q4_k_m--3ec70384cf"
+   },
+   {
+    "name": "gemma-4-12B-it-qat-UD-Q4_K_XL",
+    "path": "M:\\airllm-main\\lmstudio-models\\a\\b.gguf",
+    "out": "gemma-4-12b-it-qat-ud-q4_k_xl--dac4b10f0e"
+   },
+   {
+    "name": "gemma-4-12B-it-qat-UD-Q4_K_XL",
+    "path": "C:\\Models\\X Y\\model.gguf",
+    "out": "gemma-4-12b-it-qat-ud-q4_k_xl--7b2c7800d1"
+   },
+   {
+    "name": "gemma-4-12B-it-qat-UD-Q4_K_XL",
+    "path": "d:\\m\\..\\n\\q.gguf",
+    "out": "gemma-4-12b-it-qat-ud-q4_k_xl--3ec70384cf"
+   },
+   {
+    "name": "  --weird name!!  ",
+    "path": "M:\\airllm-main\\lmstudio-models\\a\\b.gguf",
+    "out": "weird-name--dac4b10f0e"
+   },
+   {
+    "name": "  --weird name!!  ",
+    "path": "C:\\Models\\X Y\\model.gguf",
+    "out": "weird-name--7b2c7800d1"
+   },
+   {
+    "name": "  --weird name!!  ",
+    "path": "d:\\m\\..\\n\\q.gguf",
+    "out": "weird-name--3ec70384cf"
+   },
+   {
+    "name": "",
+    "path": "M:\\airllm-main\\lmstudio-models\\a\\b.gguf",
+    "out": "model--dac4b10f0e"
+   },
+   {
+    "name": "",
+    "path": "C:\\Models\\X Y\\model.gguf",
+    "out": "model--7b2c7800d1"
+   },
+   {
+    "name": "",
+    "path": "d:\\m\\..\\n\\q.gguf",
+    "out": "model--3ec70384cf"
+   },
+   {
+    "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-x",
+    "path": "M:\\airllm-main\\lmstudio-models\\a\\b.gguf",
+    "out": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa--dac4b10f0e"
+   },
+   {
+    "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-x",
+    "path": "C:\\Models\\X Y\\model.gguf",
+    "out": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa--7b2c7800d1"
+   },
+   {
+    "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-x",
+    "path": "d:\\m\\..\\n\\q.gguf",
+    "out": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa--3ec70384cf"
+   },
+   {
+    "name": "Model.IQ2_XXS.gguf",
+    "path": "M:\\airllm-main\\lmstudio-models\\a\\b.gguf",
+    "out": "model.iq2_xxs.gguf--dac4b10f0e"
+   },
+   {
+    "name": "Model.IQ2_XXS.gguf",
+    "path": "C:\\Models\\X Y\\model.gguf",
+    "out": "model.iq2_xxs.gguf--7b2c7800d1"
+   },
+   {
+    "name": "Model.IQ2_XXS.gguf",
+    "path": "d:\\m\\..\\n\\q.gguf",
+    "out": "model.iq2_xxs.gguf--3ec70384cf"
+   }
+  ],
+  "quant": [
+   {
+    "name": "Qwen3.6-27B-Q4_K_M",
+    "out": "Q4_K_M"
+   },
+   {
+    "name": "gemma-4-12B-it-qat-UD-Q4_K_XL",
+    "out": "UD-Q4_K_XL"
+   },
+   {
+    "name": "  --weird name!!  ",
+    "out": ""
+   },
+   {
+    "name": "",
+    "out": ""
+   },
+   {
+    "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-x",
+    "out": ""
+   },
+   {
+    "name": "Model.IQ2_XXS.gguf",
+    "out": "IQ2_XXS"
+   },
+   {
+    "name": "Llama-3-8B-i1-IQ4_XS",
+    "out": "I1-IQ4_XS"
+   },
+   {
+    "name": "MiniCPM-V-4_7-35B-A3B-IQ3_XS",
+    "out": "IQ3_XS"
+   },
+   {
+    "name": "gpt-oss-20b-MXFP4_MOE",
+    "out": "MXFP4_MOE"
+   },
+   {
+    "name": "Foo-bf16",
+    "out": "BF16"
+   },
+   {
+    "name": "bar-F32-v2",
+    "out": "F32"
+   },
+   {
+    "name": "x-TQ1_0",
+    "out": "TQ1_0"
+   },
+   {
+    "name": "NVFP4-model",
+    "out": "NVFP4"
+   },
+   {
+    "name": "q4_k_m-lower",
+    "out": "Q4_K_M"
+   },
+   {
+    "name": "Q8_0",
+    "out": "Q8_0"
+   }
+  ],
+  "runtime_ids": [
+   {
+    "label": "b16_cuda_tritq_vllm_llama.cpp",
+    "out": "b16-cuda-tritq-vllm-llama-cpp"
+   },
+   {
+    "label": "llama.cpp",
+    "out": "llama-cpp"
+   },
+   {
+    "label": "  ",
+    "out": "runtime"
+   },
+   {
+    "label": "📁 my build",
+    "out": "my-build"
+   },
+   {
+    "label": "ik_llama.cpp (HIP)",
+    "out": "ik-llama-cpp-hip"
+   },
+   {
+    "label": "ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ",
+    "out": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+   }
+  ],
+  "backends": [
+   {
+    "label": "b123_hip_llama.cpp",
+    "binary": "",
+    "out": "hip"
+   },
+   {
+    "label": "x",
+    "binary": "C:\\rocm\\llama-server.exe",
+    "out": "hip"
+   },
+   {
+    "label": "vulkan build",
+    "binary": "",
+    "out": "vulkan"
+   },
+   {
+    "label": "b1_cuda_x",
+    "binary": "",
+    "out": "cuda"
+   },
+   {
+    "label": "oneapi-build",
+    "binary": "",
+    "out": "sycl"
+   },
+   {
+    "label": "metal",
+    "binary": "",
+    "out": "metal"
+   },
+   {
+    "label": "_opencl_",
+    "binary": "",
+    "out": "opencl"
+   },
+   {
+    "label": "cpu-only build",
+    "binary": "",
+    "out": "cpu"
+   },
+   {
+    "label": "plain",
+    "binary": "llama-server",
+    "out": "unknown"
+   },
+   {
+    "label": "hip/llama",
+    "binary": "",
+    "out": "hip"
+   }
+  ],
+  "command_values": [
+   {
+    "command": [
+     "llama-server",
+     "-m",
+     "a.gguf",
+     "-c",
+     "4096",
+     "--ctx-size=8192"
+    ],
+    "flags": [
+     "-c",
+     "--ctx-size"
+    ],
+    "out": "8192"
+   },
+   {
+    "command": [
+     "x",
+     "-md",
+     "d.gguf"
+    ],
+    "flags": [
+     "-md",
+     "--model-draft"
+    ],
+    "out": "d.gguf"
+   },
+   {
+    "command": [
+     "x",
+     "-md"
+    ],
+    "flags": [
+     "-md",
+     "--model-draft"
+    ],
+    "out": null
+   },
+   {
+    "command": [
+     "x",
+     "--mmproj=p.gguf"
+    ],
+    "flags": [
+     "--mmproj"
+    ],
+    "out": "p.gguf"
+   },
+   {
+    "command": [
+     "x"
+    ],
+    "flags": [
+     "-np",
+     "--parallel"
+    ],
+    "out": null
+   }
+  ],
+  "redacted": [
+   {
+    "command": [
+     "llama-server",
+     "--api-key",
+     "secret",
+     "--port",
+     "1"
+    ],
+    "out": [
+     "llama-server",
+     "--api-key",
+     "<redacted>",
+     "--port",
+     "1"
+    ]
+   },
+   {
+    "command": [
+     "llama-server",
+     "--api-key=secret",
+     "--hf-token",
+     "t",
+     "-hft=z",
+     "--connect-code"
+    ],
+    "out": [
+     "llama-server",
+     "--api-key=<redacted>",
+     "--hf-token",
+     "<redacted>",
+     "-hft=<redacted>",
+     "--connect-code"
+    ]
+   },
+   {
+    "command": [],
+    "out": []
+   }
+  ],
+  "api_keys": [
+   {
+    "command": [
+     "x",
+     "--api-key",
+     "k1"
+    ],
+    "out": "k1"
+   },
+   {
+    "command": [
+     "x",
+     "--api-key="
+    ],
+    "out": null
+   },
+   {
+    "command": [
+     "x",
+     "--api-key=k2"
+    ],
+    "out": "k2"
+   },
+   {
+    "command": [
+     "x"
+    ],
+    "out": null
+   },
+   {
+    "command": [
+     "x",
+     "--api-key",
+     ""
+    ],
+    "out": null
+   }
+  ]
+ },
+ "theme": {
+  "labels": [
+   {
+    "role": "window_bg",
+    "out": "Window Bg"
+   },
+   {
+    "role": "panel_bg",
+    "out": "Panel Bg"
+   },
+   {
+    "role": "control_bg",
+    "out": "Control Bg"
+   },
+   {
+    "role": "control_hover",
+    "out": "Control Hover"
+   },
+   {
+    "role": "control_pressed",
+    "out": "Control Pressed"
+   },
+   {
+    "role": "text",
+    "out": "Text"
+   },
+   {
+    "role": "muted_text",
+    "out": "Muted Text"
+   },
+   {
+    "role": "accent",
+    "out": "Accent"
+   },
+   {
+    "role": "accent_text",
+    "out": "Accent Text"
+   },
+   {
+    "role": "border",
+    "out": "Border"
+   },
+   {
+    "role": "selection_bg",
+    "out": "Selection Bg"
+   },
+   {
+    "role": "selection_text",
+    "out": "Selection Text"
+   },
+   {
+    "role": "disabled_text",
+    "out": "Disabled Text"
+   },
+   {
+    "role": "success",
+    "out": "Success"
+   },
+   {
+    "role": "warning",
+    "out": "Warning"
+   },
+   {
+    "role": "error",
+    "out": "Error"
+   },
+   {
+    "role": "favorite_active",
+    "out": "Favorite Active"
+   },
+   {
+    "role": "favorite_inactive",
+    "out": "Favorite Inactive"
+   },
+   {
+    "role": "sysbar_bg",
+    "out": "Sysbar Bg"
+   },
+   {
+    "role": "sysbar_text",
+    "out": "Sysbar Text"
+   },
+   {
+    "role": "section_text",
+    "out": "Section Text"
+   },
+   {
+    "role": "a_b_c",
+    "out": "A B C"
+   },
+   {
+    "role": "mixedCase_role",
+    "out": "Mixedcase Role"
+   },
+   {
+    "role": "x1_y",
+    "out": "X1 Y"
+   }
+  ],
+  "swatch": [
+   {
+    "color": "#000000",
+    "out": "#ffffff",
+    "lum": 0.0
+   },
+   {
+    "color": "#ffffff",
+    "out": "#000000",
+    "lum": 1.0
+   },
+   {
+    "color": "#777777",
+    "out": "#000000",
+    "lum": 0.18447499618666205
+   },
+   {
+    "color": "#808080",
+    "out": "#000000",
+    "lum": 0.21586052772625525
+   },
+   {
+    "color": "#1e1e2e",
+    "out": "#ffffff",
+    "lum": 0.014018225940240051
+   },
+   {
+    "color": "#ff0000",
+    "out": "#000000",
+    "lum": 0.2126
+   },
+   {
+    "color": "#00ff00",
+    "out": "#000000",
+    "lum": 0.7152
+   },
+   {
+    "color": "#0000ff",
+    "out": "#ffffff",
+    "lum": 0.0722
+   },
+   {
+    "color": "#f5c2e7",
+    "out": "#000000",
+    "lum": 0.6376557396627077
+   },
+   {
+    "color": "#3a3a3a",
+    "out": "#ffffff",
+    "lum": 0.0423114111040169
+   }
+  ],
+  "replace_ids": [
+   {
+    "source": "builtin",
+    "id": "dark",
+    "edited": "dark",
+    "out": ""
+   },
+   {
+    "source": "builtin",
+    "id": "dark",
+    "edited": "DARK",
+    "out": ""
+   },
+   {
+    "source": "builtin",
+    "id": "dark",
+    "edited": "mine",
+    "out": ""
+   },
+   {
+    "source": "builtin",
+    "id": "dark",
+    "edited": "other",
+    "out": ""
+   },
+   {
+    "source": "user",
+    "id": "Mine",
+    "edited": "dark",
+    "out": ""
+   },
+   {
+    "source": "user",
+    "id": "Mine",
+    "edited": "DARK",
+    "out": ""
+   },
+   {
+    "source": "user",
+    "id": "Mine",
+    "edited": "mine",
+    "out": "Mine"
+   },
+   {
+    "source": "user",
+    "id": "Mine",
+    "edited": "other",
+    "out": ""
+   }
+  ],
+  "copies": [
+   {
+    "source": "builtin",
+    "id": "dark",
+    "name": "Dark",
+    "out_id": "dark-user",
+    "out_name": "Dark-user",
+    "out_source": "user"
+   },
+   {
+    "source": "user",
+    "id": "Mine",
+    "name": "Mine",
+    "out_id": "Mine",
+    "out_name": "Mine",
+    "out_source": "user"
+   }
+  ]
+ },
+ "gpu_labels": [
+  {
+   "name": "AMD Radeon AI PRO R9700",
+   "out": "R9700"
+  },
+  {
+   "name": "AMD Radeon RX 9070 XT",
+   "out": "9070"
+  },
+  {
+   "name": "NVIDIA GeForce RTX 5060 Ti",
+   "out": "5060"
+  },
+  {
+   "name": "Apple M3 Max",
+   "out": "M3"
+  },
+  {
+   "name": "Intel(R) Arc(TM) A770 (16GB)",
+   "out": "16GB"
+  },
+  {
+   "name": "Generic",
+   "out": "Generic"
+  },
+  {
+   "name": "",
+   "out": ""
+  },
+  {
+   "name": "  ",
+   "out": ""
+  }
+ ],
+ "benchmark_plan": {
+  "systems": {
+   "none": {
+    "os_name": "Windows 10",
+    "cpu_name": "AMD Ryzen 7 5800X3D",
+    "cpu_cores_physical": 8,
+    "cpu_cores_logical": 16,
+    "total_ram_gb": 64.0,
+    "free_ram_gb": 40.0,
+    "gpus": []
+   },
+   "hip": {
+    "os_name": "Windows 10",
+    "cpu_name": "AMD Ryzen 7 5800X3D",
+    "cpu_cores_physical": 8,
+    "cpu_cores_logical": 16,
+    "total_ram_gb": 64.0,
+    "free_ram_gb": 40.0,
+    "gpus": [
+     {
+      "name": "AMD Radeon RX 9070 XT",
+      "total_vram_mb": 16384,
+      "free_vram_mb": 8192,
+      "runtime_backend": "ROCm",
+      "runtime_device": "ROCm0"
+     }
+    ]
+   },
+   "mixed": {
+    "os_name": "Windows 10",
+    "cpu_name": "AMD Ryzen 7 5800X3D",
+    "cpu_cores_physical": 8,
+    "cpu_cores_logical": 16,
+    "total_ram_gb": 64.0,
+    "free_ram_gb": 40.0,
+    "gpus": [
+     {
+      "name": "RX 9070 XT",
+      "total_vram_mb": 16384,
+      "free_vram_mb": 8192,
+      "runtime_backend": "hip",
+      "runtime_device": "ROCm0"
+     },
+     {
+      "name": "RTX 5060 Ti",
+      "total_vram_mb": 16000,
+      "free_vram_mb": 8000,
+      "runtime_backend": "cuda",
+      "runtime_device": "CUDA0"
+     }
+    ]
+   },
+   "other-only": {
+    "os_name": "Windows 10",
+    "cpu_name": "AMD Ryzen 7 5800X3D",
+    "cpu_cores_physical": 8,
+    "cpu_cores_logical": 16,
+    "total_ram_gb": 64.0,
+    "free_ram_gb": 40.0,
+    "gpus": [
+     {
+      "name": "Mystery",
+      "total_vram_mb": 16384,
+      "free_vram_mb": 8192,
+      "runtime_backend": "weird",
+      "runtime_device": "W0"
+     }
+    ]
+   },
+   "empty-backend": {
+    "os_name": "Windows 10",
+    "cpu_name": "AMD Ryzen 7 5800X3D",
+    "cpu_cores_physical": 8,
+    "cpu_cores_logical": 16,
+    "total_ram_gb": 64.0,
+    "free_ram_gb": 40.0,
+    "gpus": [
+     {
+      "name": "RX 6600",
+      "total_vram_mb": 8192,
+      "free_vram_mb": 4096,
+      "runtime_backend": null,
+      "runtime_device": null
+     },
+     {
+      "name": "iGPU",
+      "total_vram_mb": 512,
+      "free_vram_mb": 256,
+      "runtime_backend": "",
+      "runtime_device": ""
+     }
+    ]
+   }
+  },
+  "backend_keys": [
+   {
+    "runtime": "C:/llama/b9000_hip_llama.cpp/llama-server.exe",
+    "build_name": "",
+    "system": "none",
+    "out": "hip"
+   },
+   {
+    "runtime": "C:/llama/b9000_hip_llama.cpp/llama-server.exe",
+    "build_name": "",
+    "system": "hip",
+    "out": "hip"
+   },
+   {
+    "runtime": "C:/llama/b9000_hip_llama.cpp/llama-server.exe",
+    "build_name": "",
+    "system": "mixed",
+    "out": "hip"
+   },
+   {
+    "runtime": "C:/llama/b9000_hip_llama.cpp/llama-server.exe",
+    "build_name": "",
+    "system": "other-only",
+    "out": "hip"
+   },
+   {
+    "runtime": "C:/llama/b9000_hip_llama.cpp/llama-server.exe",
+    "build_name": "",
+    "system": "empty-backend",
+    "out": "hip"
+   },
+   {
+    "runtime": "C:/llama/b9000_hip_llama.cpp/llama-server.exe",
+    "build_name": "Metal build",
+    "system": "none",
+    "out": "hip"
+   },
+   {
+    "runtime": "C:/llama/b9000_hip_llama.cpp/llama-server.exe",
+    "build_name": "Metal build",
+    "system": "hip",
+    "out": "hip"
+   },
+   {
+    "runtime": "C:/llama/b9000_hip_llama.cpp/llama-server.exe",
+    "build_name": "Metal build",
+    "system": "mixed",
+    "out": "hip"
+   },
+   {
+    "runtime": "C:/llama/b9000_hip_llama.cpp/llama-server.exe",
+    "build_name": "Metal build",
+    "system": "other-only",
+    "out": "hip"
+   },
+   {
+    "runtime": "C:/llama/b9000_hip_llama.cpp/llama-server.exe",
+    "build_name": "Metal build",
+    "system": "empty-backend",
+    "out": "hip"
+   },
+   {
+    "runtime": "C:/llama/b9000_hip_llama.cpp/llama-server.exe",
+    "build_name": "foo_cuda_bar",
+    "system": "none",
+    "out": "hip"
+   },
+   {
+    "runtime": "C:/llama/b9000_hip_llama.cpp/llama-server.exe",
+    "build_name": "foo_cuda_bar",
+    "system": "hip",
+    "out": "hip"
+   },
+   {
+    "runtime": "C:/llama/b9000_hip_llama.cpp/llama-server.exe",
+    "build_name": "foo_cuda_bar",
+    "system": "mixed",
+    "out": "hip"
+   },
+   {
+    "runtime": "C:/llama/b9000_hip_llama.cpp/llama-server.exe",
+    "build_name": "foo_cuda_bar",
+    "system": "other-only",
+    "out": "hip"
+   },
+   {
+    "runtime": "C:/llama/b9000_hip_llama.cpp/llama-server.exe",
+    "build_name": "foo_cuda_bar",
+    "system": "empty-backend",
+    "out": "hip"
+   },
+   {
+    "runtime": "D:/x/vulkan-build/llama-server",
+    "build_name": "",
+    "system": "none",
+    "out": "vulkan"
+   },
+   {
+    "runtime": "D:/x/vulkan-build/llama-server",
+    "build_name": "",
+    "system": "hip",
+    "out": "hip"
+   },
+   {
+    "runtime": "D:/x/vulkan-build/llama-server",
+    "build_name": "",
+    "system": "mixed",
+    "out": "hip"
+   },
+   {
+    "runtime": "D:/x/vulkan-build/llama-server",
+    "build_name": "",
+    "system": "other-only",
+    "out": "vulkan"
+   },
+   {
+    "runtime": "D:/x/vulkan-build/llama-server",
+    "build_name": "",
+    "system": "empty-backend",
+    "out": "vulkan"
+   },
+   {
+    "runtime": "D:/x/vulkan-build/llama-server",
+    "build_name": "Metal build",
+    "system": "none",
+    "out": "vulkan"
+   },
+   {
+    "runtime": "D:/x/vulkan-build/llama-server",
+    "build_name": "Metal build",
+    "system": "hip",
+    "out": "hip"
+   },
+   {
+    "runtime": "D:/x/vulkan-build/llama-server",
+    "build_name": "Metal build",
+    "system": "mixed",
+    "out": "hip"
+   },
+   {
+    "runtime": "D:/x/vulkan-build/llama-server",
+    "build_name": "Metal build",
+    "system": "other-only",
+    "out": "vulkan"
+   },
+   {
+    "runtime": "D:/x/vulkan-build/llama-server",
+    "build_name": "Metal build",
+    "system": "empty-backend",
+    "out": "vulkan"
+   },
+   {
+    "runtime": "D:/x/vulkan-build/llama-server",
+    "build_name": "foo_cuda_bar",
+    "system": "none",
+    "out": "vulkan"
+   },
+   {
+    "runtime": "D:/x/vulkan-build/llama-server",
+    "build_name": "foo_cuda_bar",
+    "system": "hip",
+    "out": "hip"
+   },
+   {
+    "runtime": "D:/x/vulkan-build/llama-server",
+    "build_name": "foo_cuda_bar",
+    "system": "mixed",
+    "out": "hip"
+   },
+   {
+    "runtime": "D:/x/vulkan-build/llama-server",
+    "build_name": "foo_cuda_bar",
+    "system": "other-only",
+    "out": "vulkan"
+   },
+   {
+    "runtime": "D:/x/vulkan-build/llama-server",
+    "build_name": "foo_cuda_bar",
+    "system": "empty-backend",
+    "out": "vulkan"
+   },
+   {
+    "runtime": "llama-server-cuda",
+    "build_name": "",
+    "system": "none",
+    "out": "cuda"
+   },
+   {
+    "runtime": "llama-server-cuda",
+    "build_name": "",
+    "system": "hip",
+    "out": "hip"
+   },
+   {
+    "runtime": "llama-server-cuda",
+    "build_name": "",
+    "system": "mixed",
+    "out": "hip"
+   },
+   {
+    "runtime": "llama-server-cuda",
+    "build_name": "",
+    "system": "other-only",
+    "out": "cuda"
+   },
+   {
+    "runtime": "llama-server-cuda",
+    "build_name": "",
+    "system": "empty-backend",
+    "out": "cuda"
+   },
+   {
+    "runtime": "llama-server-cuda",
+    "build_name": "Metal build",
+    "system": "none",
+    "out": "cuda"
+   },
+   {
+    "runtime": "llama-server-cuda",
+    "build_name": "Metal build",
+    "system": "hip",
+    "out": "hip"
+   },
+   {
+    "runtime": "llama-server-cuda",
+    "build_name": "Metal build",
+    "system": "mixed",
+    "out": "hip"
+   },
+   {
+    "runtime": "llama-server-cuda",
+    "build_name": "Metal build",
+    "system": "other-only",
+    "out": "cuda"
+   },
+   {
+    "runtime": "llama-server-cuda",
+    "build_name": "Metal build",
+    "system": "empty-backend",
+    "out": "cuda"
+   },
+   {
+    "runtime": "llama-server-cuda",
+    "build_name": "foo_cuda_bar",
+    "system": "none",
+    "out": "cuda"
+   },
+   {
+    "runtime": "llama-server-cuda",
+    "build_name": "foo_cuda_bar",
+    "system": "hip",
+    "out": "hip"
+   },
+   {
+    "runtime": "llama-server-cuda",
+    "build_name": "foo_cuda_bar",
+    "system": "mixed",
+    "out": "hip"
+   },
+   {
+    "runtime": "llama-server-cuda",
+    "build_name": "foo_cuda_bar",
+    "system": "other-only",
+    "out": "cuda"
+   },
+   {
+    "runtime": "llama-server-cuda",
+    "build_name": "foo_cuda_bar",
+    "system": "empty-backend",
+    "out": "cuda"
+   },
+   {
+    "runtime": "/opt/cpu_only/llama-server",
+    "build_name": "",
+    "system": "none",
+    "out": "cpu"
+   },
+   {
+    "runtime": "/opt/cpu_only/llama-server",
+    "build_name": "",
+    "system": "hip",
+    "out": "hip"
+   },
+   {
+    "runtime": "/opt/cpu_only/llama-server",
+    "build_name": "",
+    "system": "mixed",
+    "out": "hip"
+   },
+   {
+    "runtime": "/opt/cpu_only/llama-server",
+    "build_name": "",
+    "system": "other-only",
+    "out": "cpu"
+   },
+   {
+    "runtime": "/opt/cpu_only/llama-server",
+    "build_name": "",
+    "system": "empty-backend",
+    "out": "cpu"
+   },
+   {
+    "runtime": "/opt/cpu_only/llama-server",
+    "build_name": "Metal build",
+    "system": "none",
+    "out": "metal"
+   },
+   {
+    "runtime": "/opt/cpu_only/llama-server",
+    "build_name": "Metal build",
+    "system": "hip",
+    "out": "hip"
+   },
+   {
+    "runtime": "/opt/cpu_only/llama-server",
+    "build_name": "Metal build",
+    "system": "mixed",
+    "out": "hip"
+   },
+   {
+    "runtime": "/opt/cpu_only/llama-server",
+    "build_name": "Metal build",
+    "system": "other-only",
+    "out": "metal"
+   },
+   {
+    "runtime": "/opt/cpu_only/llama-server",
+    "build_name": "Metal build",
+    "system": "empty-backend",
+    "out": "metal"
+   },
+   {
+    "runtime": "/opt/cpu_only/llama-server",
+    "build_name": "foo_cuda_bar",
+    "system": "none",
+    "out": "cuda"
+   },
+   {
+    "runtime": "/opt/cpu_only/llama-server",
+    "build_name": "foo_cuda_bar",
+    "system": "hip",
+    "out": "hip"
+   },
+   {
+    "runtime": "/opt/cpu_only/llama-server",
+    "build_name": "foo_cuda_bar",
+    "system": "mixed",
+    "out": "hip"
+   },
+   {
+    "runtime": "/opt/cpu_only/llama-server",
+    "build_name": "foo_cuda_bar",
+    "system": "other-only",
+    "out": "cuda"
+   },
+   {
+    "runtime": "/opt/cpu_only/llama-server",
+    "build_name": "foo_cuda_bar",
+    "system": "empty-backend",
+    "out": "cuda"
+   },
+   {
+    "runtime": "plain",
+    "build_name": "",
+    "system": "none",
+    "out": "cpu"
+   },
+   {
+    "runtime": "plain",
+    "build_name": "",
+    "system": "hip",
+    "out": "hip"
+   },
+   {
+    "runtime": "plain",
+    "build_name": "",
+    "system": "mixed",
+    "out": "hip"
+   },
+   {
+    "runtime": "plain",
+    "build_name": "",
+    "system": "other-only",
+    "out": "other"
+   },
+   {
+    "runtime": "plain",
+    "build_name": "",
+    "system": "empty-backend",
+    "out": "other"
+   },
+   {
+    "runtime": "plain",
+    "build_name": "Metal build",
+    "system": "none",
+    "out": "metal"
+   },
+   {
+    "runtime": "plain",
+    "build_name": "Metal build",
+    "system": "hip",
+    "out": "hip"
+   },
+   {
+    "runtime": "plain",
+    "build_name": "Metal build",
+    "system": "mixed",
+    "out": "hip"
+   },
+   {
+    "runtime": "plain",
+    "build_name": "Metal build",
+    "system": "other-only",
+    "out": "metal"
+   },
+   {
+    "runtime": "plain",
+    "build_name": "Metal build",
+    "system": "empty-backend",
+    "out": "metal"
+   },
+   {
+    "runtime": "plain",
+    "build_name": "foo_cuda_bar",
+    "system": "none",
+    "out": "cuda"
+   },
+   {
+    "runtime": "plain",
+    "build_name": "foo_cuda_bar",
+    "system": "hip",
+    "out": "hip"
+   },
+   {
+    "runtime": "plain",
+    "build_name": "foo_cuda_bar",
+    "system": "mixed",
+    "out": "hip"
+   },
+   {
+    "runtime": "plain",
+    "build_name": "foo_cuda_bar",
+    "system": "other-only",
+    "out": "cuda"
+   },
+   {
+    "runtime": "plain",
+    "build_name": "foo_cuda_bar",
+    "system": "empty-backend",
+    "out": "cuda"
+   },
+   {
+    "runtime": "x-sycl-y",
+    "build_name": "",
+    "system": "none",
+    "out": "sycl"
+   },
+   {
+    "runtime": "x-sycl-y",
+    "build_name": "",
+    "system": "hip",
+    "out": "hip"
+   },
+   {
+    "runtime": "x-sycl-y",
+    "build_name": "",
+    "system": "mixed",
+    "out": "hip"
+   },
+   {
+    "runtime": "x-sycl-y",
+    "build_name": "",
+    "system": "other-only",
+    "out": "sycl"
+   },
+   {
+    "runtime": "x-sycl-y",
+    "build_name": "",
+    "system": "empty-backend",
+    "out": "sycl"
+   },
+   {
+    "runtime": "x-sycl-y",
+    "build_name": "Metal build",
+    "system": "none",
+    "out": "metal"
+   },
+   {
+    "runtime": "x-sycl-y",
+    "build_name": "Metal build",
+    "system": "hip",
+    "out": "hip"
+   },
+   {
+    "runtime": "x-sycl-y",
+    "build_name": "Metal build",
+    "system": "mixed",
+    "out": "hip"
+   },
+   {
+    "runtime": "x-sycl-y",
+    "build_name": "Metal build",
+    "system": "other-only",
+    "out": "metal"
+   },
+   {
+    "runtime": "x-sycl-y",
+    "build_name": "Metal build",
+    "system": "empty-backend",
+    "out": "metal"
+   },
+   {
+    "runtime": "x-sycl-y",
+    "build_name": "foo_cuda_bar",
+    "system": "none",
+    "out": "cuda"
+   },
+   {
+    "runtime": "x-sycl-y",
+    "build_name": "foo_cuda_bar",
+    "system": "hip",
+    "out": "hip"
+   },
+   {
+    "runtime": "x-sycl-y",
+    "build_name": "foo_cuda_bar",
+    "system": "mixed",
+    "out": "hip"
+   },
+   {
+    "runtime": "x-sycl-y",
+    "build_name": "foo_cuda_bar",
+    "system": "other-only",
+    "out": "cuda"
+   },
+   {
+    "runtime": "x-sycl-y",
+    "build_name": "foo_cuda_bar",
+    "system": "empty-backend",
+    "out": "cuda"
+   },
+   {
+    "runtime": "rocm",
+    "build_name": "",
+    "system": "none",
+    "out": "hip"
+   },
+   {
+    "runtime": "rocm",
+    "build_name": "",
+    "system": "hip",
+    "out": "hip"
+   },
+   {
+    "runtime": "rocm",
+    "build_name": "",
+    "system": "mixed",
+    "out": "hip"
+   },
+   {
+    "runtime": "rocm",
+    "build_name": "",
+    "system": "other-only",
+    "out": "hip"
+   },
+   {
+    "runtime": "rocm",
+    "build_name": "",
+    "system": "empty-backend",
+    "out": "hip"
+   },
+   {
+    "runtime": "rocm",
+    "build_name": "Metal build",
+    "system": "none",
+    "out": "hip"
+   },
+   {
+    "runtime": "rocm",
+    "build_name": "Metal build",
+    "system": "hip",
+    "out": "hip"
+   },
+   {
+    "runtime": "rocm",
+    "build_name": "Metal build",
+    "system": "mixed",
+    "out": "hip"
+   },
+   {
+    "runtime": "rocm",
+    "build_name": "Metal build",
+    "system": "other-only",
+    "out": "hip"
+   },
+   {
+    "runtime": "rocm",
+    "build_name": "Metal build",
+    "system": "empty-backend",
+    "out": "hip"
+   },
+   {
+    "runtime": "rocm",
+    "build_name": "foo_cuda_bar",
+    "system": "none",
+    "out": "hip"
+   },
+   {
+    "runtime": "rocm",
+    "build_name": "foo_cuda_bar",
+    "system": "hip",
+    "out": "hip"
+   },
+   {
+    "runtime": "rocm",
+    "build_name": "foo_cuda_bar",
+    "system": "mixed",
+    "out": "hip"
+   },
+   {
+    "runtime": "rocm",
+    "build_name": "foo_cuda_bar",
+    "system": "other-only",
+    "out": "hip"
+   },
+   {
+    "runtime": "rocm",
+    "build_name": "foo_cuda_bar",
+    "system": "empty-backend",
+    "out": "hip"
+   }
+  ],
+  "configs": {
+   "plain": {
+    "ctx": 32768,
+    "ngl": 999,
+    "threads": 8,
+    "batch_threads": 16,
+    "batch": 2048,
+    "ubatch": 512,
+    "cache_k": "q8_0",
+    "cache_v": "q8_0",
+    "flash_attn": true,
+    "sampling": {
+     "temperature": 0.6,
+     "top_k": 20,
+     "top_p": 0.95
+    },
+    "adaptive_memory": false,
+    "memory_disable_vision": false,
+    "memory_disable_draft": false,
+    "memory_adjustments": [],
+    "load_mode": "auto",
+    "mlock": false,
+    "no_mmap": false,
+    "numa": null,
+    "tensor_split": null,
+    "main_gpu": null,
+    "mmproj_device": null,
+    "draft_device": null,
+    "n_cpu_moe": null,
+    "is_moe": false,
+    "expert_count": 0,
+    "estimated_model_vram_gb": 0.0,
+    "estimated_model_ram_gb": 0.0,
+    "mapped_model_ram_gb": 0.0,
+    "mapped_model_resident_gb": 0.0,
+    "estimated_kv_gb": 0.0,
+    "full_offload": false,
+    "unified_memory": false,
+    "vision_vram_gb": 0.0,
+    "vision_ram_gb": 0.0,
+    "draft_vram_gb": 0.0,
+    "no_mmproj_offload": false,
+    "prompt_cache_ram_mib": 2048,
+    "prompt_cache_ram_gb": 0.0,
+    "runtime_vram_overhead_gb": 0.0,
+    "runtime_ram_overhead_gb": 0.0,
+    "batch_vram_overhead_gb": 0.0,
+    "compute_vram_gb": 0.0,
+    "compute_ram_gb": 0.0,
+    "kv_vram_gb": 0.0,
+    "kv_ram_gb": 0.0,
+    "kv_key_fraction": 0.5,
+    "recurrent_state_vram_gb": 0.0,
+    "recurrent_state_ram_gb": 0.0,
+    "kv_quant_strategy": "symmetric",
+    "no_context_shift": false,
+    "no_kv_offload": false,
+    "rope_scaling": false,
+    "rope_scale_factor": 1.0,
+    "draft_n_max": 0,
+    "extra_cli_flags": [],
+    "env_overrides": {},
+    "performance_target": "balanced",
+    "n_parallel": 1,
+    "n_parallel_forced": false,
+    "metrics_enabled": true,
+    "slots_api_enabled": false,
+    "warning": null
+   },
+   "rich": {
+    "ctx": 131072,
+    "ngl": 40,
+    "threads": 12,
+    "batch_threads": 24,
+    "batch": 4096,
+    "ubatch": 1024,
+    "cache_k": "q4_0",
+    "cache_v": "f16",
+    "flash_attn": false,
+    "sampling": {
+     "temperature": 1,
+     "top_k": "30",
+     "min_p": 0.0,
+     "repeat_penalty": 1.1,
+     "presence_penalty": 0.5
+    },
+    "adaptive_memory": false,
+    "memory_disable_vision": false,
+    "memory_disable_draft": false,
+    "memory_adjustments": [],
+    "load_mode": "mmap",
+    "mlock": false,
+    "no_mmap": false,
+    "numa": "distribute",
+    "tensor_split": "0.400,0.600",
+    "main_gpu": 1,
+    "mmproj_device": null,
+    "draft_device": null,
+    "n_cpu_moe": 7,
+    "is_moe": false,
+    "expert_count": 0,
+    "estimated_model_vram_gb": 0.0,
+    "estimated_model_ram_gb": 0.0,
+    "mapped_model_ram_gb": 0.0,
+    "mapped_model_resident_gb": 0.0,
+    "estimated_kv_gb": 0.0,
+    "full_offload": false,
+    "unified_memory": false,
+    "vision_vram_gb": 0.0,
+    "vision_ram_gb": 0.0,
+    "draft_vram_gb": 0.0,
+    "no_mmproj_offload": false,
+    "prompt_cache_ram_mib": 2048,
+    "prompt_cache_ram_gb": 0.0,
+    "runtime_vram_overhead_gb": 0.0,
+    "runtime_ram_overhead_gb": 0.0,
+    "batch_vram_overhead_gb": 0.0,
+    "compute_vram_gb": 0.0,
+    "compute_ram_gb": 0.0,
+    "kv_vram_gb": 0.0,
+    "kv_ram_gb": 0.0,
+    "kv_key_fraction": 0.5,
+    "recurrent_state_vram_gb": 0.0,
+    "recurrent_state_ram_gb": 0.0,
+    "kv_quant_strategy": "symmetric",
+    "no_context_shift": false,
+    "no_kv_offload": true,
+    "rope_scaling": true,
+    "rope_scale_factor": 4.0,
+    "draft_n_max": 6,
+    "extra_cli_flags": [
+     "--jinja",
+     "--reasoning",
+     "off",
+     "--reasoning-budget",
+     "512",
+     "--verbose",
+     "--reasoning-preserve",
+     "--foo",
+     "bar",
+     "--metrics"
+    ],
+    "env_overrides": {},
+    "performance_target": "balanced",
+    "n_parallel": 1,
+    "n_parallel_forced": false,
+    "metrics_enabled": false,
+    "slots_api_enabled": true,
+    "warning": null
+   },
+   "zero": {
+    "ctx": 4096,
+    "ngl": 0,
+    "threads": 1,
+    "batch_threads": 1,
+    "batch": 128,
+    "ubatch": 64,
+    "cache_k": "f16",
+    "cache_v": "f16",
+    "flash_attn": false,
+    "sampling": {},
+    "adaptive_memory": false,
+    "memory_disable_vision": false,
+    "memory_disable_draft": false,
+    "memory_adjustments": [],
+    "load_mode": "auto",
+    "mlock": true,
+    "no_mmap": false,
+    "numa": "",
+    "tensor_split": null,
+    "main_gpu": null,
+    "mmproj_device": null,
+    "draft_device": null,
+    "n_cpu_moe": null,
+    "is_moe": false,
+    "expert_count": 0,
+    "estimated_model_vram_gb": 0.0,
+    "estimated_model_ram_gb": 0.0,
+    "mapped_model_ram_gb": 0.0,
+    "mapped_model_resident_gb": 0.0,
+    "estimated_kv_gb": 0.0,
+    "full_offload": false,
+    "unified_memory": false,
+    "vision_vram_gb": 0.0,
+    "vision_ram_gb": 0.0,
+    "draft_vram_gb": 0.0,
+    "no_mmproj_offload": false,
+    "prompt_cache_ram_mib": 2048,
+    "prompt_cache_ram_gb": 0.0,
+    "runtime_vram_overhead_gb": 0.0,
+    "runtime_ram_overhead_gb": 0.0,
+    "batch_vram_overhead_gb": 0.0,
+    "compute_vram_gb": 0.0,
+    "compute_ram_gb": 0.0,
+    "kv_vram_gb": 0.0,
+    "kv_ram_gb": 0.0,
+    "kv_key_fraction": 0.5,
+    "recurrent_state_vram_gb": 0.0,
+    "recurrent_state_ram_gb": 0.0,
+    "kv_quant_strategy": "symmetric",
+    "no_context_shift": false,
+    "no_kv_offload": false,
+    "rope_scaling": false,
+    "rope_scale_factor": 0.0,
+    "draft_n_max": 0,
+    "extra_cli_flags": [],
+    "env_overrides": {},
+    "performance_target": "balanced",
+    "n_parallel": 1,
+    "n_parallel_forced": false,
+    "metrics_enabled": true,
+    "slots_api_enabled": false,
+    "warning": null
+   }
+  },
+  "fingerprints": [
+   {
+    "runtime": "{REPO}\\README.md",
+    "build": null,
+    "system": "none",
+    "config": "plain",
+    "out": {
+     "search_schema": 6,
+     "runtime_path": "{REPO}/readme.md",
+     "runtime_build": null,
+     "runtime_size": 97939,
+     "runtime_mtime_ns": 1795304567836978400,
+     "backend": "cpu",
+     "os": "Windows 10",
+     "cpu": "AMD Ryzen 7 5800X3D",
+     "physical_cores": 8,
+     "logical_cores": 16,
+     "devices": [],
+     "quality": {
+      "cache_k": "q8_0",
+      "cache_v": "q8_0",
+      "flash_attn": true,
+      "ctx": 32768,
+      "ngl": 999,
+      "n_cpu_moe": null,
+      "tensor_split": "",
+      "main_gpu": null,
+      "no_kv_offload": false,
+      "rope_scaling": false,
+      "rope_factor": 1.0,
+      "parallel": 1
+     },
+     "baseline_runtime": {
+      "threads": 8,
+      "batch_threads": 16,
+      "batch": 2048,
+      "ubatch": 512,
+      "draft_n_max": 0
+     }
+    }
+   },
+   {
+    "runtime": "{REPO}\\README.md",
+    "build": null,
+    "system": "none",
+    "config": "rich",
+    "out": {
+     "search_schema": 6,
+     "runtime_path": "{REPO}/readme.md",
+     "runtime_build": null,
+     "runtime_size": 97939,
+     "runtime_mtime_ns": 1795304567836978400,
+     "backend": "cpu",
+     "os": "Windows 10",
+     "cpu": "AMD Ryzen 7 5800X3D",
+     "physical_cores": 8,
+     "logical_cores": 16,
+     "devices": [],
+     "quality": {
+      "cache_k": "q4_0",
+      "cache_v": "f16",
+      "flash_attn": false,
+      "ctx": 131072,
+      "ngl": 40,
+      "n_cpu_moe": 7,
+      "tensor_split": "0.400,0.600",
+      "main_gpu": 1,
+      "no_kv_offload": true,
+      "rope_scaling": true,
+      "rope_factor": 4.0,
+      "parallel": 1
+     },
+     "baseline_runtime": {
+      "threads": 12,
+      "batch_threads": 24,
+      "batch": 4096,
+      "ubatch": 1024,
+      "draft_n_max": 6
+     }
+    }
+   },
+   {
+    "runtime": "{REPO}\\README.md",
+    "build": null,
+    "system": "none",
+    "config": "zero",
+    "out": {
+     "search_schema": 6,
+     "runtime_path": "{REPO}/readme.md",
+     "runtime_build": null,
+     "runtime_size": 97939,
+     "runtime_mtime_ns": 1795304567836978400,
+     "backend": "cpu",
+     "os": "Windows 10",
+     "cpu": "AMD Ryzen 7 5800X3D",
+     "physical_cores": 8,
+     "logical_cores": 16,
+     "devices": [],
+     "quality": {
+      "cache_k": "f16",
+      "cache_v": "f16",
+      "flash_attn": false,
+      "ctx": 4096,
+      "ngl": 0,
+      "n_cpu_moe": null,
+      "tensor_split": "",
+      "main_gpu": null,
+      "no_kv_offload": false,
+      "rope_scaling": false,
+      "rope_factor": 0.0,
+      "parallel": 1
+     },
+     "baseline_runtime": {
+      "threads": 1,
+      "batch_threads": 1,
+      "batch": 128,
+      "ubatch": 64,
+      "draft_n_max": 0
+     }
+    }
+   },
+   {
+    "runtime": "{REPO}\\README.md",
+    "build": null,
+    "system": "mixed",
+    "config": "plain",
+    "out": {
+     "search_schema": 6,
+     "runtime_path": "{REPO}/readme.md",
+     "runtime_build": null,
+     "runtime_size": 97939,
+     "runtime_mtime_ns": 1795304567836978400,
+     "backend": "hip",
+     "os": "Windows 10",
+     "cpu": "AMD Ryzen 7 5800X3D",
+     "physical_cores": 8,
+     "logical_cores": 16,
+     "devices": [
+      {
+       "name": "RX 9070 XT",
+       "backend": "hip",
+       "device": "ROCm0",
+       "vram_mb": 16384
+      },
+      {
+       "name": "RTX 5060 Ti",
+       "backend": "cuda",
+       "device": "CUDA0",
+       "vram_mb": 16000
+      }
+     ],
+     "quality": {
+      "cache_k": "q8_0",
+      "cache_v": "q8_0",
+      "flash_attn": true,
+      "ctx": 32768,
+      "ngl": 999,
+      "n_cpu_moe": null,
+      "tensor_split": "",
+      "main_gpu": null,
+      "no_kv_offload": false,
+      "rope_scaling": false,
+      "rope_factor": 1.0,
+      "parallel": 1
+     },
+     "baseline_runtime": {
+      "threads": 8,
+      "batch_threads": 16,
+      "batch": 2048,
+      "ubatch": 512,
+      "draft_n_max": 0
+     }
+    }
+   },
+   {
+    "runtime": "{REPO}\\README.md",
+    "build": null,
+    "system": "mixed",
+    "config": "rich",
+    "out": {
+     "search_schema": 6,
+     "runtime_path": "{REPO}/readme.md",
+     "runtime_build": null,
+     "runtime_size": 97939,
+     "runtime_mtime_ns": 1795304567836978400,
+     "backend": "hip",
+     "os": "Windows 10",
+     "cpu": "AMD Ryzen 7 5800X3D",
+     "physical_cores": 8,
+     "logical_cores": 16,
+     "devices": [
+      {
+       "name": "RX 9070 XT",
+       "backend": "hip",
+       "device": "ROCm0",
+       "vram_mb": 16384
+      },
+      {
+       "name": "RTX 5060 Ti",
+       "backend": "cuda",
+       "device": "CUDA0",
+       "vram_mb": 16000
+      }
+     ],
+     "quality": {
+      "cache_k": "q4_0",
+      "cache_v": "f16",
+      "flash_attn": false,
+      "ctx": 131072,
+      "ngl": 40,
+      "n_cpu_moe": 7,
+      "tensor_split": "0.400,0.600",
+      "main_gpu": 1,
+      "no_kv_offload": true,
+      "rope_scaling": true,
+      "rope_factor": 4.0,
+      "parallel": 1
+     },
+     "baseline_runtime": {
+      "threads": 12,
+      "batch_threads": 24,
+      "batch": 4096,
+      "ubatch": 1024,
+      "draft_n_max": 6
+     }
+    }
+   },
+   {
+    "runtime": "{REPO}\\README.md",
+    "build": null,
+    "system": "mixed",
+    "config": "zero",
+    "out": {
+     "search_schema": 6,
+     "runtime_path": "{REPO}/readme.md",
+     "runtime_build": null,
+     "runtime_size": 97939,
+     "runtime_mtime_ns": 1795304567836978400,
+     "backend": "hip",
+     "os": "Windows 10",
+     "cpu": "AMD Ryzen 7 5800X3D",
+     "physical_cores": 8,
+     "logical_cores": 16,
+     "devices": [
+      {
+       "name": "RX 9070 XT",
+       "backend": "hip",
+       "device": "ROCm0",
+       "vram_mb": 16384
+      },
+      {
+       "name": "RTX 5060 Ti",
+       "backend": "cuda",
+       "device": "CUDA0",
+       "vram_mb": 16000
+      }
+     ],
+     "quality": {
+      "cache_k": "f16",
+      "cache_v": "f16",
+      "flash_attn": false,
+      "ctx": 4096,
+      "ngl": 0,
+      "n_cpu_moe": null,
+      "tensor_split": "",
+      "main_gpu": null,
+      "no_kv_offload": false,
+      "rope_scaling": false,
+      "rope_factor": 0.0,
+      "parallel": 1
+     },
+     "baseline_runtime": {
+      "threads": 1,
+      "batch_threads": 1,
+      "batch": 128,
+      "ubatch": 64,
+      "draft_n_max": 0
+     }
+    }
+   },
+   {
+    "runtime": "{REPO}\\README.md",
+    "build": 12623,
+    "system": "none",
+    "config": "plain",
+    "out": {
+     "search_schema": 6,
+     "runtime_path": "{REPO}/readme.md",
+     "runtime_build": 12623,
+     "runtime_size": 97939,
+     "runtime_mtime_ns": 1795304567836978400,
+     "backend": "cpu",
+     "os": "Windows 10",
+     "cpu": "AMD Ryzen 7 5800X3D",
+     "physical_cores": 8,
+     "logical_cores": 16,
+     "devices": [],
+     "quality": {
+      "cache_k": "q8_0",
+      "cache_v": "q8_0",
+      "flash_attn": true,
+      "ctx": 32768,
+      "ngl": 999,
+      "n_cpu_moe": null,
+      "tensor_split": "",
+      "main_gpu": null,
+      "no_kv_offload": false,
+      "rope_scaling": false,
+      "rope_factor": 1.0,
+      "parallel": 1
+     },
+     "baseline_runtime": {
+      "threads": 8,
+      "batch_threads": 16,
+      "batch": 2048,
+      "ubatch": 512,
+      "draft_n_max": 0
+     }
+    }
+   },
+   {
+    "runtime": "{REPO}\\README.md",
+    "build": 12623,
+    "system": "none",
+    "config": "rich",
+    "out": {
+     "search_schema": 6,
+     "runtime_path": "{REPO}/readme.md",
+     "runtime_build": 12623,
+     "runtime_size": 97939,
+     "runtime_mtime_ns": 1795304567836978400,
+     "backend": "cpu",
+     "os": "Windows 10",
+     "cpu": "AMD Ryzen 7 5800X3D",
+     "physical_cores": 8,
+     "logical_cores": 16,
+     "devices": [],
+     "quality": {
+      "cache_k": "q4_0",
+      "cache_v": "f16",
+      "flash_attn": false,
+      "ctx": 131072,
+      "ngl": 40,
+      "n_cpu_moe": 7,
+      "tensor_split": "0.400,0.600",
+      "main_gpu": 1,
+      "no_kv_offload": true,
+      "rope_scaling": true,
+      "rope_factor": 4.0,
+      "parallel": 1
+     },
+     "baseline_runtime": {
+      "threads": 12,
+      "batch_threads": 24,
+      "batch": 4096,
+      "ubatch": 1024,
+      "draft_n_max": 6
+     }
+    }
+   },
+   {
+    "runtime": "{REPO}\\README.md",
+    "build": 12623,
+    "system": "none",
+    "config": "zero",
+    "out": {
+     "search_schema": 6,
+     "runtime_path": "{REPO}/readme.md",
+     "runtime_build": 12623,
+     "runtime_size": 97939,
+     "runtime_mtime_ns": 1795304567836978400,
+     "backend": "cpu",
+     "os": "Windows 10",
+     "cpu": "AMD Ryzen 7 5800X3D",
+     "physical_cores": 8,
+     "logical_cores": 16,
+     "devices": [],
+     "quality": {
+      "cache_k": "f16",
+      "cache_v": "f16",
+      "flash_attn": false,
+      "ctx": 4096,
+      "ngl": 0,
+      "n_cpu_moe": null,
+      "tensor_split": "",
+      "main_gpu": null,
+      "no_kv_offload": false,
+      "rope_scaling": false,
+      "rope_factor": 0.0,
+      "parallel": 1
+     },
+     "baseline_runtime": {
+      "threads": 1,
+      "batch_threads": 1,
+      "batch": 128,
+      "ubatch": 64,
+      "draft_n_max": 0
+     }
+    }
+   },
+   {
+    "runtime": "{REPO}\\README.md",
+    "build": 12623,
+    "system": "mixed",
+    "config": "plain",
+    "out": {
+     "search_schema": 6,
+     "runtime_path": "{REPO}/readme.md",
+     "runtime_build": 12623,
+     "runtime_size": 97939,
+     "runtime_mtime_ns": 1795304567836978400,
+     "backend": "hip",
+     "os": "Windows 10",
+     "cpu": "AMD Ryzen 7 5800X3D",
+     "physical_cores": 8,
+     "logical_cores": 16,
+     "devices": [
+      {
+       "name": "RX 9070 XT",
+       "backend": "hip",
+       "device": "ROCm0",
+       "vram_mb": 16384
+      },
+      {
+       "name": "RTX 5060 Ti",
+       "backend": "cuda",
+       "device": "CUDA0",
+       "vram_mb": 16000
+      }
+     ],
+     "quality": {
+      "cache_k": "q8_0",
+      "cache_v": "q8_0",
+      "flash_attn": true,
+      "ctx": 32768,
+      "ngl": 999,
+      "n_cpu_moe": null,
+      "tensor_split": "",
+      "main_gpu": null,
+      "no_kv_offload": false,
+      "rope_scaling": false,
+      "rope_factor": 1.0,
+      "parallel": 1
+     },
+     "baseline_runtime": {
+      "threads": 8,
+      "batch_threads": 16,
+      "batch": 2048,
+      "ubatch": 512,
+      "draft_n_max": 0
+     }
+    }
+   },
+   {
+    "runtime": "{REPO}\\README.md",
+    "build": 12623,
+    "system": "mixed",
+    "config": "rich",
+    "out": {
+     "search_schema": 6,
+     "runtime_path": "{REPO}/readme.md",
+     "runtime_build": 12623,
+     "runtime_size": 97939,
+     "runtime_mtime_ns": 1795304567836978400,
+     "backend": "hip",
+     "os": "Windows 10",
+     "cpu": "AMD Ryzen 7 5800X3D",
+     "physical_cores": 8,
+     "logical_cores": 16,
+     "devices": [
+      {
+       "name": "RX 9070 XT",
+       "backend": "hip",
+       "device": "ROCm0",
+       "vram_mb": 16384
+      },
+      {
+       "name": "RTX 5060 Ti",
+       "backend": "cuda",
+       "device": "CUDA0",
+       "vram_mb": 16000
+      }
+     ],
+     "quality": {
+      "cache_k": "q4_0",
+      "cache_v": "f16",
+      "flash_attn": false,
+      "ctx": 131072,
+      "ngl": 40,
+      "n_cpu_moe": 7,
+      "tensor_split": "0.400,0.600",
+      "main_gpu": 1,
+      "no_kv_offload": true,
+      "rope_scaling": true,
+      "rope_factor": 4.0,
+      "parallel": 1
+     },
+     "baseline_runtime": {
+      "threads": 12,
+      "batch_threads": 24,
+      "batch": 4096,
+      "ubatch": 1024,
+      "draft_n_max": 6
+     }
+    }
+   },
+   {
+    "runtime": "{REPO}\\README.md",
+    "build": 12623,
+    "system": "mixed",
+    "config": "zero",
+    "out": {
+     "search_schema": 6,
+     "runtime_path": "{REPO}/readme.md",
+     "runtime_build": 12623,
+     "runtime_size": 97939,
+     "runtime_mtime_ns": 1795304567836978400,
+     "backend": "hip",
+     "os": "Windows 10",
+     "cpu": "AMD Ryzen 7 5800X3D",
+     "physical_cores": 8,
+     "logical_cores": 16,
+     "devices": [
+      {
+       "name": "RX 9070 XT",
+       "backend": "hip",
+       "device": "ROCm0",
+       "vram_mb": 16384
+      },
+      {
+       "name": "RTX 5060 Ti",
+       "backend": "cuda",
+       "device": "CUDA0",
+       "vram_mb": 16000
+      }
+     ],
+     "quality": {
+      "cache_k": "f16",
+      "cache_v": "f16",
+      "flash_attn": false,
+      "ctx": 4096,
+      "ngl": 0,
+      "n_cpu_moe": null,
+      "tensor_split": "",
+      "main_gpu": null,
+      "no_kv_offload": false,
+      "rope_scaling": false,
+      "rope_factor": 0.0,
+      "parallel": 1
+     },
+     "baseline_runtime": {
+      "threads": 1,
+      "batch_threads": 1,
+      "batch": 128,
+      "ubatch": 64,
+      "draft_n_max": 0
+     }
+    }
+   },
+   {
+    "runtime": "C:/definitely/missing/llama-server.exe",
+    "build": null,
+    "system": "none",
+    "config": "plain",
+    "out": {
+     "search_schema": 6,
+     "runtime_path": "c:/definitely/missing/llama-server.exe",
+     "runtime_build": null,
+     "runtime_size": 0,
+     "runtime_mtime_ns": 0,
+     "backend": "cpu",
+     "os": "Windows 10",
+     "cpu": "AMD Ryzen 7 5800X3D",
+     "physical_cores": 8,
+     "logical_cores": 16,
+     "devices": [],
+     "quality": {
+      "cache_k": "q8_0",
+      "cache_v": "q8_0",
+      "flash_attn": true,
+      "ctx": 32768,
+      "ngl": 999,
+      "n_cpu_moe": null,
+      "tensor_split": "",
+      "main_gpu": null,
+      "no_kv_offload": false,
+      "rope_scaling": false,
+      "rope_factor": 1.0,
+      "parallel": 1
+     },
+     "baseline_runtime": {
+      "threads": 8,
+      "batch_threads": 16,
+      "batch": 2048,
+      "ubatch": 512,
+      "draft_n_max": 0
+     }
+    }
+   },
+   {
+    "runtime": "C:/definitely/missing/llama-server.exe",
+    "build": null,
+    "system": "none",
+    "config": "rich",
+    "out": {
+     "search_schema": 6,
+     "runtime_path": "c:/definitely/missing/llama-server.exe",
+     "runtime_build": null,
+     "runtime_size": 0,
+     "runtime_mtime_ns": 0,
+     "backend": "cpu",
+     "os": "Windows 10",
+     "cpu": "AMD Ryzen 7 5800X3D",
+     "physical_cores": 8,
+     "logical_cores": 16,
+     "devices": [],
+     "quality": {
+      "cache_k": "q4_0",
+      "cache_v": "f16",
+      "flash_attn": false,
+      "ctx": 131072,
+      "ngl": 40,
+      "n_cpu_moe": 7,
+      "tensor_split": "0.400,0.600",
+      "main_gpu": 1,
+      "no_kv_offload": true,
+      "rope_scaling": true,
+      "rope_factor": 4.0,
+      "parallel": 1
+     },
+     "baseline_runtime": {
+      "threads": 12,
+      "batch_threads": 24,
+      "batch": 4096,
+      "ubatch": 1024,
+      "draft_n_max": 6
+     }
+    }
+   },
+   {
+    "runtime": "C:/definitely/missing/llama-server.exe",
+    "build": null,
+    "system": "none",
+    "config": "zero",
+    "out": {
+     "search_schema": 6,
+     "runtime_path": "c:/definitely/missing/llama-server.exe",
+     "runtime_build": null,
+     "runtime_size": 0,
+     "runtime_mtime_ns": 0,
+     "backend": "cpu",
+     "os": "Windows 10",
+     "cpu": "AMD Ryzen 7 5800X3D",
+     "physical_cores": 8,
+     "logical_cores": 16,
+     "devices": [],
+     "quality": {
+      "cache_k": "f16",
+      "cache_v": "f16",
+      "flash_attn": false,
+      "ctx": 4096,
+      "ngl": 0,
+      "n_cpu_moe": null,
+      "tensor_split": "",
+      "main_gpu": null,
+      "no_kv_offload": false,
+      "rope_scaling": false,
+      "rope_factor": 0.0,
+      "parallel": 1
+     },
+     "baseline_runtime": {
+      "threads": 1,
+      "batch_threads": 1,
+      "batch": 128,
+      "ubatch": 64,
+      "draft_n_max": 0
+     }
+    }
+   },
+   {
+    "runtime": "C:/definitely/missing/llama-server.exe",
+    "build": null,
+    "system": "mixed",
+    "config": "plain",
+    "out": {
+     "search_schema": 6,
+     "runtime_path": "c:/definitely/missing/llama-server.exe",
+     "runtime_build": null,
+     "runtime_size": 0,
+     "runtime_mtime_ns": 0,
+     "backend": "hip",
+     "os": "Windows 10",
+     "cpu": "AMD Ryzen 7 5800X3D",
+     "physical_cores": 8,
+     "logical_cores": 16,
+     "devices": [
+      {
+       "name": "RX 9070 XT",
+       "backend": "hip",
+       "device": "ROCm0",
+       "vram_mb": 16384
+      },
+      {
+       "name": "RTX 5060 Ti",
+       "backend": "cuda",
+       "device": "CUDA0",
+       "vram_mb": 16000
+      }
+     ],
+     "quality": {
+      "cache_k": "q8_0",
+      "cache_v": "q8_0",
+      "flash_attn": true,
+      "ctx": 32768,
+      "ngl": 999,
+      "n_cpu_moe": null,
+      "tensor_split": "",
+      "main_gpu": null,
+      "no_kv_offload": false,
+      "rope_scaling": false,
+      "rope_factor": 1.0,
+      "parallel": 1
+     },
+     "baseline_runtime": {
+      "threads": 8,
+      "batch_threads": 16,
+      "batch": 2048,
+      "ubatch": 512,
+      "draft_n_max": 0
+     }
+    }
+   },
+   {
+    "runtime": "C:/definitely/missing/llama-server.exe",
+    "build": null,
+    "system": "mixed",
+    "config": "rich",
+    "out": {
+     "search_schema": 6,
+     "runtime_path": "c:/definitely/missing/llama-server.exe",
+     "runtime_build": null,
+     "runtime_size": 0,
+     "runtime_mtime_ns": 0,
+     "backend": "hip",
+     "os": "Windows 10",
+     "cpu": "AMD Ryzen 7 5800X3D",
+     "physical_cores": 8,
+     "logical_cores": 16,
+     "devices": [
+      {
+       "name": "RX 9070 XT",
+       "backend": "hip",
+       "device": "ROCm0",
+       "vram_mb": 16384
+      },
+      {
+       "name": "RTX 5060 Ti",
+       "backend": "cuda",
+       "device": "CUDA0",
+       "vram_mb": 16000
+      }
+     ],
+     "quality": {
+      "cache_k": "q4_0",
+      "cache_v": "f16",
+      "flash_attn": false,
+      "ctx": 131072,
+      "ngl": 40,
+      "n_cpu_moe": 7,
+      "tensor_split": "0.400,0.600",
+      "main_gpu": 1,
+      "no_kv_offload": true,
+      "rope_scaling": true,
+      "rope_factor": 4.0,
+      "parallel": 1
+     },
+     "baseline_runtime": {
+      "threads": 12,
+      "batch_threads": 24,
+      "batch": 4096,
+      "ubatch": 1024,
+      "draft_n_max": 6
+     }
+    }
+   },
+   {
+    "runtime": "C:/definitely/missing/llama-server.exe",
+    "build": null,
+    "system": "mixed",
+    "config": "zero",
+    "out": {
+     "search_schema": 6,
+     "runtime_path": "c:/definitely/missing/llama-server.exe",
+     "runtime_build": null,
+     "runtime_size": 0,
+     "runtime_mtime_ns": 0,
+     "backend": "hip",
+     "os": "Windows 10",
+     "cpu": "AMD Ryzen 7 5800X3D",
+     "physical_cores": 8,
+     "logical_cores": 16,
+     "devices": [
+      {
+       "name": "RX 9070 XT",
+       "backend": "hip",
+       "device": "ROCm0",
+       "vram_mb": 16384
+      },
+      {
+       "name": "RTX 5060 Ti",
+       "backend": "cuda",
+       "device": "CUDA0",
+       "vram_mb": 16000
+      }
+     ],
+     "quality": {
+      "cache_k": "f16",
+      "cache_v": "f16",
+      "flash_attn": false,
+      "ctx": 4096,
+      "ngl": 0,
+      "n_cpu_moe": null,
+      "tensor_split": "",
+      "main_gpu": null,
+      "no_kv_offload": false,
+      "rope_scaling": false,
+      "rope_factor": 0.0,
+      "parallel": 1
+     },
+     "baseline_runtime": {
+      "threads": 1,
+      "batch_threads": 1,
+      "batch": 128,
+      "ubatch": 64,
+      "draft_n_max": 0
+     }
+    }
+   },
+   {
+    "runtime": "C:/definitely/missing/llama-server.exe",
+    "build": 12623,
+    "system": "none",
+    "config": "plain",
+    "out": {
+     "search_schema": 6,
+     "runtime_path": "c:/definitely/missing/llama-server.exe",
+     "runtime_build": 12623,
+     "runtime_size": 0,
+     "runtime_mtime_ns": 0,
+     "backend": "cpu",
+     "os": "Windows 10",
+     "cpu": "AMD Ryzen 7 5800X3D",
+     "physical_cores": 8,
+     "logical_cores": 16,
+     "devices": [],
+     "quality": {
+      "cache_k": "q8_0",
+      "cache_v": "q8_0",
+      "flash_attn": true,
+      "ctx": 32768,
+      "ngl": 999,
+      "n_cpu_moe": null,
+      "tensor_split": "",
+      "main_gpu": null,
+      "no_kv_offload": false,
+      "rope_scaling": false,
+      "rope_factor": 1.0,
+      "parallel": 1
+     },
+     "baseline_runtime": {
+      "threads": 8,
+      "batch_threads": 16,
+      "batch": 2048,
+      "ubatch": 512,
+      "draft_n_max": 0
+     }
+    }
+   },
+   {
+    "runtime": "C:/definitely/missing/llama-server.exe",
+    "build": 12623,
+    "system": "none",
+    "config": "rich",
+    "out": {
+     "search_schema": 6,
+     "runtime_path": "c:/definitely/missing/llama-server.exe",
+     "runtime_build": 12623,
+     "runtime_size": 0,
+     "runtime_mtime_ns": 0,
+     "backend": "cpu",
+     "os": "Windows 10",
+     "cpu": "AMD Ryzen 7 5800X3D",
+     "physical_cores": 8,
+     "logical_cores": 16,
+     "devices": [],
+     "quality": {
+      "cache_k": "q4_0",
+      "cache_v": "f16",
+      "flash_attn": false,
+      "ctx": 131072,
+      "ngl": 40,
+      "n_cpu_moe": 7,
+      "tensor_split": "0.400,0.600",
+      "main_gpu": 1,
+      "no_kv_offload": true,
+      "rope_scaling": true,
+      "rope_factor": 4.0,
+      "parallel": 1
+     },
+     "baseline_runtime": {
+      "threads": 12,
+      "batch_threads": 24,
+      "batch": 4096,
+      "ubatch": 1024,
+      "draft_n_max": 6
+     }
+    }
+   },
+   {
+    "runtime": "C:/definitely/missing/llama-server.exe",
+    "build": 12623,
+    "system": "none",
+    "config": "zero",
+    "out": {
+     "search_schema": 6,
+     "runtime_path": "c:/definitely/missing/llama-server.exe",
+     "runtime_build": 12623,
+     "runtime_size": 0,
+     "runtime_mtime_ns": 0,
+     "backend": "cpu",
+     "os": "Windows 10",
+     "cpu": "AMD Ryzen 7 5800X3D",
+     "physical_cores": 8,
+     "logical_cores": 16,
+     "devices": [],
+     "quality": {
+      "cache_k": "f16",
+      "cache_v": "f16",
+      "flash_attn": false,
+      "ctx": 4096,
+      "ngl": 0,
+      "n_cpu_moe": null,
+      "tensor_split": "",
+      "main_gpu": null,
+      "no_kv_offload": false,
+      "rope_scaling": false,
+      "rope_factor": 0.0,
+      "parallel": 1
+     },
+     "baseline_runtime": {
+      "threads": 1,
+      "batch_threads": 1,
+      "batch": 128,
+      "ubatch": 64,
+      "draft_n_max": 0
+     }
+    }
+   },
+   {
+    "runtime": "C:/definitely/missing/llama-server.exe",
+    "build": 12623,
+    "system": "mixed",
+    "config": "plain",
+    "out": {
+     "search_schema": 6,
+     "runtime_path": "c:/definitely/missing/llama-server.exe",
+     "runtime_build": 12623,
+     "runtime_size": 0,
+     "runtime_mtime_ns": 0,
+     "backend": "hip",
+     "os": "Windows 10",
+     "cpu": "AMD Ryzen 7 5800X3D",
+     "physical_cores": 8,
+     "logical_cores": 16,
+     "devices": [
+      {
+       "name": "RX 9070 XT",
+       "backend": "hip",
+       "device": "ROCm0",
+       "vram_mb": 16384
+      },
+      {
+       "name": "RTX 5060 Ti",
+       "backend": "cuda",
+       "device": "CUDA0",
+       "vram_mb": 16000
+      }
+     ],
+     "quality": {
+      "cache_k": "q8_0",
+      "cache_v": "q8_0",
+      "flash_attn": true,
+      "ctx": 32768,
+      "ngl": 999,
+      "n_cpu_moe": null,
+      "tensor_split": "",
+      "main_gpu": null,
+      "no_kv_offload": false,
+      "rope_scaling": false,
+      "rope_factor": 1.0,
+      "parallel": 1
+     },
+     "baseline_runtime": {
+      "threads": 8,
+      "batch_threads": 16,
+      "batch": 2048,
+      "ubatch": 512,
+      "draft_n_max": 0
+     }
+    }
+   },
+   {
+    "runtime": "C:/definitely/missing/llama-server.exe",
+    "build": 12623,
+    "system": "mixed",
+    "config": "rich",
+    "out": {
+     "search_schema": 6,
+     "runtime_path": "c:/definitely/missing/llama-server.exe",
+     "runtime_build": 12623,
+     "runtime_size": 0,
+     "runtime_mtime_ns": 0,
+     "backend": "hip",
+     "os": "Windows 10",
+     "cpu": "AMD Ryzen 7 5800X3D",
+     "physical_cores": 8,
+     "logical_cores": 16,
+     "devices": [
+      {
+       "name": "RX 9070 XT",
+       "backend": "hip",
+       "device": "ROCm0",
+       "vram_mb": 16384
+      },
+      {
+       "name": "RTX 5060 Ti",
+       "backend": "cuda",
+       "device": "CUDA0",
+       "vram_mb": 16000
+      }
+     ],
+     "quality": {
+      "cache_k": "q4_0",
+      "cache_v": "f16",
+      "flash_attn": false,
+      "ctx": 131072,
+      "ngl": 40,
+      "n_cpu_moe": 7,
+      "tensor_split": "0.400,0.600",
+      "main_gpu": 1,
+      "no_kv_offload": true,
+      "rope_scaling": true,
+      "rope_factor": 4.0,
+      "parallel": 1
+     },
+     "baseline_runtime": {
+      "threads": 12,
+      "batch_threads": 24,
+      "batch": 4096,
+      "ubatch": 1024,
+      "draft_n_max": 6
+     }
+    }
+   },
+   {
+    "runtime": "C:/definitely/missing/llama-server.exe",
+    "build": 12623,
+    "system": "mixed",
+    "config": "zero",
+    "out": {
+     "search_schema": 6,
+     "runtime_path": "c:/definitely/missing/llama-server.exe",
+     "runtime_build": 12623,
+     "runtime_size": 0,
+     "runtime_mtime_ns": 0,
+     "backend": "hip",
+     "os": "Windows 10",
+     "cpu": "AMD Ryzen 7 5800X3D",
+     "physical_cores": 8,
+     "logical_cores": 16,
+     "devices": [
+      {
+       "name": "RX 9070 XT",
+       "backend": "hip",
+       "device": "ROCm0",
+       "vram_mb": 16384
+      },
+      {
+       "name": "RTX 5060 Ti",
+       "backend": "cuda",
+       "device": "CUDA0",
+       "vram_mb": 16000
+      }
+     ],
+     "quality": {
+      "cache_k": "f16",
+      "cache_v": "f16",
+      "flash_attn": false,
+      "ctx": 4096,
+      "ngl": 0,
+      "n_cpu_moe": null,
+      "tensor_split": "",
+      "main_gpu": null,
+      "no_kv_offload": false,
+      "rope_scaling": false,
+      "rope_factor": 0.0,
+      "parallel": 1
+     },
+     "baseline_runtime": {
+      "threads": 1,
+      "batch_threads": 1,
+      "batch": 128,
+      "ubatch": 64,
+      "draft_n_max": 0
+     }
+    }
+   }
+  ],
+  "limits": [
+   {
+    "type": "fast",
+    "fraction": 0.03125,
+    "out": {
+     "max_candidates": 7,
+     "confirmation_runs": 1,
+     "samples_per_candidate": 2,
+     "startup_timeout_s": 300.0,
+     "request_timeout_s": 900.0,
+     "total_timeout_s": 0.0,
+     "generated_tokens": 128,
+     "min_prompt_tokens": 1024,
+     "max_prompt_tokens": 16384,
+     "prompt_context_fraction": 0.03125,
+     "max_draft_tokens": 8,
+     "min_improvement": 0.03,
+     "max_sample_spread": 0.35,
+     "draft_regression_threshold": 0.03,
+     "draft_regression_patience": 2
+    }
+   },
+   {
+    "type": "fast",
+    "fraction": 0.125,
+    "out": {
+     "max_candidates": 7,
+     "confirmation_runs": 1,
+     "samples_per_candidate": 2,
+     "startup_timeout_s": 300.0,
+     "request_timeout_s": 900.0,
+     "total_timeout_s": 0.0,
+     "generated_tokens": 128,
+     "min_prompt_tokens": 1024,
+     "max_prompt_tokens": 16384,
+     "prompt_context_fraction": 0.125,
+     "max_draft_tokens": 8,
+     "min_improvement": 0.03,
+     "max_sample_spread": 0.35,
+     "draft_regression_threshold": 0.03,
+     "draft_regression_patience": 2
+    }
+   },
+   {
+    "type": "fast",
+    "fraction": 0.5,
+    "out": {
+     "max_candidates": 7,
+     "confirmation_runs": 1,
+     "samples_per_candidate": 2,
+     "startup_timeout_s": 300.0,
+     "request_timeout_s": 900.0,
+     "total_timeout_s": 0.0,
+     "generated_tokens": 128,
+     "min_prompt_tokens": 1024,
+     "max_prompt_tokens": 16384,
+     "prompt_context_fraction": 0.5,
+     "max_draft_tokens": 8,
+     "min_improvement": 0.03,
+     "max_sample_spread": 0.35,
+     "draft_regression_threshold": 0.03,
+     "draft_regression_patience": 2
+    }
+   },
+   {
+    "type": "quick",
+    "fraction": 0.03125,
+    "out": {
+     "max_candidates": 18,
+     "confirmation_runs": 2,
+     "samples_per_candidate": 2,
+     "startup_timeout_s": 300.0,
+     "request_timeout_s": 900.0,
+     "total_timeout_s": 7200.0,
+     "generated_tokens": 256,
+     "min_prompt_tokens": 4096,
+     "max_prompt_tokens": 65536,
+     "prompt_context_fraction": 0.03125,
+     "max_draft_tokens": 64,
+     "min_improvement": 0.03,
+     "max_sample_spread": 0.35,
+     "draft_regression_threshold": 0.03,
+     "draft_regression_patience": 2
+    }
+   },
+   {
+    "type": "quick",
+    "fraction": 0.125,
+    "out": {
+     "max_candidates": 18,
+     "confirmation_runs": 2,
+     "samples_per_candidate": 2,
+     "startup_timeout_s": 300.0,
+     "request_timeout_s": 900.0,
+     "total_timeout_s": 7200.0,
+     "generated_tokens": 256,
+     "min_prompt_tokens": 4096,
+     "max_prompt_tokens": 65536,
+     "prompt_context_fraction": 0.125,
+     "max_draft_tokens": 64,
+     "min_improvement": 0.03,
+     "max_sample_spread": 0.35,
+     "draft_regression_threshold": 0.03,
+     "draft_regression_patience": 2
+    }
+   },
+   {
+    "type": "quick",
+    "fraction": 0.5,
+    "out": {
+     "max_candidates": 18,
+     "confirmation_runs": 2,
+     "samples_per_candidate": 2,
+     "startup_timeout_s": 300.0,
+     "request_timeout_s": 900.0,
+     "total_timeout_s": 7200.0,
+     "generated_tokens": 256,
+     "min_prompt_tokens": 4096,
+     "max_prompt_tokens": 65536,
+     "prompt_context_fraction": 0.5,
+     "max_draft_tokens": 64,
+     "min_improvement": 0.03,
+     "max_sample_spread": 0.35,
+     "draft_regression_threshold": 0.03,
+     "draft_regression_patience": 2
+    }
+   },
+   {
+    "type": "custom",
+    "fraction": 0.03125,
+    "out": {
+     "max_candidates": 18,
+     "confirmation_runs": 2,
+     "samples_per_candidate": 2,
+     "startup_timeout_s": 300.0,
+     "request_timeout_s": 900.0,
+     "total_timeout_s": 7200.0,
+     "generated_tokens": 256,
+     "min_prompt_tokens": 1,
+     "max_prompt_tokens": null,
+     "prompt_context_fraction": 0.03125,
+     "max_draft_tokens": 64,
+     "min_improvement": 0.03,
+     "max_sample_spread": 0.35,
+     "draft_regression_threshold": 0.03,
+     "draft_regression_patience": 2
+    }
+   },
+   {
+    "type": "custom",
+    "fraction": 0.125,
+    "out": {
+     "max_candidates": 18,
+     "confirmation_runs": 2,
+     "samples_per_candidate": 2,
+     "startup_timeout_s": 300.0,
+     "request_timeout_s": 900.0,
+     "total_timeout_s": 7200.0,
+     "generated_tokens": 256,
+     "min_prompt_tokens": 1,
+     "max_prompt_tokens": null,
+     "prompt_context_fraction": 0.125,
+     "max_draft_tokens": 64,
+     "min_improvement": 0.03,
+     "max_sample_spread": 0.35,
+     "draft_regression_threshold": 0.03,
+     "draft_regression_patience": 2
+    }
+   },
+   {
+    "type": "custom",
+    "fraction": 0.5,
+    "out": {
+     "max_candidates": 18,
+     "confirmation_runs": 2,
+     "samples_per_candidate": 2,
+     "startup_timeout_s": 300.0,
+     "request_timeout_s": 900.0,
+     "total_timeout_s": 7200.0,
+     "generated_tokens": 256,
+     "min_prompt_tokens": 1,
+     "max_prompt_tokens": null,
+     "prompt_context_fraction": 0.5,
+     "max_draft_tokens": 64,
+     "min_improvement": 0.03,
+     "max_sample_spread": 0.35,
+     "draft_regression_threshold": 0.03,
+     "draft_regression_patience": 2
+    }
+   },
+   {
+    "type": "other",
+    "fraction": 0.03125,
+    "out": {
+     "max_candidates": 18,
+     "confirmation_runs": 2,
+     "samples_per_candidate": 2,
+     "startup_timeout_s": 300.0,
+     "request_timeout_s": 900.0,
+     "total_timeout_s": 7200.0,
+     "generated_tokens": 256,
+     "min_prompt_tokens": 4096,
+     "max_prompt_tokens": 65536,
+     "prompt_context_fraction": 0.03125,
+     "max_draft_tokens": 64,
+     "min_improvement": 0.03,
+     "max_sample_spread": 0.35,
+     "draft_regression_threshold": 0.03,
+     "draft_regression_patience": 2
+    }
+   },
+   {
+    "type": "other",
+    "fraction": 0.125,
+    "out": {
+     "max_candidates": 18,
+     "confirmation_runs": 2,
+     "samples_per_candidate": 2,
+     "startup_timeout_s": 300.0,
+     "request_timeout_s": 900.0,
+     "total_timeout_s": 7200.0,
+     "generated_tokens": 256,
+     "min_prompt_tokens": 4096,
+     "max_prompt_tokens": 65536,
+     "prompt_context_fraction": 0.125,
+     "max_draft_tokens": 64,
+     "min_improvement": 0.03,
+     "max_sample_spread": 0.35,
+     "draft_regression_threshold": 0.03,
+     "draft_regression_patience": 2
+    }
+   },
+   {
+    "type": "other",
+    "fraction": 0.5,
+    "out": {
+     "max_candidates": 18,
+     "confirmation_runs": 2,
+     "samples_per_candidate": 2,
+     "startup_timeout_s": 300.0,
+     "request_timeout_s": 900.0,
+     "total_timeout_s": 7200.0,
+     "generated_tokens": 256,
+     "min_prompt_tokens": 4096,
+     "max_prompt_tokens": 65536,
+     "prompt_context_fraction": 0.5,
+     "max_draft_tokens": 64,
+     "min_improvement": 0.03,
+     "max_sample_spread": 0.35,
+     "draft_regression_threshold": 0.03,
+     "draft_regression_patience": 2
+    }
+   }
+  ],
+  "snapshots": [
+   {
+    "config": "plain",
+    "validated": false,
+    "out": {
+     "mode": "auto",
+     "pins": {
+      "user_ctx": 32768,
+      "force_n_parallel": 1
+     },
+     "values": {
+      "ctx": 32768,
+      "cache_k": "q8_0",
+      "cache_v": "q8_0",
+      "ngl": 999,
+      "n_cpu_moe": 0,
+      "threads": 8,
+      "batch_threads": 16,
+      "batch": 2048,
+      "ubatch": 512,
+      "flash_attn": true,
+      "load_mode": "auto",
+      "jinja": false,
+      "verbose": false,
+      "metrics_enabled": true,
+      "slots_api_enabled": false,
+      "numa": "off",
+      "rope_scaling": false,
+      "rope_factor": 1.0,
+      "temperature": 0.6,
+      "top_k": 20,
+      "top_p": 0.95,
+      "min_p": 0.05,
+      "repeat_penalty": 1.05,
+      "presence_penalty": 0.0,
+      "reasoning": "auto",
+      "think_budget": -1,
+      "reasoning_preserve": false,
+      "parallel_enabled": true,
+      "parallel_count": 1,
+      "draft_n_max": 0,
+      "extras": ""
+     },
+     "source": "measured-performance-test"
+    }
+   },
+   {
+    "config": "plain",
+    "validated": true,
+    "out": {
+     "mode": "manual",
+     "pins": {
+      "user_ctx": 32768,
+      "force_n_parallel": 1
+     },
+     "values": {
+      "ctx": 32768,
+      "cache_k": "q8_0",
+      "cache_v": "q8_0",
+      "ngl": 999,
+      "n_cpu_moe": 0,
+      "threads": 8,
+      "batch_threads": 16,
+      "batch": 2048,
+      "ubatch": 512,
+      "flash_attn": true,
+      "load_mode": "auto",
+      "jinja": false,
+      "verbose": false,
+      "metrics_enabled": true,
+      "slots_api_enabled": false,
+      "numa": "off",
+      "rope_scaling": false,
+      "rope_factor": 1.0,
+      "temperature": 0.6,
+      "top_k": 20,
+      "top_p": 0.95,
+      "min_p": 0.05,
+      "repeat_penalty": 1.05,
+      "presence_penalty": 0.0,
+      "reasoning": "auto",
+      "think_budget": -1,
+      "reasoning_preserve": false,
+      "parallel_enabled": true,
+      "parallel_count": 1,
+      "draft_n_max": 0,
+      "extras": ""
+     },
+     "source": "measured-real-context-validation"
+    }
+   },
+   {
+    "config": "rich",
+    "validated": false,
+    "out": {
+     "mode": "auto",
+     "pins": {
+      "user_ctx": 131072,
+      "force_n_parallel": 1
+     },
+     "values": {
+      "ctx": 131072,
+      "cache_k": "q4_0",
+      "cache_v": "f16",
+      "ngl": 40,
+      "n_cpu_moe": 7,
+      "threads": 12,
+      "batch_threads": 24,
+      "batch": 4096,
+      "ubatch": 1024,
+      "flash_attn": false,
+      "load_mode": "mmap",
+      "jinja": true,
+      "verbose": true,
+      "metrics_enabled": false,
+      "slots_api_enabled": true,
+      "numa": "distribute",
+      "rope_scaling": true,
+      "rope_factor": 4.0,
+      "temperature": 1.0,
+      "top_k": 30,
+      "top_p": 0.9,
+      "min_p": 0.0,
+      "repeat_penalty": 1.1,
+      "presence_penalty": 0.5,
+      "reasoning": "off",
+      "think_budget": 512,
+      "reasoning_preserve": true,
+      "parallel_enabled": true,
+      "parallel_count": 1,
+      "draft_n_max": 6,
+      "extras": "--foo bar"
+     },
+     "source": "measured-performance-test"
+    }
+   },
+   {
+    "config": "rich",
+    "validated": true,
+    "out": {
+     "mode": "manual",
+     "pins": {
+      "user_ctx": 131072,
+      "force_n_parallel": 1
+     },
+     "values": {
+      "ctx": 131072,
+      "cache_k": "q4_0",
+      "cache_v": "f16",
+      "ngl": 40,
+      "n_cpu_moe": 7,
+      "threads": 12,
+      "batch_threads": 24,
+      "batch": 4096,
+      "ubatch": 1024,
+      "flash_attn": false,
+      "load_mode": "mmap",
+      "jinja": true,
+      "verbose": true,
+      "metrics_enabled": false,
+      "slots_api_enabled": true,
+      "numa": "distribute",
+      "rope_scaling": true,
+      "rope_factor": 4.0,
+      "temperature": 1.0,
+      "top_k": 30,
+      "top_p": 0.9,
+      "min_p": 0.0,
+      "repeat_penalty": 1.1,
+      "presence_penalty": 0.5,
+      "reasoning": "off",
+      "think_budget": 512,
+      "reasoning_preserve": true,
+      "parallel_enabled": true,
+      "parallel_count": 1,
+      "draft_n_max": 6,
+      "extras": "--foo bar"
+     },
+     "source": "measured-real-context-validation"
+    }
+   },
+   {
+    "config": "zero",
+    "validated": false,
+    "out": {
+     "mode": "auto",
+     "pins": {
+      "user_ctx": 4096,
+      "force_n_parallel": 1
+     },
+     "values": {
+      "ctx": 4096,
+      "cache_k": "f16",
+      "cache_v": "f16",
+      "ngl": 0,
+      "n_cpu_moe": 0,
+      "threads": 1,
+      "batch_threads": 1,
+      "batch": 128,
+      "ubatch": 64,
+      "flash_attn": false,
+      "load_mode": "mmap+mlock",
+      "jinja": false,
+      "verbose": false,
+      "metrics_enabled": true,
+      "slots_api_enabled": false,
+      "numa": "off",
+      "rope_scaling": false,
+      "rope_factor": 1.0,
+      "temperature": 0.7,
+      "top_k": 40,
+      "top_p": 0.9,
+      "min_p": 0.05,
+      "repeat_penalty": 1.05,
+      "presence_penalty": 0.0,
+      "reasoning": "auto",
+      "think_budget": -1,
+      "reasoning_preserve": false,
+      "parallel_enabled": true,
+      "parallel_count": 1,
+      "draft_n_max": 0,
+      "extras": ""
+     },
+     "source": "measured-performance-test"
+    }
+   },
+   {
+    "config": "zero",
+    "validated": true,
+    "out": {
+     "mode": "manual",
+     "pins": {
+      "user_ctx": 4096,
+      "force_n_parallel": 1
+     },
+     "values": {
+      "ctx": 4096,
+      "cache_k": "f16",
+      "cache_v": "f16",
+      "ngl": 0,
+      "n_cpu_moe": 0,
+      "threads": 1,
+      "batch_threads": 1,
+      "batch": 128,
+      "ubatch": 64,
+      "flash_attn": false,
+      "load_mode": "mmap+mlock",
+      "jinja": false,
+      "verbose": false,
+      "metrics_enabled": true,
+      "slots_api_enabled": false,
+      "numa": "off",
+      "rope_scaling": false,
+      "rope_factor": 1.0,
+      "temperature": 0.7,
+      "top_k": 40,
+      "top_p": 0.9,
+      "min_p": 0.05,
+      "repeat_penalty": 1.05,
+      "presence_penalty": 0.0,
+      "reasoning": "auto",
+      "think_budget": -1,
+      "reasoning_preserve": false,
+      "parallel_enabled": true,
+      "parallel_count": 1,
+      "draft_n_max": 0,
+      "extras": ""
+     },
+     "source": "measured-real-context-validation"
+    }
+   }
+  ]
+ }
+}

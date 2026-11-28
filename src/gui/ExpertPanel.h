@@ -1,0 +1,127 @@
+#pragma once
+// Port of qt_launcher.ExpertPanel: editable replacement for the read-only
+// configuration preview. Auto mode pins the edited value and re-runs
+// compute_config around it; Manual mode assembles the TunedConfig straight
+// from the widgets. Edits are autosaved (debounced) as per-model snapshots.
+
+#include "core/PyCompat.h"
+#include "hardware/HardwareTypes.h"
+#include "tuning/TunedConfig.h"
+
+#include <QWidget>
+
+#include <functional>
+#include <optional>
+
+class QCheckBox;
+class QComboBox;
+class QDoubleSpinBox;
+class QLabel;
+class QLineEdit;
+class QPushButton;
+class QSpinBox;
+class QTimer;
+
+namespace autotuner::gui {
+
+// _show_turbo_kv_fork_warning; true when the dialog was shown.
+bool showTurboKvForkWarning(QWidget *parent);
+
+struct ParsedReasoning {
+    QString reasoning = QStringLiteral("auto");
+    int budget = -1;
+    QStringList leftover;
+};
+// ExpertPanel._parse_reasoning_from_extras
+ParsedReasoning parseReasoningFromExtras(const QStringList &extras);
+
+class ExpertPanel : public QWidget {
+    Q_OBJECT
+public:
+    using RecomputeFn = std::function<std::optional<tuning::TunedConfig>(const Json &forceOverrides)>;
+
+    explicit ExpertPanel(QWidget *parent = nullptr);
+
+    QString mode() const { return m_mode; }
+    void configureForModel(const tuning::TunedConfig &cfg, const hardware::SystemInfo &system, long long nativeCtx,
+                           long long profileMax, RecomputeFn recompute);
+    std::optional<tuning::TunedConfig> currentConfig();
+    Json makeSnapshot() const;
+    void flushPendingSave();
+    void stopPendingSave();
+    void restoreFromSnapshot(const Json &snap);
+    void resetToAuto();
+
+signals:
+    void configChanged(const autotuner::tuning::TunedConfig &cfg);
+    void modeChanged(const QString &mode);
+    void closeRequested();
+    void stateChanged(const QString &snapshotJson);
+    void resetRequested();
+
+private:
+    void buildWidgets();
+    void setMode(const QString &mode);
+    void populateFromCfg(const tuning::TunedConfig &cfg);
+    static void setCombo(QComboBox *combo, const QString &value);
+    void onKvQuantChanged(const QString &kind, const QString &value);
+    void onEdit(const QString &kind);
+    void recompute(const Json &forceOverrides, bool overlayWidgets = true);
+    std::optional<tuning::TunedConfig> buildManualConfig() const;
+    int suggestedParallelCount() const;
+    Json widgetsToValues() const;
+    void scheduleSave();
+    void emitStateChanged();
+
+    RecomputeFn m_recompute;
+    Json m_userPins = Json::object();
+    std::optional<tuning::TunedConfig> m_lastCfg;
+    std::optional<hardware::SystemInfo> m_system;
+    long long m_nativeCtx = 0;
+    long long m_profileMax = 8192;
+    bool m_populating = false;
+    bool m_turboWarningShown = false;
+    QString m_mode = QStringLiteral("auto");
+    QTimer *m_saveTimer = nullptr;
+    QTimer *m_hideSavedTimer = nullptr;
+
+    QPushButton *m_btnAuto = nullptr;
+    QPushButton *m_btnManual = nullptr;
+    QPushButton *m_btnReset = nullptr;
+    QPushButton *m_btnClose = nullptr;
+    QLabel *m_savedLbl = nullptr;
+    QWidget *m_inner = nullptr;
+    QSpinBox *m_spCtx = nullptr;
+    QComboBox *m_cbCacheK = nullptr;
+    QComboBox *m_cbCacheV = nullptr;
+    QSpinBox *m_spNgl = nullptr;
+    QSpinBox *m_spNcpumoe = nullptr;
+    QSpinBox *m_spThreads = nullptr;
+    QSpinBox *m_spBatchThreads = nullptr;
+    QSpinBox *m_spBatch = nullptr;
+    QSpinBox *m_spUbatch = nullptr;
+    QSpinBox *m_spParallel = nullptr;
+    QCheckBox *m_chkParallel = nullptr;
+    QCheckBox *m_chkFa = nullptr;
+    QComboBox *m_cbLoadMode = nullptr;
+    QCheckBox *m_chkJinja = nullptr;
+    QCheckBox *m_chkVerbose = nullptr;
+    QCheckBox *m_chkMetrics = nullptr;
+    QCheckBox *m_chkSlotsApi = nullptr;
+    QComboBox *m_cbNuma = nullptr;
+    QCheckBox *m_chkRope = nullptr;
+    QDoubleSpinBox *m_spRopeFactor = nullptr;
+    QDoubleSpinBox *m_spTemp = nullptr;
+    QSpinBox *m_spTopK = nullptr;
+    QDoubleSpinBox *m_spTopP = nullptr;
+    QDoubleSpinBox *m_spMinP = nullptr;
+    QDoubleSpinBox *m_spRep = nullptr;
+    QDoubleSpinBox *m_spPresence = nullptr;
+    QSpinBox *m_spDraftNMax = nullptr;
+    QComboBox *m_cbReasoning = nullptr;
+    QSpinBox *m_spThinkBudget = nullptr;
+    QCheckBox *m_chkReasoningPreserve = nullptr;
+    QLineEdit *m_leExtra = nullptr;
+};
+
+} // namespace autotuner::gui

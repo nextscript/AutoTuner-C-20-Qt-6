@@ -1,0 +1,13 @@
+# Per-generator artefact names (evaluated by cpack for each generator).
+set(_base "AutoTuner-${CPACK_PACKAGE_VERSION}")
+if(CPACK_SYSTEM_NAME MATCHES "win64|Windows")
+  set(_base "${_base}-win64")
+endif()
+if(CPACK_GENERATOR STREQUAL "ZIP")
+  set(CPACK_PACKAGE_FILE_NAME "${_base}-Portable")
+  set(CPACK_INCLUDE_TOPLEVEL_DIRECTORY ON)
+elseif(CPACK_GENERATOR STREQUAL "NSIS")
+  set(CPACK_PACKAGE_FILE_NAME "${_base}-Setup")
+else()
+  set(CPACK_PACKAGE_FILE_NAME "${_base}-${CPACK_SYSTEM_NAME}")
+endif()

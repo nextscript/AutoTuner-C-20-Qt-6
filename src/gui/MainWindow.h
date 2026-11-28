@@ -1,0 +1,510 @@
+#pragma once
+// Port of qt_launcher.MainWindow (core): toolbar, system bar, model list and
+// folder tree with favourites, configuration preview, launch options, the
+// multi-server registry (launch / stop / stop all / health and slots probes),
+// log panel, layout persistence, language and font controls, quit flow.
+
+#include "control/ControlApi.h"
+#include "gui/BenchmarkPlan.h"
+#include "gguf/ModelEntry.h"
+#include "gui/ServerProbe.h"
+#include "hardware/HardwareTypes.h"
+#include "launcher/BinaryResolver.h"
+#include "profiles/ModelProfile.h"
+#include "settings/AppSettings.h"
+#include "themes/Theme.h"
+#include "tuning/Benchmark.h"
+#include "tuning/ComputeConfig.h"
+#include "tuning/TunedConfig.h"
+
+#include <QFutureWatcher>
+#include <QHash>
+#include <QMessageBox>
+#include <QMainWindow>
+#include <QPointer>
+#include <QSet>
+
+#include <memory>
+#include <optional>
+
+class QCheckBox;
+class QComboBox;
+class QGroupBox;
+class QLabel;
+class QLineEdit;
+class QListWidget;
+class QMenu;
+class QSystemTrayIcon;
+class QListWidgetItem;
+class QPushButton;
+class QShowEvent;
+class QSpinBox;
+class QSplitter;
+class QStackedWidget;
+class QStatusBar;
+class QTextEdit;
+class QThread;
+class QToolBar;
+class QTreeWidget;
+class QTreeWidgetItem;
+class QWidget;
+
+class BenchmarkGuiTest;
+
+namespace autotuner::gui {
+
+class ExpertPanel;
+class FavoriteStarDelegate;
+class LanguageManager;
+class ResponsiveSystemBar;
+class PerformanceTuneDialog;
+class TerminalProcess;
+class ThemeManager;
+
+struct ServerRecord {
+    QPointer<TerminalProcess> proc;
+    int id = 0;
+    int port = 0;
+    QString baseUrl;
+    QString clientBaseUrl;
+    bool ready = false;
+    QString model;
+    QString alias;
+    QStringList command;
+    std::optional<int> llamaBuild;
+    std::optional<QString> gpu;
+    double vramGb = 0.0;
+    bool metricsEnabled = false;
+    bool slotsApiEnabled = false;
+    QString slotsSummary;
+    qint64 slotsNextProbeMs = 0;
+    bool slotsErrorLogged = false;
+    qint64 probeToken = 0;
+    tuning::TunedConfig cfg;
+    gguf::ModelEntry entry;
+    QString runtimeBinary;
+    QString profileName;
+    QString profileFile;
+    QString forkLabel;
+    QString performanceTarget;
+    QString mode;
+    bool thinking = false;
+    // control API bookkeeping
+    QString controlModelId;
+    QString controlRuntimeId;
+    QList<std::shared_ptr<control::ControlRequest>> controlRequests;
+    qint64 controlDeadlineMs = 0; // steady clock; 0 = none
+};
+
+class MainWindow : public QMainWindow {
+    Q_OBJECT
+    friend class ::BenchmarkGuiTest; // tests/unit/test_benchmark_gui.cpp
+public:
+    MainWindow(const QString &modelsPath, const QString &settingsPath, LanguageManager *language, ThemeManager *theme,
+               bool startBackground = true);
+    ~MainWindow() override;
+
+    void log(const QString &msg);
+    void requestQuit();
+    void activateFromOtherInstance();
+    void stopAllServers();
+    bool startInNotificationArea();
+    void stopControlApi();
+    void setControlClosing() { m_controlClosing = true; }
+
+protected:
+    void closeEvent(QCloseEvent *event) override;
+    void showEvent(QShowEvent *event) override;
+    bool nativeEvent(const QByteArray &eventType, void *message, qintptr *result) override;
+
+private:
+    // ---- construction
+    void buildUi();
+    void populateLanguageCombo();
+    void restoreLanguageCombo();
+    void activateLanguage(const QString &languageId);
+    void onLanguageChanged(int index);
+    void importCustomLanguage();
+    void openLanguageFolder();
+    void restoreWindowGeometry();
+    void persistWindowGeometry();
+    void persistSplitterStates();
+    void restoreSplitterStates();
+    void persistBasePort();
+    void applyMonoFont(QTextEdit *w);
+    void changeFont(int delta);
+
+    // ---- forks / runtime
+    QList<launcher::Fork> scanLlamaRoots(const QStringList &roots) const;
+    QList<launcher::Fork> expandForkContainer(const QString &path) const;
+    QStringList activeLlamaRoots() const;
+    void populateForkCombo(const QList<launcher::Fork> &forks, const std::optional<QString> &preferred);
+    std::optional<QString> activeLlamaBinary() const;
+    void refreshForkComboWidth();
+    void onForkChanged(int index);
+    void applyFork(int index);
+    void browseForkFolder();
+    void reloadLlamaBuilds();
+    void autoSelectFork(const profiles::ModelProfile &profile);
+    launcher::ResolverContext resolverContext() const;
+    QString resolveBinary(const profiles::ModelProfile &profile, bool useDraft, const QString &modelName);
+
+    // ---- toolbar selectors
+    void onPerfChanged(int index);
+    QString currentMode() const;
+    void onModeChanged(int index);
+    void populateGpuCombo(const hardware::SystemInfo &s);
+    void onGpuChanged(int index);
+    QString currentPerformanceTargetName() const;
+    QString currentPerformanceBackend() const;
+    QString currentDrafterProfileKey() const;
+    QString currentSettingProfileSlot() const;
+    void refreshSettingProfileSelector();
+    void onSettingProfileChanged(int index);
+    void renameSettingProfile();
+    tuning::PerformanceTarget resolvePerfTargetForProfile(const profiles::ModelProfile &profile,
+                                                          const QString &performanceTarget = {}) const;
+
+    // ---- startup, hardware, scan
+    void startupLoad();
+    void startHardwareDetection();
+    void hwDetectDone(const std::optional<hardware::SystemInfo> &s, const QString &err);
+    void sysinfoAsync();
+    void updateSysinfoLabels(const hardware::SystemInfo &s);
+    QStringList activeModelPaths() const;
+    QString modelsLabel(const QStringList &paths) const;
+    void startScan();
+    void onScanDone(const QList<gguf::ModelEntry> &entries, double elapsed);
+    void browseModels();
+
+    // ---- model views
+    static std::optional<gguf::ModelEntry> entryFromItem(QListWidgetItem *item);
+    static std::optional<gguf::ModelEntry> entryFromItem(QTreeWidgetItem *item);
+    std::optional<QString> selectedModelPath() const;
+    void setModelView(const QString &mode, bool persist = true, bool repopulate = true);
+    void rememberTreeExpansion(QTreeWidgetItem *item, bool expanded);
+    void onTreeExpansionChanged(QTreeWidgetItem *item, bool expanded);
+    void onTreeItemClicked(QTreeWidgetItem *item);
+    QTreeWidgetItem *addTreeModelItem(QTreeWidgetItem *parent, const gguf::ModelEntry &entry);
+    QTreeWidgetItem *populateTree(const QList<gguf::ModelEntry> &entries, const std::optional<QString> &selected,
+                                  bool filtering);
+    void selectModelPath(const QString &path, bool tree);
+    void populateList(const QList<gguf::ModelEntry> &entries);
+    void setModelFavorite(const gguf::ModelEntry &entry, bool favorite);
+    void applyFilter(const QString &text);
+    void showModelContextMenu(const QPoint &pos, bool tree);
+
+    // ---- selection / preview
+    void onSelectionChanged(const std::optional<gguf::ModelEntry> &entry);
+    void showConfig(const gguf::ModelEntry &entry);
+    void updateCheckboxes(gguf::ModelEntry &entry);
+    bool visionEnabled() const;
+    bool draftEnabled() const;
+    void populateMmprojCombo(gguf::ModelEntry &entry, const Json &ov);
+    void populateDraftCombo(gguf::ModelEntry &entry, const Json &ov);
+    void applyDraftSelection(const gguf::ModelEntry &entry, const QString &selection);
+    void recordOverride(const QString &key, bool checked);
+    void onMmprojChanged(int index);
+    void onDraftComboChanged(int index);
+    void refreshConfigPreview();
+    profiles::ModelProfile profileFor(const gguf::ModelEntry &entry) const;
+    std::optional<tuning::TunedConfig> buildAutoConfig(const gguf::ModelEntry &entry,
+                                                       const profiles::ModelProfile &profile, const Json &forceOverrides,
+                                                       const QString &performanceTarget = {});
+    bool measuredSnapshotMatchesEnvironment(const Json &snapshot, const tuning::TunedConfig &baseline) const;
+    std::optional<tuning::TunedConfig> effectiveConfig(const gguf::ModelEntry &entry,
+                                                       const profiles::ModelProfile &profile,
+                                                       const QString &performanceTarget = {});
+    void updateConfigText(const gguf::ModelEntry &entry, const profiles::ModelProfile &profile);
+    void renderCfgToPreview(const gguf::ModelEntry &entry, const profiles::ModelProfile &profile,
+                            const tuning::TunedConfig &cfg);
+    void showDiagnosticReport();
+
+    // ---- control API
+    bool configureControlApi();
+    QString controlDiscoveryPath() const;
+    void writeControlDiscovery(bool enabled);
+    void refreshControlApiCatalogue();
+    void refreshControlRuntimes();
+    void stopSpecificServer(const std::shared_ptr<ServerRecord> &record);
+    void handleControlRequest(const std::shared_ptr<control::ControlRequest> &request);
+    void waitForControlProcess(const std::shared_ptr<control::ControlRequest> &request, QPointer<TerminalProcess> process,
+                               qint64 deadlineMs, std::function<void()> onStopped);
+    void launchControlEntry(const std::shared_ptr<control::ControlRequest> &request, const gguf::ModelEntry &entry);
+    QString currentControlRuntimeId() const;
+    bool selectControlRuntime(const QString &root);
+    Json controlRecordResult(const ServerRecord &record) const;
+    Json controlStatusDetail(const ServerRecord &record) const;
+    void completeControlRecord(ServerRecord &record);
+    void failControlRecord(ServerRecord &record, const QString &message, int status = 502,
+                           const QString &code = QStringLiteral("backend_exited"));
+
+    // ---- application settings (appearance, login start, tray, debug,
+    //      control API, profile export/import), About, native window extras
+    void openApplicationSettings();
+    void applyThemeDefinition(const themes::ThemeDefinition &theme);
+    void showAbout(QWidget *parent = nullptr);
+    void setInternalDebugMode(bool enabled);
+    void finishNativeWindowSetup();
+    void setWindowsNativeWindowIcon();
+    void releaseWindowsNativeIcons();
+    void installWindowsSystemMenu();
+
+    // ---- performance test (MainWindowBenchmark.cpp)
+    struct BenchmarkModelOptions {
+        gguf::ModelEntry model;
+        std::optional<gguf::ModelEntry> draftModel;
+        QString drafterKey;
+        QString drafterLabel;
+        bool enableSpeculative = false;
+        bool useThinking = false;
+        bool enableNgram = true;
+        bool enablePromptCache = true;
+        long long promptCacheRamMib = 0;
+        bool noMmprojOffload = false;
+    };
+    struct BenchmarkTargetConfig {
+        tuning::TunedConfig baseline;
+        long long safeContext = 0;
+        bool exactTrial = false;
+    };
+    // _save_performance_job_outcome payload
+    struct BenchmarkCheckpoint {
+        QString key;
+        tuning::bench::BenchmarkSuiteJob job;
+        bool saved = false;
+        bool failed = false;
+        QString error;
+        std::optional<tuning::bench::BenchmarkResult> measured;
+        gguf::ModelEntry entry;
+        QString modelKey;
+        QString modelPath;
+        QString modelName;
+        QString performanceTarget;
+        QString benchmarkBackend;
+        QString runtimeKey;
+        QString runtimeLabel;
+        double promptTps = 0.0;
+        double decodeTps = 0.0;
+        double overallTps = 0.0;
+        long long desiredContext = 0;
+        Json workloadSignature = Json::object();
+        double improvement = 0.0;
+    };
+    static bool isBenchmarkableEntry(const gguf::ModelEntry &entry, const profiles::ModelProfile &profile);
+    bool benchmarkRunning() const;
+    void updateBenchmarkButton(const std::optional<profiles::ModelProfile> &profile = std::nullopt);
+    void setBenchmarkControlsLocked(bool locked);
+    QList<PerformanceRuntimeOption> performanceRuntimeOptions() const;
+    std::pair<std::optional<QString>, QString> resolveSelectedBenchmarkRuntime(const PerformanceRuntimeOption &option,
+                                                                               const profiles::ModelProfile &profile) const;
+    BenchmarkModelOptions benchmarkModelOptions(const gguf::ModelEntry &entry, bool tuneMtp,
+                                                const std::optional<QString> &drafterSelection = std::nullopt) const;
+    QList<BenchmarkModelOptions> benchmarkOptionVariants(const gguf::ModelEntry &entry, bool tuneMtp,
+                                                         bool includeExternalDrafters) const;
+    tuning::TunedConfig benchmarkComputeConfig(const gguf::ModelEntry &entry, const profiles::ModelProfile &profile,
+                                               const hardware::SystemInfo &system, const QString &performanceTarget,
+                                               const BenchmarkModelOptions &options,
+                                               const Json &overrides = Json::object()) const;
+    BenchmarkTargetConfig benchmarkConfigForTarget(const gguf::ModelEntry &entry, const profiles::ModelProfile &profile,
+                                                   const hardware::SystemInfo &system, const QString &performanceTarget,
+                                                   const BenchmarkModelOptions &options, long long desiredContext,
+                                                   bool enableYarn, bool realValidation, const QString &benchmarkBackend,
+                                                   const QString &runtimeBinary, bool ignoreSavedProfile) const;
+    static bool completedBenchmarkMatches(const std::optional<Json> &record, const gguf::ModelEntry &entry,
+                                          const tuning::TunedConfig &baseline, const QString &benchmarkType,
+                                          double promptFraction, const QString &runtimeBinary,
+                                          const hardware::SystemInfo &system);
+    QList<tuning::bench::BenchmarkCandidate> shortlistForFullBenchmark(const gguf::ModelEntry &entry,
+                                                                       const QString &performanceTarget,
+                                                                       const QString &drafterKey,
+                                                                       const tuning::TunedConfig &baseline,
+                                                                       const QString &runtimeBinary,
+                                                                       const hardware::SystemInfo &system,
+                                                                       const QString &benchmarkBackend) const;
+    void startPerformanceTuning();
+    void cancelPerformanceTuning();
+    void stopPerformanceTuningAfterModel();
+    void stopPerformanceTuningAfterMode();
+    static BenchmarkCheckpoint saveJobOutcome(const tuning::bench::BenchmarkSuiteJobResult &outcome);
+    void onPerformanceTuningCheckpointed(const BenchmarkCheckpoint &value);
+    void onPerformanceTuningProgress(int completed, int total, const QString &message);
+    void finishPerformanceTuningUi();
+    void onPerformanceTuningFinished(const tuning::bench::BenchmarkSuiteResult &result);
+    void onPerformanceTuningFailed(const QString &message);
+    void onPerformanceTuningCancelled();
+    void onPerformanceTuningThreadFinished();
+    bool stopBenchmarkForQuit(); // false: the user kept it running / it is still stopping
+    void showLongMessage(const QString &title, const QString &message, QMessageBox::Icon icon = QMessageBox::Information);
+    static void applyForceOverrides(tuning::ComputeArgs &args, const Json &forceOverrides);
+
+    // ---- tray
+    bool ensureTrayIcon();
+    bool hideToTray();
+    void restoreFromTray();
+    void destroyTrayIcon();
+
+    // ---- expert panel
+    void loadExpertPanel(const gguf::ModelEntry &entry, const profiles::ModelProfile &profile);
+    void enterExpertMode();
+    void exitExpertMode();
+    void onExpertCfgChanged(const tuning::TunedConfig &cfg);
+    void onExpertStateChanged(const QString &snapshotJson);
+    void onExpertReset();
+    void copyExpertSettings(const gguf::ModelEntry &entry);
+    void pasteExpertSettings(const gguf::ModelEntry &entry);
+    bool expertOpen() const;
+
+    // ---- servers
+    void enableLaunchWhenIdle();
+    void pruneDeadServers();
+    int nextFreePort(const QString &host, int base) const;
+    std::pair<std::optional<hardware::GpuInfo>, std::optional<QString>>
+    chooseGpuForLaunch(const tuning::TunedConfig &cfg, const QString &runtimeBinary);
+    void pinCfgToGpu(tuning::TunedConfig &cfg, const hardware::GpuInfo &gpu);
+    void launchServer();
+    std::shared_ptr<ServerRecord> launchServerImpl(bool interactive);
+    void launchDiffusion(const gguf::ModelEntry &entry, const tuning::TunedConfig &cfg,
+                         const profiles::ModelProfile &profile);
+    void stopServer();
+    void stopAllClicked();
+    void refreshServerCombo();
+    void toggleLogPanel();
+    void pollServer();
+    qint64 probeToken(ServerRecord &record);
+    void onProbeResult(const ProbeResult &result);
+    bool pollSlotsEndpoint(ServerRecord &record);
+    bool applySlotsProbe(ServerRecord &record, const ProbeResult &result);
+    void setServerButtonsAfterChange(const QString &statusIfRunning, const QString &statusIfNone);
+
+    // ---- state
+    LanguageManager *m_language = nullptr;
+    ThemeManager *m_theme = nullptr;
+    QString m_modelsPath;
+    QList<settings::PathEnabled> m_modelPaths;
+    QString m_settingsPath;
+    QList<std::shared_ptr<ServerRecord>> m_servers;
+    int m_nextServerId = 1;
+    std::optional<QString> m_lastPinnedGpu;
+    int m_basePort = 1234;
+    QList<gguf::ModelEntry> m_allEntries;
+    std::optional<hardware::SystemInfo> m_system;
+    QList<profiles::ModelProfile> m_profiles;
+    QList<launcher::Fork> m_forks;
+    QList<settings::PathEnabled> m_forkRoots;
+    std::optional<QString> m_forkPath;
+    std::optional<QString> m_forkContainer;
+    bool m_forkManualOverride = false;
+    std::optional<gguf::ModelEntry> m_currentEntry;
+    std::optional<gguf::ModelEntry> m_currentDraft;
+    QMap<QString, QMap<QString, bool>> m_optionOverrides;
+    QSet<QString> m_favoriteModels;
+    QString m_modelViewMode = QStringLiteral("list");
+    QSet<QString> m_treeCollapsedPaths;
+    QTreeWidgetItem *m_treeNativeToggleItem = nullptr;
+    bool m_treeManualToggle = false;
+    bool m_favoriteRefreshPending = false;
+    QStringList m_lastScanRoots;
+    bool m_scanRunning = false;
+    bool m_hwDetectRunning = false;
+    bool m_sysinfoBusy = false;
+    bool m_settingProfileRefreshing = false;
+    QString m_configError;
+    int m_fontSize = 10;
+    bool m_debugMode = false;
+    std::optional<QString> m_appLogPath;
+    bool m_forceQuit = false;
+    std::shared_ptr<control::ControlApiServer> m_controlApi;
+    QHash<QString, QString> m_controlModelPaths;
+    QHash<QString, QString> m_controlRuntimePaths;
+    std::shared_ptr<ServerRecord> m_controlApiRecord;
+    bool m_controlClosing = false;
+    QString m_lastLaunchError;
+    QSystemTrayIcon *m_trayIcon = nullptr;
+    QMenu *m_trayMenu = nullptr;
+    bool m_trayRestoreMaximized = false;
+    bool m_trayHintShown = false;
+    QString m_expertLoadedTarget;
+    QString m_expertLoadedSlot;
+    QString m_expertLoadedDrafter;
+    QString m_expertLoadedBackend;
+    std::optional<Json> m_expertClipboard;
+    bool m_closing = false;
+    QThread *m_benchmarkThread = nullptr;
+    std::shared_ptr<tuning::bench::BenchmarkSuiteRunner> m_benchmarkSuite;
+    PerformanceTuneDialog *m_benchmarkDialog = nullptr;
+    QHash<QString, BenchmarkCheckpoint> m_benchmarkCheckpoints;
+    QHash<QWidget *, bool> m_benchmarkLockedStates;
+    bool m_benchmarkRerunReset = false;
+    bool m_nativeWindowSetupDone = false;
+    struct NativeIconHandle {
+        quintptr hwnd = 0;
+        quintptr kind = 0;
+        quintptr handle = 0;
+    };
+    QList<NativeIconHandle> m_nativeIconHandles;
+
+    // ---- widgets
+    QToolBar *m_mainToolbar = nullptr;
+    QToolBar *m_moreToolbar = nullptr;
+    QPushButton *m_btnModelsFolder = nullptr;
+    QPushButton *m_btnRefresh = nullptr;
+    QComboBox *m_forkCombo = nullptr;
+    QPushButton *m_btnForkFolder = nullptr;
+    QComboBox *m_perfCombo = nullptr;
+    QComboBox *m_modeCombo = nullptr;
+    QComboBox *m_gpuCombo = nullptr;
+    QPushButton *m_btnMore = nullptr;
+    QPushButton *m_btnSettings = nullptr;
+    QPushButton *m_btnBenchmark = nullptr;
+    QComboBox *m_languageCombo = nullptr;
+    QPushButton *m_btnLanguageFolder = nullptr;
+    QLabel *m_cpuLbl = nullptr;
+    QLabel *m_vramLbl = nullptr;
+    QLabel *m_ramLbl = nullptr;
+    QLabel *m_gpuLbl = nullptr;
+    ResponsiveSystemBar *m_sysbar = nullptr;
+    QLineEdit *m_search = nullptr;
+    QPushButton *m_btnListView = nullptr;
+    QPushButton *m_btnTreeView = nullptr;
+    QListWidget *m_modelList = nullptr;
+    QTreeWidget *m_modelTree = nullptr;
+    QStackedWidget *m_modelViewStack = nullptr;
+    QTextEdit *m_configPreview = nullptr;
+    QStackedWidget *m_configStack = nullptr;
+    QWidget *m_settingProfileRow = nullptr;
+    QComboBox *m_settingProfileCombo = nullptr;
+    QPushButton *m_btnRenameSettingProfile = nullptr;
+    QPushButton *m_btnDiagnose = nullptr;
+    QWidget *m_btnExpertRow = nullptr;
+    QPushButton *m_btnExpert = nullptr;
+    ExpertPanel *m_expertPanel = nullptr;
+    QGroupBox *m_launchOptionsGroup = nullptr;
+    QWidget *m_mmprojRow = nullptr;
+    QComboBox *m_cbMmproj = nullptr;
+    QWidget *m_draftRow = nullptr;
+    QComboBox *m_cbDraft = nullptr;
+    QCheckBox *m_chkMmprojCpu = nullptr;
+    QCheckBox *m_chkNgram = nullptr;
+    QCheckBox *m_chkPromptCache = nullptr;
+    QSpinBox *m_spPromptCacheMib = nullptr;
+    QCheckBox *m_chkThinking = nullptr;
+    QTextEdit *m_logPanel = nullptr;
+    QSplitter *m_mainSplit = nullptr;
+    QList<QSplitter *> m_splitters;
+    QLineEdit *m_hostEdit = nullptr;
+    QLineEdit *m_portEdit = nullptr;
+    QComboBox *m_portOffsetCombo = nullptr;
+    QComboBox *m_serverCombo = nullptr;
+    QPushButton *m_btnToggleLog = nullptr;
+    QPushButton *m_btnLaunch = nullptr;
+    QPushButton *m_btnStop = nullptr;
+    QPushButton *m_btnStopAll = nullptr;
+    QPushButton *m_btnQuit = nullptr;
+    QStatusBar *m_status = nullptr;
+    QTimer *m_pollTimer = nullptr;
+    QTimer *m_sysinfoTimer = nullptr;
+    ServerProbe *m_probe = nullptr;
+};
+
+} // namespace autotuner::gui

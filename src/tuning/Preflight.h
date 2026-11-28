@@ -1,0 +1,71 @@
+#pragma once
+// Port of tuner.py's launch preflight: check_profile_build,
+// check_model_build, check_draft_model_build and their block-reason helpers
+// (unvalidated architectures, PrismML Hadamard, ROCmFPX, Escha W2, Ling-3 VL
+// M-RoPE, metadata build floors, decision types, Clef images, NextN loader
+// regression, latent-MoE Nemotron MTP, qwen4exp MTP, MTP sidecar root
+// tensors, LiLiCorr, Gemma DFlash, MiMo-V2 heads, DFlash2) plus
+// resolve_draft_n_max, kolibri_mainline_overrides and decision helpers.
+
+#include "gguf/ModelEntry.h"
+#include "profiles/ModelProfile.h"
+
+#include <QSet>
+#include <QString>
+#include <QStringList>
+
+#include <functional>
+#include <optional>
+
+namespace autotuner::tuning {
+
+// Everything the preflight learns from the selected runtime binary or from
+// other GGUF headers. The default instance probes the real binary.
+struct RuntimeProbe {
+    std::function<std::optional<int>(const QString &binary)> buildNumber;     // probe_binary_build_number
+    std::function<QString(const QString &binary)> versionOutput;              // _probe_binary_version_output or ""
+    std::function<bool(const QString &binary, const QStringList &markers)> hasMarkers; // _runtime_has_required_markers
+    std::function<Json(const QString &ggufPath)> readMetadata;                // scanner.read_gguf_metadata
+    std::function<std::optional<QSet<QString>>(const QString &binary)> supportedFlags; // _probe_supported_flags
+    static RuntimeProbe native();
+};
+
+struct PreflightResult {
+    bool allowed = true;
+    QString message;
+    std::optional<int> detected;
+};
+
+// _runtime_has_required_markers on the real filesystem.
+bool runtimeHasRequiredMarkers(const QString &binary, const QStringList &markers);
+
+PreflightResult checkProfileBuild(const profiles::ModelProfile &profile, const QString &binary,
+                                  const RuntimeProbe &probe = RuntimeProbe::native());
+PreflightResult checkModelBuild(const gguf::ModelEntry &model, const QString &binary,
+                                const RuntimeProbe &probe = RuntimeProbe::native());
+PreflightResult checkDraftModelBuild(const gguf::ModelEntry *draftModel, const QString &binary,
+                                     const gguf::ModelEntry *target = nullptr,
+                                     const RuntimeProbe &probe = RuntimeProbe::native());
+
+QString modelRuntimeBlockReason(const gguf::ModelEntry &model);
+bool qwen4expMtpDraftUnusable(const gguf::ModelEntry &model);
+bool isEschaModel(const gguf::ModelEntry *model);
+QString decisionModelType(const gguf::ModelEntry &model);
+int singleBatchPromptTokens(const gguf::ModelEntry &model);
+QStringList kolibriMainlineOverrides(const gguf::ModelEntry &model, std::optional<int> build);
+QStringList mtpSidecarMissingRootTensors(const gguf::ModelEntry *target, const gguf::ModelEntry *draftModel,
+                                         const RuntimeProbe &probe = RuntimeProbe::native());
+bool isGemmaBackboneDflash(const gguf::ModelEntry *draftModel);
+bool isMimo2MtpSidecar(const gguf::ModelEntry *draftModel);
+bool isQwen4expMtpSidecar(const gguf::ModelEntry *draftModel);
+double profileDraftPMin(const profiles::ModelProfile &profile);
+int resolveDraftNMax(const profiles::ModelProfile &profile, const gguf::ModelEntry *draftModel = nullptr,
+                     std::optional<long long> forced = std::nullopt);
+
+// _metadata_arch_value / _metadata_arch_int
+const Json *metadataArchValue(const Json &md, const QString &arch, const QStringList &suffixes);
+long long metadataArchInt(const Json &md, const QString &arch, const QStringList &suffixes);
+
+inline constexpr int kSingleBatchPromptTokens = 8192;
+
+} // namespace autotuner::tuning

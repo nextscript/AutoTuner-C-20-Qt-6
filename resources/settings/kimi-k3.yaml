@@ -1,0 +1,52 @@
+display_name: "Kimi-K3 (Moonshot AI, mainline text model)"
+patterns:
+  - kimi-k3
+  - kimi_k3
+  - kimik3
+
+# Dedicated b10448+ GGUF architecture. Keep this isolated from Kimi-K2's
+# shared deepseek2 architecture and from the older kimi-linear loader.
+arch_fallback:
+  - kimi-k3
+
+max_context: 1048576
+recommended_kv_quant: q8_0
+performance_target: throughput
+min_llama_build: 10749
+
+# Official evaluations use top_p 0.95 for single-step work and 1.0 for
+# agentic tasks. A compatible local GGUF may also embed recommendations;
+# unspecified truncation fields inherit metadata.
+sampling:
+  chat:
+    temperature: 1.0
+    top_p: 0.95
+    repeat_penalty: 1.0
+    presence_penalty: 0.0
+  coding:
+    temperature: 1.0
+    top_p: 1.0
+    repeat_penalty: 1.0
+    presence_penalty: 0.0
+
+extra_args:
+  - --jinja
+  - --reasoning-preserve
+
+draft_max: 2
+draft_p_min: 0.75
+ngram_method: ngram-mod
+
+notes: >
+  Moonshot Kimi-K3 is a native-multimodal 2.8T-A104B MoE with KDA,
+  Attention Residuals, 896 experts (16 active), and 1M context. llama.cpp
+  b10448 added the dedicated kimi-k3 TEXT loader and converter; its converter
+  deliberately skips vision_tower/mm_projector tensors, so current mainline
+  support must not be presented as local K3 vision support. K3 cannot be
+  routed through the older kimi-linear or Kimi-K2/deepseek2 loaders. Official
+  settings use temp 1.0 with top_p 0.95 for single-step work and 1.0 for
+  agentic tasks. The profile requires b10749 because that is the first tagged
+  build with corrected no-scan SSM state tensors for Kimi-K3/Kimi-Linear.
+  Thinking stays enabled and complete reasoning/tool-call
+  history is preserved. At this scale it remains a cluster or very-high-RAM
+  model, not a practical 48 GB workstation checkpoint.

@@ -1,0 +1,47 @@
+display_name: "Phi-4 / 3.5 (Microsoft)"
+patterns:
+  - phi-4
+  - phi-3.5
+
+max_context: 131072
+recommended_kv_quant: q8_0
+
+# Phi-4 / Phi-4.5 hat einen nativen Trainings-Kontext von 16.384 Tokens,
+# unterstützt aber via RoPE-Scaling (LongRoPE / SuScaledRotaryEmbedding)
+# bis zu 128k Tokens. llama.cpp liest die Scaling-Parameter direkt aus den
+# GGUF-Metadaten — kein manuelles Eingreifen nötig. Da die phi3-Architektur
+# nicht in der automatischen RoPE-Erkennungsliste steht, aktivieren wir
+# Scaling hier explizit über das Profil.
+rope_scale:
+  enabled: true
+  max_context: 131072
+  scale_factor: 4.0
+
+# Sampling-Profile pro Modus.
+sampling:
+  chat:
+    # Phi-Modelle laufen Greedy am stabilsten, aber für freien Chat
+    # ist etwas Variation OK. Immer noch konservativ - Phi neigt bei
+    # zu hoher Temperatur zu Halluzinationen wegen seiner kleinen
+    # Parameterzahl.
+    temperature: 0.5
+    top_k: 40
+    top_p: 0.9
+    min_p: 0.05
+    repeat_penalty: 1.0
+  coding:
+    # Microsoft's offizielle Empfehlung: Greedy für logische Aufgaben.
+    # Phi ist auf strukturiertes Reasoning trainiert und braucht keine
+    # Sampling-Variation für Code.
+    temperature: 0.0
+    top_k: 0
+    top_p: 1.0
+    min_p: 0.0
+    repeat_penalty: 1.0
+
+notes: >
+  Small but extremely capable model. Runs most stably with greedy decoding
+  (temp 0) for logical tasks, which is therefore the coding default. Chat mode
+  allows some variation (temp 0.5) but stays clearly more conservative than
+  with larger models because Phi hallucinates faster at high temperature than
+  30B+ models.

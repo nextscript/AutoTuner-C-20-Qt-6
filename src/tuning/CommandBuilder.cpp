@@ -1,0 +1,575 @@
+// Port of tuner.build_command and the two diffusion builders. Comments name
+// the Python sections; the order of emitted tokens is identical.
+
+#include "tuning/CommandBuilder.h"
+
+#include "tuning/CommandAdapt.h"
+#include "tuning/CommandFlags.h"
+#include "tuning/Placement.h"
+
+#include <QDir>
+#include <QSet>
+
+#include <algorithm>
+#include <cstdio>
+#include <map>
+
+namespace autotuner::tuning {
+
+namespace {
+
+// str(Path): native separators (backslashes on Windows).
+QString pathArg(const QString &path)
+{
+    return QDir::toNativeSeparators(path);
+}
+
+QString pyStr(const Json &v)
+{
+    return QString::fromStdString(py::str(v));
+}
+
+QString floatRepr(double v)
+{
+    return QString::fromStdString(py::repr(v));
+}
+
+// Python repr() of a str (the common, quote-free cases).
+QString strRepr(const QString &s)
+{
+    if (s.contains(QLatin1Char('\'')) && !s.contains(QLatin1Char('"')))
+        return QLatin1Char('"') + s + QLatin1Char('"');
+    QString e = s;
+    e.replace(QLatin1Char('\\'), QStringLiteral("\\\\")).replace(QLatin1Char('\''), QStringLiteral("\\'"));
+    return QLatin1Char('\'') + e + QLatin1Char('\'');
+}
+
+// profile.sampling.get("chat") or profile.sampling or {}
+const Json *chatSampling(const profiles::ModelProfile &profile, const Json &empty)
+{
+    const Json *chat = py::get(profile.sampling, "chat");
+    if (chat != nullptr && py::truthy(*chat))
+        return chat;
+    if (py::truthy(profile.sampling))
+        return &profile.sampling;
+    return &empty;
+}
+
+void appendTemp(QStringList &cmd, const profiles::ModelProfile &profile)
+{
+    const Json empty = Json::object();
+    const Json *chat = chatSampling(profile, empty);
+    if (!chat->is_object())
+        return;
+    const Json *temp = py::get(*chat, "temperature");
+    if (temp == nullptr || temp->is_null())
+        return;
+    if (const auto f = py::toFloat(*temp))
+        cmd << QStringLiteral("--temp") << floatRepr(*f);
+}
+
+void appendPositiveInt(QStringList &cmd, const Json &diff, const char *key, const QString &flag)
+{
+    const Json *v = py::get(diff, key);
+    if (v == nullptr || v->is_null())
+        return;
+    const auto n = py::toInt(*v);
+    if (n && *n > 0)
+        cmd << flag << QString::number(*n);
+}
+
+QString mergeKey(const QString &flag)
+{
+    if (flag == QLatin1String("--tensor-read-lazy") || flag == QLatin1String("-lzm")
+        || flag == QLatin1String("--lazy-mode"))
+        return QStringLiteral("--lazy-mode");
+    for (const auto &group : flagAliasGroups()) {
+        if (group.contains(flag)) {
+            QString best;
+            for (const QString &g : group)
+                if (best.isNull() || g < best)
+                    best = g;
+            return best;
+        }
+    }
+    return flag;
+}
+
+QStringList flagKeys(const QStringList &seq)
+{
+    QStringList keys;
+    const auto &withValues = argFlagsWithValues();
+    qsizetype j = 0;
+    const qsizetype n = seq.size();
+    while (j < n) {
+        const QString &tok = seq[j];
+        const QString flag = flagName(tok);
+        const bool takesValue = withValues.contains(flag);
+        if (tok.contains(QLatin1Char('='))) {
+            keys << flag;
+            j += 1;
+        } else if (takesValue && j + 1 < n) {
+            keys << flag;
+            j += 2;
+        } else {
+            keys << tok;
+            j += 1;
+        }
+    }
+    return keys;
+}
+
+} // namespace
+
+QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &configIn,
+                         const profiles::ModelProfile &profile, const BuildCommandOptions &options,
+                         const RuntimeProbe &probe)
+{
+    gguf::ModelEntry model = modelIn;
+    TunedConfig config = configIn;
+    std::optional<gguf::ModelEntry> draftModelStore = options.draftModel;
+    bool enableSpeculative = options.enableSpeculative;
+    bool enableNgram = options.enableNgram;
+    std::optional<long long> promptCacheRamMib = options.promptCacheRamMib;
+    const QString &serverBinary = options.serverBinary;
+
+    if (config.adaptiveMemory) {
+        config.batch = std::min<long long>(config.batch, 256);
+        config.ubatch = std::min<long long>(config.ubatch, 128);
+        config.loadMode = QStringLiteral("none");
+        config.noMmap = true;
+        config.mlock = false;
+        promptCacheRamMib = config.promptCacheRamMib;
+        if (config.memoryDisableVision)
+            model.mmproj.reset();
+        if (config.memoryDisableDraft) {
+            enableSpeculative = enableNgram = false;
+            draftModelStore.reset();
+        }
+    }
+    const gguf::ModelEntry *draftModel = draftModelStore ? &*draftModelStore : nullptr;
+
+    QString blocked = profile.runtimeBlockReason;
+    if (blocked.isEmpty())
+        blocked = modelRuntimeBlockReason(model);
+    if (!blocked.isEmpty())
+        throw CommandBuildError(blocked.toStdString());
+    if (draftModel != nullptr && enableSpeculative) {
+        blocked = modelRuntimeBlockReason(*draftModel);
+        if (!blocked.isEmpty())
+            throw CommandBuildError(blocked.toStdString());
+        std::optional<int> build;
+        if (model.mmproj && model.architecture().toLower() == QLatin1String("qwen35") && draftModel->isDflash2Drafter())
+            build = probe.buildNumber(serverBinary);
+        if (build && kQwen35VisionDflash2BrokenSince <= *build && *build < kQwen35VisionDflash2FixedSince)
+            throw CommandBuildError(
+                QStringLiteral("llama.cpp b%1 cannot reliably combine Qwen3.5/3.8 vision with DFlash2: since b10896 "
+                               "(verified through b11249; rechecked on b11302) image requests fail with inconsistent "
+                               "draft cache positions (HTTP 500). Disable Draft to use images, or disable Vision for "
+                               "text-only DFlash2, or upgrade to b11319 or newer.")
+                    .arg(*build)
+                    .toStdString());
+    }
+
+    QStringList cmd{serverBinary,
+                    QStringLiteral("-m"),
+                    pathArg(model.path),
+                    QStringLiteral("-c"),
+                    QString::number(config.ctx),
+                    QStringLiteral("-ngl"),
+                    QString::number(config.ngl),
+                    QStringLiteral("-t"),
+                    QString::number(config.threads),
+                    QStringLiteral("-tb"),
+                    QString::number(config.batchThreads),
+                    QStringLiteral("-b"),
+                    QString::number(config.batch),
+                    QStringLiteral("-ub"),
+                    QString::number(config.ubatch),
+                    QStringLiteral("-ctk"),
+                    config.cacheK,
+                    QStringLiteral("-ctv"),
+                    config.cacheV,
+                    QStringLiteral("--host"),
+                    options.host,
+                    QStringLiteral("--port"),
+                    QString::number(options.port)};
+
+    cmd << QStringLiteral("--fit") << QStringLiteral("off");
+
+    const bool lazyRequired = model.readLazySizeBytes() > 0 || model.architecture().toLower() == QLatin1String("qwen4exp");
+    if (lazyRequired)
+        cmd << QStringLiteral("--lazy-mode") << QStringLiteral("on");
+
+    cmd << QStringLiteral("--perf");
+    const bool metricsOn = options.enableMetrics ? *options.enableMetrics : config.metricsEnabled;
+    const bool slotsOn = options.enableSlotsApi ? *options.enableSlotsApi : config.slotsApiEnabled;
+    if (metricsOn)
+        cmd << QStringLiteral("--metrics");
+    cmd << (slotsOn ? QStringLiteral("--slots") : QStringLiteral("--no-slots"));
+
+    // ---- Host-memory prompt caching
+    const bool visionActive = model.mmproj.has_value();
+    bool visionCacheOk = !visionActive;
+    if (visionActive) {
+        const auto buildNumber = probe.buildNumber(serverBinary);
+        visionCacheOk = buildNumber && *buildNumber >= kMinVisionPromptCacheBuild;
+    }
+    const long long resolvedCacheRamMib = promptCacheRamMib ? *promptCacheRamMib : config.promptCacheRamMib;
+    if (options.enablePromptCache && visionCacheOk) {
+        cmd << QStringLiteral("--cache-ram") << QString::number(resolvedCacheRamMib);
+        if (resolvedCacheRamMib != 0)
+            cmd << QStringLiteral("--cache-reuse") << QString::number(kPromptCacheReuseMinChunk);
+    } else {
+        cmd << QStringLiteral("--cache-ram") << QStringLiteral("0");
+    }
+    if (visionActive && config.noMmprojOffload)
+        cmd << QStringLiteral("--no-mmproj-offload");
+
+    // ---- Speculative decoding
+    const long long draftNMaxForced = config.draftNMax;
+    const int draftVal = resolveDraftNMax(profile, draftModel,
+                                          draftNMaxForced != 0 ? std::optional<long long>(draftNMaxForced) : std::nullopt);
+    const double draftPMin =
+        (draftModel != nullptr && (draftModel->isDflash2Drafter() || draftModel->isLilicorrDrafter()))
+            ? 0.0
+            : profileDraftPMin(profile);
+    const bool visionLoaded = model.mmproj.has_value();
+    bool visionBlocksExternal = visionLoaded;
+    if (visionLoaded && enableSpeculative && draftModel != nullptr) {
+        const auto binFlags = probe.supportedFlags(serverBinary);
+        visionBlocksExternal = !(binFlags && binFlags->contains(QStringLiteral("--spec-type")));
+    }
+    const bool useExternal = enableSpeculative && draftModel != nullptr && !visionBlocksExternal;
+    const bool externalIsMtpHead =
+        useExternal && (draftModel->isStandaloneDrafter() || draftModel->hasEmbeddedMtp());
+    std::optional<QString> externalSpecType;
+    if (useExternal)
+        externalSpecType = draftModel->drafterSpecType();
+    const bool useIntegrated =
+        enableSpeculative && model.hasEmbeddedMtp() && draftModel == nullptr && !qwen4expMtpDraftUnusable(model);
+
+    const QString ngramMethod = (profile.ngramMethod.isEmpty() ? QStringLiteral("ngram-mod") : profile.ngramMethod).toLower();
+    const bool ngramConflictsWithMtp = ngramMethod == QLatin1String("ngram-mod");
+    const bool useNgram = enableNgram && !(useIntegrated && ngramConflictsWithMtp);
+
+    QStringList specTypes;
+    if (useIntegrated)
+        specTypes << QStringLiteral("draft-mtp");
+    else if (externalIsMtpHead)
+        specTypes << QStringLiteral("draft-mtp");
+    else if (externalSpecType == QStringLiteral("eagle3"))
+        specTypes << QStringLiteral("draft-eagle3");
+    else if (externalSpecType == QStringLiteral("dflash"))
+        specTypes << QStringLiteral("draft-dflash");
+    else if (externalSpecType == QStringLiteral("dspark"))
+        specTypes << QStringLiteral("draft-dspark");
+    if (useNgram)
+        specTypes << ngramMethod;
+    if (!specTypes.isEmpty())
+        cmd << QStringLiteral("--spec-type") << specTypes.join(QLatin1Char(','));
+
+    if (useExternal) {
+        cmd << QStringLiteral("-md") << pathArg(draftModel->path);
+        const auto dst = draftModel->drafterSpecType();
+        if (config.tensorSplit && !config.tensorSplit->isEmpty() && dst
+            && (*dst == QLatin1String("eagle3") || *dst == QLatin1String("dflash") || *dst == QLatin1String("dspark"))
+            && config.ngl > model.nLayers() && model.nLayers() > 0) {
+            long long outputDevice = -1;
+            const QStringList parts = config.tensorSplit->split(QLatin1Char(','));
+            for (qsizetype i = 0; i < parts.size(); ++i) {
+                const auto v = py::toFloat(Json(parts[i].toStdString()));
+                if (!v)
+                    throw CommandBuildError(
+                        ("could not convert string to float: " + strRepr(parts[i])).toStdString());
+                if (*v > 0)
+                    outputDevice = std::max<long long>(outputDevice, i);
+            }
+            if (config.mainGpu != std::optional<long long>(outputDevice))
+                throw CommandBuildError("The external drafter shares the target output tensor, but the multi-GPU plan "
+                                        "places it outside the budgeted draft GPU. Use a single GPU or a runtime with "
+                                        "verified device reordering.");
+        }
+        if (config.draftDevice && !config.draftDevice->isEmpty())
+            cmd << QStringLiteral("--spec-draft-device") << *config.draftDevice;
+        else if (config.tensorSplit && !config.tensorSplit->isEmpty())
+            throw CommandBuildError("Cannot pin the external drafter to its budgeted GPU: the multi-GPU plan has no "
+                                    "exact backend device identity. Re-detect hardware with the selected llama-server "
+                                    "or disable the external drafter.");
+        cmd << QStringLiteral("--spec-draft-ngl") << QStringLiteral("99");
+        cmd << QStringLiteral("--spec-draft-n-max") << QString::number(draftVal);
+        cmd << QStringLiteral("--spec-draft-p-min") << floatRepr(draftPMin);
+        if (dst && (*dst == QLatin1String("dflash") || *dst == QLatin1String("mtp")))
+            cmd << QStringLiteral("--spec-draft-n-ubatch")
+                << QString::number(std::min<long long>(kDraftContextUbatch, std::max<long long>(1, config.ubatch)));
+    } else if (useIntegrated) {
+        cmd << QStringLiteral("--spec-draft-n-max") << QString::number(draftVal);
+        cmd << QStringLiteral("--spec-draft-ngl") << QStringLiteral("99");
+        cmd << QStringLiteral("--spec-draft-p-min") << floatRepr(draftPMin);
+    }
+
+    if (useNgram) {
+        auto orDefault = [](long long v, long long d) { return v != 0 ? v : d; };
+        if (ngramMethod == QLatin1String("ngram-mod")) {
+            cmd << QStringLiteral("--spec-ngram-mod-n-match") << QString::number(orDefault(profile.ngramNMatch, 24));
+            cmd << QStringLiteral("--spec-ngram-mod-n-min") << QString::number(orDefault(profile.ngramNMin, 48));
+            cmd << QStringLiteral("--spec-ngram-mod-n-max") << QString::number(orDefault(profile.ngramNMax, 64));
+        } else if (ngramMethod == QLatin1String("ngram-map-k4v")) {
+            cmd << QStringLiteral("--spec-ngram-map-k4v-size-n") << QString::number(orDefault(profile.ngramK4vSizeN, 16));
+            cmd << QStringLiteral("--spec-ngram-map-k4v-size-m") << QString::number(orDefault(profile.ngramK4vSizeM, 24));
+            cmd << QStringLiteral("--spec-ngram-map-k4v-min-hits")
+                << QString::number(orDefault(profile.ngramK4vMinHits, 1));
+        }
+    }
+
+    cmd << QStringLiteral("-fa") << (config.flashAttn ? QStringLiteral("on") : QStringLiteral("off"));
+    if (config.numa && !config.numa->isEmpty())
+        cmd << QStringLiteral("--numa") << *config.numa;
+    if (const auto loadMode = effectiveLoadMode(config))
+        cmd << QStringLiteral("--load-mode") << *loadMode;
+    if (config.noContextShift)
+        cmd << QStringLiteral("--no-context-shift");
+    if (config.noKvOffload)
+        cmd << QStringLiteral("--no-kv-offload");
+    if (config.ropeScaling && config.ropeScaleFactor > 1.0)
+        cmd << QStringLiteral("--rope-scaling") << QStringLiteral("yarn") << QStringLiteral("--rope-scale")
+            << QString::number((long long)config.ropeScaleFactor);
+    if (config.nCpuMoe && *config.nCpuMoe > 0)
+        cmd << QStringLiteral("--n-cpu-moe") << QString::number(*config.nCpuMoe);
+    if (config.tensorSplit && !config.tensorSplit->isEmpty())
+        cmd << QStringLiteral("--tensor-split") << *config.tensorSplit;
+    if (config.mainGpu)
+        cmd << QStringLiteral("--main-gpu") << QString::number(*config.mainGpu);
+    cmd << QStringLiteral("--parallel") << QString::number(std::max<long long>(1, config.nParallel));
+
+    const Json &s = config.sampling;
+    auto sample = [&](const char *key) -> QString {
+        if (!s.is_object() || !s.contains(key))
+            throw std::out_of_range(std::string("'") + key + "'"); // str(KeyError)
+        return pyStr(s[key]);
+    };
+    cmd << QStringLiteral("--temp") << sample("temperature") << QStringLiteral("--top-k") << sample("top_k")
+        << QStringLiteral("--top-p") << sample("top_p") << QStringLiteral("--min-p") << sample("min_p")
+        << QStringLiteral("--repeat-penalty") << sample("repeat_penalty");
+    cmd << QStringLiteral("--presence-penalty")
+        << (s.is_object() && s.contains("presence_penalty") ? pyStr(s["presence_penalty"]) : floatRepr(0.0));
+
+    if (model.mmproj) {
+        cmd << QStringLiteral("--mmproj") << pathArg(*model.mmproj);
+        if (config.mmprojDevice && !config.mmprojDevice->isEmpty() && !config.noMmprojOffload)
+            cmd << QStringLiteral("--mmproj-device") << *config.mmprojDevice;
+    }
+    if (model.architecture().trimmed().toLower() == QLatin1String("kolibri1"))
+        cmd << kolibriMainlineOverrides(model, serverBinary.isEmpty() ? std::nullopt : probe.buildNumber(serverBinary));
+
+    // ---- Extra-flag merge (de-duplicated, order-preserving)
+    QSet<QString> seen;
+    for (const QString &flag : flagKeys(cmd))
+        seen.insert(mergeKey(flag));
+    const QString loadModeKey = mergeKey(QStringLiteral("--load-mode"));
+    const auto &withValues = argFlagsWithValues();
+    const auto &repeatable = repeatableValueFlags();
+
+    auto appendUnique = [&](const QStringList &srcIn) {
+        if (srcIn.isEmpty())
+            return;
+        const QStringList src = normalizeLegacyLoadFlags(srcIn).first;
+        qsizetype j = 0;
+        const qsizetype n = src.size();
+        while (j < n) {
+            const QString tok = src[j];
+            const QString flag = flagName(tok);
+            const bool inlineValue = tok.contains(QLatin1Char('='));
+            const bool takesValue = withValues.contains(flag);
+            QString key;
+            QStringList chunk;
+            if (inlineValue) {
+                key = flag;
+                chunk = {tok};
+                j += 1;
+            } else if (takesValue && j + 1 < n) {
+                key = flag;
+                chunk = {tok, src[j + 1]};
+                j += 2;
+            } else {
+                key = tok;
+                chunk = {tok};
+                j += 1;
+            }
+            key = mergeKey(key);
+            auto valueOf = [&]() {
+                return inlineValue ? tok.section(QLatin1Char('='), 1) : (chunk.size() > 1 ? chunk[1] : QString());
+            };
+            if (repeatable.contains(flag)) // tuple key (key, value.strip())
+                key = QStringLiteral("\x01") + key + QStringLiteral("\x1f") + valueOf().trimmed();
+            if (key == loadModeKey && !seen.contains(key)) {
+                const QString value = valueOf().trimmed().toLower();
+                if (value == QLatin1String("mlock") || value == QLatin1String("mmap+mlock"))
+                    throw CommandBuildError("Memory locking in Extra CLI flags bypasses safety checks. Select "
+                                            "mlock/mmap+mlock in the Expert load-mode dropdown or use --force-mlock "
+                                            "instead.");
+            }
+            if (lazyRequired && key == QLatin1String("--lazy-mode")) {
+                const QString value = valueOf().trimmed().toLower();
+                if (value != QLatin1String("auto") && value != QLatin1String("on"))
+                    throw CommandBuildError("This model's memory plan requires --lazy-mode on for its giant row table. "
+                                            "Remove the conflicting lazy-mode override; eager loading requires a full "
+                                            "memory replan.");
+            }
+            if (seen.contains(key))
+                continue;
+            seen.insert(key);
+            cmd << chunk;
+        }
+    };
+    appendUnique(profile.extraArgs);
+    appendUnique(config.extraCliFlags);
+    if (options.extraArgs)
+        appendUnique(*options.extraArgs);
+    if (config.adaptiveMemory) {
+        QStringList filtered;
+        for (const QString &arg : cmd)
+            if (arg != QLatin1String("--op-offload") && arg != QLatin1String("--no-op-offload"))
+                filtered << arg;
+        cmd = filtered;
+        cmd << QStringLiteral("--no-op-offload");
+    }
+    return cmd;
+}
+
+std::optional<int> diffusionAlgorithmValue(const Json &raw)
+{
+    if (raw.is_null() || (raw.is_string() && raw.get<std::string>().empty()))
+        return std::nullopt;
+    if (raw.is_boolean())
+        return std::nullopt;
+    if (raw.is_number_integer() || raw.is_number_unsigned()) {
+        const long long v = raw.get<long long>();
+        return (0 <= v && v <= 4) ? std::optional<int>(int(v)) : std::nullopt;
+    }
+    const QString name = QString::fromStdString(py::str(raw)).trimmed().toLower();
+    bool allDigits = !name.isEmpty();
+    for (const QChar c : name)
+        if (!c.isDigit())
+            allDigits = false;
+    if (allDigits) {
+        bool ok = false;
+        const long long v = name.toLongLong(&ok);
+        return (ok && 0 <= v && v <= 4) ? std::optional<int>(int(v)) : std::nullopt;
+    }
+    static const std::map<QString, int> kAlgorithms{
+        {QStringLiteral("origin"), 0},      {QStringLiteral("entropy"), 1},          {QStringLiteral("entropy_based"), 1},
+        {QStringLiteral("margin"), 2},      {QStringLiteral("margin_based"), 2},     {QStringLiteral("random"), 3},
+        {QStringLiteral("confidence"), 4},  {QStringLiteral("confidence_based"), 4}};
+    const auto it = kAlgorithms.find(name);
+    return it == kAlgorithms.end() ? std::nullopt : std::optional<int>(it->second);
+}
+
+QStringList buildDiffusionCommand(const gguf::ModelEntry &model, const TunedConfig &config,
+                                  const profiles::ModelProfile &profile, const QString &diffusionBinary,
+                                  const QString &prompt, const std::optional<QStringList> &extraArgs, QStringList *notes)
+{
+    const Json diff = py::truthy(profile.diffusion) ? profile.diffusion : Json::object();
+    QStringList cmd{diffusionBinary,
+                    QStringLiteral("-m"),
+                    pathArg(model.path),
+                    QStringLiteral("-c"),
+                    QString::number(config.ctx),
+                    QStringLiteral("-ngl"),
+                    QString::number(config.ngl),
+                    QStringLiteral("-b"),
+                    QString::number(config.batch),
+                    QStringLiteral("-ub"),
+                    QString::number(config.ubatch)};
+    cmd << QStringLiteral("-ctk") << config.cacheK << QStringLiteral("-ctv") << config.cacheV;
+    cmd << QStringLiteral("-fa") << (config.flashAttn ? QStringLiteral("on") : QStringLiteral("off"));
+    cmd << QStringLiteral("--perf");
+    if (config.tensorSplit && !config.tensorSplit->isEmpty())
+        cmd << QStringLiteral("--tensor-split") << *config.tensorSplit;
+    if (config.mainGpu)
+        cmd << QStringLiteral("--main-gpu") << QString::number(*config.mainGpu);
+
+    appendPositiveInt(cmd, diff, "n_predict", QStringLiteral("-n"));
+    appendPositiveInt(cmd, diff, "steps", QStringLiteral("--diffusion-steps"));
+    if (const Json *algRaw = py::get(diff, "algorithm")) {
+        if (const auto alg = diffusionAlgorithmValue(*algRaw))
+            cmd << QStringLiteral("--diffusion-algorithm") << QString::number(*alg);
+    }
+
+    const Json *epsRaw = py::get(diff, "eps");
+    const Json *blockRaw = py::get(diff, "block_length");
+    bool hasEps = epsRaw != nullptr && !epsRaw->is_null();
+    const bool hasBlock = blockRaw != nullptr && !blockRaw->is_null();
+    if (hasEps && hasBlock) {
+        const QString line = QStringLiteral(
+            "[AutoTuner] diffusion profile sets BOTH eps and block_length; using block_length (pick one to silence "
+            "this).");
+        if (notes)
+            notes->append(line);
+        else
+            std::fprintf(stdout, "%s\n", line.toUtf8().constData());
+        hasEps = false;
+    }
+    if (hasBlock) {
+        const auto bl = py::toInt(*blockRaw);
+        if (bl && *bl > 0)
+            cmd << QStringLiteral("--diffusion-block-length") << QString::number(*bl);
+    } else if (hasEps) {
+        if (const auto e = py::toFloat(*epsRaw))
+            cmd << QStringLiteral("--diffusion-eps") << floatRepr(*e);
+    }
+    if (const Json *visual = py::get(diff, "visual"); visual && py::truthy(*visual))
+        cmd << QStringLiteral("--diffusion-visual");
+    appendTemp(cmd, profile);
+    if (!prompt.isEmpty())
+        cmd << QStringLiteral("-p") << prompt;
+    if (const Json *forkArgs = py::get(diff, "fork_args"); forkArgs && py::truthy(*forkArgs) && forkArgs->is_array())
+        for (const auto &arg : *forkArgs)
+            cmd << pyStr(arg);
+    if (extraArgs)
+        cmd << *extraArgs;
+    return cmd;
+}
+
+QStringList buildDiffusionServerCommand(const gguf::ModelEntry &model, const TunedConfig &config,
+                                        const profiles::ModelProfile &profile, const QString &serverBinary,
+                                        const QString &host, int port, const QString &alias,
+                                        const std::optional<QStringList> &extraArgs, std::optional<bool> enableMetrics,
+                                        std::optional<bool> enableSlotsApi)
+{
+    const Json diff = py::truthy(profile.diffusion) ? profile.diffusion : Json::object();
+    QStringList cmd{serverBinary,
+                    QStringLiteral("-m"),
+                    pathArg(model.path),
+                    QStringLiteral("-c"),
+                    QString::number(config.ctx),
+                    QStringLiteral("-ngl"),
+                    QString::number(config.ngl),
+                    QStringLiteral("-b"),
+                    QString::number(config.batch),
+                    QStringLiteral("-ub"),
+                    QString::number(config.ubatch)};
+    cmd << QStringLiteral("--perf");
+    if (config.tensorSplit && !config.tensorSplit->isEmpty())
+        cmd << QStringLiteral("--tensor-split") << *config.tensorSplit;
+    if (config.mainGpu)
+        cmd << QStringLiteral("--main-gpu") << QString::number(*config.mainGpu);
+    if (model.mmproj && !model.mmproj->isEmpty())
+        cmd << QStringLiteral("--mmproj") << pathArg(*model.mmproj);
+    appendPositiveInt(cmd, diff, "steps", QStringLiteral("--diffusion-steps"));
+    appendTemp(cmd, profile);
+    cmd << QStringLiteral("--host") << host << QStringLiteral("--port") << QString::number(port);
+    if (!alias.isEmpty())
+        cmd << QStringLiteral("-a") << alias;
+    const bool metricsOn = enableMetrics ? *enableMetrics : config.metricsEnabled;
+    const bool slotsOn = enableSlotsApi ? *enableSlotsApi : config.slotsApiEnabled;
+    if (metricsOn)
+        cmd << QStringLiteral("--metrics");
+    if (slotsOn)
+        cmd << QStringLiteral("--slots");
+    if (extraArgs)
+        cmd << *extraArgs;
+    return cmd;
+}
+
+} // namespace autotuner::tuning

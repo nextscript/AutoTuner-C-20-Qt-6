@@ -1,0 +1,780 @@
+#include "gui/ExpertPanel.h"
+
+#include "gui/GuiCommon.h"
+#include "settings/AppSettings.h"
+#include "tuning/ExpertValues.h"
+
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDateTime>
+#include <QDoubleSpinBox>
+#include <QFrame>
+#include <QGridLayout>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QRegularExpression>
+#include <QScrollArea>
+#include <QSpinBox>
+#include <QTimer>
+#include <QVBoxLayout>
+
+#include <algorithm>
+
+namespace autotuner::gui {
+
+namespace {
+
+const QStringList kKvQuantOptions{QStringLiteral("q8_0"),   QStringLiteral("q4_0"),   QStringLiteral("q4_1"),
+                                  QStringLiteral("iq4_nl"), QStringLiteral("q5_0"),   QStringLiteral("q5_1"),
+                                  QStringLiteral("f16"),    QStringLiteral("bf16"),   QStringLiteral("turbo4"),
+                                  QStringLiteral("turbo3"), QStringLiteral("turbo2")};
+const QStringList kNumaOptions{QStringLiteral("off"), QStringLiteral("distribute"), QStringLiteral("isolate"),
+                               QStringLiteral("numactl")};
+
+QString tip(const char *summary, const char *technical)
+{
+    return settingTooltip(QString::fromUtf8(summary), QString::fromUtf8(technical));
+}
+
+double sampleOr(const Json &s, const char *key, double dflt)
+{
+    if (!s.is_object() || !s.contains(key))
+        return dflt;
+    return py::toFloat(s[key]).value_or(dflt);
+}
+
+} // namespace
+
+bool showTurboKvForkWarning(QWidget *parent)
+{
+    if (settings::getTurboKvWarningSuppressed())
+        return false;
+    QMessageBox box(parent);
+    box.setWindowTitle(QStringLiteral("TurboQuant fork required"));
+    box.setIcon(QMessageBox::Warning);
+    box.setText(QStringLiteral("Turbo KV-cache formats are not available in mainline llama.cpp yet."));
+    box.setInformativeText(QStringLiteral("Select a compatible TurboQuant fork before launching with turbo2, turbo3, or "
+                                          "turbo4. A normal mainline build will reject these cache types during startup."));
+    QPushButton *dismiss = box.addButton(QStringLiteral("Dismiss"), QMessageBox::AcceptRole);
+    QPushButton *never = box.addButton(QStringLiteral("Never Show Again"), QMessageBox::DestructiveRole);
+    box.setDefaultButton(dismiss);
+    box.exec();
+    if (box.clickedButton() == never)
+        settings::setTurboKvWarningSuppressed(true);
+    return true;
+}
+
+ParsedReasoning parseReasoningFromExtras(const QStringList &extras)
+{
+    ParsedReasoning r;
+    static const QRegularExpression effortRe(QStringLiteral("\"reasoning_effort\"\\s*:\\s*\"([^\"]+)\""));
+    static const QStringList valid{QStringLiteral("off"),    QStringLiteral("none"), QStringLiteral("minimal"),
+                                   QStringLiteral("low"),    QStringLiteral("medium"), QStringLiteral("high"),
+                                   QStringLiteral("extra_high")};
+    const qsizetype n = extras.size();
+    qsizetype i = 0;
+    while (i < n) {
+        const QString &arg = extras[i];
+        const QString low = arg.toLower();
+        if ((low == QLatin1String("--reasoning") || low == QLatin1String("--think")) && i + 1 < n) {
+            const QString val = extras[i + 1].trimmed().toLower();
+            if (low == QLatin1String("--reasoning")) {
+                if (QStringList{QStringLiteral("off"), QStringLiteral("false"), QStringLiteral("0"), QStringLiteral("no"),
+                                QStringLiteral("disable")}
+                        .contains(val))
+                    r.reasoning = QStringLiteral("off");
+            } else {
+                const auto v = py::toInt(Json(val.toStdString()));
+                if (v)
+                    r.budget = int(*v);
+                else
+                    r.leftover << arg << extras[i + 1];
+            }
+            i += 2;
+            continue;
+        }
+        if ((low == QLatin1String("--reasoning-budget") || low == QLatin1String("--think-budget")) && i + 1 < n) {
+            const auto v = py::toInt(Json(extras[i + 1].toStdString()));
+            if (v)
+                r.budget = int(*v);
+            else
+                r.leftover << arg << extras[i + 1];
+            i += 2;
+            continue;
+        }
+        if (low == QLatin1String("--chat-template-kwargs") && i + 1 < n) {
+            const QString payload = extras[i + 1];
+            const auto m = effortRe.match(payload);
+            if (m.hasMatch()) {
+                const QString candidate = m.captured(1).trimmed().toLower();
+                if (valid.contains(candidate))
+                    r.reasoning = candidate == QLatin1String("none") ? QStringLiteral("off") : candidate;
+                i += 2;
+                continue;
+            }
+            r.leftover << arg << payload;
+            i += 2;
+            continue;
+        }
+        r.leftover << arg;
+        ++i;
+    }
+    return r;
+}
+
+ExpertPanel::ExpertPanel(QWidget *parent) : QWidget(parent)
+{
+    m_saveTimer = new QTimer(this);
+    m_saveTimer->setSingleShot(true);
+    m_saveTimer->setInterval(300);
+    connect(m_saveTimer, &QTimer::timeout, this, &ExpertPanel::emitStateChanged);
+    m_hideSavedTimer = new QTimer(this);
+    m_hideSavedTimer->setSingleShot(true);
+    m_hideSavedTimer->setInterval(1500);
+    connect(m_hideSavedTimer, &QTimer::timeout, this, [this] { m_savedLbl->setVisible(false); });
+
+    auto *modeRow = new QHBoxLayout;
+    modeRow->setContentsMargins(0, 0, 0, 4);
+    modeRow->setSpacing(6);
+    m_btnAuto = new QPushButton(QString::fromUtf8("⚙ Auto"));
+    m_btnAuto->setCheckable(true);
+    m_btnAuto->setChecked(true);
+    m_btnAuto->setToolTip(tip("Change one value while AutoTuner safely adjusts related values to keep the configuration "
+                              "practical for your hardware.",
+                              "Each edited field becomes a pinned override and compute_config() re-runs around it. Context, "
+                              "KV-cache precision, memory placement, and other dependent values may change so the resulting "
+                              "VRAM/RAM plan still fits."));
+    connect(m_btnAuto, &QPushButton::clicked, this, [this] { setMode(QStringLiteral("auto")); });
+    modeRow->addWidget(m_btnAuto);
+    m_btnManual = new QPushButton(QString::fromUtf8("✎ Manual"));
+    m_btnManual->setCheckable(true);
+    m_btnManual->setToolTip(tip("Keeps every value exactly as you enter it, without automatic safety adjustments.",
+                                "The panel assembles a TunedConfig directly from the widget values; compute_config() is not "
+                                "re-run. Invalid or overcommitted memory, thread, batch, or fork-specific combinations can "
+                                "therefore make llama-server slow down or fail to start."));
+    connect(m_btnManual, &QPushButton::clicked, this, [this] { setMode(QStringLiteral("manual")); });
+    modeRow->addWidget(m_btnManual);
+    m_btnReset = new QPushButton(QString::fromUtf8("⟲ Reset"));
+    m_btnReset->setToolTip(tip("Removes this model's saved Expert changes and returns to the fully automatic recommendation.",
+                               "The per-model Expert snapshot and pinned overrides are deleted, then compute_config() is run "
+                               "again from the current model metadata, hardware state, performance target, and launch "
+                               "options."));
+    connect(m_btnReset, &QPushButton::clicked, this, &ExpertPanel::resetRequested);
+    modeRow->addWidget(m_btnReset);
+    m_savedLbl = new QLabel(QString::fromUtf8("✓ saved"));
+    m_savedLbl->setProperty("themeRole", QStringLiteral("saved"));
+    m_savedLbl->setVisible(false);
+    modeRow->addWidget(m_savedLbl);
+    modeRow->addStretch(1);
+    m_btnClose = new QPushButton(QString::fromUtf8("✕"));
+    m_btnClose->setFixedWidth(28);
+    m_btnClose->setToolTip(tip("Closes the Expert editor and returns to the normal configuration preview.",
+                               "This only changes the visible panel. Saved Expert overrides remain associated with the "
+                               "selected model until you use Reset; no server is started or stopped."));
+    connect(m_btnClose, &QPushButton::clicked, this, &ExpertPanel::closeRequested);
+    modeRow->addWidget(m_btnClose);
+
+    buildWidgets();
+
+    auto *outer = new QVBoxLayout(this);
+    outer->setContentsMargins(2, 2, 2, 2);
+    outer->setSpacing(2);
+    outer->addLayout(modeRow);
+    auto *scroll = new QScrollArea;
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setWidget(m_inner);
+    outer->addWidget(scroll, 1);
+}
+
+void ExpertPanel::buildWidgets()
+{
+    m_inner = new QWidget;
+    auto *grid = new QGridLayout(m_inner);
+    grid->setContentsMargins(4, 0, 4, 0);
+    grid->setHorizontalSpacing(8);
+    grid->setVerticalSpacing(3);
+    int row = 0;
+    auto add = [&](const QString &label, QWidget *widget, const QString &tooltip) {
+        auto *lw = new QLabel(label);
+        lw->setProperty("themeRole", QStringLiteral("muted"));
+        grid->addWidget(lw, row, 0);
+        grid->addWidget(widget, row, 1);
+        if (!tooltip.isEmpty()) {
+            widget->setToolTip(tooltip);
+            lw->setToolTip(tooltip);
+        }
+        ++row;
+    };
+    auto section = [&](const QString &title) {
+        auto *sl = new QLabel(QString::fromUtf8("── %1 ──").arg(title));
+        sl->setProperty("themeRole", QStringLiteral("section"));
+        grid->addWidget(sl, row, 0, 1, 2);
+        ++row;
+    };
+    auto dspin = [](double lo, double hi, double step, int decimals) {
+        auto *s = new QDoubleSpinBox;
+        s->setRange(lo, hi);
+        s->setSingleStep(step);
+        s->setDecimals(decimals);
+        return s;
+    };
+    auto spin = [](int lo, int hi, int step = 1) {
+        auto *s = new QSpinBox;
+        s->setRange(lo, hi);
+        s->setSingleStep(step);
+        return s;
+    };
+
+    section(QStringLiteral("Context & KV cache"));
+    m_spCtx = spin(1024, 4194304, 1024);
+    m_spCtx->setGroupSeparatorShown(true);
+    connect(m_spCtx, &QSpinBox::valueChanged, this, [this] { onEdit(QStringLiteral("user_ctx")); });
+    add(QStringLiteral("Context tokens"), m_spCtx,
+        tip("Sets how much recent text, code, and conversation the model can consider at once. More context helps with "
+            "large tasks but needs more memory.",
+            "Passed as llama-server --ctx-size. KV-cache memory grows roughly linearly with context length and with the "
+            "number of parallel slots. In Auto mode, changing it triggers a new KV precision and CPU/GPU placement plan so "
+            "the requested window fits when possible."));
+    m_cbCacheK = new QComboBox;
+    m_cbCacheK->addItems(kKvQuantOptions);
+    connect(m_cbCacheK, &QComboBox::currentTextChanged, this,
+            [this](const QString &v) { onKvQuantChanged(QStringLiteral("force_cache_k"), v); });
+    add(QStringLiteral("K-quant"), m_cbCacheK,
+        tip("Chooses the quality and memory use of the model's attention-key memory. Higher precision is safer for recall; "
+            "lower precision saves VRAM or RAM.",
+            "This maps to --cache-type-k. f16 uses the most memory, q8_0 is a high-quality compromise, and q4/q5 or "
+            "TurboQuant formats compress more aggressively. Flash Attention is required for quantized KV types on supported "
+            "llama.cpp builds."));
+    m_cbCacheV = new QComboBox;
+    m_cbCacheV->addItems(kKvQuantOptions);
+    connect(m_cbCacheV, &QComboBox::currentTextChanged, this,
+            [this](const QString &v) { onKvQuantChanged(QStringLiteral("force_cache_v"), v); });
+    add(QStringLiteral("V-quant"), m_cbCacheV,
+        tip("Chooses the quality and memory use of the attention-value cache. Lower precision can free substantial memory "
+            "for a longer context.",
+            "This maps to --cache-type-v. With Flash Attention, compatible AMD/Vulkan builds can use an asymmetric K/V plan, "
+            "often keeping K at higher precision than V. Some backends or older builds require matching types and may "
+            "reject unsupported combinations."));
+
+    section(QStringLiteral("Layer placement"));
+    m_spNgl = spin(0, 999);
+    connect(m_spNgl, &QSpinBox::valueChanged, this, [this] { onEdit(QStringLiteral("force_ngl")); });
+    add(QStringLiteral("GPU layers (ngl)"), m_spNgl,
+        tip("Controls how much of a regular dense model runs on the GPU. More GPU layers are usually faster but consume "
+            "more VRAM.",
+            "Passed as --n-gpu-layers. 0 keeps layers on CPU; 999 requests full offload and lets llama.cpp clamp to the "
+            "model's actual layer count. Mixture-of-Experts placement is governed separately by n_cpu_moe."));
+    m_spNcpumoe = spin(0, 999);
+    connect(m_spNcpumoe, &QSpinBox::valueChanged, this, [this] { onEdit(QStringLiteral("force_n_cpu_moe")); });
+    add(QStringLiteral("n_cpu_moe"), m_spNcpumoe,
+        tip("For Mixture-of-Experts models, moves expert layers to system RAM when VRAM is limited. More CPU expert layers "
+            "save VRAM but are usually slower.",
+            "Passed as --n-cpu-moe. It affects MoE expert tensors rather than the dense shared layers controlled by "
+            "--n-gpu-layers. 0 keeps eligible experts GPU-resident; larger values progressively offload them."));
+
+    section(QStringLiteral("Threads & batching"));
+    m_spThreads = spin(1, 256);
+    add(QStringLiteral("threads"), m_spThreads,
+        tip("Sets how many CPU threads generate tokens. AutoTuner normally picks a sensible value for your processor.",
+            "Passed as --threads / -t for the token-generation phase. Too few threads can bottleneck CPU work; too many can "
+            "increase scheduling, cache, and hybrid-core overhead without improving speed."));
+    m_spBatchThreads = spin(1, 256);
+    add(QStringLiteral("batch threads"), m_spBatchThreads,
+        tip("Sets CPU parallelism while the initial prompt is processed. A good value can reduce time to the first "
+            "generated token.",
+            "Passed as --threads-batch / -tb. Prompt ingestion can use different parallelism from token generation; "
+            "excessive threads may hurt on hybrid CPUs or when several servers share the machine."));
+    m_spBatch = spin(1, 16384, 64);
+    add(QStringLiteral("batch"), m_spBatch,
+        tip("Controls how many prompt tokens llama.cpp may prepare together. Larger batches can process prompts faster but "
+            "need more temporary memory.",
+            "Passed as --batch-size / -b. This is the logical maximum batch and must be at least as large as the physical "
+            "micro-batch. Very high values can increase compute-buffer VRAM/RAM or fail on constrained backends."));
+    m_spUbatch = spin(1, 16384, 64);
+    add(QStringLiteral("ubatch"), m_spUbatch,
+        tip("Sets the smaller chunks actually sent through the model during prompt processing. Smaller chunks use less "
+            "peak memory; larger chunks may be faster.",
+            "Passed as --ubatch-size / -ub. llama.cpp divides the logical batch into these physical micro-batches. It should "
+            "not exceed batch size, and backend-specific memory limits often determine the best value."));
+
+    section(QStringLiteral("Parallelism"));
+    m_spParallel = spin(1, 32);
+    m_spParallel->setEnabled(false);
+    connect(m_spParallel, &QSpinBox::valueChanged, this, [this] { onEdit(QStringLiteral("force_n_parallel")); });
+    m_chkParallel = new QCheckBox(QStringLiteral("Parallel slots (--parallel / -np)"));
+    connect(m_chkParallel, &QCheckBox::toggled, m_spParallel, &QSpinBox::setEnabled);
+    connect(m_chkParallel, &QCheckBox::toggled, this, [this] { onEdit(QStringLiteral("force_n_parallel")); });
+    add(QString(), m_chkParallel,
+        tip("Allows several requests or agents to generate at the same time. Leave it off unless you need concurrency, "
+            "because every slot uses additional memory.",
+            "Enables a manual --parallel / -np override. llama-server uses continuous batching and allocates a KV window "
+            "per slot, so total KV memory scales with slot count. Off delegates the count to the chosen performance target "
+            "(one slot by default)."));
+    add(QStringLiteral("parallel slots"), m_spParallel,
+        tip("Chooses the exact number of simultaneous request slots after the parallel override is enabled.",
+            "Passed as --parallel N. Each slot receives its own context/KV-cache capacity, so raising N can reduce the "
+            "context that fits or cause memory pressure. AutoTuner suggests 3 with at least 24 GiB free on the largest GPU "
+            "and otherwise 2."));
+
+    section(QStringLiteral("Flags"));
+    m_chkFa = new QCheckBox(QStringLiteral("flash attention (-fa)"));
+    add(QString(), m_chkFa,
+        tip("Uses a faster, more memory-efficient attention implementation when the selected backend supports it.",
+            "Passed as --flash-attn / -fa. It is required by llama.cpp for quantized KV-cache types and can reduce "
+            "attention memory traffic. Unsupported GPU/backend combinations may ignore or reject it."));
+    m_cbLoadMode = new QComboBox;
+    m_cbLoadMode->addItem(QStringLiteral("auto (runtime/device default)"), QStringLiteral("auto"));
+    m_cbLoadMode->addItem(QStringLiteral("none (normal reads)"), QStringLiteral("none"));
+    m_cbLoadMode->addItem(QStringLiteral("mmap"), QStringLiteral("mmap"));
+    m_cbLoadMode->addItem(QStringLiteral("mlock (without mmap, b10151+)"), QStringLiteral("mlock"));
+    m_cbLoadMode->addItem(QStringLiteral("mmap + mlock"), QStringLiteral("mmap+mlock"));
+    m_cbLoadMode->addItem(QStringLiteral("direct I/O"), QStringLiteral("dio"));
+    add(QStringLiteral("model load mode"), m_cbLoadMode,
+        tip("Chooses whether model weights are mapped, read normally, locked in RAM, or loaded through direct I/O. Auto "
+            "keeps llama.cpp's default.",
+            "Passed as --load-mode MODE. Since b10151, mlock means locking without mmap and mmap+mlock explicitly combines "
+            "both. none disables mapping without locking; dio requests DirectIO when the platform supports it. Locking "
+            "still requires sufficient RAM and OS privileges. AutoTuner blocks it on old or unprobeable GPU builds with the "
+            "historic Vulkan host-buffer crash."));
+    m_chkJinja = new QCheckBox(QStringLiteral("--jinja"));
+    add(QString(), m_chkJinja,
+        tip("Lets llama-server format messages using the chat template stored with the model, including supported "
+            "reasoning output handling.",
+            "Passed as --jinja. llama.cpp renders the GGUF/Jinja template for the OpenAI-compatible chat API and can "
+            "separate supported <think> traces into reasoning_content. A missing or broken template may require a "
+            "different template override."));
+    m_chkVerbose = new QCheckBox(QStringLiteral("--verbose"));
+    add(QString(), m_chkVerbose,
+        tip("Prints much more server detail for troubleshooting. Leave it off for a quieter terminal during normal use.",
+            "Passed as --verbose. The llama-server terminal includes additional request, scheduler, model, and backend "
+            "diagnostics; this can produce large logs and may expose prompt/request metadata during debugging."));
+    m_chkMetrics = new QCheckBox(QStringLiteral("--metrics (/metrics)"));
+    add(QString(), m_chkMetrics,
+        tip("Adds a monitoring page that tools such as Prometheus can read. It does not change model quality.",
+            "Passed as --metrics and exposes GET /metrics on the same server host and port. The endpoint reports "
+            "operational counters and timings; if you bind beyond localhost, protect it with the same network controls as "
+            "the inference API."));
+    m_chkSlotsApi = new QCheckBox(QStringLiteral("--slots (/slots API)"));
+    add(QString(), m_chkSlotsApi,
+        tip("Lets AutoTuner show how many request slots are busy or available. It is mainly useful when serving concurrent "
+            "clients.",
+            "Passed as --slots and enables llama-server's GET /slots endpoint. AutoTuner polls compatible builds for "
+            "busy/total state. The endpoint can reveal runtime details, so avoid exposing it on an untrusted network."));
+    m_cbNuma = new QComboBox;
+    m_cbNuma->addItems(kNumaOptions);
+    add(QStringLiteral("NUMA"), m_cbNuma,
+        tip("Controls how memory and CPU work are spread on systems with more than one memory node or CPU socket. Most "
+            "desktop PCs should leave this off.",
+            "Maps to llama.cpp --numa distribute, isolate, or numactl. These modes change thread and memory locality on NUMA "
+            "hardware; a wrong policy can increase cross-node traffic and reduce performance."));
+    m_chkRope = new QCheckBox(QStringLiteral("RoPE scaling (YaRN)"));
+    connect(m_chkRope, &QCheckBox::toggled, this, [this] { onEdit(QStringLiteral("force_rope_scale")); });
+    add(QString(), m_chkRope,
+        tip("Extends supported models beyond their original context length. It can handle longer input, but may reduce "
+            "quality if the model or profile was not designed for it.",
+            "Forces YaRN/RoPE scaling instead of following the matched YAML profile. AutoTuner derives the required factor "
+            "from requested versus native context and emits the corresponding rope-scaling arguments. Turning it off keeps "
+            "the native positional scale."));
+    m_spRopeFactor = dspin(1.0, 32.0, 0.5, 1);
+    add(QStringLiteral("RoPE factor"), m_spRopeFactor,
+        tip("Sets how far the model's positional range is stretched. 1.0 means no extension; higher values target "
+            "proportionally longer context.",
+            "Used as the YaRN/RoPE scale factor when scaling is active. A factor that is too low cannot cover the requested "
+            "context; an unnecessarily high factor can harm short-context accuracy. Manual mode accepts the value exactly "
+            "as entered."));
+
+    section(QStringLiteral("Sampling"));
+    m_spTemp = dspin(0.0, 5.0, 0.05, 2);
+    add(QStringLiteral("temperature"), m_spTemp,
+        tip("Controls randomness. Lower values are more predictable; higher values are more varied but can become less "
+            "reliable.",
+            "Passed as --temp and rescales token logits before sampling. 0 is effectively deterministic in common llama.cpp "
+            "sampling paths; the best nonzero value depends on the model and the other samplers."));
+    m_spTopK = spin(0, 1000);
+    add(QStringLiteral("top_k"), m_spTopK,
+        tip("Limits each next-token choice to the K most likely candidates. Smaller values are more focused; 0 disables "
+            "this filter.",
+            "Passed as --top-k. The sampler removes every token outside the top K before later probability filters run. "
+            "Very small K can make output repetitive; large K approaches an unrestricted candidate set."));
+    m_spTopP = dspin(0.0, 1.0, 0.01, 3);
+    add(QStringLiteral("top_p"), m_spTopP,
+        tip("Keeps the smallest group of likely tokens whose combined chance reaches this value. Lower values are safer and "
+            "narrower.",
+            "Passed as --top-p for nucleus sampling. At 1.0 it removes almost nothing; lower thresholds dynamically trim the "
+            "probability tail. It interacts with temperature, top-k, and min-p in sampler order."));
+    m_spMinP = dspin(0.0, 1.0, 0.01, 3);
+    add(QStringLiteral("min_p"), m_spMinP,
+        tip("Drops tokens that are far less likely than the current best choice. Higher values make output more focused.",
+            "Passed as --min-p. A candidate must meet a probability floor relative to the highest-probability token, making "
+            "the filter adapt to model confidence. 0 disables it; excessive values can reduce diversity."));
+    m_spRep = dspin(0.5, 2.5, 0.01, 3);
+    add(QStringLiteral("repeat_penalty"), m_spRep,
+        tip("Discourages the model from repeating recent words or patterns. 1.0 means no penalty; slightly higher values "
+            "reduce loops.",
+            "Passed as --repeat-penalty and modifies logits for tokens found in the repeat window. Values that are too high "
+            "can damage code, names, formatting, and intentional repetition."));
+    m_spPresence = dspin(-2.0, 2.0, 0.1, 2);
+    add(QStringLiteral("presence_penalty"), m_spPresence,
+        tip("Encourages introducing new tokens instead of reusing ones already present. Positive values increase novelty; "
+            "0 leaves it neutral.",
+            "Passed as --presence-penalty. Unlike a count-based frequency penalty, it applies based on whether a token "
+            "appeared at all. Negative values encourage reuse; strong positive values can hurt coherent code or "
+            "terminology."));
+
+    section(QStringLiteral("Speculative decoding"));
+    m_spDraftNMax = spin(0, 64);
+    m_spDraftNMax->setSpecialValueText(QStringLiteral("Profil (auto)"));
+    connect(m_spDraftNMax, &QSpinBox::valueChanged, this, [this] { onEdit(QStringLiteral("force_draft_n_max")); });
+    add(QStringLiteral("draft n-max"), m_spDraftNMax,
+        tip("Limits how many tokens the faster draft path may propose per step. 0 uses the tested model profile; larger "
+            "values are not automatically faster.",
+            "Passed as --spec-draft-n-max N when an external -md drafter or embedded MTP head is active. 0 uses draft_max "
+            "from the matched YAML profile (fallback 2). The main model must verify every proposal, and on AMD/Vulkan "
+            "values above roughly 2–3 often add overhead."));
+
+    section(QStringLiteral("Reasoning / thinking"));
+    m_cbReasoning = new QComboBox;
+    m_cbReasoning->addItems({QStringLiteral("auto"), QStringLiteral("off"), QStringLiteral("minimal"), QStringLiteral("low"),
+                             QStringLiteral("medium"), QStringLiteral("high"), QStringLiteral("extra_high")});
+    add(QStringLiteral("Effort"), m_cbReasoning,
+        tip("Chooses how much internal reasoning a compatible model should use. Auto leaves the decision to the model; Off "
+            "requests no reasoning.",
+            "Minimal through extra_high are sent as reasoning_effort via --chat-template-kwargs. Off emits --reasoning off; "
+            "Auto emits no override. Support and accepted names depend on the model's Jinja template and llama.cpp build."));
+    m_spThinkBudget = spin(-1, 1048576, 256);
+    m_spThinkBudget->setValue(-1);
+    m_spThinkBudget->setGroupSeparatorShown(true);
+    add(QStringLiteral("Think budget"), m_spThinkBudget,
+        tip("Caps how many tokens a reasoning model may spend thinking before it must answer. -1 leaves it unlimited; 0 "
+            "asks it to skip thinking.",
+            "Positive values emit --reasoning-budget N on compatible llama.cpp builds. -1 emits no budget flag. This budget "
+            "consumes context/output tokens and is separate from the qualitative reasoning-effort hint."));
+    m_chkReasoningPreserve = new QCheckBox(QStringLiteral("Preserve reasoning history (--reasoning-preserve)"));
+    add(QString(), m_chkReasoningPreserve,
+        tip("Keeps earlier assistant thinking traces available in later turns when the model supports that behaviour.",
+            "Passed as --reasoning-preserve. Compatible chat templates retain reasoning content in conversation history "
+            "instead of stripping it. This can improve continuity but increases prompt/context usage and may expose prior "
+            "reasoning to clients. Since llama.cpp b10786 the server enables preserved reasoning by default whenever the "
+            "template supports it; unticked leaves that default alone. Add --no-reasoning-preserve to Extra CLI flags to "
+            "force it off."));
+
+    section(QStringLiteral("Extra CLI flags"));
+    m_leExtra = new QLineEdit;
+    m_leExtra->setPlaceholderText(QStringLiteral("e.g.  --chat-template-kwargs '{\"reasoning_effort\":\"high\"}'"));
+    add(QStringLiteral("extras"), m_leExtra,
+        tip("Adds advanced llama-server options that AutoTuner does not expose elsewhere. Use this only when you know the "
+            "exact flag syntax.",
+            "The text is parsed into arguments and appended to the generated command after modeled settings. Unsupported, "
+            "duplicated, or unsafe flags can override assumptions or make startup fail; normal shell expansion is not "
+            "used."));
+    grid->setRowStretch(row, 1);
+
+    for (QSpinBox *sp : {m_spCtx, m_spNgl, m_spNcpumoe, m_spThreads, m_spBatchThreads, m_spBatch, m_spUbatch, m_spTopK,
+                         m_spThinkBudget, m_spParallel, m_spDraftNMax})
+        connect(sp, &QSpinBox::valueChanged, this, &ExpertPanel::scheduleSave);
+    for (QDoubleSpinBox *sp : {m_spRopeFactor, m_spTemp, m_spTopP, m_spMinP, m_spRep, m_spPresence})
+        connect(sp, &QDoubleSpinBox::valueChanged, this, &ExpertPanel::scheduleSave);
+    for (QComboBox *cb : {m_cbCacheK, m_cbCacheV, m_cbLoadMode, m_cbNuma, m_cbReasoning})
+        connect(cb, &QComboBox::currentTextChanged, this, &ExpertPanel::scheduleSave);
+    connect(m_chkFa, &QCheckBox::toggled, this, [this] { onEdit(QStringLiteral("force_flash_attn")); });
+    for (QCheckBox *chk : {m_chkFa, m_chkJinja, m_chkVerbose, m_chkMetrics, m_chkSlotsApi, m_chkReasoningPreserve, m_chkRope,
+                           m_chkParallel})
+        connect(chk, &QCheckBox::toggled, this, &ExpertPanel::scheduleSave);
+    connect(m_leExtra, &QLineEdit::textChanged, this, &ExpertPanel::scheduleSave);
+    connect(m_btnAuto, &QPushButton::clicked, this, &ExpertPanel::scheduleSave);
+    connect(m_btnManual, &QPushButton::clicked, this, &ExpertPanel::scheduleSave);
+}
+
+void ExpertPanel::setMode(const QString &mode)
+{
+    if (mode != QLatin1String("auto") && mode != QLatin1String("manual"))
+        return;
+    m_mode = mode;
+    m_btnAuto->setChecked(mode == QLatin1String("auto"));
+    m_btnManual->setChecked(mode == QLatin1String("manual"));
+    if (mode == QLatin1String("auto")) {
+        m_userPins = Json::object();
+        recompute(Json::object());
+    }
+    emit modeChanged(mode);
+}
+
+void ExpertPanel::configureForModel(const tuning::TunedConfig &cfg, const hardware::SystemInfo &system, long long nativeCtx,
+                                    long long profileMax, RecomputeFn recomputeFn)
+{
+    m_system = system;
+    m_nativeCtx = nativeCtx;
+    m_profileMax = profileMax;
+    m_recompute = std::move(recomputeFn);
+    m_userPins = Json::object();
+    populateFromCfg(cfg);
+}
+
+std::optional<tuning::TunedConfig> ExpertPanel::currentConfig()
+{
+    if (m_mode == QLatin1String("auto"))
+        return m_lastCfg;
+    return buildManualConfig();
+}
+
+void ExpertPanel::setCombo(QComboBox *combo, const QString &value)
+{
+    int idx = combo->findText(value);
+    if (idx < 0) {
+        combo->addItem(value);
+        idx = combo->findText(value);
+    }
+    if (idx >= 0)
+        combo->setCurrentIndex(idx);
+}
+
+void ExpertPanel::populateFromCfg(const tuning::TunedConfig &cfg)
+{
+    m_lastCfg = cfg;
+    const bool wasPopulating = m_populating;
+    m_populating = true;
+    const long long ctxMax = std::max({m_profileMax, m_nativeCtx, cfg.ctx, 8192LL});
+    m_spCtx->setMaximum(int(std::min<long long>(ctxMax, std::numeric_limits<int>::max())));
+    m_spCtx->setValue(int(cfg.ctx));
+    setCombo(m_cbCacheK, cfg.cacheK);
+    setCombo(m_cbCacheV, cfg.cacheV);
+    m_spNgl->setValue(int(std::min<long long>(999, cfg.ngl)));
+    m_spNcpumoe->setValue(int(cfg.nCpuMoe.value_or(0)));
+    m_spThreads->setValue(int(cfg.threads));
+    m_spBatchThreads->setValue(int(cfg.batchThreads));
+    m_spBatch->setValue(int(cfg.batch));
+    m_spUbatch->setValue(int(cfg.ubatch));
+    const bool parallelOn = cfg.nParallelForced;
+    m_chkParallel->setChecked(parallelOn);
+    m_spParallel->setEnabled(parallelOn);
+    m_spParallel->setValue(parallelOn ? int(cfg.nParallel) : suggestedParallelCount());
+    m_chkFa->setChecked(cfg.flashAttn);
+    const QString loadMode = tuning::effectiveLoadMode(cfg).value_or(QStringLiteral("auto"));
+    const int lmIdx = m_cbLoadMode->findData(loadMode);
+    if (lmIdx >= 0)
+        m_cbLoadMode->setCurrentIndex(lmIdx);
+    const QStringList extrasIn = cfg.extraCliFlags;
+    m_chkJinja->setChecked(extrasIn.contains(QStringLiteral("--jinja")));
+    m_chkVerbose->setChecked(extrasIn.contains(QStringLiteral("--verbose")));
+    m_chkMetrics->setChecked(cfg.metricsEnabled || extrasIn.contains(QStringLiteral("--metrics")));
+    m_chkSlotsApi->setChecked(cfg.slotsApiEnabled || extrasIn.contains(QStringLiteral("--slots")));
+    m_chkReasoningPreserve->setChecked(extrasIn.contains(QStringLiteral("--reasoning-preserve")));
+    setCombo(m_cbNuma, cfg.numa && !cfg.numa->isEmpty() ? *cfg.numa : QStringLiteral("off"));
+    m_chkRope->setChecked(cfg.ropeScaling);
+    m_spRopeFactor->setValue(cfg.ropeScaleFactor > 0 ? cfg.ropeScaleFactor : 1.0);
+    const Json &s = cfg.sampling;
+    m_spTemp->setValue(sampleOr(s, "temperature", 0.7));
+    m_spTopK->setValue(int(sampleOr(s, "top_k", 40)));
+    m_spTopP->setValue(sampleOr(s, "top_p", 0.9));
+    m_spMinP->setValue(sampleOr(s, "min_p", 0.05));
+    m_spRep->setValue(sampleOr(s, "repeat_penalty", 1.05));
+    m_spPresence->setValue(sampleOr(s, "presence_penalty", 0.0));
+    m_spDraftNMax->setValue(int(cfg.draftNMax));
+    const ParsedReasoning parsed = parseReasoningFromExtras(extrasIn);
+    setCombo(m_cbReasoning, parsed.reasoning);
+    m_spThinkBudget->setValue(parsed.budget);
+    static const QSet<QString> modeled{QStringLiteral("--jinja"), QStringLiteral("--verbose"), QStringLiteral("--metrics"),
+                                       QStringLiteral("--slots"), QStringLiteral("--reasoning-preserve")};
+    QStringList freeFlags;
+    for (const QString &f : parsed.leftover)
+        if (!modeled.contains(f))
+            freeFlags << f;
+    m_leExtra->setText(freeFlags.join(QLatin1Char(' ')));
+    m_populating = wasPopulating;
+}
+
+void ExpertPanel::onKvQuantChanged(const QString &kind, const QString &value)
+{
+    if (!m_populating && !m_turboWarningShown && tuning::isTurboKvType(value))
+        m_turboWarningShown = showTurboKvForkWarning(this);
+    onEdit(kind);
+}
+
+void ExpertPanel::onEdit(const QString &kind)
+{
+    if (m_populating || m_mode != QLatin1String("auto"))
+        return;
+    const std::string k = kind.toStdString();
+    if (kind == QLatin1String("user_ctx"))
+        m_userPins[k] = m_spCtx->value();
+    else if (kind == QLatin1String("force_cache_k"))
+        m_userPins[k] = m_cbCacheK->currentText().toStdString();
+    else if (kind == QLatin1String("force_cache_v"))
+        m_userPins[k] = m_cbCacheV->currentText().toStdString();
+    else if (kind == QLatin1String("force_ngl"))
+        m_userPins[k] = m_spNgl->value();
+    else if (kind == QLatin1String("force_n_cpu_moe"))
+        m_userPins[k] = m_spNcpumoe->value() > 0 ? Json(m_spNcpumoe->value()) : Json(nullptr);
+    else if (kind == QLatin1String("force_draft_n_max"))
+        m_userPins[k] = m_spDraftNMax->value() > 0 ? Json(m_spDraftNMax->value()) : Json(nullptr);
+    else if (kind == QLatin1String("force_n_parallel"))
+        m_userPins[k] = m_chkParallel->isChecked() ? Json(std::max(1, m_spParallel->value())) : Json(nullptr);
+    else if (kind == QLatin1String("force_rope_scale"))
+        m_userPins[k] = m_chkRope->isChecked();
+    else if (kind == QLatin1String("force_flash_attn"))
+        m_userPins[k] = m_chkFa->isChecked();
+    recompute(m_userPins);
+}
+
+void ExpertPanel::recompute(const Json &forceOverrides, bool overlayWidgets)
+{
+    if (!m_recompute)
+        return;
+    std::optional<tuning::TunedConfig> cfg = m_recompute(forceOverrides);
+    if (!cfg)
+        return;
+    if (overlayWidgets) {
+        try {
+            tuning::applyExpertValues(*cfg, widgetsToValues());
+        } catch (const std::exception &) {
+            // apply_expert_values keeps partially applied values (Python parity)
+        }
+    }
+    populateFromCfg(*cfg);
+    emit configChanged(*cfg);
+}
+
+std::optional<tuning::TunedConfig> ExpertPanel::buildManualConfig() const
+{
+    if (!m_lastCfg)
+        return std::nullopt;
+    return tuning::expertCfgFromValues(*m_lastCfg, widgetsToValues());
+}
+
+int ExpertPanel::suggestedParallelCount() const
+{
+    if (m_system && !m_system->gpus.isEmpty()) {
+        double biggest = 0.0;
+        for (const auto &g : m_system->gpus)
+            biggest = std::max(biggest, g.freeVramGb());
+        return biggest >= 24.0 ? 3 : 2;
+    }
+    return 2;
+}
+
+Json ExpertPanel::widgetsToValues() const
+{
+    Json v = Json::object();
+    v["ctx"] = m_spCtx->value();
+    v["cache_k"] = m_cbCacheK->currentText().toStdString();
+    v["cache_v"] = m_cbCacheV->currentText().toStdString();
+    v["ngl"] = m_spNgl->value();
+    v["n_cpu_moe"] = m_spNcpumoe->value();
+    v["threads"] = m_spThreads->value();
+    v["batch_threads"] = m_spBatchThreads->value();
+    v["batch"] = m_spBatch->value();
+    v["ubatch"] = m_spUbatch->value();
+    v["flash_attn"] = m_chkFa->isChecked();
+    const QString lm = m_cbLoadMode->currentData().toString();
+    v["load_mode"] = (lm.isEmpty() ? QStringLiteral("auto") : lm).toStdString();
+    v["jinja"] = m_chkJinja->isChecked();
+    v["verbose"] = m_chkVerbose->isChecked();
+    v["metrics_enabled"] = m_chkMetrics->isChecked();
+    v["slots_api_enabled"] = m_chkSlotsApi->isChecked();
+    v["numa"] = m_cbNuma->currentText().toStdString();
+    v["rope_scaling"] = m_chkRope->isChecked();
+    v["rope_factor"] = m_spRopeFactor->value();
+    v["temperature"] = m_spTemp->value();
+    v["top_k"] = m_spTopK->value();
+    v["top_p"] = m_spTopP->value();
+    v["min_p"] = m_spMinP->value();
+    v["repeat_penalty"] = m_spRep->value();
+    v["presence_penalty"] = m_spPresence->value();
+    v["reasoning"] = m_cbReasoning->currentText().toStdString();
+    v["think_budget"] = m_spThinkBudget->value();
+    v["reasoning_preserve"] = m_chkReasoningPreserve->isChecked();
+    v["parallel_enabled"] = m_chkParallel->isChecked();
+    v["parallel_count"] = m_spParallel->value();
+    v["draft_n_max"] = m_spDraftNMax->value();
+    v["extras"] = m_leExtra->text().trimmed().toStdString();
+    return v;
+}
+
+Json ExpertPanel::makeSnapshot() const
+{
+    Json snap = Json::object();
+    snap["mode"] = m_mode.toStdString();
+    snap["pins"] = m_userPins;
+    snap["values"] = widgetsToValues();
+    snap["saved_at"] = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
+    return snap;
+}
+
+void ExpertPanel::scheduleSave()
+{
+    if (m_populating)
+        return;
+    m_saveTimer->start();
+}
+
+void ExpertPanel::emitStateChanged()
+{
+    if (m_populating)
+        return;
+    emit stateChanged(QString::fromStdString(makeSnapshot().dump()));
+    m_savedLbl->setVisible(true);
+    m_hideSavedTimer->start();
+}
+
+void ExpertPanel::flushPendingSave()
+{
+    if (m_saveTimer->isActive()) {
+        m_saveTimer->stop();
+        emitStateChanged();
+    }
+}
+
+void ExpertPanel::stopPendingSave()
+{
+    m_saveTimer->stop();
+}
+
+void ExpertPanel::restoreFromSnapshot(const Json &snap)
+{
+    if (!snap.is_object() || !snap.contains("values"))
+        return;
+    const Json vals = py::truthy(snap["values"]) ? snap["values"] : Json::object();
+    QString mode = snap.contains("mode") ? QString::fromStdString(py::strOrEmpty(snap["mode"])) : QStringLiteral("auto");
+    if (mode != QLatin1String("auto") && mode != QLatin1String("manual"))
+        mode = QStringLiteral("auto");
+    const std::optional<tuning::TunedConfig> base = m_lastCfg;
+    m_populating = true;
+    try {
+        m_userPins = tuning::expertCascadingPins(snap);
+        m_mode = mode;
+        m_btnAuto->setChecked(mode == QLatin1String("auto"));
+        m_btnManual->setChecked(mode == QLatin1String("manual"));
+        if (py::truthy(vals) && base)
+            populateFromCfg(tuning::expertCfgFromValues(*base, vals));
+    } catch (...) {
+        m_populating = false;
+        throw;
+    }
+    m_populating = false;
+    if (mode == QLatin1String("auto"))
+        recompute(m_userPins);
+    else
+        m_lastCfg = buildManualConfig();
+    if (m_lastCfg) {
+        emit configChanged(*m_lastCfg);
+        if (!m_turboWarningShown && (tuning::isTurboKvType(m_lastCfg->cacheK) || tuning::isTurboKvType(m_lastCfg->cacheV)))
+            m_turboWarningShown = showTurboKvForkWarning(this);
+    }
+}
+
+void ExpertPanel::resetToAuto()
+{
+    m_populating = true;
+    m_userPins = Json::object();
+    m_mode = QStringLiteral("auto");
+    m_btnAuto->setChecked(true);
+    m_btnManual->setChecked(false);
+    m_populating = false;
+    recompute(Json::object(), false);
+}
+
+} // namespace autotuner::gui

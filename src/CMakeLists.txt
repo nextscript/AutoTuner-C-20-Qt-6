@@ -1,0 +1,151 @@
+# Core library: no Qt Widgets/Gui dependency (tuning and parsing logic must
+# not depend on widgets, see porting rules section 3).
+add_library(autotuner_core STATIC
+  core/PyCompat.cpp
+  core/AppPaths.cpp
+  gguf/GgufReader.cpp
+  gguf/MetadataCache.cpp
+  gguf/ModelMetadata.cpp
+  gguf/ModelEntry.cpp
+  gguf/ModelScanner.cpp
+  profiles/YamlJson.cpp
+  profiles/ModelProfile.cpp
+  localization/LanguagePack.cpp
+  themes/Theme.cpp
+  llama/LlamaRuntime.cpp
+  llama/ServerProcess.cpp
+  hardware/HardwareLogic.cpp
+  hardware/HostProbes.cpp
+  settings/AppSettings.cpp
+  tuning/CommandFlags.cpp
+  tuning/Preflight.cpp
+  tuning/CommandAdapt.cpp
+  tuning/KvMath.cpp
+  tuning/PerformanceTarget.cpp
+  tuning/TunedConfig.cpp
+  tuning/Placement.cpp
+  tuning/ComputeConfig.cpp
+  tuning/CommandBuilder.cpp
+  launcher/BinaryResolver.cpp
+  tuning/ExpertValues.cpp
+  launcher/Terminal.cpp
+  launcher/ArgParse.cpp
+  launcher/TerminalLaunch.cpp
+  launcher/AutoTunerApp.cpp
+  ocr/OcrModels.cpp
+  diagnostics/Diagnostics.cpp
+)
+target_include_directories(autotuner_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(autotuner_core
+  PUBLIC Qt6::Core Qt6::Concurrent nlohmann_json::nlohmann_json
+  PRIVATE yaml-cpp::yaml-cpp)
+# Single source of truth for the product version: project(VERSION) in the
+# top-level CMakeLists.txt. The port has its own version line, independent of
+# the Python project (autotuner_version.py).
+set(AUTOTUNER_APP_VERSION "${PROJECT_VERSION}")
+set(AUTOTUNER_APP_VERSION "${AUTOTUNER_APP_VERSION}" PARENT_SCOPE)
+target_compile_definitions(autotuner_core PRIVATE
+  AUTOTUNER_RESOURCE_ROOT_DIR="${AUTOTUNER_RESOURCE_ROOT}"
+  AUTOTUNER_APP_VERSION="${AUTOTUNER_APP_VERSION}")
+if(WIN32)
+  target_link_libraries(autotuner_core PRIVATE wbemuuid ole32 oleaut32 shell32)
+endif()
+autotuner_set_warnings(autotuner_core)
+
+# Benchmark engine (model_benchmark.py): core + loopback HTTP.
+add_library(autotuner_bench STATIC tuning/Benchmark.cpp)
+target_link_libraries(autotuner_bench PUBLIC autotuner_core Qt6::Network)
+autotuner_set_warnings(autotuner_bench)
+
+add_executable(autotuner-inspect cli/inspect_main.cpp)
+target_link_libraries(autotuner-inspect PRIVATE autotuner_core autotuner_bench)
+target_compile_definitions(autotuner-inspect PRIVATE AUTOTUNER_VERSION="${PROJECT_VERSION}")
+autotuner_set_warnings(autotuner-inspect)
+
+# autotuner-cli: native replacement for auto_tuner.py (terminal launcher).
+add_executable(autotuner-cli app/cli_main.cpp)
+target_link_libraries(autotuner-cli PRIVATE autotuner_core)
+autotuner_set_warnings(autotuner-cli)
+
+# Windows: copy the Qt runtime DLLs next to the executables so they start
+# without Qt on PATH (double-click, other shells).
+if(WIN32 AND TARGET Qt6::windeployqt)
+  foreach(_app autotuner-cli autotuner-inspect)
+    add_custom_command(TARGET ${_app} POST_BUILD
+      COMMAND Qt6::windeployqt --no-translations --no-system-d3d-compiler --no-system-dxc-compiler --no-opengl-sw
+              "$<TARGET_FILE:${_app}>"
+      COMMENT "windeployqt ${_app}"
+      VERBATIM)
+  endforeach()
+endif()
+
+# Windows: application icon (assets/AutoTuner.ico) and version resource.
+if(WIN32)
+  set(AUTOTUNER_ICON_FILE "${AUTOTUNER_RESOURCE_ROOT}/assets/AutoTuner.ico")
+  string(REPLACE "." "," AUTOTUNER_RC_VERSION "${AUTOTUNER_APP_VERSION}.0")
+  foreach(_app autotuner-cli autotuner-inspect)
+    set(AUTOTUNER_RC_NAME "${_app}")
+    if(_app STREQUAL "autotuner-cli")
+      set(AUTOTUNER_RC_DESCRIPTION "AutoTuner terminal launcher")
+    else()
+      set(AUTOTUNER_RC_DESCRIPTION "AutoTuner inspection tool")
+    endif()
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/app/app.rc.in" "${CMAKE_CURRENT_BINARY_DIR}/${_app}.rc" @ONLY)
+    target_sources(${_app} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/${_app}.rc")
+  endforeach()
+endif()
+
+# ---------------------------------------------------------------------------
+# GUI (port of qt_launcher.py): library + AutoTuner executable (no console).
+if(AUTOTUNER_BUILD_GUI)
+  add_library(autotuner_gui STATIC
+    gui/LanguageUi.cpp
+    gui/ThemeUi.cpp
+    gui/GuiCommon.cpp
+    gui/Widgets.cpp
+    gui/TerminalProcess.cpp
+    gui/ServerProbe.cpp
+    gui/SingleInstance.cpp
+    gui/StartupManager.cpp
+    gui/PathListDialog.cpp
+    gui/MainWindow.cpp
+    gui/MainWindowModels.cpp
+    gui/MainWindowServers.cpp
+    gui/MainWindowExpert.cpp
+    gui/ExpertPanel.cpp
+    gui/MainWindowControl.cpp
+    gui/MainWindowAppearance.cpp
+    gui/ThemeEditorDialog.cpp
+    gui/SettingsDialog.cpp
+    gui/BenchmarkPlan.cpp
+    gui/PerformanceDialogs.cpp
+    gui/MainWindowBenchmark.cpp
+    control/ControlApi.cpp
+    control/ControlCatalogue.cpp
+  )
+  set_target_properties(autotuner_gui PROPERTIES AUTOMOC ON)
+  target_include_directories(autotuner_gui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+  target_link_libraries(autotuner_gui PUBLIC autotuner_core autotuner_bench Qt6::Widgets Qt6::Network)
+  target_compile_definitions(autotuner_gui PRIVATE AUTOTUNER_APP_VERSION="${AUTOTUNER_APP_VERSION}")
+  target_link_libraries(autotuner_gui PUBLIC Qt6::Concurrent)
+  autotuner_set_warnings(autotuner_gui)
+
+  add_executable(AutoTuner WIN32 app/gui_main.cpp)
+  target_link_libraries(AutoTuner PRIVATE autotuner_gui)
+  target_compile_definitions(AutoTuner PRIVATE AUTOTUNER_APP_VERSION="${AUTOTUNER_APP_VERSION}")
+  autotuner_set_warnings(AutoTuner)
+  if(WIN32)
+    target_link_libraries(AutoTuner PRIVATE shell32)
+    set(AUTOTUNER_RC_NAME "AutoTuner")
+    set(AUTOTUNER_RC_DESCRIPTION "AutoTuner")
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/app/app.rc.in" "${CMAKE_CURRENT_BINARY_DIR}/AutoTuner.rc" @ONLY)
+    target_sources(AutoTuner PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/AutoTuner.rc")
+    if(TARGET Qt6::windeployqt)
+      add_custom_command(TARGET AutoTuner POST_BUILD
+        COMMAND Qt6::windeployqt --no-translations --no-system-d3d-compiler --no-system-dxc-compiler --no-opengl-sw
+                "$<TARGET_FILE:AutoTuner>"
+        COMMENT "windeployqt AutoTuner"
+        VERBATIM)
+    endif()
+  endif()
+endif()

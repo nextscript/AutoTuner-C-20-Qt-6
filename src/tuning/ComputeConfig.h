@@ -1,0 +1,98 @@
+#pragma once
+// Port of tuner._compute_config / compute_config: the auto-tuning engine
+// that turns (model, system, profile, options) into a TunedConfig.
+
+#include "gguf/ModelEntry.h"
+#include "hardware/HardwareTypes.h"
+#include "profiles/ModelProfile.h"
+#include "tuning/PerformanceTarget.h"
+#include "tuning/Placement.h"
+#include "tuning/TunedConfig.h"
+
+#include <QMap>
+#include <QString>
+
+#include <optional>
+
+namespace autotuner::tuning {
+
+inline constexpr long long kPromptCacheRamMibDefault = 2048;
+inline constexpr double kPromptCacheUnlimitedReserveGb = 2.0;
+inline constexpr double kDiffusionGemmaRuntimeVramOverheadGb = 1.5;
+
+struct ComputeArgs {
+    gguf::ModelEntry model;
+    hardware::SystemInfo system;
+    profiles::ModelProfile profile;
+    std::optional<gguf::ModelEntry> draftModel;
+    std::optional<long long> userCtx;
+    std::optional<double> ramSafetyGb;
+    std::optional<double> vramSafetyGb;
+    bool forceMlock = false;
+    std::optional<PerformanceTarget> perfTarget;
+    QString mode = QStringLiteral("chat");
+    // Expert-mode overrides
+    bool turboKv = false;
+    QString forceCacheK;
+    QString forceCacheV;
+    std::optional<bool> forceFlashAttn;
+    std::optional<long long> forceNgl;
+    std::optional<long long> forceNCpuMoe;
+    std::optional<long long> forceNParallel;
+    std::optional<long long> forceDraftNMax;
+    std::optional<bool> forceRopeScale;
+    // name -> priority (insertion ordered like the Python dict)
+    QList<std::pair<QString, long long>> gpuPriorities;
+    QString forceGpu;
+    bool noMmprojOffload = false;
+    long long promptCacheRamMib = kPromptCacheRamMibDefault;
+    // Sizes of sidecar files. Python stat()s the mmproj; tests inject it.
+    std::optional<double> mmprojSizeGbOverride;
+    // noncausal_vision_token_budget(model.mmproj); default reads the mmproj.
+    std::optional<long long> visionTokenBudgetOverride;
+    // platform.system() == "Windows" / IsUserAnAdmin() or uid 0.
+    std::optional<bool> isWindowsOverride;
+    std::optional<bool> isAdminOverride;
+    // _memlock_limit_gb(); nullopt = unlimited/not applicable.
+    std::optional<std::optional<double>> memlockLimitGbOverride;
+};
+
+// noncausal_vision_token_budget
+long long noncausalVisionTokenBudget(const std::optional<QString> &mmprojPath);
+inline constexpr long long kGemma4ImageMaxTokens = 1120;
+
+// _compute_config (throws PlacementMemoryError where Python raises MemoryError)
+TunedConfig computeConfigCore(const ComputeArgs &args);
+
+// compute_config: adaptive-memory plan or core + _finalize_runtime_buffers
+// with the multi-GPU context back-off. Throws like the core.
+TunedConfig computeConfig(const ComputeArgs &args);
+
+// Scheduler compute buffers (tuner.py, measured on b11371)
+inline constexpr double kComputeMaskCopiesVram[2] = {2.0, 10.0};
+inline constexpr double kComputeMaskCopiesRam[2] = {1.1, 4.3};
+inline constexpr long long kComputeActivationBytes = 46;
+inline constexpr long long kComputeDefaultEmbd = 4096;
+inline constexpr double kHostRuntimeBaseGb = 0.4;
+inline constexpr double kSplitComputeReserveGbPerGpu = 3.0;
+inline constexpr long long kMinSplitUbatch = 256;
+
+// compute_buffer_estimate_gb -> (VRAM, host RAM) GiB
+std::pair<double, double> computeBufferEstimateGb(long long ctx, long long ubatch, bool splitDevices, bool gpu = true,
+                                                  long long nEmbd = kComputeDefaultEmbd);
+// _split_device_count
+int splitDeviceCount(const TunedConfig &config);
+// _finalize_runtime_buffers (in place); returns the remaining overflow GiB.
+// visionTokenBudget: noncausal_vision_token_budget(model.mmproj) override.
+double finalizeRuntimeBuffers(TunedConfig &config, const gguf::ModelEntry &model, const hardware::SystemInfo &system,
+                              std::optional<long long> visionTokenBudget = std::nullopt);
+
+// adaptive_memory.py
+namespace adaptive {
+bool eligible(const gguf::ModelEntry &model, const hardware::SystemInfo &system);
+bool fits(const TunedConfig &cfg, const hardware::SystemInfo &system, const PerformanceTarget &target,
+          std::optional<double> ramSafety = std::nullopt, std::optional<double> vramSafety = std::nullopt);
+TunedConfig plan(const ComputeArgs &arguments); // throws PlacementMemoryError
+} // namespace adaptive
+
+} // namespace autotuner::tuning
