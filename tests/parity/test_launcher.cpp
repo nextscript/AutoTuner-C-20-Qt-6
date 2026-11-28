@@ -20,6 +20,23 @@
 #include <QTest>
 
 #include <memory>
+
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#include <shlobj.h>
+#endif
+
+// The goldens were recorded without administrator rights. Elevated on
+// Windows (GitHub's hosted runners), a forced mlock is honoured, so the
+// --force-mlock transcript legitimately differs there.
+static bool runningElevated()
+{
+#ifdef Q_OS_WIN
+    return IsUserAnAdmin() != FALSE;
+#else
+    return false;
+#endif
+}
 using namespace autotuner;
 
 namespace {
@@ -208,6 +225,8 @@ private slots:
         QFETCH(int, index);
         const Json &c = golden()["cases"][size_t(index)];
         const QString name = q(c["name"]);
+        if (name == QLatin1String("dry-cpu") && runningElevated())
+            QSKIP("recorded without administrator rights; an elevated process honours --force-mlock");
         const QString dataDir = tmp_.filePath(QStringLiteral("data-") + name);
         QVERIFY(QDir().mkpath(dataDir));
         const QString sysFile = QDir::toNativeSeparators(

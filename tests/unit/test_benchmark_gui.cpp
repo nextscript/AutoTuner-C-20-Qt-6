@@ -59,6 +59,18 @@ static QMessageBox *openMessageBox(QWidget *modal = QApplication::activeModalWid
     return nullptr;
 }
 
+// QMessageBox::setWindowTitle() is a no-op on macOS (message boxes have no
+// title there), so the expected title of a box is empty on that platform.
+static QString boxTitle(const QString &title)
+{
+#ifdef Q_OS_MACOS
+    Q_UNUSED(title);
+    return {};
+#else
+    return title;
+#endif
+}
+
 class BenchmarkGuiTest : public QObject {
     Q_OBJECT
     QTemporaryDir m_dir;
@@ -425,17 +437,20 @@ private slots:
         QVERIFY(window.m_btnPerformanceAnalysis->isEnabled());
 
         QString seenTitle;
+        bool seenBox = false;
         QTimer selectBox; // retries: the box may appear after the first event-loop pass
         connect(&selectBox, &QTimer::timeout, this, [&] {
             if (auto *box = openMessageBox()) {
                 seenTitle = box->windowTitle();
+                seenBox = true;
                 box->accept();
             }
         });
         selectBox.start(20);
         window.m_btnPerformanceAnalysis->click();
         selectBox.stop();
-        QCOMPARE(seenTitle, QStringLiteral("Select a model"));
+        QVERIFY(seenBox);
+        QCOMPARE(seenTitle, boxTitle(QStringLiteral("Select a model")));
 
         gguf::ModelEntry entry;
         entry.name = QStringLiteral("Selected");
@@ -605,7 +620,9 @@ private slots:
         QVERIFY(!window.m_modelList->isEnabled());
         QTRY_VERIFY_WITH_TIMEOUT(!seen.isEmpty(), 10000);
         drive.stop();
-        QVERIFY(seen.startsWith(QLatin1String("OCR preparation failed: Input does not exist: ")));
+        QVERIFY2(seen.startsWith(boxTitle(QStringLiteral("OCR preparation failed"))
+                                 + QLatin1String(": Input does not exist: ")),
+                 qPrintable(seen));
         QTRY_VERIFY(window.m_ocrThread == nullptr);
         QVERIFY(window.m_ocrLockedStates.isEmpty());
         QVERIFY(window.m_modelList->isEnabled());
@@ -664,10 +681,12 @@ private slots:
             QWidget *modal = QApplication::activeModalWidget();
             if (auto *box = openMessageBox(modal)) {
                 boxes << box->windowTitle() + QStringLiteral(" | ") + box->text();
-                if (box->windowTitle() == QLatin1String("Scan every GGUF header?"))
+                if (box->button(QMessageBox::Yes) != nullptr) // only the scan question asks Yes/No
                     box->button(QMessageBox::Yes)->click();
+                else if (auto *close = box->button(QMessageBox::Close))
+                    close->click(); // never open an editor on the desktop
                 else
-                    box->button(QMessageBox::Close)->click(); // never open an editor on the desktop
+                    box->reject();
                 return;
             }
             auto *dialog = qobject_cast<QDialog *>(modal);
@@ -709,11 +728,14 @@ private slots:
         QVERIFY(hint.startsWith(QStringLiteral("Support report creates a redacted, shareable system/model summary.")));
         QCOMPARE(metadataText, QString::fromUtf8("Metadata scan running…"));
         QCOMPARE(boxes.size(), 3);
-        QVERIFY2(boxes[0].startsWith(QStringLiteral("Support report saved | Saved a redacted report with %1 model(s):\n")
+        QVERIFY2(boxes[0].startsWith((boxTitle(QStringLiteral("Support report saved")) + QStringLiteral(" | Saved a redacted report with %1 model(s):\n"))
                                          .arg(window.m_allEntries.size())),
                  qPrintable(boxes[0]));
-        QVERIFY(boxes[1].startsWith(QStringLiteral("Scan every GGUF header? | Scan all GGUF files below 1 active model folder(s)")));
-        QVERIFY2(boxes[2].startsWith(QStringLiteral("Metadata report complete | Scanned ")), qPrintable(boxes[2]));
+        QVERIFY2(boxes[1].startsWith(boxTitle(QStringLiteral("Scan every GGUF header?"))
+                                     + QStringLiteral(" | Scan all GGUF files below 1 active model folder(s)")),
+                 qPrintable(boxes[1]));
+        QVERIFY2(boxes[2].startsWith(boxTitle(QStringLiteral("Metadata report complete")) + QStringLiteral(" | Scanned ")),
+                 qPrintable(boxes[2]));
 
         const QDir reports(QDir(m_dir.path()).filePath(QStringLiteral("reports")));
         const QStringList support = reports.entryList({QStringLiteral("AutoTuner-support-*.txt")}, QDir::Files);
@@ -736,10 +758,12 @@ private slots:
         window.m_diagnosticThread = QThread::create([&release] { release.acquire(); });
         window.m_diagnosticThread->start();
         QString refused;
+        bool refusedBox = false;
         QTimer info;
         connect(&info, &QTimer::timeout, this, [&] {
             if (auto *box = openMessageBox()) {
                 refused = box->windowTitle();
+                refusedBox = true;
                 box->accept();
             }
         });
@@ -747,7 +771,8 @@ private slots:
         QCloseEvent close;
         window.closeEvent(&close);
         QVERIFY(!close.isAccepted());
-        QCOMPARE(refused, QStringLiteral("Metadata scan in progress"));
+        QVERIFY(refusedBox);
+        QCOMPARE(refused, boxTitle(QStringLiteral("Metadata scan in progress")));
         info.stop();
         release.release();
         // The destructor waits for and deletes the thread.
