@@ -61,6 +61,12 @@ if(WIN32)
 endif()
 autotuner_set_warnings(autotuner_bench)
 
+# OCR document workflow (ocr_workflow.py): images via QImage (+ Qt Image
+# Formats for TIFF/WebP), PDF via Qt PDF, HTTP via autotuner_bench.
+add_library(autotuner_ocr STATIC ocr/OcrWorkflow.cpp)
+target_link_libraries(autotuner_ocr PUBLIC autotuner_core autotuner_bench Qt6::Gui Qt6::Pdf)
+autotuner_set_warnings(autotuner_ocr)
+
 add_executable(autotuner-inspect cli/inspect_main.cpp)
 target_link_libraries(autotuner-inspect PRIVATE autotuner_core autotuner_bench)
 target_compile_definitions(autotuner-inspect PRIVATE AUTOTUNER_VERSION="${PROJECT_VERSION}")
@@ -68,7 +74,7 @@ autotuner_set_warnings(autotuner-inspect)
 
 # autotuner-cli: native replacement for auto_tuner.py (terminal launcher).
 add_executable(autotuner-cli app/cli_main.cpp)
-target_link_libraries(autotuner-cli PRIVATE autotuner_core)
+target_link_libraries(autotuner-cli PRIVATE autotuner_core autotuner_ocr)
 autotuner_set_warnings(autotuner-cli)
 
 # Windows: copy the Qt runtime DLLs next to the executables so they start
@@ -124,13 +130,15 @@ if(AUTOTUNER_BUILD_GUI)
     gui/BenchmarkPlan.cpp
     gui/PerformanceDialogs.cpp
     gui/PerformanceAnalysisDialog.cpp
+    gui/OcrDialogs.cpp
+    gui/MainWindowOcr.cpp
     gui/MainWindowBenchmark.cpp
     control/ControlApi.cpp
     control/ControlCatalogue.cpp
   )
   set_target_properties(autotuner_gui PROPERTIES AUTOMOC ON)
   target_include_directories(autotuner_gui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-  target_link_libraries(autotuner_gui PUBLIC autotuner_core autotuner_bench Qt6::Widgets Qt6::Network)
+  target_link_libraries(autotuner_gui PUBLIC autotuner_core autotuner_bench autotuner_ocr Qt6::Widgets Qt6::Network)
   target_compile_definitions(autotuner_gui PRIVATE AUTOTUNER_APP_VERSION="${AUTOTUNER_APP_VERSION}")
   target_link_libraries(autotuner_gui PUBLIC Qt6::Concurrent)
   autotuner_set_warnings(autotuner_gui)

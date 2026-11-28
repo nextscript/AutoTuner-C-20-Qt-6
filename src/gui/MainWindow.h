@@ -8,6 +8,7 @@
 #include "gui/BenchmarkPlan.h"
 #include "gguf/ModelEntry.h"
 #include "gui/ServerProbe.h"
+#include "ocr/OcrWorkflow.h"
 #include "hardware/HardwareTypes.h"
 #include "launcher/BinaryResolver.h"
 #include "profiles/ModelProfile.h"
@@ -58,6 +59,7 @@ class FavoriteStarDelegate;
 class LanguageManager;
 class ResponsiveSystemBar;
 class PerformanceTuneDialog;
+class OcrProgressDialog;
 class TerminalProcess;
 class ThemeManager;
 
@@ -94,6 +96,10 @@ struct ServerRecord {
     QString controlRuntimeId;
     QList<std::shared_ptr<control::ControlRequest>> controlRequests;
     qint64 controlDeadlineMs = 0; // steady clock; 0 = none
+    // OCR job bookkeeping (ocr_prepared_runner / ocr_deadline / ocr_started)
+    std::shared_ptr<ocr::OcrJobRunner> ocrPreparedRunner;
+    qint64 ocrDeadlineMs = 0; // steady clock; 0 = none
+    bool ocrStarted = false;
 };
 
 class MainWindow : public QMainWindow {
@@ -336,6 +342,25 @@ private:
     void onPerformanceTuningCancelled();
     void onPerformanceTuningThreadFinished();
     bool stopBenchmarkForQuit(); // false: the user kept it running / it is still stopping
+
+    // ---- OCR workflow (MainWindowOcr.cpp)
+    void openOcrWorkflow();
+    void onModelActivated(const std::optional<gguf::ModelEntry> &entry);
+    void setOcrControlsLocked(bool locked);
+    bool ocrActive() const;
+    void updateOcrButton(const gguf::ModelEntry &entry);
+    void onOcrPrepared(const std::shared_ptr<ocr::OcrJobRunner> &runner);
+    void onOcrPrepareThreadFinished();
+    void startPendingOcr(const std::shared_ptr<ServerRecord> &record);
+    void onOcrProgress(const QString &stage, int current, int total, const QString &message);
+    void cancelOcrJob();
+    void onOcrFinished(const ocr::OcrJobResult &result);
+    void onOcrFailed(const QString &message);
+    void onOcrThreadFinished();
+    void finishOcrUi();
+    void failPendingOcr(const std::shared_ptr<ServerRecord> &record, const QString &message);
+    void cancelOcrForStopAll();
+    bool stopOcrForQuit(); // false: the worker is still stopping
     void showLongMessage(const QString &title, const QString &message, QMessageBox::Icon icon = QMessageBox::Information);
     static void applyForceOverrides(tuning::ComputeArgs &args, const Json &forceOverrides);
 
@@ -436,6 +461,15 @@ private:
     PerformanceTuneDialog *m_benchmarkDialog = nullptr;
     QHash<QString, BenchmarkCheckpoint> m_benchmarkCheckpoints;
     QHash<QWidget *, bool> m_benchmarkLockedStates;
+    QPushButton *m_btnOcr = nullptr;
+    QThread *m_ocrThread = nullptr;
+    std::shared_ptr<ocr::OcrJobRunner> m_ocrWorkerRunner; // runner of the active prepare/run worker
+    bool m_ocrWorkerIsRun = false;
+    std::shared_ptr<ocr::OcrJobRunner> m_ocrPreparedRunner;
+    QString m_ocrPrepareError;
+    QPointer<OcrProgressDialog> m_ocrProgressDialog;
+    std::shared_ptr<ServerRecord> m_ocrServerRecord;
+    QHash<QWidget *, bool> m_ocrLockedStates;
     bool m_benchmarkRerunReset = false;
     bool m_nativeWindowSetupDone = false;
     struct NativeIconHandle {

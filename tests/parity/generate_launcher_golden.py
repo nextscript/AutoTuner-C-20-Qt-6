@@ -48,7 +48,37 @@ SYSTEMS = {
                        gpu(1, "AMD Radeon RX 9070 XT", "amd", 16304, 14800, 0, "Vulkan", "Vulkan0")]),
 }
 
+OCR_MODELS = HERE.parent / "fixtures" / "gguf-ocr"
+OCR_FIX = HERE.parent / "fixtures" / "ocr"
+FAKE_SERVER = HERE.parent.parent / "build" / "ci" / "fake_llama_server.exe"
+QT_BIN = os.environ.get("AUTOTUNER_QT_BIN", r"C:\Qt\6.10.3\msvc2022_64\bin")
+
+
+def build_ocr_models():
+    """Two OCR models in their own folder (the main fixture menus stay unchanged)."""
+    if OCR_MODELS.exists():
+        return
+    import generate_golden as gg
+
+    gg.write_gguf(OCR_MODELS / "glm" / "GLM-OCR-0.9B-Q8_0.gguf", gg.arch_kv("llama", 4, 8192), gg.blk_tensors(4))
+    gg.write_gguf(OCR_MODELS / "glm" / "mmproj-GLM-OCR-0.9B-F16.gguf", [("general.architecture", gg.STR, "clip")])
+    gg.write_gguf(OCR_MODELS / "unlimited" / "Unlimited-OCR-3B-Q4_K_M.gguf", gg.arch_kv("llama", 4, 8192),
+                  gg.blk_tensors(4))
+    gg.write_gguf(OCR_MODELS / "unlimited" / "mmproj-Unlimited-OCR-3B-F16.gguf",
+                  [("general.architecture", gg.STR, "clip")])
+
+
+def free_port():
+    import socket
+
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
 M = ["--models-path", "<MODELS>", "--settings-path", "<SETTINGS>"]
+O = ["--models-path", "<OCRMODELS>", "--settings-path", "<SETTINGS>"]
+OCR_IN = ["--ocr-input", r"<OCRFIX>\inputs\gray.png", "--ocr-input", r"<OCRFIX>\docs", "--ocr-output", r"<DATA>\ocr"]
 S = ["--server", MISSING]
 CASES = [
     # argparse surface
@@ -104,6 +134,27 @@ CASES = [
     dict(name="diagnose-no-server", argv=[*M, "--diagnose=Mixtral"]),
     # fork discovery on this machine (no --server)
     dict(name="forks-dry", argv=[*M, "--model", "Llama-3-8B", "--dry-run"]),
+    # OCR workflow (own model folder; <FAKE> is the native fake_llama_server)
+    dict(columns=1000, name="ocr-dry", argv=[*O, *S, "--model", "GLM-OCR", "--non-interactive", "--dry-run", *OCR_IN]),
+    dict(columns=1000, name="ocr-novision", argv=[*O, *S, "--model", "GLM-OCR", "--non-interactive", "--dry-run", "--novision",
+                                    *OCR_IN]),
+    dict(columns=1000, name="ocr-unlimited-dry", argv=[*O, *S, "--model", "Unlimited-OCR", "--non-interactive", "--dry-run",
+                                         "--ocr-prompt", "Custom prompt", "--ocr-format", "text", *OCR_IN]),
+    # Interactive: --model with --dry-run is non-interactive in auto_tuner.py, so
+    # the menu is used: pick 1, features, OCR prompts, decline the run, quit.
+    dict(columns=1000, tty=True, name="ocr-interactive-accept", argv=[*O, *S],
+         stdin="1\n\n\ny\n<OCRFIX>\\inputs\\gray.png; <OCRFIX>\\inputs\\rgba.png ;\n<DATA>\\ocr\nMy prompt\nn\nq\n"),
+    dict(columns=1000, tty=True, name="ocr-interactive-defaults", argv=[*O, *S],
+         stdin="1\n\n\n\n<OCRFIX>\\inputs\\gray.png\n\n\nn\nq\n"),
+    dict(columns=1000, tty=True, name="ocr-interactive-decline", argv=[*O, *S], stdin="1\n\n\nn\nn\nq\n"),
+    dict(columns=1000, tty=True, name="ocr-interactive-no-input", argv=[*O, *S], stdin="1\n\n\ny\n  \n"),
+    dict(columns=1000, tty=True, name="ocr-interactive-eof", argv=[*O, *S], stdin="1\n\n\ny\n"),
+    dict(columns=1000, name="ocr-job", argv=[*O, "--server", "<FAKE>", "--port", "<PORT>", "--model", "GLM-OCR", "--non-interactive",
+                               "--ocr-input", r"<OCRFIX>\inputs\gray.png", "--ocr-input", r"<OCRFIX>\docs\three.pdf",
+                               "--ocr-pages", "1", "--ocr-dpi", "72", "--ocr-output", r"<DATA>\ocr"]),
+    dict(columns=1000, name="ocr-job-bad-range", argv=[*O, "--server", "<FAKE>", "--port", "<PORT>", "--model", "GLM-OCR",
+                                         "--non-interactive", "--ocr-input", r"<OCRFIX>\docs\three.pdf",
+                                         "--ocr-pages", "9", "--ocr-output", r"<DATA>\ocr"]),
 ]
 
 
@@ -153,6 +204,10 @@ def env_for(case, data_dir, sys_file):
 
 
 def main():
+    build_ocr_models()
+    if not FAKE_SERVER.is_file():
+        raise SystemExit(f"build first: {FAKE_SERVER} is needed for the OCR job transcripts")
+    os.environ["PATH"] = QT_BIN + os.pathsep + os.environ.get("PATH", "")
     rows = []
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
@@ -163,27 +218,38 @@ def main():
         for case in CASES:
             data_dir = tmp / f"data-{case['name']}"
             data_dir.mkdir()
-            subst = {"<MODELS>": str(MODELS), "<SETTINGS>": str(SETTINGS)}
-            argv = []
-            for a in case["argv"]:
+            port = str(free_port())
+            subst = {"<MODELS>": str(MODELS), "<SETTINGS>": str(SETTINGS), "<OCRMODELS>": str(OCR_MODELS),
+                     "<OCRFIX>": str(OCR_FIX), "<FAKE>": str(FAKE_SERVER), "<PORT>": port, "<DATA>": str(data_dir)}
+
+            def fill(text: str) -> str:
                 for k, v in subst.items():
-                    a = a.replace(k, v)
-                argv.append(a)
+                    text = text.replace(k, v)
+                return text
+
+            argv = [fill(a) for a in case["argv"]]
             sys_file = sys_files[case.get("system", "nv16")]
             proc = subprocess.run([sys.executable, str(HERE / "launcher_runner.py"), *argv],
-                                  input=case.get("stdin", "").encode("utf-8"), capture_output=True,
+                                  input=fill(case.get("stdin", "")).encode("utf-8"), capture_output=True,
                                   env=env_for(case, data_dir, sys_file), cwd=str(REPO), timeout=300)
 
             def norm(raw: bytes) -> str:
+                import re
+
                 text = raw.decode("utf-8", errors="replace").replace("\r\n", "\n")
-                for token, value in (("<MODELS>", str(MODELS)), ("<SETTINGS>", str(SETTINGS)),
-                                     ("<DATA>", str(data_dir)), ("<SYS>", str(sys_file))):
+                for token, value in (("<OCRMODELS>", str(OCR_MODELS)), ("<MODELS>", str(MODELS)),
+                                     ("<SETTINGS>", str(SETTINGS)), ("<OCRFIX>", str(OCR_FIX)),
+                                     ("<FAKE>", str(FAKE_SERVER)), ("<DATA>", str(data_dir)),
+                                     ("<SYS>", str(sys_file)), ("<CWD>", str(REPO))):
                     text = text.replace(value, token)
-                return text
+                if case["name"].startswith("ocr-job"):
+                    text = text.replace(port, "<PORT>")
+                return re.sub(r"AutoTuner-OCR-\d{8}-\d{6}(-\d+)?", "AutoTuner-OCR-<STAMP>", text)
 
             rows.append({**case, "out": norm(proc.stdout), "err": norm(proc.stderr), "code": proc.returncode})
             print(f"{case['name']:<28} exit {proc.returncode}")
-    OUT.write_text(json.dumps({"models_path": str(MODELS), "app_version": app_version(), "systems": SYSTEMS, "missing_server": MISSING, "cases": rows, "ocr": ocr_cases()}, ensure_ascii=False,
+    OUT.write_text(json.dumps({"models_path": str(MODELS), "ocr_models_path": str(OCR_MODELS),
+                               "fake_server_path": str(FAKE_SERVER), "app_version": app_version(), "systems": SYSTEMS, "missing_server": MISSING, "cases": rows, "ocr": ocr_cases()}, ensure_ascii=False,
                               indent=1) + "\n", encoding="utf-8")
     print(f"wrote {OUT}: {len(rows)} transcripts")
 

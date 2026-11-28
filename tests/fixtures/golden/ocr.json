@@ -1,0 +1,2629 @@
+{
+ "fixtures_root": "C:\\GithubRepo\\AutoTuner-C-20-Qt-6\\tests\\fixtures\\ocr",
+ "page_ranges": [
+  {
+   "spec": "",
+   "count": 3,
+   "out": [
+    0,
+    1,
+    2
+   ]
+  },
+  {
+   "spec": "1-3,5",
+   "count": 5,
+   "out": [
+    0,
+    1,
+    2,
+    4
+   ]
+  },
+  {
+   "spec": " 2 , 4-4 ",
+   "count": 4,
+   "out": [
+    1,
+    3
+   ]
+  },
+  {
+   "spec": "3-1",
+   "count": 3,
+   "error": "invalid page range: '3-1'"
+  },
+  {
+   "spec": "0",
+   "count": 3,
+   "error": "invalid page range: '0'"
+  },
+  {
+   "spec": "1-",
+   "count": 3,
+   "error": "invalid page range: '1-'"
+  },
+  {
+   "spec": "-2",
+   "count": 3,
+   "error": "invalid page range: '-2'"
+  },
+  {
+   "spec": "a",
+   "count": 3,
+   "error": "invalid page number: 'a'"
+  },
+  {
+   "spec": "1,,2",
+   "count": 3,
+   "out": [
+    0,
+    1
+   ]
+  },
+  {
+   "spec": "5",
+   "count": 3,
+   "error": "page 5 exceeds document page count 3"
+  },
+  {
+   "spec": "²",
+   "count": 3,
+   "error": "invalid literal for int() with base 10: '²'"
+  },
+  {
+   "spec": "١-٢",
+   "count": 3,
+   "out": [
+    0,
+    1
+   ]
+  },
+  {
+   "spec": "1-2-3",
+   "count": 3,
+   "error": "invalid page range: '1-2-3'"
+  },
+  {
+   "spec": "  ",
+   "count": 2,
+   "out": [
+    0,
+    1
+   ]
+  },
+  {
+   "spec": ",",
+   "count": 2,
+   "error": "page range selects no pages"
+  },
+  {
+   "spec": "",
+   "count": 0,
+   "out": []
+  },
+  {
+   "spec": "1",
+   "count": -1,
+   "error": "page_count must not be negative"
+  },
+  {
+   "spec": "1 - 2",
+   "count": 3,
+   "out": [
+    0,
+    1
+   ]
+  },
+  {
+   "spec": "01-002",
+   "count": 3,
+   "out": [
+    0,
+    1
+   ]
+  },
+  {
+   "spec": "2,1,2",
+   "count": 3,
+   "out": [
+    0,
+    1
+   ]
+  },
+  {
+   "spec": "1-1",
+   "count": 0,
+   "error": "page 1 exceeds document page count 0"
+  }
+ ],
+ "grounding": [
+  {
+   "in": "plain text",
+   "out": "plain text"
+  },
+  {
+   "in": "<|ref|>Title<|/ref|><|det|>[[1,2,3,4]]<|/det|>\nBody",
+   "out": "Title\nBody"
+  },
+  {
+   "in": "<|DET|>multi\nline<|/det|>keep",
+   "out": "keep"
+  },
+  {
+   "in": "text [1, 2, 3, 4] hello\nTable [5,6,7,8]\n  title [9] x\nnot a box [1,2]",
+   "out": "hello\ntitle [9] x\nnot a box [1,2]"
+  },
+  {
+   "in": "Answer<|endoftext|><|EOS|><|end_of_sentence|>",
+   "out": "Answer"
+  },
+  {
+   "in": "The image is too blurry to read.\nline 2\nline 3\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "out": "line 2\nline 3\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  },
+  {
+   "in": "Cannot recognize this.\nshort\nlines\nonly",
+   "out": "Cannot recognize this.\nshort\nlines\nonly"
+  },
+  {
+   "in": "No readable text found\n\n\nyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "out": "No readable text found\n\n\nyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+  },
+  {
+   "in": "No text content\na\nb\nzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+   "out": "a\nb\nzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+  },
+  {
+   "in": "  \n header [1,2] \n",
+   "out": "header [1,2]"
+  },
+  {
+   "in": "first\r\nsecond\rthird fourth\u000bfifth",
+   "out": "first\r\nsecond\rthird fourth\u000bfifth"
+  }
+ ],
+ "redact": [
+  {
+   "in": [
+    "llama-server",
+    "--api-key",
+    "s3cret",
+    "-m",
+    "m.gguf"
+   ],
+   "out": [
+    "llama-server",
+    "--api-key",
+    "<redacted>",
+    "-m",
+    "m.gguf"
+   ]
+  },
+  {
+   "in": [
+    "x",
+    "--hf-token=abc",
+    "-hft",
+    "t",
+    "--port",
+    "1"
+   ],
+   "out": [
+    "x",
+    "--hf-token=<redacted>",
+    "-hft",
+    "<redacted>",
+    "--port",
+    "1"
+   ]
+  },
+  {
+   "in": [
+    "x",
+    "--mcp-servers-json"
+   ],
+   "out": [
+    "x",
+    "--mcp-servers-json"
+   ]
+  },
+  {
+   "in": [
+    "--connect-code=1=2",
+    "--api-keys",
+    "v"
+   ],
+   "out": [
+    "--connect-code=<redacted>",
+    "--api-keys",
+    "v"
+   ]
+  }
+ ],
+ "stems": [
+  {
+   "in": "C:/docs/Report 2026 (final).pdf",
+   "out": "Report-2026-final"
+  },
+  {
+   "in": "a/.hidden.png",
+   "out": "hidden"
+  },
+  {
+   "in": "x/---.png",
+   "out": "document"
+  },
+  {
+   "in": "y/ü-ß.png",
+   "out": "document"
+  },
+  {
+   "in": "z/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png",
+   "out": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+   "in": "plain.tar.gz",
+   "out": "plain.tar"
+  },
+  {
+   "in": "noext",
+   "out": "noext"
+  },
+  {
+   "in": "dir/name.",
+   "out": "name"
+  },
+  {
+   "in": "...",
+   "out": "document"
+  }
+ ],
+ "urls": [
+  {
+   "host": "127.0.0.1",
+   "port": 8080,
+   "out": "http://127.0.0.1:8080"
+  },
+  {
+   "host": "0.0.0.0",
+   "port": 1,
+   "out": "http://127.0.0.1:1"
+  },
+  {
+   "host": "",
+   "port": 2,
+   "out": "http://127.0.0.1:2"
+  },
+  {
+   "host": "::",
+   "port": 3,
+   "out": "http://127.0.0.1:3"
+  },
+  {
+   "host": "[::]",
+   "port": 4,
+   "out": "http://127.0.0.1:4"
+  },
+  {
+   "host": "::1",
+   "port": 5,
+   "out": "http://[::1]:5"
+  },
+  {
+   "host": "[fe80::1]",
+   "port": 6,
+   "out": "http://[fe80::1]:6"
+  },
+  {
+   "host": " host.local ",
+   "port": 7,
+   "out": "http://host.local:7"
+  }
+ ],
+ "splitlines": [
+  {
+   "in": "a\nb",
+   "out": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "in": "a\r\nb\rc",
+   "out": [
+    "a",
+    "b",
+    "c"
+   ]
+  },
+  {
+   "in": "a\n",
+   "out": [
+    "a"
+   ]
+  },
+  {
+   "in": "\n",
+   "out": [
+    ""
+   ]
+  },
+  {
+   "in": "",
+   "out": []
+  },
+  {
+   "in": "x y zw",
+   "out": [
+    "x",
+    "y",
+    "z",
+    "w"
+   ]
+  },
+  {
+   "in": "a\u001cb\u001dc\u001ed\u000be\ff",
+   "out": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e",
+    "f"
+   ]
+  },
+  {
+   "in": "a\n\nb",
+   "out": [
+    "a",
+    "",
+    "b"
+   ]
+  }
+ ],
+ "options": [
+  {
+   "in": {
+    "fmt": " TEXT ",
+    "dpi": 10,
+    "tokens": 0,
+    "timeout": 5,
+    "inputs": [
+     "a/b/",
+     "C:/x//y/./z.pdf"
+    ],
+    "out": "out//dir/"
+   },
+   "out": {
+    "inputs": [
+     "a\\b",
+     "C:\\x\\y\\z.pdf"
+    ],
+    "output_dir": "out\\dir",
+    "prompt": " p ",
+    "max_tokens": 1,
+    "dpi": 72,
+    "page_range": "1-2",
+    "output_format": "text",
+    "request_timeout_seconds": 10
+   }
+  },
+  {
+   "in": {
+    "fmt": "html",
+    "dpi": 9999,
+    "tokens": 999999,
+    "timeout": 99999,
+    "inputs": [],
+    "out": ""
+   },
+   "out": {
+    "inputs": [],
+    "output_dir": ".",
+    "prompt": " p ",
+    "max_tokens": 32768,
+    "dpi": 600,
+    "page_range": "1-2",
+    "output_format": "markdown",
+    "request_timeout_seconds": 7200
+   }
+  },
+  {
+   "in": {
+    "fmt": "",
+    "dpi": 220,
+    "tokens": 4096,
+    "timeout": 1200,
+    "inputs": [
+     "."
+    ],
+    "out": "."
+   },
+   "out": {
+    "inputs": [
+     "."
+    ],
+    "output_dir": ".",
+    "prompt": " p ",
+    "max_tokens": 4096,
+    "dpi": 220,
+    "page_range": "1-2",
+    "output_format": "markdown",
+    "request_timeout_seconds": 1200
+   }
+  }
+ ],
+ "discover": [
+  "<FIX>\\tree\\.hidden.png",
+  "<FIX>\\tree\\b.jpeg",
+  "<FIX>\\tree\\a\\B.png",
+  "<FIX>\\tree\\Z\\x.PDF",
+  "<FIX>\\inputs\\gray.png"
+ ],
+ "jobs": [
+  {
+   "name": "images",
+   "case": {
+    "name": "images",
+    "inputs": [
+     "inputs/rgba.png",
+     "inputs/gray.png",
+     "inputs/palette.png",
+     "inputs/photo.jpg",
+     "inputs/img.bmp",
+     "inputs/img.webp"
+    ],
+    "prompt": "Read this.",
+    "max_tokens": 1234,
+    "keep_rendered": true
+   },
+   "result": {
+    "total_pages": 6,
+    "completed_pages": 6,
+    "failed_pages": 0,
+    "cancelled": false,
+    "combined_output": "<OUT>\\out\\AutoTuner-OCR-<STAMP>\\OCR-result.md"
+   },
+   "events": [
+    [
+     "prepare",
+     1,
+     6,
+     "Preparing rgba.png"
+    ],
+    [
+     "prepare",
+     2,
+     6,
+     "Preparing gray.png"
+    ],
+    [
+     "prepare",
+     3,
+     6,
+     "Preparing palette.png"
+    ],
+    [
+     "prepare",
+     4,
+     6,
+     "Preparing photo.jpg"
+    ],
+    [
+     "prepare",
+     5,
+     6,
+     "Preparing img.bmp"
+    ],
+    [
+     "prepare",
+     6,
+     6,
+     "Preparing img.webp"
+    ],
+    [
+     "render",
+     1,
+     6,
+     "Rendering rgba.png, page 1"
+    ],
+    [
+     "ocr",
+     1,
+     6,
+     "OCR rgba.png, page 1"
+    ],
+    [
+     "render",
+     2,
+     6,
+     "Rendering gray.png, page 1"
+    ],
+    [
+     "ocr",
+     2,
+     6,
+     "OCR gray.png, page 1"
+    ],
+    [
+     "render",
+     3,
+     6,
+     "Rendering palette.png, page 1"
+    ],
+    [
+     "ocr",
+     3,
+     6,
+     "OCR palette.png, page 1"
+    ],
+    [
+     "render",
+     4,
+     6,
+     "Rendering photo.jpg, page 1"
+    ],
+    [
+     "ocr",
+     4,
+     6,
+     "OCR photo.jpg, page 1"
+    ],
+    [
+     "render",
+     5,
+     6,
+     "Rendering img.bmp, page 1"
+    ],
+    [
+     "ocr",
+     5,
+     6,
+     "OCR img.bmp, page 1"
+    ],
+    [
+     "render",
+     6,
+     6,
+     "Rendering img.webp, page 1"
+    ],
+    [
+     "ocr",
+     6,
+     6,
+     "OCR img.webp, page 1"
+    ]
+   ],
+   "files": {
+    "out/AutoTuner-OCR-<STAMP>/manifest.json": {
+     "json": {
+      "manifest_version": 1,
+      "status": "completed",
+      "created_utc": "<TS>",
+      "model": "Fake OCR",
+      "model_alias": "ocr-alias",
+      "llama_build": 12345,
+      "base_url": "http://127.0.0.1:<PORT>",
+      "server_command": [
+       "llama-server",
+       "--api-key",
+       "<redacted>",
+       "-m",
+       "x.gguf"
+      ],
+      "options": {
+       "inputs": [
+        "<FIX>\\inputs\\rgba.png",
+        "<FIX>\\inputs\\gray.png",
+        "<FIX>\\inputs\\palette.png",
+        "<FIX>\\inputs\\photo.jpg",
+        "<FIX>\\inputs\\img.bmp",
+        "<FIX>\\inputs\\img.webp"
+       ],
+       "output_dir": "<OUT>\\out",
+       "prompt": "Read this.",
+       "max_tokens": 1234,
+       "dpi": 220,
+       "page_range": "",
+       "output_format": "markdown",
+       "keep_rendered": true,
+       "strip_grounding": false,
+       "continue_on_error": true,
+       "request_timeout_seconds": 1200,
+       "stop_server_when_done": true
+      },
+      "sources": [
+       {
+        "path": "<FIX>\\inputs\\rgba.png",
+        "sha256": "7bde5b818e0114ed5d922683b211603f3d0e264919a594c321081eef6e738ef2",
+        "kind": "image",
+        "selected_pages": [
+         1
+        ]
+       },
+       {
+        "path": "<FIX>\\inputs\\gray.png",
+        "sha256": "a1cac62b2498f577fb34c7df3bc0acede1655091e8d395a0b1ef2eabf12ac5ec",
+        "kind": "image",
+        "selected_pages": [
+         1
+        ]
+       },
+       {
+        "path": "<FIX>\\inputs\\palette.png",
+        "sha256": "e18d48a739ec9e535e26215848abdf421ecb575aaec67641547ea56a0aa4833e",
+        "kind": "image",
+        "selected_pages": [
+         1
+        ]
+       },
+       {
+        "path": "<FIX>\\inputs\\photo.jpg",
+        "sha256": "224d6605bd9a23aee4a162ee196627808ec1b1857a779548193599c2dfe1074d",
+        "kind": "image",
+        "selected_pages": [
+         1
+        ]
+       },
+       {
+        "path": "<FIX>\\inputs\\img.bmp",
+        "sha256": "2cb325e39e13f6d2ba1337a278152e9ddb341b4b8906096a98113d5a106f2be8",
+        "kind": "image",
+        "selected_pages": [
+         1
+        ]
+       },
+       {
+        "path": "<FIX>\\inputs\\img.webp",
+        "sha256": "e3f5cc4f6031ea021be36b3cfccfeb9c9ebda4c74adbab720a9f88a1eb470012",
+        "kind": "image",
+        "selected_pages": [
+         1
+        ]
+       }
+      ],
+      "pages": [
+       {
+        "source": "<FIX>\\inputs\\rgba.png",
+        "page": 1,
+        "output_file": "pages\\rgba-page-0001.md",
+        "characters": 67,
+        "elapsed_seconds": 0,
+        "error": ""
+       },
+       {
+        "source": "<FIX>\\inputs\\gray.png",
+        "page": 1,
+        "output_file": "pages\\gray-page-0001.md",
+        "characters": 68,
+        "elapsed_seconds": 0,
+        "error": ""
+       },
+       {
+        "source": "<FIX>\\inputs\\palette.png",
+        "page": 1,
+        "output_file": "pages\\palette-page-0001.md",
+        "characters": 67,
+        "elapsed_seconds": 0,
+        "error": ""
+       },
+       {
+        "source": "<FIX>\\inputs\\photo.jpg",
+        "page": 1,
+        "output_file": "pages\\photo-page-0001.md",
+        "characters": 67,
+        "elapsed_seconds": 0,
+        "error": ""
+       },
+       {
+        "source": "<FIX>\\inputs\\img.bmp",
+        "page": 1,
+        "output_file": "pages\\img-page-0001.md",
+        "characters": 67,
+        "elapsed_seconds": 0,
+        "error": ""
+       },
+       {
+        "source": "<FIX>\\inputs\\img.webp",
+        "page": 1,
+        "output_file": "pages\\img-2-page-0001.md",
+        "characters": 69,
+        "elapsed_seconds": 0,
+        "error": ""
+       }
+      ],
+      "error": ""
+     }
+    },
+    "out/AutoTuner-OCR-<STAMP>/OCR-result.md": {
+     "text": "# rgba.png\n\n\n## Page 1\n\nPage 40x30 rgb\nprompt: Read this.\nmax_tokens: 1234\nmodel: ocr-alias\n\n# gray.png\n\n\n## Page 1\n\nPage 25x20 gray\nprompt: Read this.\nmax_tokens: 1234\nmodel: ocr-alias\n\n# palette.png\n\n\n## Page 1\n\nPage 30x30 rgb\nprompt: Read this.\nmax_tokens: 1234\nmodel: ocr-alias\n\n# photo.jpg\n\n\n## Page 1\n\nPage 40x60 rgb\nprompt: Read this.\nmax_tokens: 1234\nmodel: ocr-alias\n\n# img.bmp\n\n\n## Page 1\n\nPage 33x22 rgb\nprompt: Read this.\nmax_tokens: 1234\nmodel: ocr-alias\n\n# img.webp\n\n\n## Page 1\n\nPage 200x150 rgb\nprompt: Read this.\nmax_tokens: 1234\nmodel: ocr-alias\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/pages/gray-page-0001.md": {
+     "text": "Page 25x20 gray\nprompt: Read this.\nmax_tokens: 1234\nmodel: ocr-alias\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/pages/img-2-page-0001.md": {
+     "text": "Page 200x150 rgb\nprompt: Read this.\nmax_tokens: 1234\nmodel: ocr-alias\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/pages/img-page-0001.md": {
+     "text": "Page 33x22 rgb\nprompt: Read this.\nmax_tokens: 1234\nmodel: ocr-alias\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/pages/palette-page-0001.md": {
+     "text": "Page 30x30 rgb\nprompt: Read this.\nmax_tokens: 1234\nmodel: ocr-alias\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/pages/photo-page-0001.md": {
+     "text": "Page 40x60 rgb\nprompt: Read this.\nmax_tokens: 1234\nmodel: ocr-alias\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/pages/rgba-page-0001.md": {
+     "text": "Page 40x30 rgb\nprompt: Read this.\nmax_tokens: 1234\nmodel: ocr-alias\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/rendered/gray-page-0001.png": {
+     "png": [
+      25,
+      20,
+      "gray"
+     ]
+    },
+    "out/AutoTuner-OCR-<STAMP>/rendered/img-2-page-0001.png": {
+     "png": [
+      200,
+      150,
+      "rgb"
+     ]
+    },
+    "out/AutoTuner-OCR-<STAMP>/rendered/img-page-0001.png": {
+     "png": [
+      33,
+      22,
+      "rgb"
+     ]
+    },
+    "out/AutoTuner-OCR-<STAMP>/rendered/palette-page-0001.png": {
+     "png": [
+      30,
+      30,
+      "rgb"
+     ]
+    },
+    "out/AutoTuner-OCR-<STAMP>/rendered/photo-page-0001.png": {
+     "png": [
+      40,
+      60,
+      "rgb"
+     ]
+    },
+    "out/AutoTuner-OCR-<STAMP>/rendered/rgba-page-0001.png": {
+     "png": [
+      40,
+      30,
+      "rgb"
+     ]
+    }
+   }
+  },
+  {
+   "name": "frames",
+   "case": {
+    "name": "frames",
+    "inputs": [
+     "inputs/anim.gif",
+     "inputs/anim3.gif",
+     "inputs/scan.tif"
+    ],
+    "prompt": "Frames",
+    "page_range": "2",
+    "keep_rendered": true
+   },
+   "result": {
+    "total_pages": 3,
+    "completed_pages": 3,
+    "failed_pages": 0,
+    "cancelled": false,
+    "combined_output": "<OUT>\\out\\AutoTuner-OCR-<STAMP>\\OCR-result.md"
+   },
+   "events": [
+    [
+     "prepare",
+     1,
+     3,
+     "Preparing anim.gif"
+    ],
+    [
+     "prepare",
+     2,
+     3,
+     "Preparing anim3.gif"
+    ],
+    [
+     "prepare",
+     3,
+     3,
+     "Preparing scan.tif"
+    ],
+    [
+     "render",
+     1,
+     3,
+     "Rendering anim.gif, page 1"
+    ],
+    [
+     "ocr",
+     1,
+     3,
+     "OCR anim.gif, page 1"
+    ],
+    [
+     "render",
+     2,
+     3,
+     "Rendering anim3.gif, page 2"
+    ],
+    [
+     "ocr",
+     2,
+     3,
+     "OCR anim3.gif, page 2"
+    ],
+    [
+     "render",
+     3,
+     3,
+     "Rendering scan.tif, page 2"
+    ],
+    [
+     "ocr",
+     3,
+     3,
+     "OCR scan.tif, page 2"
+    ]
+   ],
+   "files": {
+    "out/AutoTuner-OCR-<STAMP>/manifest.json": {
+     "json": {
+      "manifest_version": 1,
+      "status": "completed",
+      "created_utc": "<TS>",
+      "model": "Fake OCR",
+      "model_alias": "ocr-alias",
+      "llama_build": 12345,
+      "base_url": "http://127.0.0.1:<PORT>",
+      "server_command": [
+       "llama-server",
+       "--api-key",
+       "<redacted>",
+       "-m",
+       "x.gguf"
+      ],
+      "options": {
+       "inputs": [
+        "<FIX>\\inputs\\anim.gif",
+        "<FIX>\\inputs\\anim3.gif",
+        "<FIX>\\inputs\\scan.tif"
+       ],
+       "output_dir": "<OUT>\\out",
+       "prompt": "Frames",
+       "max_tokens": 4096,
+       "dpi": 220,
+       "page_range": "2",
+       "output_format": "markdown",
+       "keep_rendered": true,
+       "strip_grounding": false,
+       "continue_on_error": true,
+       "request_timeout_seconds": 1200,
+       "stop_server_when_done": true
+      },
+      "sources": [
+       {
+        "path": "<FIX>\\inputs\\anim.gif",
+        "sha256": "cbfa2f2775a70ee5a75fb89ad98b58616bb136278f5dea473ef25c63e6022a1a",
+        "kind": "image",
+        "selected_pages": [
+         1
+        ]
+       },
+       {
+        "path": "<FIX>\\inputs\\anim3.gif",
+        "sha256": "d2216f012358f4a8436d890fec57800fabc4ee4a6167b467f42b25f790d1f719",
+        "kind": "image",
+        "selected_pages": [
+         2
+        ]
+       },
+       {
+        "path": "<FIX>\\inputs\\scan.tif",
+        "sha256": "ef49b600d8a3b2102b4df0a38b53d32ec1ffda83bbf9077b6500b76bf268a94f",
+        "kind": "image",
+        "selected_pages": [
+         2
+        ]
+       }
+      ],
+      "pages": [
+       {
+        "source": "<FIX>\\inputs\\anim.gif",
+        "page": 1,
+        "output_file": "pages\\anim-page-0001.md",
+        "characters": 63,
+        "elapsed_seconds": 0,
+        "error": ""
+       },
+       {
+        "source": "<FIX>\\inputs\\anim3.gif",
+        "page": 2,
+        "output_file": "pages\\anim3-page-0002.md",
+        "characters": 63,
+        "elapsed_seconds": 0,
+        "error": ""
+       },
+       {
+        "source": "<FIX>\\inputs\\scan.tif",
+        "page": 2,
+        "output_file": "pages\\scan-page-0002.md",
+        "characters": 63,
+        "elapsed_seconds": 0,
+        "error": ""
+       }
+      ],
+      "error": ""
+     }
+    },
+    "out/AutoTuner-OCR-<STAMP>/OCR-result.md": {
+     "text": "# anim.gif\n\n\n## Page 1\n\nPage 20x10 rgb\nprompt: Frames\nmax_tokens: 4096\nmodel: ocr-alias\n\n# anim3.gif\n\n\n## Page 2\n\nPage 20x10 rgb\nprompt: Frames\nmax_tokens: 4096\nmodel: ocr-alias\n\n# scan.tif\n\n\n## Page 2\n\nPage 30x20 rgb\nprompt: Frames\nmax_tokens: 4096\nmodel: ocr-alias\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/pages/anim-page-0001.md": {
+     "text": "Page 20x10 rgb\nprompt: Frames\nmax_tokens: 4096\nmodel: ocr-alias\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/pages/anim3-page-0002.md": {
+     "text": "Page 20x10 rgb\nprompt: Frames\nmax_tokens: 4096\nmodel: ocr-alias\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/pages/scan-page-0002.md": {
+     "text": "Page 30x20 rgb\nprompt: Frames\nmax_tokens: 4096\nmodel: ocr-alias\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/rendered/anim-page-0001.png": {
+     "png": [
+      20,
+      10,
+      "rgb"
+     ]
+    },
+    "out/AutoTuner-OCR-<STAMP>/rendered/anim3-page-0002.png": {
+     "png": [
+      20,
+      10,
+      "rgb"
+     ]
+    },
+    "out/AutoTuner-OCR-<STAMP>/rendered/scan-page-0002.png": {
+     "png": [
+      30,
+      20,
+      "rgb"
+     ]
+    }
+   }
+  },
+  {
+   "name": "pdf-text",
+   "case": {
+    "name": "pdf-text",
+    "inputs": [
+     "docs/three.pdf"
+    ],
+    "prompt": "PDF",
+    "dpi": 100,
+    "page_range": "1,3",
+    "output_format": "text",
+    "keep_rendered": true
+   },
+   "result": {
+    "total_pages": 2,
+    "completed_pages": 2,
+    "failed_pages": 0,
+    "cancelled": false,
+    "combined_output": "<OUT>\\out\\AutoTuner-OCR-<STAMP>\\OCR-result.txt"
+   },
+   "events": [
+    [
+     "prepare",
+     1,
+     1,
+     "Preparing three.pdf"
+    ],
+    [
+     "render",
+     1,
+     2,
+     "Rendering three.pdf, page 1"
+    ],
+    [
+     "ocr",
+     1,
+     2,
+     "OCR three.pdf, page 1"
+    ],
+    [
+     "render",
+     2,
+     2,
+     "Rendering three.pdf, page 3"
+    ],
+    [
+     "ocr",
+     2,
+     2,
+     "OCR three.pdf, page 3"
+    ]
+   ],
+   "files": {
+    "out/AutoTuner-OCR-<STAMP>/manifest.json": {
+     "json": {
+      "manifest_version": 1,
+      "status": "completed",
+      "created_utc": "<TS>",
+      "model": "Fake OCR",
+      "model_alias": "ocr-alias",
+      "llama_build": 12345,
+      "base_url": "http://127.0.0.1:<PORT>",
+      "server_command": [
+       "llama-server",
+       "--api-key",
+       "<redacted>",
+       "-m",
+       "x.gguf"
+      ],
+      "options": {
+       "inputs": [
+        "<FIX>\\docs\\three.pdf"
+       ],
+       "output_dir": "<OUT>\\out",
+       "prompt": "PDF",
+       "max_tokens": 4096,
+       "dpi": 100,
+       "page_range": "1,3",
+       "output_format": "text",
+       "keep_rendered": true,
+       "strip_grounding": false,
+       "continue_on_error": true,
+       "request_timeout_seconds": 1200,
+       "stop_server_when_done": true
+      },
+      "sources": [
+       {
+        "path": "<FIX>\\docs\\three.pdf",
+        "sha256": "5e234428cea44d56b532ed9090ff0c578b85d638606b4c33e80c86f37d120102",
+        "kind": "pdf",
+        "selected_pages": [
+         1,
+         3
+        ]
+       }
+      ],
+      "pages": [
+       {
+        "source": "<FIX>\\docs\\three.pdf",
+        "page": 1,
+        "output_file": "pages\\three-page-0001.txt",
+        "characters": 63,
+        "elapsed_seconds": 0,
+        "error": ""
+       },
+       {
+        "source": "<FIX>\\docs\\three.pdf",
+        "page": 3,
+        "output_file": "pages\\three-page-0003.txt",
+        "characters": 62,
+        "elapsed_seconds": 0,
+        "error": ""
+       }
+      ],
+      "error": ""
+     }
+    },
+    "out/AutoTuner-OCR-<STAMP>/OCR-result.txt": {
+     "text": "===== three.pdf =====\n\n\n----- Page 1 -----\nPage 827x1170 rgb\nprompt: PDF\nmax_tokens: 4096\nmodel: ocr-alias\n\n\n----- Page 3 -----\nPage 418x279 rgb\nprompt: PDF\nmax_tokens: 4096\nmodel: ocr-alias\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/pages/three-page-0001.txt": {
+     "text": "Page 827x1170 rgb\nprompt: PDF\nmax_tokens: 4096\nmodel: ocr-alias\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/pages/three-page-0003.txt": {
+     "text": "Page 418x279 rgb\nprompt: PDF\nmax_tokens: 4096\nmodel: ocr-alias\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/rendered/three-page-0001.png": {
+     "png": [
+      827,
+      1170,
+      "rgb"
+     ]
+    },
+    "out/AutoTuner-OCR-<STAMP>/rendered/three-page-0003.png": {
+     "png": [
+      418,
+      279,
+      "rgb"
+     ]
+    }
+   }
+  },
+  {
+   "name": "pdf-all-rotated",
+   "case": {
+    "name": "pdf-all-rotated",
+    "inputs": [
+     "docs/three.pdf"
+    ],
+    "prompt": "PDF",
+    "dpi": 72,
+    "keep_rendered": true
+   },
+   "result": {
+    "total_pages": 3,
+    "completed_pages": 3,
+    "failed_pages": 0,
+    "cancelled": false,
+    "combined_output": "<OUT>\\out\\AutoTuner-OCR-<STAMP>\\OCR-result.md"
+   },
+   "events": [
+    [
+     "prepare",
+     1,
+     1,
+     "Preparing three.pdf"
+    ],
+    [
+     "render",
+     1,
+     3,
+     "Rendering three.pdf, page 1"
+    ],
+    [
+     "ocr",
+     1,
+     3,
+     "OCR three.pdf, page 1"
+    ],
+    [
+     "render",
+     2,
+     3,
+     "Rendering three.pdf, page 2"
+    ],
+    [
+     "ocr",
+     2,
+     3,
+     "OCR three.pdf, page 2"
+    ],
+    [
+     "render",
+     3,
+     3,
+     "Rendering three.pdf, page 3"
+    ],
+    [
+     "ocr",
+     3,
+     3,
+     "OCR three.pdf, page 3"
+    ]
+   ],
+   "files": {
+    "out/AutoTuner-OCR-<STAMP>/manifest.json": {
+     "json": {
+      "manifest_version": 1,
+      "status": "completed",
+      "created_utc": "<TS>",
+      "model": "Fake OCR",
+      "model_alias": "ocr-alias",
+      "llama_build": 12345,
+      "base_url": "http://127.0.0.1:<PORT>",
+      "server_command": [
+       "llama-server",
+       "--api-key",
+       "<redacted>",
+       "-m",
+       "x.gguf"
+      ],
+      "options": {
+       "inputs": [
+        "<FIX>\\docs\\three.pdf"
+       ],
+       "output_dir": "<OUT>\\out",
+       "prompt": "PDF",
+       "max_tokens": 4096,
+       "dpi": 72,
+       "page_range": "",
+       "output_format": "markdown",
+       "keep_rendered": true,
+       "strip_grounding": false,
+       "continue_on_error": true,
+       "request_timeout_seconds": 1200,
+       "stop_server_when_done": true
+      },
+      "sources": [
+       {
+        "path": "<FIX>\\docs\\three.pdf",
+        "sha256": "5e234428cea44d56b532ed9090ff0c578b85d638606b4c33e80c86f37d120102",
+        "kind": "pdf",
+        "selected_pages": [
+         1,
+         2,
+         3
+        ]
+       }
+      ],
+      "pages": [
+       {
+        "source": "<FIX>\\docs\\three.pdf",
+        "page": 1,
+        "output_file": "pages\\three-page-0001.md",
+        "characters": 62,
+        "elapsed_seconds": 0,
+        "error": ""
+       },
+       {
+        "source": "<FIX>\\docs\\three.pdf",
+        "page": 2,
+        "output_file": "pages\\three-page-0002.md",
+        "characters": 62,
+        "elapsed_seconds": 0,
+        "error": ""
+       },
+       {
+        "source": "<FIX>\\docs\\three.pdf",
+        "page": 3,
+        "output_file": "pages\\three-page-0003.md",
+        "characters": 62,
+        "elapsed_seconds": 0,
+        "error": ""
+       }
+      ],
+      "error": ""
+     }
+    },
+    "out/AutoTuner-OCR-<STAMP>/OCR-result.md": {
+     "text": "# three.pdf\n\n\n## Page 1\n\nPage 596x842 rgb\nprompt: PDF\nmax_tokens: 4096\nmodel: ocr-alias\n\n\n## Page 2\n\nPage 792x612 rgb\nprompt: PDF\nmax_tokens: 4096\nmodel: ocr-alias\n\n\n## Page 3\n\nPage 301x201 rgb\nprompt: PDF\nmax_tokens: 4096\nmodel: ocr-alias\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/pages/three-page-0001.md": {
+     "text": "Page 596x842 rgb\nprompt: PDF\nmax_tokens: 4096\nmodel: ocr-alias\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/pages/three-page-0002.md": {
+     "text": "Page 792x612 rgb\nprompt: PDF\nmax_tokens: 4096\nmodel: ocr-alias\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/pages/three-page-0003.md": {
+     "text": "Page 301x201 rgb\nprompt: PDF\nmax_tokens: 4096\nmodel: ocr-alias\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/rendered/three-page-0001.png": {
+     "png": [
+      596,
+      842,
+      "rgb"
+     ]
+    },
+    "out/AutoTuner-OCR-<STAMP>/rendered/three-page-0002.png": {
+     "png": [
+      792,
+      612,
+      "rgb"
+     ]
+    },
+    "out/AutoTuner-OCR-<STAMP>/rendered/three-page-0003.png": {
+     "png": [
+      301,
+      201,
+      "rgb"
+     ]
+    }
+   }
+  },
+  {
+   "name": "folder",
+   "case": {
+    "name": "folder",
+    "inputs": [
+     "tree",
+     "tree/b.jpeg",
+     "inputs/gray.png",
+     "inputs/../inputs/gray.png"
+    ],
+    "prompt": "Folder",
+    "dpi": 72
+   },
+   "result": {
+    "total_pages": 5,
+    "completed_pages": 5,
+    "failed_pages": 0,
+    "cancelled": false,
+    "combined_output": "<OUT>\\out\\AutoTuner-OCR-<STAMP>\\OCR-result.md"
+   },
+   "events": [
+    [
+     "prepare",
+     1,
+     5,
+     "Preparing .hidden.png"
+    ],
+    [
+     "prepare",
+     2,
+     5,
+     "Preparing b.jpeg"
+    ],
+    [
+     "prepare",
+     3,
+     5,
+     "Preparing B.png"
+    ],
+    [
+     "prepare",
+     4,
+     5,
+     "Preparing x.PDF"
+    ],
+    [
+     "prepare",
+     5,
+     5,
+     "Preparing gray.png"
+    ],
+    [
+     "render",
+     1,
+     5,
+     "Rendering .hidden.png, page 1"
+    ],
+    [
+     "ocr",
+     1,
+     5,
+     "OCR .hidden.png, page 1"
+    ],
+    [
+     "render",
+     2,
+     5,
+     "Rendering b.jpeg, page 1"
+    ],
+    [
+     "ocr",
+     2,
+     5,
+     "OCR b.jpeg, page 1"
+    ],
+    [
+     "render",
+     3,
+     5,
+     "Rendering B.png, page 1"
+    ],
+    [
+     "ocr",
+     3,
+     5,
+     "OCR B.png, page 1"
+    ],
+    [
+     "render",
+     4,
+     5,
+     "Rendering x.PDF, page 1"
+    ],
+    [
+     "ocr",
+     4,
+     5,
+     "OCR x.PDF, page 1"
+    ],
+    [
+     "render",
+     5,
+     5,
+     "Rendering gray.png, page 1"
+    ],
+    [
+     "ocr",
+     5,
+     5,
+     "OCR gray.png, page 1"
+    ]
+   ],
+   "files": {
+    "out/AutoTuner-OCR-<STAMP>/manifest.json": {
+     "json": {
+      "manifest_version": 1,
+      "status": "completed",
+      "created_utc": "<TS>",
+      "model": "Fake OCR",
+      "model_alias": "ocr-alias",
+      "llama_build": 12345,
+      "base_url": "http://127.0.0.1:<PORT>",
+      "server_command": [
+       "llama-server",
+       "--api-key",
+       "<redacted>",
+       "-m",
+       "x.gguf"
+      ],
+      "options": {
+       "inputs": [
+        "<FIX>\\tree",
+        "<FIX>\\tree\\b.jpeg",
+        "<FIX>\\inputs\\gray.png",
+        "<FIX>\\inputs\\..\\inputs\\gray.png"
+       ],
+       "output_dir": "<OUT>\\out",
+       "prompt": "Folder",
+       "max_tokens": 4096,
+       "dpi": 72,
+       "page_range": "",
+       "output_format": "markdown",
+       "keep_rendered": false,
+       "strip_grounding": false,
+       "continue_on_error": true,
+       "request_timeout_seconds": 1200,
+       "stop_server_when_done": true
+      },
+      "sources": [
+       {
+        "path": "<FIX>\\tree\\.hidden.png",
+        "sha256": "a1cac62b2498f577fb34c7df3bc0acede1655091e8d395a0b1ef2eabf12ac5ec",
+        "kind": "image",
+        "selected_pages": [
+         1
+        ]
+       },
+       {
+        "path": "<FIX>\\tree\\b.jpeg",
+        "sha256": "daccb8fd5fe74cb4bf43f3cc3c8db430093f2612af6cfc1e9fdeacbbc03c7537",
+        "kind": "image",
+        "selected_pages": [
+         1
+        ]
+       },
+       {
+        "path": "<FIX>\\tree\\a\\B.png",
+        "sha256": "d08171473c87173aa1142021192dbb12b61e4649f5eb460924feb0f350c38efe",
+        "kind": "image",
+        "selected_pages": [
+         1
+        ]
+       },
+       {
+        "path": "<FIX>\\tree\\Z\\x.PDF",
+        "sha256": "ffdd4fe07978c78a8f60f7edcfa491f71ae94779bbb89850cd67db003e8e197f",
+        "kind": "pdf",
+        "selected_pages": [
+         1
+        ]
+       },
+       {
+        "path": "<FIX>\\inputs\\gray.png",
+        "sha256": "a1cac62b2498f577fb34c7df3bc0acede1655091e8d395a0b1ef2eabf12ac5ec",
+        "kind": "image",
+        "selected_pages": [
+         1
+        ]
+       }
+      ],
+      "pages": [
+       {
+        "source": "<FIX>\\tree\\.hidden.png",
+        "page": 1,
+        "output_file": "pages\\hidden-page-0001.md",
+        "characters": 64,
+        "elapsed_seconds": 0,
+        "error": ""
+       },
+       {
+        "source": "<FIX>\\tree\\b.jpeg",
+        "page": 1,
+        "output_file": "pages\\b-page-0001.md",
+        "characters": 63,
+        "elapsed_seconds": 0,
+        "error": ""
+       },
+       {
+        "source": "<FIX>\\tree\\a\\B.png",
+        "page": 1,
+        "output_file": "pages\\B-page-0001.md",
+        "characters": 63,
+        "elapsed_seconds": 0,
+        "error": ""
+       },
+       {
+        "source": "<FIX>\\tree\\Z\\x.PDF",
+        "page": 1,
+        "output_file": "pages\\x-page-0001.md",
+        "characters": 64,
+        "elapsed_seconds": 0,
+        "error": ""
+       },
+       {
+        "source": "<FIX>\\inputs\\gray.png",
+        "page": 1,
+        "output_file": "pages\\gray-page-0001.md",
+        "characters": 64,
+        "elapsed_seconds": 0,
+        "error": ""
+       }
+      ],
+      "error": ""
+     }
+    },
+    "out/AutoTuner-OCR-<STAMP>/OCR-result.md": {
+     "text": "# .hidden.png\n\n\n## Page 1\n\nPage 25x20 gray\nprompt: Folder\nmax_tokens: 4096\nmodel: ocr-alias\n\n# b.jpeg\n\n\n## Page 1\n\nPage 16x9 gray\nprompt: Folder\nmax_tokens: 4096\nmodel: ocr-alias\n\n# B.png\n\n\n## Page 1\n\nPage 12x14 rgb\nprompt: Folder\nmax_tokens: 4096\nmodel: ocr-alias\n\n# x.PDF\n\n\n## Page 1\n\nPage 144x72 rgb\nprompt: Folder\nmax_tokens: 4096\nmodel: ocr-alias\n\n# gray.png\n\n\n## Page 1\n\nPage 25x20 gray\nprompt: Folder\nmax_tokens: 4096\nmodel: ocr-alias\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/pages/B-page-0001.md": {
+     "text": "Page 12x14 rgb\nprompt: Folder\nmax_tokens: 4096\nmodel: ocr-alias\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/pages/gray-page-0001.md": {
+     "text": "Page 25x20 gray\nprompt: Folder\nmax_tokens: 4096\nmodel: ocr-alias\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/pages/hidden-page-0001.md": {
+     "text": "Page 25x20 gray\nprompt: Folder\nmax_tokens: 4096\nmodel: ocr-alias\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/pages/x-page-0001.md": {
+     "text": "Page 144x72 rgb\nprompt: Folder\nmax_tokens: 4096\nmodel: ocr-alias\n"
+    }
+   }
+  },
+  {
+   "name": "errors-continue",
+   "case": {
+    "name": "errors-continue",
+    "inputs": [
+     "inputs/fail37.png",
+     "inputs/empty38.png",
+     "inputs/gray.png"
+    ],
+    "prompt": "Errors"
+   },
+   "result": {
+    "total_pages": 3,
+    "completed_pages": 1,
+    "failed_pages": 2,
+    "cancelled": false,
+    "combined_output": "<OUT>\\out\\AutoTuner-OCR-<STAMP>\\OCR-result.md"
+   },
+   "events": [
+    [
+     "prepare",
+     1,
+     3,
+     "Preparing fail37.png"
+    ],
+    [
+     "prepare",
+     2,
+     3,
+     "Preparing empty38.png"
+    ],
+    [
+     "prepare",
+     3,
+     3,
+     "Preparing gray.png"
+    ],
+    [
+     "render",
+     1,
+     3,
+     "Rendering fail37.png, page 1"
+    ],
+    [
+     "ocr",
+     1,
+     3,
+     "OCR fail37.png, page 1"
+    ],
+    [
+     "render",
+     2,
+     3,
+     "Rendering empty38.png, page 1"
+    ],
+    [
+     "ocr",
+     2,
+     3,
+     "OCR empty38.png, page 1"
+    ],
+    [
+     "render",
+     3,
+     3,
+     "Rendering gray.png, page 1"
+    ],
+    [
+     "ocr",
+     3,
+     3,
+     "OCR gray.png, page 1"
+    ]
+   ],
+   "files": {
+    "out/AutoTuner-OCR-<STAMP>/manifest.json": {
+     "json": {
+      "manifest_version": 1,
+      "status": "completed_with_errors",
+      "created_utc": "<TS>",
+      "model": "Fake OCR",
+      "model_alias": "ocr-alias",
+      "llama_build": 12345,
+      "base_url": "http://127.0.0.1:<PORT>",
+      "server_command": [
+       "llama-server",
+       "--api-key",
+       "<redacted>",
+       "-m",
+       "x.gguf"
+      ],
+      "options": {
+       "inputs": [
+        "<FIX>\\inputs\\fail37.png",
+        "<FIX>\\inputs\\empty38.png",
+        "<FIX>\\inputs\\gray.png"
+       ],
+       "output_dir": "<OUT>\\out",
+       "prompt": "Errors",
+       "max_tokens": 4096,
+       "dpi": 220,
+       "page_range": "",
+       "output_format": "markdown",
+       "keep_rendered": false,
+       "strip_grounding": false,
+       "continue_on_error": true,
+       "request_timeout_seconds": 1200,
+       "stop_server_when_done": true
+      },
+      "sources": [
+       {
+        "path": "<FIX>\\inputs\\fail37.png",
+        "sha256": "5d8ec87efd77ffadeefc25d1ace3f5e2c98ca1c3d8dbd04c4074b1a315435982",
+        "kind": "image",
+        "selected_pages": [
+         1
+        ]
+       },
+       {
+        "path": "<FIX>\\inputs\\empty38.png",
+        "sha256": "f30c6e395ed6ee74efacc8d3b1e55abca78c3e7cb188c7c37d30d9df4d9f06ad",
+        "kind": "image",
+        "selected_pages": [
+         1
+        ]
+       },
+       {
+        "path": "<FIX>\\inputs\\gray.png",
+        "sha256": "a1cac62b2498f577fb34c7df3bc0acede1655091e8d395a0b1ef2eabf12ac5ec",
+        "kind": "image",
+        "selected_pages": [
+         1
+        ]
+       }
+      ],
+      "pages": [
+       {
+        "source": "<FIX>\\inputs\\fail37.png",
+        "page": 1,
+        "output_file": "",
+        "characters": 0,
+        "elapsed_seconds": 0,
+        "error": "llama-server returned HTTP 500: {\"error\":\"simulated failure\"}"
+       },
+       {
+        "source": "<FIX>\\inputs\\empty38.png",
+        "page": 1,
+        "output_file": "",
+        "characters": 0,
+        "elapsed_seconds": 0,
+        "error": "OCR model returned empty output"
+       },
+       {
+        "source": "<FIX>\\inputs\\gray.png",
+        "page": 1,
+        "output_file": "pages\\gray-page-0001.md",
+        "characters": 64,
+        "elapsed_seconds": 0,
+        "error": ""
+       }
+      ],
+      "error": ""
+     }
+    },
+    "out/AutoTuner-OCR-<STAMP>/OCR-result.md": {
+     "text": "# gray.png\n\n\n## Page 1\n\nPage 25x20 gray\nprompt: Errors\nmax_tokens: 4096\nmodel: ocr-alias\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/pages/gray-page-0001.md": {
+     "text": "Page 25x20 gray\nprompt: Errors\nmax_tokens: 4096\nmodel: ocr-alias\n"
+    }
+   }
+  },
+  {
+   "name": "errors-stop",
+   "case": {
+    "name": "errors-stop",
+    "inputs": [
+     "inputs/gray.png",
+     "inputs/fail37.png",
+     "inputs/rgba.png"
+    ],
+    "prompt": "Stop",
+    "continue_on_error": false
+   },
+   "exception": {
+    "type": "OcrWorkflowError",
+    "message": "llama-server returned HTTP 500: {\"error\":\"simulated failure\"}"
+   },
+   "events": [
+    [
+     "prepare",
+     1,
+     3,
+     "Preparing gray.png"
+    ],
+    [
+     "prepare",
+     2,
+     3,
+     "Preparing fail37.png"
+    ],
+    [
+     "prepare",
+     3,
+     3,
+     "Preparing rgba.png"
+    ],
+    [
+     "render",
+     1,
+     3,
+     "Rendering gray.png, page 1"
+    ],
+    [
+     "ocr",
+     1,
+     3,
+     "OCR gray.png, page 1"
+    ],
+    [
+     "render",
+     2,
+     3,
+     "Rendering fail37.png, page 1"
+    ],
+    [
+     "ocr",
+     2,
+     3,
+     "OCR fail37.png, page 1"
+    ]
+   ],
+   "files": {
+    "out/AutoTuner-OCR-<STAMP>/manifest.json": {
+     "json": {
+      "manifest_version": 1,
+      "status": "failed",
+      "created_utc": "<TS>",
+      "model": "Fake OCR",
+      "model_alias": "ocr-alias",
+      "llama_build": 12345,
+      "base_url": "http://127.0.0.1:<PORT>",
+      "server_command": [
+       "llama-server",
+       "--api-key",
+       "<redacted>",
+       "-m",
+       "x.gguf"
+      ],
+      "options": {
+       "inputs": [
+        "<FIX>\\inputs\\gray.png",
+        "<FIX>\\inputs\\fail37.png",
+        "<FIX>\\inputs\\rgba.png"
+       ],
+       "output_dir": "<OUT>\\out",
+       "prompt": "Stop",
+       "max_tokens": 4096,
+       "dpi": 220,
+       "page_range": "",
+       "output_format": "markdown",
+       "keep_rendered": false,
+       "strip_grounding": false,
+       "continue_on_error": false,
+       "request_timeout_seconds": 1200,
+       "stop_server_when_done": true
+      },
+      "sources": [
+       {
+        "path": "<FIX>\\inputs\\gray.png",
+        "sha256": "a1cac62b2498f577fb34c7df3bc0acede1655091e8d395a0b1ef2eabf12ac5ec",
+        "kind": "image",
+        "selected_pages": [
+         1
+        ]
+       },
+       {
+        "path": "<FIX>\\inputs\\fail37.png",
+        "sha256": "5d8ec87efd77ffadeefc25d1ace3f5e2c98ca1c3d8dbd04c4074b1a315435982",
+        "kind": "image",
+        "selected_pages": [
+         1
+        ]
+       },
+       {
+        "path": "<FIX>\\inputs\\rgba.png",
+        "sha256": "7bde5b818e0114ed5d922683b211603f3d0e264919a594c321081eef6e738ef2",
+        "kind": "image",
+        "selected_pages": [
+         1
+        ]
+       }
+      ],
+      "pages": [
+       {
+        "source": "<FIX>\\inputs\\gray.png",
+        "page": 1,
+        "output_file": "pages\\gray-page-0001.md",
+        "characters": 62,
+        "elapsed_seconds": 0,
+        "error": ""
+       },
+       {
+        "source": "<FIX>\\inputs\\fail37.png",
+        "page": 1,
+        "output_file": "",
+        "characters": 0,
+        "elapsed_seconds": 0,
+        "error": "llama-server returned HTTP 500: {\"error\":\"simulated failure\"}"
+       }
+      ],
+      "error": "llama-server returned HTTP 500: {\"error\":\"simulated failure\"}"
+     }
+    },
+    "out/AutoTuner-OCR-<STAMP>/pages/gray-page-0001.md": {
+     "text": "Page 25x20 gray\nprompt: Stop\nmax_tokens: 4096\nmodel: ocr-alias\n"
+    }
+   }
+  },
+  {
+   "name": "grounding-strip",
+   "case": {
+    "name": "grounding-strip",
+    "inputs": [
+     "inputs/gray.png"
+    ],
+    "prompt": "GROUND please",
+    "strip_grounding": true
+   },
+   "result": {
+    "total_pages": 1,
+    "completed_pages": 1,
+    "failed_pages": 0,
+    "cancelled": false,
+    "combined_output": "<OUT>\\out\\AutoTuner-OCR-<STAMP>\\OCR-result.md"
+   },
+   "events": [
+    [
+     "prepare",
+     1,
+     1,
+     "Preparing gray.png"
+    ],
+    [
+     "render",
+     1,
+     1,
+     "Rendering gray.png, page 1"
+    ],
+    [
+     "ocr",
+     1,
+     1,
+     "OCR gray.png, page 1"
+    ]
+   ],
+   "files": {
+    "out/AutoTuner-OCR-<STAMP>/manifest.json": {
+     "json": {
+      "manifest_version": 1,
+      "status": "completed",
+      "created_utc": "<TS>",
+      "model": "Fake OCR",
+      "model_alias": "ocr-alias",
+      "llama_build": 12345,
+      "base_url": "http://127.0.0.1:<PORT>",
+      "server_command": [
+       "llama-server",
+       "--api-key",
+       "<redacted>",
+       "-m",
+       "x.gguf"
+      ],
+      "options": {
+       "inputs": [
+        "<FIX>\\inputs\\gray.png"
+       ],
+       "output_dir": "<OUT>\\out",
+       "prompt": "GROUND please",
+       "max_tokens": 4096,
+       "dpi": 220,
+       "page_range": "",
+       "output_format": "markdown",
+       "keep_rendered": false,
+       "strip_grounding": true,
+       "continue_on_error": true,
+       "request_timeout_seconds": 1200,
+       "stop_server_when_done": true
+      },
+      "sources": [
+       {
+        "path": "<FIX>\\inputs\\gray.png",
+        "sha256": "a1cac62b2498f577fb34c7df3bc0acede1655091e8d395a0b1ef2eabf12ac5ec",
+        "kind": "image",
+        "selected_pages": [
+         1
+        ]
+       }
+      ],
+      "pages": [
+       {
+        "source": "<FIX>\\inputs\\gray.png",
+        "page": 1,
+        "output_file": "pages\\gray-page-0001.md",
+        "characters": 87,
+        "elapsed_seconds": 0,
+        "error": ""
+       }
+      ],
+      "error": ""
+     }
+    },
+    "out/AutoTuner-OCR-<STAMP>/OCR-result.md": {
+     "text": "# gray.png\n\n\n## Page 1\n\ntitle\nPage 25x20 gray\nprompt: GROUND please\nmax_tokens: 4096\nmodel: ocr-alias\nbody line\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/pages/gray-page-0001.md": {
+     "text": "title\nPage 25x20 gray\nprompt: GROUND please\nmax_tokens: 4096\nmodel: ocr-alias\nbody line\n"
+    }
+   }
+  },
+  {
+   "name": "grounding-keep",
+   "case": {
+    "name": "grounding-keep",
+    "inputs": [
+     "inputs/gray.png"
+    ],
+    "prompt": "GROUND please",
+    "strip_grounding": false
+   },
+   "result": {
+    "total_pages": 1,
+    "completed_pages": 1,
+    "failed_pages": 0,
+    "cancelled": false,
+    "combined_output": "<OUT>\\out\\AutoTuner-OCR-<STAMP>\\OCR-result.md"
+   },
+   "events": [
+    [
+     "prepare",
+     1,
+     1,
+     "Preparing gray.png"
+    ],
+    [
+     "render",
+     1,
+     1,
+     "Rendering gray.png, page 1"
+    ],
+    [
+     "ocr",
+     1,
+     1,
+     "OCR gray.png, page 1"
+    ]
+   ],
+   "files": {
+    "out/AutoTuner-OCR-<STAMP>/manifest.json": {
+     "json": {
+      "manifest_version": 1,
+      "status": "completed",
+      "created_utc": "<TS>",
+      "model": "Fake OCR",
+      "model_alias": "ocr-alias",
+      "llama_build": 12345,
+      "base_url": "http://127.0.0.1:<PORT>",
+      "server_command": [
+       "llama-server",
+       "--api-key",
+       "<redacted>",
+       "-m",
+       "x.gguf"
+      ],
+      "options": {
+       "inputs": [
+        "<FIX>\\inputs\\gray.png"
+       ],
+       "output_dir": "<OUT>\\out",
+       "prompt": "GROUND please",
+       "max_tokens": 4096,
+       "dpi": 220,
+       "page_range": "",
+       "output_format": "markdown",
+       "keep_rendered": false,
+       "strip_grounding": false,
+       "continue_on_error": true,
+       "request_timeout_seconds": 1200,
+       "stop_server_when_done": true
+      },
+      "sources": [
+       {
+        "path": "<FIX>\\inputs\\gray.png",
+        "sha256": "a1cac62b2498f577fb34c7df3bc0acede1655091e8d395a0b1ef2eabf12ac5ec",
+        "kind": "image",
+        "selected_pages": [
+         1
+        ]
+       }
+      ],
+      "pages": [
+       {
+        "source": "<FIX>\\inputs\\gray.png",
+        "page": 1,
+        "output_file": "pages\\gray-page-0001.md",
+        "characters": 167,
+        "elapsed_seconds": 0,
+        "error": ""
+       }
+      ],
+      "error": ""
+     }
+    },
+    "out/AutoTuner-OCR-<STAMP>/OCR-result.md": {
+     "text": "# gray.png\n\n\n## Page 1\n\n<|ref|>title<|/ref|><|det|>[[1, 2, 3, 4]]<|/det|>\nPage 25x20 gray\nprompt: GROUND please\nmax_tokens: 4096\nmodel: ocr-alias\ntext [10, 20, 30, 40] body line\n<|endoftext|>\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/pages/gray-page-0001.md": {
+     "text": "<|ref|>title<|/ref|><|det|>[[1, 2, 3, 4]]<|/det|>\nPage 25x20 gray\nprompt: GROUND please\nmax_tokens: 4096\nmodel: ocr-alias\ntext [10, 20, 30, 40] body line\n<|endoftext|>\n"
+    }
+   }
+  },
+  {
+   "name": "content-list",
+   "case": {
+    "name": "content-list",
+    "inputs": [
+     "inputs/gray.png"
+    ],
+    "prompt": "LIST parts",
+    "output_format": "TEXT "
+   },
+   "result": {
+    "total_pages": 1,
+    "completed_pages": 1,
+    "failed_pages": 0,
+    "cancelled": false,
+    "combined_output": "<OUT>\\out\\AutoTuner-OCR-<STAMP>\\OCR-result.txt"
+   },
+   "events": [
+    [
+     "prepare",
+     1,
+     1,
+     "Preparing gray.png"
+    ],
+    [
+     "render",
+     1,
+     1,
+     "Rendering gray.png, page 1"
+    ],
+    [
+     "ocr",
+     1,
+     1,
+     "OCR gray.png, page 1"
+    ]
+   ],
+   "files": {
+    "out/AutoTuner-OCR-<STAMP>/manifest.json": {
+     "json": {
+      "manifest_version": 1,
+      "status": "completed",
+      "created_utc": "<TS>",
+      "model": "Fake OCR",
+      "model_alias": "ocr-alias",
+      "llama_build": 12345,
+      "base_url": "http://127.0.0.1:<PORT>",
+      "server_command": [
+       "llama-server",
+       "--api-key",
+       "<redacted>",
+       "-m",
+       "x.gguf"
+      ],
+      "options": {
+       "inputs": [
+        "<FIX>\\inputs\\gray.png"
+       ],
+       "output_dir": "<OUT>\\out",
+       "prompt": "LIST parts",
+       "max_tokens": 4096,
+       "dpi": 220,
+       "page_range": "",
+       "output_format": "text",
+       "keep_rendered": false,
+       "strip_grounding": false,
+       "continue_on_error": true,
+       "request_timeout_seconds": 1200,
+       "stop_server_when_done": true
+      },
+      "sources": [
+       {
+        "path": "<FIX>\\inputs\\gray.png",
+        "sha256": "a1cac62b2498f577fb34c7df3bc0acede1655091e8d395a0b1ef2eabf12ac5ec",
+        "kind": "image",
+        "selected_pages": [
+         1
+        ]
+       }
+      ],
+      "pages": [
+       {
+        "source": "<FIX>\\inputs\\gray.png",
+        "page": 1,
+        "output_file": "pages\\gray-page-0001.txt",
+        "characters": 77,
+        "elapsed_seconds": 0,
+        "error": ""
+       }
+      ],
+      "error": ""
+     }
+    },
+    "out/AutoTuner-OCR-<STAMP>/OCR-result.txt": {
+     "text": "===== gray.png =====\n\n\n----- Page 1 -----\npart one Page 25x20 gray\nprompt: LIST parts\nmax_tokens: 4096\nmodel: ocr-alias\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/pages/gray-page-0001.txt": {
+     "text": "part one Page 25x20 gray\nprompt: LIST parts\nmax_tokens: 4096\nmodel: ocr-alias\n"
+    }
+   }
+  },
+  {
+   "name": "huge-page",
+   "case": {
+    "name": "huge-page",
+    "inputs": [
+     "docs/huge.pdf"
+    ],
+    "prompt": "Huge",
+    "dpi": 72
+   },
+   "result": {
+    "total_pages": 1,
+    "completed_pages": 0,
+    "failed_pages": 1,
+    "cancelled": false,
+    "combined_output": "<OUT>\\out\\AutoTuner-OCR-<STAMP>\\OCR-result.md"
+   },
+   "events": [
+    [
+     "prepare",
+     1,
+     1,
+     "Preparing huge.pdf"
+    ],
+    [
+     "render",
+     1,
+     1,
+     "Rendering huge.pdf, page 1"
+    ]
+   ],
+   "files": {
+    "out/AutoTuner-OCR-<STAMP>/manifest.json": {
+     "json": {
+      "manifest_version": 1,
+      "status": "completed_with_errors",
+      "created_utc": "<TS>",
+      "model": "Fake OCR",
+      "model_alias": "ocr-alias",
+      "llama_build": 12345,
+      "base_url": "http://127.0.0.1:<PORT>",
+      "server_command": [
+       "llama-server",
+       "--api-key",
+       "<redacted>",
+       "-m",
+       "x.gguf"
+      ],
+      "options": {
+       "inputs": [
+        "<FIX>\\docs\\huge.pdf"
+       ],
+       "output_dir": "<OUT>\\out",
+       "prompt": "Huge",
+       "max_tokens": 4096,
+       "dpi": 72,
+       "page_range": "",
+       "output_format": "markdown",
+       "keep_rendered": false,
+       "strip_grounding": false,
+       "continue_on_error": true,
+       "request_timeout_seconds": 1200,
+       "stop_server_when_done": true
+      },
+      "sources": [
+       {
+        "path": "<FIX>\\docs\\huge.pdf",
+        "sha256": "1d0ae50b7c78ba1392f68409af9ae57418ab3af77b9a92b1e050d57cc3aac3d6",
+        "kind": "pdf",
+        "selected_pages": [
+         1
+        ]
+       }
+      ],
+      "pages": [
+       {
+        "source": "<FIX>\\docs\\huge.pdf",
+        "page": 1,
+        "output_file": "",
+        "characters": 0,
+        "elapsed_seconds": 0,
+        "error": "Rendered page would contain 100,010,000 pixels; limit is 100,000,000. Lower the DPI."
+       }
+      ],
+      "error": ""
+     }
+    },
+    "out/AutoTuner-OCR-<STAMP>/OCR-result.md": {
+     "text": "\n"
+    }
+   }
+  },
+  {
+   "name": "range-too-large",
+   "case": {
+    "name": "range-too-large",
+    "inputs": [
+     "docs/three.pdf"
+    ],
+    "prompt": "x",
+    "page_range": "9"
+   },
+   "exception": {
+    "type": "ValueError",
+    "message": "page 9 exceeds document page count 3"
+   },
+   "events": [
+    [
+     "prepare",
+     1,
+     1,
+     "Preparing three.pdf"
+    ]
+   ],
+   "files": {
+    "out/AutoTuner-OCR-<STAMP>/manifest.json": {
+     "json": {
+      "manifest_version": 1,
+      "status": "failed",
+      "created_utc": "<TS>",
+      "model": "Fake OCR",
+      "error": "page 9 exceeds document page count 3"
+     }
+    }
+   }
+  },
+  {
+   "name": "range-invalid",
+   "case": {
+    "name": "range-invalid",
+    "inputs": [
+     "docs/three.pdf"
+    ],
+    "prompt": "x",
+    "page_range": "a-b"
+   },
+   "exception": {
+    "type": "ValueError",
+    "message": "invalid page range: 'a-b'"
+   },
+   "events": [
+    [
+     "prepare",
+     1,
+     1,
+     "Preparing three.pdf"
+    ]
+   ],
+   "files": {
+    "out/AutoTuner-OCR-<STAMP>/manifest.json": {
+     "json": {
+      "manifest_version": 1,
+      "status": "failed",
+      "created_utc": "<TS>",
+      "model": "Fake OCR",
+      "error": "invalid page range: 'a-b'"
+     }
+    }
+   }
+  },
+  {
+   "name": "missing-input",
+   "case": {
+    "name": "missing-input",
+    "inputs": [
+     "inputs/does-not-exist.png"
+    ],
+    "prompt": "x"
+   },
+   "exception": {
+    "type": "OcrWorkflowError",
+    "message": "Input does not exist: <FIX>\\inputs\\does-not-exist.png"
+   },
+   "events": [],
+   "files": {
+    "out/AutoTuner-OCR-<STAMP>/manifest.json": {
+     "json": {
+      "manifest_version": 1,
+      "status": "failed",
+      "created_utc": "<TS>",
+      "model": "Fake OCR",
+      "error": "Input does not exist: <FIX>\\inputs\\does-not-exist.png"
+     }
+    }
+   }
+  },
+  {
+   "name": "no-supported",
+   "case": {
+    "name": "no-supported",
+    "inputs": [
+     "textonly"
+    ],
+    "prompt": "x"
+   },
+   "exception": {
+    "type": "OcrWorkflowError",
+    "message": "No supported input files found (.bmp, .doc, .docx, .gif, .jpeg, .jpg, .ods, .odt, .pdf, .png, .ppt, .pptx, .rtf, .tif, .tiff, .webp, .xls, .xlsx)"
+   },
+   "events": [],
+   "files": {
+    "out/AutoTuner-OCR-<STAMP>/manifest.json": {
+     "json": {
+      "manifest_version": 1,
+      "status": "failed",
+      "created_utc": "<TS>",
+      "model": "Fake OCR",
+      "error": "No supported input files found (.bmp, .doc, .docx, .gif, .jpeg, .jpg, .ods, .odt, .pdf, .png, .ppt, .pptx, .rtf, .tif, .tiff, .webp, .xls, .xlsx)"
+     }
+    }
+   }
+  },
+  {
+   "name": "office-without-libreoffice",
+   "case": {
+    "name": "office-without-libreoffice",
+    "inputs": [
+     "office/memo.docx"
+    ],
+    "prompt": "x",
+    "hide_libreoffice": true
+   },
+   "exception": {
+    "type": "OcrWorkflowError",
+    "message": "LibreOffice is required for Word/Office input but was not found. Install LibreOffice or convert the document to PDF first."
+   },
+   "events": [
+    [
+     "prepare",
+     1,
+     1,
+     "Preparing memo.docx"
+    ]
+   ],
+   "files": {
+    "out/AutoTuner-OCR-<STAMP>/manifest.json": {
+     "json": {
+      "manifest_version": 1,
+      "status": "failed",
+      "created_utc": "<TS>",
+      "model": "Fake OCR",
+      "error": "LibreOffice is required for Word/Office input but was not found. Install LibreOffice or convert the document to PDF first."
+     }
+    }
+   }
+  },
+  {
+   "name": "office-rtf",
+   "case": {
+    "name": "office-rtf",
+    "inputs": [
+     "office/letter.rtf"
+    ],
+    "prompt": "Office",
+    "dpi": 72,
+    "keep_rendered": true,
+    "needs_libreoffice": true
+   },
+   "result": {
+    "total_pages": 1,
+    "completed_pages": 1,
+    "failed_pages": 0,
+    "cancelled": false,
+    "combined_output": "<OUT>\\out\\AutoTuner-OCR-<STAMP>\\OCR-result.md"
+   },
+   "events": [
+    [
+     "prepare",
+     1,
+     1,
+     "Preparing letter.rtf"
+    ],
+    [
+     "convert",
+     0,
+     0,
+     "Converting letter.rtf to PDF"
+    ],
+    [
+     "render",
+     1,
+     1,
+     "Rendering letter.rtf, page 1"
+    ],
+    [
+     "ocr",
+     1,
+     1,
+     "OCR letter.rtf, page 1"
+    ]
+   ],
+   "files": {
+    "out/AutoTuner-OCR-<STAMP>/converted/0001-letter/letter.pdf": {
+     "pdf": true
+    },
+    "out/AutoTuner-OCR-<STAMP>/manifest.json": {
+     "json": {
+      "manifest_version": 1,
+      "status": "completed",
+      "created_utc": "<TS>",
+      "model": "Fake OCR",
+      "model_alias": "ocr-alias",
+      "llama_build": 12345,
+      "base_url": "http://127.0.0.1:<PORT>",
+      "server_command": [
+       "llama-server",
+       "--api-key",
+       "<redacted>",
+       "-m",
+       "x.gguf"
+      ],
+      "options": {
+       "inputs": [
+        "<FIX>\\office\\letter.rtf"
+       ],
+       "output_dir": "<OUT>\\out",
+       "prompt": "Office",
+       "max_tokens": 4096,
+       "dpi": 72,
+       "page_range": "",
+       "output_format": "markdown",
+       "keep_rendered": true,
+       "strip_grounding": false,
+       "continue_on_error": true,
+       "request_timeout_seconds": 1200,
+       "stop_server_when_done": true
+      },
+      "sources": [
+       {
+        "path": "<FIX>\\office\\letter.rtf",
+        "sha256": "726f2da41fcc4978172abcd2e2e694cf1ecb2495190fa1cce57b394a2a764a68",
+        "kind": "pdf",
+        "selected_pages": [
+         1
+        ]
+       }
+      ],
+      "pages": [
+       {
+        "source": "<FIX>\\office\\letter.rtf",
+        "page": 1,
+        "output_file": "pages\\letter-page-0001.md",
+        "characters": 65,
+        "elapsed_seconds": 0,
+        "error": ""
+       }
+      ],
+      "error": ""
+     }
+    },
+    "out/AutoTuner-OCR-<STAMP>/OCR-result.md": {
+     "text": "# letter.rtf\n\n\n## Page 1\n\nPage 596x842 rgb\nprompt: Office\nmax_tokens: 4096\nmodel: ocr-alias\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/pages/letter-page-0001.md": {
+     "text": "Page 596x842 rgb\nprompt: Office\nmax_tokens: 4096\nmodel: ocr-alias\n"
+    },
+    "out/AutoTuner-OCR-<STAMP>/rendered/letter-page-0001.png": {
+     "png": [
+      596,
+      842,
+      "rgb"
+     ]
+    }
+   }
+  },
+  {
+   "name": "bomb",
+   "case": {
+    "name": "bomb",
+    "inputs": [
+     "inputs/bomb.png"
+    ],
+    "prompt": "x"
+   },
+   "exception": {
+    "type": "OcrWorkflowError",
+    "message": "Cannot inspect image bomb.png: Image size (120000000 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack."
+   },
+   "events": [
+    [
+     "prepare",
+     1,
+     1,
+     "Preparing bomb.png"
+    ]
+   ],
+   "files": {
+    "out/AutoTuner-OCR-<STAMP>/manifest.json": {
+     "json": {
+      "manifest_version": 1,
+      "status": "failed",
+      "created_utc": "<TS>",
+      "model": "Fake OCR",
+      "error": "Cannot inspect image bomb.png: Image size (120000000 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack."
+     }
+    }
+   }
+  },
+  {
+   "name": "corrupt",
+   "case": {
+    "name": "corrupt",
+    "inputs": [
+     "inputs/corrupt.png"
+    ],
+    "prompt": "x"
+   },
+   "exception": {
+    "type": "OcrWorkflowError",
+    "message": "Cannot inspect image corrupt.png: cannot identify image file '<FIX>\\\\inputs\\\\corrupt.png'"
+   },
+   "events": [
+    [
+     "prepare",
+     1,
+     1,
+     "Preparing corrupt.png"
+    ]
+   ],
+   "files": {
+    "out/AutoTuner-OCR-<STAMP>/manifest.json": {
+     "json": {
+      "manifest_version": 1,
+      "status": "failed",
+      "created_utc": "<TS>",
+      "model": "Fake OCR",
+      "error": "Cannot inspect image corrupt.png: cannot identify image file '<FIX>\\\\inputs\\\\corrupt.png'"
+     }
+    }
+   }
+  }
+ ],
+ "models": [
+  "ocr-alias"
+ ],
+ "port_in_use": true,
+ "port_free": false
+}

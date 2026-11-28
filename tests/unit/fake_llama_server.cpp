@@ -8,8 +8,10 @@
 
 #include <QCoreApplication>
 #include <QHostAddress>
+#include <QImage>
 #include <QThread>
 #include <QJsonArray>
+#include <QJsonValue>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTcpServer>
@@ -44,6 +46,14 @@ int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
     const QStringList args = app.arguments();
+    // Runtime probes of the launcher (build number, flag list).
+    if (args.contains(QStringLiteral("--version"))) {
+        say("version: 9999 (fakeocr)");
+        say("built with fake for test");
+        return 0;
+    }
+    if (args.contains(QStringLiteral("--help")) || args.contains(QStringLiteral("--list-devices")))
+        return 0;
     const int port = args.value(args.indexOf(QStringLiteral("--port")) + 1).toInt();
     const QString alias = args.value(args.indexOf(QStringLiteral("-a")) + 1);
     say("fake llama-server: loading model");
@@ -109,6 +119,49 @@ int main(int argc, char **argv)
                     const int wait = nPredict == 8 ? 0 : delayMs;
                     QTimer::singleShot(wait, socket, [socket, timings] {
                         reply(socket, 200, QJsonObject{{QStringLiteral("timings"), timings}});
+                    });
+                } else if (path == "/v1/chat/completions") {
+                    // OCR stand-in: the answer describes the received PNG, so
+                    // native and Python pipelines can be compared exactly.
+                    //   width 37 -> HTTP 500, width 38 -> empty content,
+                    //   prompt with GROUND -> grounding markup,
+                    //   prompt with LIST -> content as a list of parts.
+                    const QJsonObject message = body.value(QStringLiteral("messages")).toArray().at(0).toObject();
+                    const QJsonArray content = message.value(QStringLiteral("content")).toArray();
+                    const QString url = content.at(0).toObject().value(QStringLiteral("image_url")).toObject()
+                                            .value(QStringLiteral("url")).toString();
+                    const QString prompt = content.at(1).toObject().value(QStringLiteral("text")).toString();
+                    const QByteArray png = QByteArray::fromBase64(url.section(QLatin1Char(','), 1).toLatin1());
+                    const QImage image = QImage::fromData(png, "PNG");
+                    const QString mode = image.isGrayscale() && image.format() == QImage::Format_Grayscale8
+                        ? QStringLiteral("gray")
+                        : QStringLiteral("rgb");
+                    const QString described = QStringLiteral("Page %1x%2 %3\nprompt: %4\nmax_tokens: %5\nmodel: %6")
+                                                  .arg(image.width())
+                                                  .arg(image.height())
+                                                  .arg(mode, prompt)
+                                                  .arg(body.value(QStringLiteral("max_tokens")).toInt())
+                                                  .arg(body.value(QStringLiteral("model")).toString());
+                    QJsonValue answer = described;
+                    if (prompt.contains(QLatin1String("GROUND")))
+                        answer = QStringLiteral("<|ref|>title<|/ref|><|det|>[[1, 2, 3, 4]]<|/det|>\n") + described
+                            + QStringLiteral("\ntext [10, 20, 30, 40] body line\n<|endoftext|>");
+                    else if (prompt.contains(QLatin1String("LIST")))
+                        answer = QJsonArray{QJsonObject{{QStringLiteral("type"), QStringLiteral("text")},
+                                                        {QStringLiteral("text"), QStringLiteral("part one ")}},
+                                            QStringLiteral("ignored"),
+                                            QJsonObject{{QStringLiteral("text"), described}}};
+                    const int ocrDelay = qEnvironmentVariableIntValue("FAKE_OCR_DELAY_MS");
+                    QTimer::singleShot(ocrDelay, socket, [socket, image, answer] {
+                        if (image.width() == 37) {
+                            reply(socket, 500, QJsonObject{{QStringLiteral("error"), QStringLiteral("simulated failure")}});
+                            return;
+                        }
+                        const QJsonValue text = image.width() == 38 ? QJsonValue(QString()) : answer;
+                        const QJsonObject choice{{QStringLiteral("message"),
+                                                  QJsonObject{{QStringLiteral("role"), QStringLiteral("assistant")},
+                                                              {QStringLiteral("content"), text}}}};
+                        reply(socket, 200, QJsonObject{{QStringLiteral("choices"), QJsonArray{choice}}});
                     });
                 } else {
                     reply(socket, 404, QJsonObject{});

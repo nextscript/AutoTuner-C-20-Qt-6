@@ -256,7 +256,7 @@ void MainWindow::handleControlRequest(const std::shared_ptr<control::ControlRequ
         request->fail(QStringLiteral("Unknown control action."), 400, QStringLiteral("invalid_action"));
         return;
     }
-    if (benchmarkRunning()) {
+    if (benchmarkRunning() || m_ocrThread != nullptr) {
         request->fail(QStringLiteral("AutoTuner is busy with an exclusive benchmark or OCR workflow."), 409,
                       QStringLiteral("autotuner_busy"), true);
         return;

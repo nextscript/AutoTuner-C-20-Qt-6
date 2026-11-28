@@ -1308,6 +1308,8 @@ void MainWindow::updateCheckboxes(gguf::ModelEntry &entry)
     m_chkPromptCache->setText(QStringLiteral("Prompt caching (host RAM, -cram)"));
     m_chkPromptCache->blockSignals(false);
     m_spPromptCacheMib->setEnabled(pc);
+
+    updateOcrButton(entry);
 }
 
 bool MainWindow::visionEnabled() const

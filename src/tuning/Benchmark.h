@@ -187,8 +187,17 @@ struct HttpReply {
     int status = 0;
     QByteArray body;
 };
-// Blocking HTTP/1.1 request to 127.0.0.1:port. `abort` is polled while
-// waiting; throws std::runtime_error (OSError/HTTPException) on failures.
+// Blocking HTTP/1.1 request (http.client semantics: the timeout applies to
+// every single blocking socket operation). `abort` is polled while waiting;
+// throws std::runtime_error (OSError/HTTPException text) on failures.
+// The connect follows socket.create_connection: every resolved address in
+// turn, non-blocking connect awaited with select()/poll().
+HttpReply httpRequest(const QString &host, int port, const QString &method, const QString &path,
+                      const QByteArray *body, double timeoutS, const std::function<bool()> &abort,
+                      const QList<std::pair<QByteArray, QByteArray>> &extraHeaders = {});
+// socket.create_connection((host, port), timeout) succeeded (connection closed again).
+bool tcpConnectable(const QString &host, int port, double timeoutS);
+// Same against 127.0.0.1:port (private benchmark servers).
 HttpReply httpRequest(int port, const QString &method, const QString &path, const QByteArray *body, double timeoutS,
                       const std::function<bool()> &abort);
 

@@ -13,7 +13,10 @@
 #include "launcher/BinaryResolver.h"
 #include "launcher/Terminal.h"
 #include "launcher/TerminalLaunch.h"
+#include "llama/LlamaRuntime.h"
 #include "ocr/OcrModels.h"
+#include "ocr/OcrWorkflow.h"
+#include "tuning/Benchmark.h"
 #include "profiles/ModelProfile.h"
 #include "settings/AppSettings.h"
 #include "tuning/CommandAdapt.h"
@@ -31,6 +34,10 @@
 #include <QStandardPaths>
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <functional>
+#include <thread>
 
 #ifndef AUTOTUNER_APP_VERSION
 #  define AUTOTUNER_APP_VERSION "0.0.0"
@@ -190,6 +197,17 @@ struct Args {
     std::optional<QString> gpu;
     std::optional<QString> prompt;
     QStringList passthrough;
+    // OCR workflow (ocr_workflow via --ocr-*)
+    QStringList ocrInput;
+    std::optional<QString> ocrOutput;
+    std::optional<QString> ocrPrompt;
+    QString ocrPages;
+    long long ocrDpi = 220;
+    long long ocrMaxTokens = 4096;
+    QString ocrFormat = QStringLiteral("markdown");
+    long long ocrTimeout = 1200;
+    bool ocrKeepRendered = false;
+    bool ocrKeepGrounding = false;
 };
 
 ArgOption opt(QStringList names, QString dest, QString help, ArgOption::Kind kind = ArgOption::Kind::Store)
@@ -297,6 +315,55 @@ Args parseArgs(const QStringList &argv)
     p.add(flag({QStringLiteral("--no-mmproj-offload")}, QStringLiteral("no_mmproj_offload"),
                QStringLiteral("Keep an active vision projector in system RAM instead of VRAM. The AutoTuner moves its "
                               "estimated footprint to the RAM budget.")));
+    {
+        ArgOption o = opt({QStringLiteral("--ocr-input")}, QStringLiteral("ocr_input"),
+                          QStringLiteral("Run the shared OCR workflow for a file or folder. May be repeated; PDF pages "
+                                         "are rendered and Office files are converted with LibreOffice."),
+                          ArgOption::Kind::Append);
+        o.metavar = QStringLiteral("PATH");
+        o.defaultValue = QStringList();
+        p.add(o);
+    }
+    p.add(store({QStringLiteral("--ocr-output")}, QStringLiteral("ocr_output"),
+                QStringLiteral("OCR output parent directory (default: ./ocr-output)."), QVariant(),
+                QStringLiteral("DIR")));
+    p.add(store({QStringLiteral("--ocr-prompt")}, QStringLiteral("ocr_prompt"),
+                QStringLiteral("Override the detected OCR model family's verified task prompt.")));
+    p.add(store({QStringLiteral("--ocr-pages")}, QStringLiteral("ocr_pages"),
+                QStringLiteral("PDF page selection such as 1-3,5 (default: all pages)."), QString(),
+                QStringLiteral("RANGE")));
+    {
+        ArgOption o = store({QStringLiteral("--ocr-dpi")}, QStringLiteral("ocr_dpi"),
+                            QStringLiteral("PDF render DPI, clamped to 72-600 (default: 220)."), qlonglong(220),
+                            QStringLiteral("N"));
+        o.intType = true;
+        p.add(o);
+    }
+    {
+        ArgOption o = store({QStringLiteral("--ocr-max-tokens")}, QStringLiteral("ocr_max_tokens"),
+                            QStringLiteral("Maximum generated tokens per page (default: 4096)."), qlonglong(4096),
+                            QStringLiteral("N"));
+        o.intType = true;
+        p.add(o);
+    }
+    {
+        ArgOption o = store({QStringLiteral("--ocr-format")}, QStringLiteral("ocr_format"),
+                            QStringLiteral("Combined/page output format (default: markdown)."),
+                            QStringLiteral("markdown"));
+        o.choices = {QStringLiteral("markdown"), QStringLiteral("text")};
+        p.add(o);
+    }
+    {
+        ArgOption o = store({QStringLiteral("--ocr-timeout")}, QStringLiteral("ocr_timeout"),
+                            QStringLiteral("llama-server request timeout per page (default: 1200)."), qlonglong(1200),
+                            QStringLiteral("SECONDS"));
+        o.intType = true;
+        p.add(o);
+    }
+    p.add(flag({QStringLiteral("--ocr-keep-rendered")}, QStringLiteral("ocr_keep_rendered"),
+               QStringLiteral("Keep normalized/rendered page PNG files beside OCR results.")));
+    p.add(flag({QStringLiteral("--ocr-keep-grounding")}, QStringLiteral("ocr_keep_grounding"),
+               QStringLiteral("Keep <|ref|>/<|det|> coordinate markup instead of cleaning it.")));
     p.add(flag({QStringLiteral("--no-prompt-cache")}, QStringLiteral("no_prompt_cache"),
                QStringLiteral("Disable host-memory prompt caching (--cache-ram 0). By default prompt caching is "
                               "auto-enabled; Vision caching requires llama.cpp b10045+ and safely falls back to off on "
@@ -411,6 +478,16 @@ Args parseArgs(const QStringList &argv)
     a.gpu = optStr(ns.value(QStringLiteral("gpu")));
     a.prompt = optStr(ns.value(QStringLiteral("prompt")));
     a.passthrough = separator ? passthrough : QStringList();
+    a.ocrInput = ns.value(QStringLiteral("ocr_input")).toStringList();
+    a.ocrOutput = optStr(ns.value(QStringLiteral("ocr_output")));
+    a.ocrPrompt = optStr(ns.value(QStringLiteral("ocr_prompt")));
+    a.ocrPages = ns.value(QStringLiteral("ocr_pages")).toString();
+    a.ocrDpi = ns.value(QStringLiteral("ocr_dpi")).toLongLong();
+    a.ocrMaxTokens = ns.value(QStringLiteral("ocr_max_tokens")).toLongLong();
+    a.ocrFormat = ns.value(QStringLiteral("ocr_format")).toString();
+    a.ocrTimeout = ns.value(QStringLiteral("ocr_timeout")).toLongLong();
+    a.ocrKeepRendered = ns.value(QStringLiteral("ocr_keep_rendered")).toBool();
+    a.ocrKeepGrounding = ns.value(QStringLiteral("ocr_keep_grounding")).toBool();
     return a;
 }
 
@@ -788,6 +865,190 @@ Features askInteractiveFeatures(ModelEntry &model, const std::optional<ModelEntr
     return f;
 }
 
+// _ocr_options_for_selection: the same OCR job options the Qt dialog exposes.
+// Throws ocr::OcrWorkflowError.
+std::optional<ocr::OcrJobOptions> ocrOptionsForSelection(const ModelEntry &model, const Args &args, bool useVision,
+                                                         bool nonInteractive)
+{
+    const bool requested = !args.ocrInput.isEmpty();
+    if (!requested) {
+        if (nonInteractive || !ocr::isOcrModel(model))
+            return std::nullopt;
+        if (!confirm(QStringLiteral("OCR document workflow for this model?"), true))
+            return std::nullopt;
+    }
+    if (!useVision || !model.mmproj)
+        throw ocr::OcrWorkflowError(QStringLiteral("OCR requires the model's matching mmproj; do not use --novision."));
+    const ocr::OcrModelPreset &preset = ocr::ocrModelPreset(model);
+    const QString projectorWarning = ocr::ocrProjectorWarning(model);
+    if (!projectorWarning.isEmpty())
+        print(QStringLiteral("[AutoTuner] OCR projector warning: %1").arg(projectorWarning));
+    QStringList rawInputs = args.ocrInput;
+    if (rawInputs.isEmpty()) {
+        QString raw;
+        try {
+            raw = input(QStringLiteral("OCR input file/folder (separate several paths with ';'): ")).trimmed();
+        } catch (const EndOfInput &) {
+            throw ocr::OcrWorkflowError(QStringLiteral("No OCR input was provided"));
+        }
+        for (const QString &part : raw.split(QLatin1Char(';')))
+            if (!part.trimmed().isEmpty())
+                rawInputs << part.trimmed();
+    }
+    if (rawInputs.isEmpty())
+        throw ocr::OcrWorkflowError(QStringLiteral("No OCR input was provided"));
+
+    const QString defaultOutput = settings::pathStr(QDir::currentPath() + QStringLiteral("/ocr-output"));
+    QString outputRaw = args.ocrOutput.value_or(QString());
+    if (outputRaw.isEmpty() && !nonInteractive) {
+        QString entered;
+        try {
+            entered = input(QStringLiteral("OCR output folder [%1]: ").arg(defaultOutput)).trimmed();
+        } catch (const EndOfInput &) {
+        }
+        outputRaw = entered.isEmpty() ? defaultOutput : entered;
+    }
+    const QString outputDir = outputRaw.isEmpty() ? defaultOutput : outputRaw;
+
+    std::optional<QString> prompt = args.ocrPrompt;
+    if (!prompt && !nonInteractive) {
+        QString entered;
+        try {
+            entered = input(QStringLiteral("OCR prompt [%1]: ").arg(preset.prompt)).trimmed();
+        } catch (const EndOfInput &) {
+        }
+        prompt = entered.isEmpty() ? preset.prompt : entered;
+    }
+    ocr::OcrJobOptions o;
+    o.inputs = rawInputs;
+    o.outputDir = outputDir;
+    o.prompt = prompt.value_or(preset.prompt);
+    o.maxTokens = args.ocrMaxTokens;
+    o.dpi = args.ocrDpi;
+    o.pageRange = args.ocrPages;
+    o.outputFormat = args.ocrFormat;
+    o.keepRendered = args.ocrKeepRendered;
+    o.stripGrounding = args.ocrKeepGrounding ? false : preset.stripGrounding;
+    o.requestTimeoutSeconds = args.ocrTimeout;
+    o.stopServerWhenDone = true;
+    return o.normalized();
+}
+
+// _run_ocr_terminal_job: start a job-owned server, process the documents,
+// then release VRAM. Ctrl+C cancels through the console interrupt flag.
+int runOcrTerminalJob(const QStringList &cmd, const TunedConfig &cfg, const ModelEntry &model,
+                      const profiles::ModelProfile &profile, const Args &args, const ocr::OcrJobOptions &options)
+{
+    const std::optional<int> build = llama::probeBuildNumber(cmd.first());
+    const ocr::OcrModelPreset &preset = ocr::ocrModelPreset(model);
+    const long long requiredBuild = std::max<long long>(profile.minLlamaBuild, preset.minLlamaBuild);
+    if (requiredBuild && build && *build < requiredBuild) {
+        print(QStringLiteral("[AutoTuner] OCR requires llama.cpp b%1+ for %2; selected binary reports b%3.")
+                  .arg(requiredBuild)
+                  .arg(preset.label)
+                  .arg(*build));
+        return 2;
+    }
+    if (requiredBuild && !build)
+        print(QStringLiteral("[AutoTuner] Warning: could not verify the selected binary's build. %1 is validated on "
+                             "b%2+.")
+                  .arg(preset.label)
+                  .arg(requiredBuild));
+
+    std::unique_ptr<tuning::bench::BenchmarkProcess> server = tuning::bench::makeServerProcess(cmd, cfg.envOverrides);
+    const auto progress = [](const QString &stage, int current, int total, const QString &message) {
+        const QString counter = total ? QStringLiteral(" [%1/%2]").arg(current).arg(total) : QString();
+        print(QStringLiteral("[OCR:%1]%2 %3").arg(stage, counter, message));
+    };
+    const QString baseUrl = ocr::clientBaseUrl(args.host, int(args.port));
+    ocr::OcrJobRunner runner(baseUrl, model.name, options, model.name, build, cmd, progress);
+
+    // Ctrl+C (KeyboardInterrupt in Python) cancels the runner from a watcher.
+    std::atomic<bool> userCancel{false};
+    std::atomic<bool> watching{true};
+    std::thread watcher([&] {
+        while (watching.load()) {
+            if (Console::instance().takeInterrupt()) {
+                userCancel = true;
+                runner.cancel();
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        }
+    });
+    struct Cleanup {
+        std::function<void()> fn;
+        ~Cleanup() { fn(); }
+    } cleanup{[&] {
+        server->stop();
+        watching = false;
+        watcher.join();
+    }};
+
+    bool inferenceStarted = false;
+    try {
+        std::pair<QString, int> prepared;
+        try {
+            prepared = runner.prepare();
+        } catch (const ocr::OcrCancelled &) {
+            if (userCancel.load())
+                throw ocr::OcrCancelled(QStringLiteral("OCR preparation cancelled by user"));
+            throw;
+        }
+        print(QStringLiteral("[OCR:prepare] Prepared %1 page(s); job directory: %2").arg(prepared.second).arg(prepared.first));
+        if (ocr::tcpPortInUse(args.host, int(args.port)))
+            throw ocr::OcrWorkflowError(QStringLiteral("Port %1 is already in use; refusing to send OCR documents to an "
+                                                       "unverified endpoint.")
+                                            .arg(args.port));
+        try {
+            server->start();
+        } catch (const std::exception &exc) {
+            throw std::runtime_error(exc.what());
+        }
+        ocr::waitForServer(baseUrl, 300, &userCancel, progress, [&] { return !server->exitCode().has_value(); },
+                           model.name);
+        inferenceStarted = true;
+        const ocr::OcrJobResult result = runner.run();
+        print(bar());
+        print(QStringLiteral("  OCR output   : %1").arg(result.jobDir));
+        print(QStringLiteral("  Combined file: %1").arg(result.combinedOutput));
+        print(QStringLiteral("  Pages        : %1/%2 complete, %3 failed")
+                  .arg(result.completedPages)
+                  .arg(result.totalPages)
+                  .arg(result.failedPages));
+        print(QStringLiteral("  Manifest     : %1").arg(result.manifestPath));
+        print(bar());
+        if (result.cancelled)
+            return 130;
+        return result.failedPages ? 1 : 0;
+    } catch (const ocr::OcrCancelled &exc) {
+        if (userCancel.load() && !inferenceStarted && QString::fromUtf8(exc.what()).contains(QLatin1String("waiting"))) {
+            // KeyboardInterrupt while llama-server loads.
+            runner.finalizePrepared(QStringLiteral("cancelled"), QStringLiteral("OCR cancelled by user"));
+            print(QStringLiteral("\n[AutoTuner] OCR cancelled by user."));
+            return 130;
+        }
+        if (!inferenceStarted)
+            runner.finalizePrepared(QStringLiteral("cancelled"), ocr::exceptionText(exc));
+        print(QStringLiteral("[AutoTuner] OCR cancelled: %1").arg(ocr::exceptionText(exc)));
+        return 130;
+    } catch (const std::exception &exc) {
+        if (!inferenceStarted)
+            runner.finalizePrepared(QStringLiteral("failed"), QString::fromUtf8(exc.what()));
+        print(QStringLiteral("[AutoTuner] OCR failed: %1").arg(QString::fromUtf8(exc.what())));
+        const QStringList logs = server->takeLogs();
+        if (!logs.isEmpty()) {
+            print(QStringLiteral("[AutoTuner] Last llama-server output:"));
+            for (const QString &line : logs.mid(std::max<qsizetype>(0, logs.size() - 20))) {
+                QString l = line;
+                while (!l.isEmpty() && l.back().isSpace())
+                    l.chop(1);
+                print(QStringLiteral("  ") + l);
+            }
+        }
+        return 1;
+    }
+}
+
 // _pick_fork
 std::optional<QString> pickFork(const QList<Fork> &forks, bool nonInteractive)
 {
@@ -1041,6 +1302,14 @@ int runMain(const QStringList &rawArgv)
             features.useThinking = false;
         const ModelEntry *effectiveDraft = features.effectiveDraft ? &*features.effectiveDraft : nullptr;
 
+        std::optional<ocr::OcrJobOptions> ocrOptions;
+        try {
+            ocrOptions = ocrOptionsForSelection(model, args, features.useVision, nonInteractive);
+        } catch (const ocr::OcrWorkflowError &exc) {
+            print(QStringLiteral("[AutoTuner] OCR setup failed: %1").arg(ocr::exceptionText(exc)));
+            return 2;
+        }
+
         const ResolverContext ctx = resolverContext();
         auto resolveSpecializedBinary = [&]() -> QString {
             if (profile.serverBinary && !profile.serverBinary->isEmpty())
@@ -1133,7 +1402,12 @@ int runMain(const QStringList &rawArgv)
         printConfig(model, profile, cfg, system);
 
         const bool isDiffusionRun = tuningIsDiffusion;
-        const QStringList extra = args.passthrough;
+        QStringList extra = args.passthrough;
+        if (ocrOptions) {
+            // Deterministic model id for the OCR requests (GUI and TUI alike).
+            extra.prepend(model.name);
+            extra.prepend(QStringLiteral("-a"));
+        }
         QStringList cmd;
         if (isDiffusionRun) {
             const QString request = profile.serverBinary && !profile.serverBinary->isEmpty()
@@ -1193,10 +1467,13 @@ int runMain(const QStringList &rawArgv)
             }
         }
 
-        const auto buildCheck = tuning::checkProfileBuild(profile, cmd.first());
-        printPreflight(buildCheck);
-        if (!buildCheck.allowed)
-            return 2;
+        // OCR performs this check in its job-owned path (with the preset minimum).
+        if (!ocrOptions) {
+            const auto buildCheck = tuning::checkProfileBuild(profile, cmd.first());
+            printPreflight(buildCheck);
+            if (!buildCheck.allowed)
+                return 2;
+        }
 
         const auto [prepared, removedArgs] = tuning::prepareCommandForBinary(cmd);
         cmd = prepared;
@@ -1205,7 +1482,16 @@ int runMain(const QStringList &rawArgv)
                   + removedArgs.join(QStringLiteral("; ")));
 
         if (args.dryRun) {
-            if (isDiffusionRun) {
+            if (ocrOptions) {
+                print(QString::fromUtf8("[AutoTuner] --dry-run — not starting the OCR server/job."));
+                print(QStringLiteral("Server command:"));
+                print(QStringLiteral("  ") + cmd.join(QLatin1Char(' ')));
+                print(QStringLiteral("OCR inputs:"));
+                for (const QString &input : ocrOptions->inputs)
+                    print(QStringLiteral("  - %1").arg(input));
+                print(QStringLiteral("OCR output: %1").arg(ocrOptions->outputDir));
+                print(QStringLiteral("OCR prompt: %1").arg(ocrOptions->prompt));
+            } else if (isDiffusionRun) {
                 print(QString::fromUtf8("[AutoTuner] --dry-run \u2014 not starting diffusion generation."));
                 print(QStringLiteral("Command:"));
                 print(QStringLiteral("  ") + cmd.join(QLatin1Char(' ')));
@@ -1220,8 +1506,9 @@ int runMain(const QStringList &rawArgv)
 
         bool launchNow = false;
         try {
-            const QString label =
-                isDiffusionRun ? QStringLiteral("Run diffusion generation now?") : QStringLiteral("Launch llama-server now?");
+            const QString label = ocrOptions       ? QStringLiteral("Run OCR document job now?")
+                                  : isDiffusionRun ? QStringLiteral("Run diffusion generation now?")
+                                                   : QStringLiteral("Launch llama-server now?");
             launchNow = nonInteractive || args.yes || confirm(label);
         } catch (const Interrupted &) {
             print(QStringLiteral("\n[AutoTuner] Aborted by user."));
@@ -1231,6 +1518,12 @@ int runMain(const QStringList &rawArgv)
             print(QString::fromUtf8("[AutoTuner] Launch skipped \u2014 back to the model menu."));
             firstIteration = false;
             continue;
+        }
+
+        if (ocrOptions) {
+            print(QStringLiteral("\n[AutoTuner] Starting the OCR model and processing documents page-by-page. Ctrl+C "
+                                 "cancels and releases the server.\n"));
+            return runOcrTerminalJob(cmd, cfg, model, profile, args, *ocrOptions);
         }
 
         if (isDiffusionRun) {

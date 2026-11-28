@@ -8,19 +8,23 @@
 #include "gui/LanguageUi.h"
 #include "gui/MainWindow.h"
 #include "gui/PerformanceAnalysisDialog.h"
+#include "gui/OcrDialogs.h"
 #include "gui/PerformanceDialogs.h"
 #include "gui/ThemeUi.h"
 #include "core/AppPaths.h"
+#include "gguf/ModelScanner.h"
 #include "settings/AppSettings.h"
 
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCloseEvent>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QFile>
 #include <QLabel>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QProgressBar>
@@ -28,6 +32,7 @@
 #include <QSignalSpy>
 #include <QSpinBox>
 #include <QTemporaryDir>
+#include <QTextEdit>
 #include <QTest>
 #include <QTimer>
 #include <QTreeWidget>
@@ -433,6 +438,159 @@ private slots:
         QCOMPARE(dialogTitle, QStringLiteral("Performance analysis"));
         QCOMPARE(tiles, 3);
         QVERIFY(QFile::exists(QDir(m_dir.path()).filePath(QStringLiteral("reports/performance-report-latest.html"))));
+        ThemeManager::setInstance(nullptr);
+    }
+
+    static std::optional<gguf::ModelEntry> ocrFixtureModel(const QString &needle)
+    {
+        for (const auto &e : gguf::scanModels(QStringLiteral(AUTOTUNER_TEST_FIXTURES "/gguf-ocr")))
+            if (e.name.contains(needle))
+                return e;
+        return std::nullopt;
+    }
+
+    // _OcrSetupDialog: preset defaults, de-duplicated inputs, validation, options().
+    void ocrSetupDialog()
+    {
+        const auto glm = ocrFixtureModel(QStringLiteral("GLM-OCR"));
+        QVERIFY(glm);
+        OcrSetupDialog dialog(*glm);
+        QCOMPARE(dialog.windowTitle(), QString::fromUtf8("OCR – GLM-OCR"));
+        QCOMPARE(dialog.promptEdit->toPlainText(), QStringLiteral("Text Recognition:"));
+        QCOMPARE(dialog.tokensSpin->value(), 4096);
+        QCOMPARE(dialog.dpiSpin->value(), 220);
+        QVERIFY(dialog.keepGrounding->isChecked()); // GLM-OCR does not strip grounding
+        QVERIFY(dialog.stopServer->isChecked());
+        QVERIFY(dialog.outputEdit->text().endsWith(QLatin1String("AutoTuner-OCR")));
+        dialog.addPath(QStringLiteral("C:/Docs/a.pdf"));
+        dialog.addPath(QStringLiteral("c:\\docs\\A.PDF"));
+        dialog.addPath(QStringLiteral("C:/Docs/b.png"));
+        QCOMPARE(dialog.inputList->count(), 2);
+        dialog.pagesEdit->setText(QStringLiteral(" 1-2 "));
+        dialog.formatCombo->setCurrentIndex(1);
+        dialog.keepGrounding->setChecked(false);
+        dialog.dpiSpin->setValue(150);
+        const ocr::OcrJobOptions o = dialog.options();
+        QCOMPARE(o.inputs, (QStringList{QStringLiteral("C:\\Docs\\a.pdf"), QStringLiteral("C:\\Docs\\b.png")}));
+        QCOMPARE(o.pageRange, QStringLiteral("1-2"));
+        QCOMPARE(o.outputFormat, QStringLiteral("text"));
+        QVERIFY(o.stripGrounding);
+        QCOMPARE(o.dpi, 150LL);
+
+        // Validation: empty list, then empty prompt question (No keeps the dialog open).
+        dialog.inputList->clear();
+        QStringList seen;
+        QTimer answer;
+        connect(&answer, &QTimer::timeout, this, [&] {
+            if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                seen << box->text();
+                if (QAbstractButton *no = box->button(QMessageBox::No))
+                    no->click();
+                else
+                    box->accept();
+            }
+        });
+        answer.start(20);
+        dialog.buttons->button(QDialogButtonBox::Ok)->click();
+        dialog.addPath(QStringLiteral("C:/Docs/a.pdf"));
+        dialog.promptEdit->clear();
+        dialog.buttons->button(QDialogButtonBox::Ok)->click();
+        answer.stop();
+        QCOMPARE(seen, (QStringList{QStringLiteral("Add at least one input file or folder."),
+                                    QStringLiteral("The prompt is empty. Continue anyway?")}));
+        QCOMPARE(dialog.result(), int(QDialog::Rejected));
+    }
+
+    void ocrProgressDialog()
+    {
+        OcrProgressDialog dialog;
+        QSignalSpy cancel(&dialog, &OcrProgressDialog::cancelRequested);
+        dialog.updateProgress(QStringLiteral("ocr"), 2, 5, QStringLiteral("OCR x, page 2"));
+        QCOMPARE(dialog.progressBar->maximum(), 5);
+        QCOMPARE(dialog.progressBar->value(), 2);
+        QCOMPARE(dialog.statusLabel->text(), QStringLiteral("OCR x, page 2"));
+        dialog.updateProgress(QStringLiteral("server"), 0, 0, QStringLiteral("waiting"));
+        QCOMPARE(dialog.progressBar->maximum(), 0); // busy indicator
+        dialog.show();
+        QVERIFY(!dialog.close()); // closing an active job requests a cancel instead
+        QCOMPARE(cancel.count(), 1);
+        QVERIFY(!dialog.cancelButton->isEnabled());
+        QCOMPARE(dialog.statusLabel->text(), QString::fromUtf8("Cancelling OCR and releasing resources…"));
+        dialog.markFinished();
+        QVERIFY(dialog.close());
+    }
+
+    // Button visibility, guards, and the prepare-failure path of _open_ocr_workflow.
+    void ocrWorkflowInMainWindow()
+    {
+        ThemeManager theme(resourceDir(QStringLiteral("assets/themes")),
+                           QStringLiteral(AUTOTUNER_TEST_FIXTURES "/empty-user-themes"));
+        ThemeManager::setInstance(&theme);
+        LanguageManager language(resourceDir(QStringLiteral("assets/languages")),
+                                 QStringLiteral(AUTOTUNER_TEST_FIXTURES "/empty-user-languages"));
+        MainWindow window(m_dir.path(), m_dir.path(), &language, &theme, false);
+        QVERIFY(window.m_btnOcr);
+        QCOMPARE(window.m_btnOcr->text(), QString::fromUcs4(U"\U0001F4C4 OCR\u2026"));
+        QVERIFY(window.m_btnOcr->isHidden());
+
+        QString seen;
+        QTimer info;
+        connect(&info, &QTimer::timeout, this, [&] {
+            if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                seen = box->text();
+                box->accept();
+            }
+        });
+        info.start(20);
+        window.openOcrWorkflow();
+        QCOMPARE(seen, QStringLiteral("Select an OCR/document model first."));
+
+        auto glm = ocrFixtureModel(QStringLiteral("GLM-OCR"));
+        QVERIFY(glm && glm->mmproj);
+        window.m_currentEntry = *glm;
+        window.updateCheckboxes(*window.m_currentEntry);
+        QVERIFY(!window.m_btnOcr->isHidden());
+        QCOMPARE(window.m_btnOcr->isEnabled(), window.visionEnabled());
+        QVERIFY(window.visionEnabled());
+
+        // The setup dialog gets a missing input: preparation fails on the
+        // worker, the error is shown, and every control is unlocked again.
+        const QString out = QDir(m_dir.path()).filePath(QStringLiteral("ocr-out"));
+        seen.clear();
+        info.stop();
+        QTimer drive;
+        connect(&drive, &QTimer::timeout, this, [&] {
+            QWidget *modal = QApplication::activeModalWidget();
+            if (auto *setup = qobject_cast<OcrSetupDialog *>(modal)) {
+                setup->addPath(QDir(m_dir.path()).filePath(QStringLiteral("missing.png")));
+                setup->outputEdit->setText(out);
+                setup->buttons->button(QDialogButtonBox::Ok)->click();
+            } else if (auto *box = qobject_cast<QMessageBox *>(modal)) {
+                seen = box->windowTitle() + QStringLiteral(": ") + box->text();
+                box->accept();
+            }
+        });
+        drive.start(20);
+        window.m_btnOcr->click();
+        QVERIFY(window.m_ocrThread != nullptr);
+        QVERIFY(!window.m_btnLaunch->isEnabled());
+        QVERIFY(!window.m_modelList->isEnabled());
+        QTRY_VERIFY_WITH_TIMEOUT(!seen.isEmpty(), 10000);
+        drive.stop();
+        QVERIFY(seen.startsWith(QLatin1String("OCR preparation failed: Input does not exist: ")));
+        QTRY_VERIFY(window.m_ocrThread == nullptr);
+        QVERIFY(window.m_ocrLockedStates.isEmpty());
+        QVERIFY(window.m_modelList->isEnabled());
+        QVERIFY(window.m_btnOcr->isEnabled());
+        QVERIFY(!window.m_ocrProgressDialog);
+        // prepare() wrote the failure manifest into the job folder.
+        const QStringList jobs = QDir(out).entryList({QStringLiteral("AutoTuner-OCR-*")}, QDir::Dirs);
+        QCOMPARE(jobs.size(), 1);
+        QFile manifest(QDir(QDir(out).filePath(jobs.front())).filePath(QStringLiteral("manifest.json")));
+        QVERIFY(manifest.open(QIODevice::ReadOnly));
+        const Json m = Json::parse(manifest.readAll().toStdString());
+        QCOMPARE(m["status"].get<std::string>(), std::string("failed"));
+
         ThemeManager::setInstance(nullptr);
     }
 };

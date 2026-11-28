@@ -891,23 +891,15 @@ QString osErrorText(int code)
 }
 #endif
 
-// socket.create_connection(("127.0.0.1", port), timeout): a non-blocking
-// connect() whose completion is awaited with select()/poll(). QTcpSocket is
-// not used for this step: on Windows a SYN that is answered with RST is
-// retried by the TCP stack (~0.5 s later); a plain socket completes on that
-// retry once llama-server listens, QTcpSocket never noticed it and ran into
-// the full request timeout (+2 s on every benchmark candidate).
-NativeSocket connectLoopback(int port, qint64 timeoutMs, int sliceMs, const std::function<bool()> &aborted)
+// One address of socket.create_connection(): a non-blocking connect()
+// whose completion is awaited with select()/poll(). QTcpSocket is not used
+// for this step: on Windows a SYN that is answered with RST is retried by the
+// TCP stack (~0.5 s later); a plain socket completes on that retry once
+// llama-server listens, QTcpSocket never noticed it and ran into the full
+// request timeout (+2 s on every benchmark candidate).
+NativeSocket connectAddress(const addrinfo &ai, qint64 timeoutMs, int sliceMs, const std::function<bool()> &aborted)
 {
-#ifdef Q_OS_WIN
-    static const bool wsaReady = [] {
-        WSADATA data;
-        return WSAStartup(MAKEWORD(2, 2), &data) == 0;
-    }();
-    if (!wsaReady)
-        throw std::runtime_error("WSAStartup failed");
-#endif
-    const NativeSocket s = ::socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    const NativeSocket s = ::socket(ai.ai_family, ai.ai_socktype, ai.ai_protocol);
     if (s == kInvalidSocket)
         throw std::runtime_error(osErrorText(lastSocketError()).toStdString());
     const auto fail = [&](const QString &message) {
@@ -922,11 +914,7 @@ NativeSocket connectLoopback(int port, qint64 timeoutMs, int sliceMs, const std:
     if (::fcntl(s, F_SETFL, ::fcntl(s, F_GETFL, 0) | O_NONBLOCK) != 0)
         fail(osErrorText(lastSocketError()));
 #endif
-    sockaddr_in addr{};
-    addr.sin_family = AF_INET;
-    addr.sin_port = htons(quint16(port));
-    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    if (::connect(s, reinterpret_cast<const sockaddr *>(&addr), sizeof addr) == 0)
+    if (::connect(s, ai.ai_addr, int(ai.ai_addrlen)) == 0)
         return s;
     const int pending = lastSocketError();
 #ifdef Q_OS_WIN
@@ -978,10 +966,74 @@ NativeSocket connectLoopback(int port, qint64 timeoutMs, int sliceMs, const std:
     }
 }
 
+// socket.create_connection((host, port), timeout): try every resolved address
+// in turn, raise the last error.
+NativeSocket connectHost(const QString &host, int port, qint64 timeoutMs, int sliceMs,
+                         const std::function<bool()> &aborted)
+{
+#ifdef Q_OS_WIN
+    static const bool wsaReady = [] {
+        WSADATA data;
+        return WSAStartup(MAKEWORD(2, 2), &data) == 0;
+    }();
+    if (!wsaReady)
+        throw std::runtime_error("WSAStartup failed");
+#endif
+    QString name = host;
+    if (name.startsWith(QLatin1Char('[')) && name.endsWith(QLatin1Char(']')))
+        name = name.mid(1, name.size() - 2);
+    addrinfo hints{};
+    hints.ai_family = AF_UNSPEC;
+    hints.ai_socktype = SOCK_STREAM;
+    addrinfo *list = nullptr;
+    const QByteArray node = name.toUtf8();
+    const QByteArray service = QByteArray::number(port);
+    if (const int rc = ::getaddrinfo(node.constData(), service.constData(), &hints, &list); rc != 0) {
+#ifdef Q_OS_WIN
+        throw std::runtime_error(osErrorText(rc).toStdString());
+#else
+        throw std::runtime_error(QStringLiteral("[Errno %1] %2").arg(rc).arg(QString::fromLocal8Bit(::gai_strerror(rc)))
+                                     .toStdString());
+#endif
+    }
+    std::string lastError = "getaddrinfo returns an empty list";
+    for (const addrinfo *ai = list; ai != nullptr; ai = ai->ai_next) {
+        try {
+            const NativeSocket s = connectAddress(*ai, timeoutMs, sliceMs, aborted);
+            ::freeaddrinfo(list);
+            return s;
+        } catch (const std::runtime_error &exc) {
+            lastError = exc.what();
+            if (aborted())
+                break;
+        }
+    }
+    ::freeaddrinfo(list);
+    throw std::runtime_error(lastError);
+}
+
 } // namespace
+
+bool tcpConnectable(const QString &host, int port, double timeoutS)
+{
+    try {
+        const NativeSocket s = connectHost(host, port, std::max<qint64>(1, qint64(timeoutS * 1000.0)), 50, [] { return false; });
+        closeNative(s);
+        return true;
+    } catch (const std::runtime_error &) {
+        return false;
+    }
+}
 
 HttpReply httpRequest(int port, const QString &method, const QString &path, const QByteArray *body, double timeoutS,
                       const std::function<bool()> &abort)
+{
+    return httpRequest(QStringLiteral("127.0.0.1"), port, method, path, body, timeoutS, abort);
+}
+
+HttpReply httpRequest(const QString &host, int port, const QString &method, const QString &path,
+                      const QByteArray *body, double timeoutS, const std::function<bool()> &abort,
+                      const QList<std::pair<QByteArray, QByteArray>> &extraHeaders)
 {
     QTcpSocket socket;
     const int sliceMs = 50;
@@ -1000,15 +1052,21 @@ HttpReply httpRequest(int port, const QString &method, const QString &path, cons
         }
         return true;
     };
-    const NativeSocket native = connectLoopback(port, timeoutMs, sliceMs, aborted);
+    const NativeSocket native = connectHost(host, port, timeoutMs, sliceMs, aborted);
     if (!socket.setSocketDescriptor(qintptr(native), QAbstractSocket::ConnectedState)) {
         closeNative(native);
         throw std::runtime_error(socket.errorString().toStdString());
     }
-    QByteArray request = method.toLatin1() + ' ' + path.toUtf8() + " HTTP/1.1\r\nHost: 127.0.0.1:" + QByteArray::number(port)
-                         + "\r\nAccept-Encoding: identity\r\n";
+    // http.client: "Host: host:port", IPv6 literals in brackets.
+    const QByteArray hostHeader = host.contains(QLatin1Char(':')) && !host.startsWith(QLatin1Char('['))
+        ? '[' + host.toUtf8() + ']'
+        : host.toUtf8();
+    QByteArray request = method.toLatin1() + ' ' + path.toUtf8() + " HTTP/1.1\r\nHost: " + hostHeader + ':'
+                         + QByteArray::number(port) + "\r\nAccept-Encoding: identity\r\n";
     if (body != nullptr)
         request += "Content-Length: " + QByteArray::number(body->size()) + "\r\nContent-Type: application/json\r\n";
+    for (const auto &[name, value] : extraHeaders)
+        request += name + ": " + value + "\r\n";
     request += "\r\n";
     if (body != nullptr)
         request += *body;

@@ -24,6 +24,8 @@ jobs:
         uses: jurplel/install-qt-action@v4
         with:
           version: "6.10.3"
+          # OCR: Qt PDF (PyMuPDF replacement) and Qt Image Formats (TIFF/WebP).
+          modules: "qtpdf qtimageformats"
           cache: true
 
       - name: MSVC environment

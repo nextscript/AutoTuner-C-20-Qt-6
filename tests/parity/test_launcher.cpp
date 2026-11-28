@@ -14,7 +14,10 @@
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
+#include <QHostAddress>
 #include <QProcess>
+#include <QRegularExpression>
+#include <QTcpServer>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -190,13 +193,30 @@ private slots:
         const QString sysFile = QDir::toNativeSeparators(
             tmp_.filePath(QStringLiteral("system-%1.json").arg(c.contains("system") ? q(c["system"]) : QStringLiteral("nv16"))));
 
-        QStringList argv;
-        for (const auto &a : c["argv"]) {
-            QString s = q(a);
+        const QString ocrModels = QDir::toNativeSeparators(
+            QFileInfo(QStringLiteral(AUTOTUNER_TEST_FIXTURES "/gguf-ocr")).canonicalFilePath());
+        const QString ocrFix =
+            QDir::toNativeSeparators(QFileInfo(QStringLiteral(AUTOTUNER_TEST_FIXTURES "/ocr")).canonicalFilePath());
+        const QString fake = QDir::toNativeSeparators(QStringLiteral(AUTOTUNER_FAKE_SERVER));
+        QString port;
+        {
+            QTcpServer probe;
+            probe.listen(QHostAddress::LocalHost, 0);
+            port = QString::number(probe.serverPort());
+        }
+        const auto fill = [&](QString s) {
             s.replace(QStringLiteral("<MODELS>"), models_);
             s.replace(QStringLiteral("<SETTINGS>"), settings_);
-            argv << s;
-        }
+            s.replace(QStringLiteral("<OCRMODELS>"), ocrModels);
+            s.replace(QStringLiteral("<OCRFIX>"), ocrFix);
+            s.replace(QStringLiteral("<FAKE>"), fake);
+            s.replace(QStringLiteral("<PORT>"), port);
+            s.replace(QStringLiteral("<DATA>"), QDir::toNativeSeparators(dataDir));
+            return s;
+        };
+        QStringList argv;
+        for (const auto &a : c["argv"])
+            argv << fill(q(a));
         QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
         for (const char *k : {"LLAMA_SERVER", "LLAMA_CPP_DIR", "AUTOTUNER_MODELS", "NO_COLOR", "AUTOTUNER_DEBUG",
                               "AUTOTUNER_TEST_STDIN_TTY"})
@@ -213,17 +233,25 @@ private slots:
         proc.setWorkingDirectory(repo_);
         proc.start(QStringLiteral(AUTOTUNER_LAUNCHER_EXE), argv);
         QVERIFY2(proc.waitForStarted(), "autotuner did not start");
-        proc.write(QByteArray::fromStdString(c.value("stdin", std::string())));
+        proc.write(fill(QString::fromStdString(c.value("stdin", std::string()))).toUtf8());
         proc.closeWriteChannel();
         QVERIFY(proc.waitForFinished(300000));
 
         auto norm = [&](const QByteArray &raw) {
             QString text = QString::fromUtf8(raw);
             text.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
+            text.replace(ocrModels, QStringLiteral("<OCRMODELS>"), Qt::CaseInsensitive);
             text.replace(models_, QStringLiteral("<MODELS>"), Qt::CaseInsensitive);
             text.replace(settings_, QStringLiteral("<SETTINGS>"), Qt::CaseInsensitive);
+            text.replace(ocrFix, QStringLiteral("<OCRFIX>"), Qt::CaseInsensitive);
+            text.replace(fake, QStringLiteral("<FAKE>"), Qt::CaseInsensitive);
             text.replace(QDir::toNativeSeparators(dataDir), QStringLiteral("<DATA>"), Qt::CaseInsensitive);
             text.replace(sysFile, QStringLiteral("<SYS>"), Qt::CaseInsensitive);
+            text.replace(repo_, QStringLiteral("<CWD>"), Qt::CaseInsensitive);
+            if (name.startsWith(QLatin1String("ocr-job")))
+                text.replace(port, QStringLiteral("<PORT>"));
+            static const QRegularExpression stamp(QStringLiteral(R"(AutoTuner-OCR-\d{8}-\d{6}(-\d+)?)"));
+            text.replace(stamp, QStringLiteral("AutoTuner-OCR-<STAMP>"));
             return text;
         };
         const QString out = norm(proc.readAllStandardOutput());
@@ -236,7 +264,7 @@ private slots:
         const bool argparseError = wantErr.contains(QStringLiteral("auto_tuner: error:"));
         QCOMPARE(proc.exitCode(), wantCode);
         if (helpCase)
-            QEXPECT_FAIL("", "OCR and --gui options are listed by Python; not yet ported", Continue);
+            QEXPECT_FAIL("", "--gui (Qt log viewer) is listed by Python; not yet ported", Continue);
         if (argparseError) {
             QCOMPARE(lastLine(err), lastLine(wantErr));
             QCOMPARE(out, wantOut);

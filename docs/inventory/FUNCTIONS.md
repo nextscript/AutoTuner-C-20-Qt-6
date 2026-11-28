@@ -9,9 +9,9 @@ Everything else is `open` - not yet available in the native build.
 
 | Module | Symbols | Ported | Open |
 |---|---:|---:|---:|
-| `qt_launcher.py` | 461 | 15 | 446 |
+| `qt_launcher.py` | 461 | 54 | 407 |
 | `tuner.py` | 98 | 98 | 0 |
-| `auto_tuner.py` | 51 | 47 | 4 |
+| `auto_tuner.py` | 51 | 49 | 2 |
 | `app_settings.py` | 149 | 137 | 12 |
 | `scanner.py` | 73 | 73 | 0 |
 | `hardware.py` | 50 | 44 | 6 |
@@ -19,7 +19,7 @@ Everything else is `open` - not yet available in the native build.
 | `performance_report.py` | 48 | 47 | 1 |
 | `performance_target.py` | 6 | 5 | 1 |
 | `control_api.py` | 62 | 0 | 62 |
-| `ocr_workflow.py` | 51 | 6 | 45 |
+| `ocr_workflow.py` | 51 | 51 | 0 |
 | `diagnostics.py` | 11 | 6 | 5 |
 | `localization.py` | 27 | 16 | 11 |
 | `theme_manager.py` | 20 | 13 | 7 |
@@ -39,7 +39,7 @@ Everything else is `open` - not yet available in the native build.
 | `verify_auto_matrix.py` | 2 | 0 | 2 |
 | `publish_benchmarks.py` | 2 | 0 | 2 |
 | `build_exe.py` | 4 | 0 | 4 |
-| **total** | **1283** | **529** | **754** |
+| **total** | **1283** | **615** | **668** |
 
 ## qt_launcher.py
 
@@ -105,30 +105,30 @@ Everything else is `open` - not yet available in the native build.
 | `_ApplicationSettingsDialog._copy_pi_setup` | method | `qt_launcher.py:1395` | open |  |
 | `_ApplicationSettingsDialog.sizeHint` | method | `qt_launcher.py:1404` | open |  |
 | `_ApplicationSettingsDialog.minimumSizeHint` | method | `qt_launcher.py:1409` | open |  |
-| `_OcrSetupDialog` | class | `qt_launcher.py:1419` | open |  |
-| `_OcrSetupDialog.__init__` | method | `qt_launcher.py:1422` | open |  |
-| `_OcrSetupDialog._default_output_dir` | method | `qt_launcher.py:1529` | open |  |
-| `_OcrSetupDialog._add_path` | method | `qt_launcher.py:1534` | open |  |
-| `_OcrSetupDialog._add_files` | method | `qt_launcher.py:1542` | open |  |
-| `_OcrSetupDialog._add_folder` | method | `qt_launcher.py:1553` | open |  |
-| `_OcrSetupDialog._remove_selected` | method | `qt_launcher.py:1560` | open |  |
-| `_OcrSetupDialog._browse_output` | method | `qt_launcher.py:1564` | open |  |
-| `_OcrSetupDialog._validate_and_accept` | method | `qt_launcher.py:1572` | open |  |
-| `_OcrSetupDialog.options` | method | `qt_launcher.py:1591` | open |  |
-| `_OcrProgressDialog` | class | `qt_launcher.py:1609` | open |  |
-| `_OcrProgressDialog.__init__` | method | `qt_launcher.py:1612` | open |  |
-| `_OcrProgressDialog._request_cancel` | method | `qt_launcher.py:1629` | open |  |
-| `_OcrProgressDialog.update_progress` | method | `qt_launcher.py:1634` | open |  |
-| `_OcrProgressDialog.mark_finished` | method | `qt_launcher.py:1644` | open |  |
-| `_OcrProgressDialog.closeEvent` | method | `qt_launcher.py:1648` | open |  |
-| `_OcrPrepareWorker` | class | `qt_launcher.py:1656` | open |  |
-| `_OcrPrepareWorker.__init__` | method | `qt_launcher.py:1661` | open |  |
-| `_OcrPrepareWorker.run` | method | `qt_launcher.py:1665` | open |  |
-| `_OcrPrepareWorker.cancel` | method | `qt_launcher.py:1673` | open |  |
-| `_OcrWorker` | class | `qt_launcher.py:1677` | open |  |
-| `_OcrWorker.__init__` | method | `qt_launcher.py:1682` | open |  |
-| `_OcrWorker.run` | method | `qt_launcher.py:1686` | open |  |
-| `_OcrWorker.cancel` | method | `qt_launcher.py:1692` | open |  |
+| `_OcrSetupDialog` | class | `qt_launcher.py:1419` | ported | gui::OcrSetupDialog |
+| `_OcrSetupDialog.__init__` | method | `qt_launcher.py:1422` | ported | OcrSetupDialog::OcrSetupDialog |
+| `_OcrSetupDialog._default_output_dir` | method | `qt_launcher.py:1529` | ported | OcrSetupDialog::defaultOutputDir |
+| `_OcrSetupDialog._add_path` | method | `qt_launcher.py:1534` | ported | OcrSetupDialog::addPath |
+| `_OcrSetupDialog._add_files` | method | `qt_launcher.py:1542` | ported | OcrSetupDialog::addFiles |
+| `_OcrSetupDialog._add_folder` | method | `qt_launcher.py:1553` | ported | OcrSetupDialog::addFolder |
+| `_OcrSetupDialog._remove_selected` | method | `qt_launcher.py:1560` | ported | OcrSetupDialog::removeSelected |
+| `_OcrSetupDialog._browse_output` | method | `qt_launcher.py:1564` | ported | OcrSetupDialog::browseOutput |
+| `_OcrSetupDialog._validate_and_accept` | method | `qt_launcher.py:1572` | ported | OcrSetupDialog::validateAndAccept |
+| `_OcrSetupDialog.options` | method | `qt_launcher.py:1591` | ported | OcrSetupDialog::options |
+| `_OcrProgressDialog` | class | `qt_launcher.py:1609` | ported | gui::OcrProgressDialog |
+| `_OcrProgressDialog.__init__` | method | `qt_launcher.py:1612` | ported | OcrProgressDialog::OcrProgressDialog |
+| `_OcrProgressDialog._request_cancel` | method | `qt_launcher.py:1629` | ported | OcrProgressDialog::requestCancel |
+| `_OcrProgressDialog.update_progress` | method | `qt_launcher.py:1634` | ported | OcrProgressDialog::updateProgress |
+| `_OcrProgressDialog.mark_finished` | method | `qt_launcher.py:1644` | ported | OcrProgressDialog::markFinished |
+| `_OcrProgressDialog.closeEvent` | method | `qt_launcher.py:1648` | ported | OcrProgressDialog::closeEvent |
+| `_OcrPrepareWorker` | class | `qt_launcher.py:1656` | ported | MainWindowOcr.cpp prepare thread (QThread::create) |
+| `_OcrPrepareWorker.__init__` | method | `qt_launcher.py:1661` | ported | MainWindowOcr.cpp prepare thread |
+| `_OcrPrepareWorker.run` | method | `qt_launcher.py:1665` | ported | MainWindowOcr.cpp prepare thread |
+| `_OcrPrepareWorker.cancel` | method | `qt_launcher.py:1673` | ported | MainWindow::cancelOcrJob |
+| `_OcrWorker` | class | `qt_launcher.py:1677` | ported | MainWindowOcr.cpp run thread (QThread::create) |
+| `_OcrWorker.__init__` | method | `qt_launcher.py:1682` | ported | MainWindowOcr.cpp run thread |
+| `_OcrWorker.run` | method | `qt_launcher.py:1686` | ported | MainWindowOcr.cpp run thread |
+| `_OcrWorker.cancel` | method | `qt_launcher.py:1692` | ported | MainWindow::cancelOcrJob |
 | `_PerformanceTuneSetupDialog` | class | `qt_launcher.py:1696` | open |  |
 | `_PerformanceTuneSetupDialog.__init__` | method | `qt_launcher.py:1699` | open |  |
 | `_PerformanceTuneSetupDialog.selected_targets` | method | `qt_launcher.py:1933` | open |  |
@@ -396,7 +396,7 @@ Everything else is `open` - not yet available in the native build.
 | `MainWindow._paste_expert_settings` | method | `qt_launcher.py:10116` | open |  |
 | `MainWindow._browse_models` | method | `qt_launcher.py:10207` | open |  |
 | `MainWindow._on_selection_changed` | method | `qt_launcher.py:10235` | open |  |
-| `MainWindow._on_model_activated` | method | `qt_launcher.py:10244` | open |  |
+| `MainWindow._on_model_activated` | method | `qt_launcher.py:10244` | ported | MainWindow::onModelActivated |
 | `MainWindow._show_config` | method | `qt_launcher.py:10249` | open |  |
 | `MainWindow._update_checkboxes` | method | `qt_launcher.py:10315` | open |  |
 | `MainWindow._vision_enabled` | method | `qt_launcher.py:10385` | open |  |
@@ -467,20 +467,20 @@ Everything else is `open` - not yet available in the native build.
 | `MainWindow._next_free_port` | method | `qt_launcher.py:13776` | open |  |
 | `MainWindow._choose_gpu_for_launch` | method | `qt_launcher.py:13815` | open |  |
 | `MainWindow._pin_cfg_to_gpu` | method | `qt_launcher.py:13959` | open |  |
-| `MainWindow._set_ocr_controls_locked` | method | `qt_launcher.py:13998` | open |  |
-| `MainWindow._enable_launch_when_ocr_idle` | method | `qt_launcher.py:14045` | open |  |
-| `MainWindow._open_ocr_workflow` | method | `qt_launcher.py:14061` | open |  |
-| `MainWindow._on_ocr_prepared` | method | `qt_launcher.py:14163` | open |  |
-| `MainWindow._on_ocr_prepare_failed` | method | `qt_launcher.py:14168` | open |  |
-| `MainWindow._on_ocr_prepare_thread_finished` | method | `qt_launcher.py:14171` | open |  |
-| `MainWindow._start_pending_ocr` | method | `qt_launcher.py:14229` | open |  |
-| `MainWindow._on_ocr_progress` | method | `qt_launcher.py:14265` | open |  |
-| `MainWindow._cancel_ocr_job` | method | `qt_launcher.py:14274` | open |  |
-| `MainWindow._on_ocr_finished` | method | `qt_launcher.py:14301` | open |  |
-| `MainWindow._on_ocr_failed` | method | `qt_launcher.py:14344` | open |  |
-| `MainWindow._on_ocr_thread_finished` | method | `qt_launcher.py:14357` | open |  |
-| `MainWindow._finish_ocr_ui` | method | `qt_launcher.py:14365` | open |  |
-| `MainWindow._fail_pending_ocr` | method | `qt_launcher.py:14373` | open |  |
+| `MainWindow._set_ocr_controls_locked` | method | `qt_launcher.py:13998` | ported | MainWindow::setOcrControlsLocked |
+| `MainWindow._enable_launch_when_ocr_idle` | method | `qt_launcher.py:14045` | ported | MainWindow::enableLaunchWhenIdle |
+| `MainWindow._open_ocr_workflow` | method | `qt_launcher.py:14061` | ported | MainWindow::openOcrWorkflow |
+| `MainWindow._on_ocr_prepared` | method | `qt_launcher.py:14163` | ported | MainWindow::onOcrPrepared |
+| `MainWindow._on_ocr_prepare_failed` | method | `qt_launcher.py:14168` | ported | MainWindow::openOcrWorkflow (m_ocrPrepareError) |
+| `MainWindow._on_ocr_prepare_thread_finished` | method | `qt_launcher.py:14171` | ported | MainWindow::onOcrPrepareThreadFinished |
+| `MainWindow._start_pending_ocr` | method | `qt_launcher.py:14229` | ported | MainWindow::startPendingOcr |
+| `MainWindow._on_ocr_progress` | method | `qt_launcher.py:14265` | ported | MainWindow::onOcrProgress |
+| `MainWindow._cancel_ocr_job` | method | `qt_launcher.py:14274` | ported | MainWindow::cancelOcrJob |
+| `MainWindow._on_ocr_finished` | method | `qt_launcher.py:14301` | ported | MainWindow::onOcrFinished |
+| `MainWindow._on_ocr_failed` | method | `qt_launcher.py:14344` | ported | MainWindow::onOcrFailed |
+| `MainWindow._on_ocr_thread_finished` | method | `qt_launcher.py:14357` | ported | MainWindow::onOcrThreadFinished |
+| `MainWindow._finish_ocr_ui` | method | `qt_launcher.py:14365` | ported | MainWindow::finishOcrUi |
+| `MainWindow._fail_pending_ocr` | method | `qt_launcher.py:14373` | ported | MainWindow::failPendingOcr |
 | `MainWindow._stop_specific_server` | method | `qt_launcher.py:14388` | open |  |
 | `MainWindow._launch_server` | method | `qt_launcher.py:14399` | open |  |
 | `MainWindow._launch_diffusion` | method | `qt_launcher.py:14931` | open |  |
@@ -640,8 +640,8 @@ Everything else is `open` - not yet available in the native build.
 | `_print_config` | function | `auto_tuner.py:347` | ported | AutoTunerApp.cpp printConfig |
 | `_confirm` | function | `auto_tuner.py:476` | ported | AutoTunerApp.cpp confirm |
 | `_ask_interactive_features` | function | `auto_tuner.py:487` | ported | AutoTunerApp.cpp askInteractiveFeatures |
-| `_ocr_options_for_selection` | function | `auto_tuner.py:575` | open |  |
-| `_run_ocr_terminal_job` | function | `auto_tuner.py:649` | open |  |
+| `_ocr_options_for_selection` | function | `auto_tuner.py:575` | ported | AutoTunerApp.cpp ocrOptionsForSelection |
+| `_run_ocr_terminal_job` | function | `auto_tuner.py:649` | ported | AutoTunerApp.cpp runOcrTerminalJob |
 | `_pick_model` | function | `auto_tuner.py:751` | ported | AutoTunerApp.cpp pickModel |
 | `_native_binary_suffixes` | function | `auto_tuner.py:825` | ported | launcher::nativeBinarySuffixes |
 | `_binary_subpaths` | function | `auto_tuner.py:836` | ported | launcher::binarySubpaths |
@@ -1174,51 +1174,51 @@ Everything else is `open` - not yet available in the native build.
 | `is_ocr_model` | function | `ocr_workflow.py:183` | ported | ocr::isOcrModel |
 | `ocr_model_preset` | function | `ocr_workflow.py:187` | ported | ocr::ocrModelPreset |
 | `ocr_projector_warning` | function | `ocr_workflow.py:192` | ported | ocr::ocrProjectorWarning |
-| `OcrJobOptions` | class | `ocr_workflow.py:218` | open |  |
-| `OcrJobOptions.normalized` | method | `ocr_workflow.py:232` | open |  |
-| `OcrPageResult` | class | `ocr_workflow.py:255` | open |  |
-| `OcrJobResult` | class | `ocr_workflow.py:265` | open |  |
-| `_DocumentSource` | class | `ocr_workflow.py:277` | open |  |
-| `OcrWorkflowError` | class | `ocr_workflow.py:287` | open |  |
-| `OcrCancelled` | class | `ocr_workflow.py:291` | open |  |
-| `parse_page_range` | function | `ocr_workflow.py:295` | open |  |
-| `discover_input_files` | function | `ocr_workflow.py:326` | open |  |
-| `_safe_stem` | function | `ocr_workflow.py:369` | open |  |
-| `_atomic_write` | function | `ocr_workflow.py:374` | open |  |
-| `_redact_command` | function | `ocr_workflow.py:381` | open |  |
-| `_sha256` | function | `ocr_workflow.py:408` | open |  |
-| `strip_grounding_markup` | function | `ocr_workflow.py:416` | open |  |
-| `_candidate_soffice_paths` | function | `ocr_workflow.py:451` | open |  |
-| `sys_platform` | function | `ocr_workflow.py:463` | open |  |
-| `find_libreoffice` | function | `ocr_workflow.py:469` | open |  |
-| `_process_group_kwargs` | function | `ocr_workflow.py:480` | open |  |
-| `_close_quietly` | function | `ocr_workflow.py:489` | open |  |
-| `_abort_connection` | function | `ocr_workflow.py:496` | open |  |
-| `_terminate_process` | function | `ocr_workflow.py:517` | open |  |
-| `client_base_url` | function | `ocr_workflow.py:553` | open |  |
-| `tcp_port_in_use` | function | `ocr_workflow.py:562` | open |  |
-| `server_model_ids` | function | `ocr_workflow.py:573` | open |  |
-| `wait_for_server` | function | `ocr_workflow.py:596` | open |  |
-| `OcrJobRunner` | class | `ocr_workflow.py:643` | open |  |
-| `OcrJobRunner.__init__` | method | `ocr_workflow.py:646` | open |  |
-| `OcrJobRunner.configure_server` | method | `ocr_workflow.py:674` | open |  |
-| `OcrJobRunner.cancel` | method | `ocr_workflow.py:692` | open |  |
-| `OcrJobRunner._check_cancelled` | method | `ocr_workflow.py:719` | open |  |
-| `OcrJobRunner._emit` | method | `ocr_workflow.py:723` | open |  |
-| `OcrJobRunner._new_job_dir` | method | `ocr_workflow.py:727` | open |  |
-| `OcrJobRunner._convert_office` | method | `ocr_workflow.py:740` | open |  |
-| `OcrJobRunner._image_frame_count` | method | `ocr_workflow.py:815` | open |  |
-| `OcrJobRunner._pdf_page_count` | method | `ocr_workflow.py:835` | open |  |
-| `OcrJobRunner._prepare_sources` | method | `ocr_workflow.py:848` | open |  |
-| `OcrJobRunner._render_pdf_page` | method | `ocr_workflow.py:883` | open |  |
-| `OcrJobRunner._normalize_image` | method | `ocr_workflow.py:914` | open |  |
-| `OcrJobRunner._request_page` | method | `ocr_workflow.py:964` | open |  |
-| `OcrJobRunner._source_sha256` | method | `ocr_workflow.py:1071` | open |  |
-| `OcrJobRunner._assert_source_unchanged` | method | `ocr_workflow.py:1086` | open |  |
-| `OcrJobRunner._write_manifest` | method | `ocr_workflow.py:1102` | open |  |
-| `OcrJobRunner.prepare` | method | `ocr_workflow.py:1139` | open |  |
-| `OcrJobRunner.finalize_prepared` | method | `ocr_workflow.py:1183` | open |  |
-| `OcrJobRunner.run` | method | `ocr_workflow.py:1201` | open |  |
+| `OcrJobOptions` | class | `ocr_workflow.py:218` | ported | ocr::OcrJobOptions |
+| `OcrJobOptions.normalized` | method | `ocr_workflow.py:232` | ported | ocr::OcrJobOptions::normalized |
+| `OcrPageResult` | class | `ocr_workflow.py:255` | ported | ocr::OcrPageResult |
+| `OcrJobResult` | class | `ocr_workflow.py:265` | ported | ocr::OcrJobResult |
+| `_DocumentSource` | class | `ocr_workflow.py:277` | ported | OcrJobRunner::Source |
+| `OcrWorkflowError` | class | `ocr_workflow.py:287` | ported | ocr::OcrWorkflowError |
+| `OcrCancelled` | class | `ocr_workflow.py:291` | ported | ocr::OcrCancelled |
+| `parse_page_range` | function | `ocr_workflow.py:295` | ported | ocr::parsePageRange |
+| `discover_input_files` | function | `ocr_workflow.py:326` | ported | ocr::discoverInputFiles |
+| `_safe_stem` | function | `ocr_workflow.py:369` | ported | ocr::safeStem |
+| `_atomic_write` | function | `ocr_workflow.py:374` | ported | OcrWorkflow.cpp atomicWrite |
+| `_redact_command` | function | `ocr_workflow.py:381` | ported | ocr::redactCommand |
+| `_sha256` | function | `ocr_workflow.py:408` | ported | OcrWorkflow.cpp sha256File |
+| `strip_grounding_markup` | function | `ocr_workflow.py:416` | ported | ocr::stripGroundingMarkup |
+| `_candidate_soffice_paths` | function | `ocr_workflow.py:451` | ported | ocr::findLibreOffice (candidates) |
+| `sys_platform` | function | `ocr_workflow.py:463` | ported | ocr::findLibreOffice (Q_OS_MACOS) |
+| `find_libreoffice` | function | `ocr_workflow.py:469` | ported | ocr::findLibreOffice |
+| `_process_group_kwargs` | function | `ocr_workflow.py:480` | ported | OcrJobRunner::convertOffice (QProcess) |
+| `_close_quietly` | function | `ocr_workflow.py:489` | ported | OcrJobRunner::cancel (abort flag) |
+| `_abort_connection` | function | `ocr_workflow.py:496` | ported | OcrJobRunner::cancel (abort flag) |
+| `_terminate_process` | function | `ocr_workflow.py:517` | ported | OcrWorkflow.cpp terminateProcessTree |
+| `client_base_url` | function | `ocr_workflow.py:553` | ported | ocr::clientBaseUrl |
+| `tcp_port_in_use` | function | `ocr_workflow.py:562` | ported | ocr::tcpPortInUse |
+| `server_model_ids` | function | `ocr_workflow.py:573` | ported | ocr::serverModelIds |
+| `wait_for_server` | function | `ocr_workflow.py:596` | ported | ocr::waitForServer |
+| `OcrJobRunner` | class | `ocr_workflow.py:643` | ported | ocr::OcrJobRunner |
+| `OcrJobRunner.__init__` | method | `ocr_workflow.py:646` | ported | OcrJobRunner::OcrJobRunner |
+| `OcrJobRunner.configure_server` | method | `ocr_workflow.py:674` | ported | OcrJobRunner::configureServer |
+| `OcrJobRunner.cancel` | method | `ocr_workflow.py:692` | ported | OcrJobRunner::cancel |
+| `OcrJobRunner._check_cancelled` | method | `ocr_workflow.py:719` | ported | OcrJobRunner::checkCancelled |
+| `OcrJobRunner._emit` | method | `ocr_workflow.py:723` | ported | OcrJobRunner::emitProgress |
+| `OcrJobRunner._new_job_dir` | method | `ocr_workflow.py:727` | ported | OcrJobRunner::newJobDir |
+| `OcrJobRunner._convert_office` | method | `ocr_workflow.py:740` | ported | OcrJobRunner::convertOffice |
+| `OcrJobRunner._image_frame_count` | method | `ocr_workflow.py:815` | ported | OcrJobRunner::imageFrameCount |
+| `OcrJobRunner._pdf_page_count` | method | `ocr_workflow.py:835` | ported | OcrJobRunner::pdfPageCount |
+| `OcrJobRunner._prepare_sources` | method | `ocr_workflow.py:848` | ported | OcrJobRunner::prepareSources |
+| `OcrJobRunner._render_pdf_page` | method | `ocr_workflow.py:883` | ported | OcrJobRunner::renderPdfPage |
+| `OcrJobRunner._normalize_image` | method | `ocr_workflow.py:914` | ported | OcrJobRunner::normalizeImage |
+| `OcrJobRunner._request_page` | method | `ocr_workflow.py:964` | ported | OcrJobRunner::requestPage |
+| `OcrJobRunner._source_sha256` | method | `ocr_workflow.py:1071` | ported | OcrJobRunner::sourceSha256 |
+| `OcrJobRunner._assert_source_unchanged` | method | `ocr_workflow.py:1086` | ported | OcrJobRunner::assertSourceUnchanged |
+| `OcrJobRunner._write_manifest` | method | `ocr_workflow.py:1102` | ported | OcrJobRunner::writeManifest |
+| `OcrJobRunner.prepare` | method | `ocr_workflow.py:1139` | ported | OcrJobRunner::prepare |
+| `OcrJobRunner.finalize_prepared` | method | `ocr_workflow.py:1183` | ported | OcrJobRunner::finalizePrepared |
+| `OcrJobRunner.run` | method | `ocr_workflow.py:1201` | ported | OcrJobRunner::run |
 
 ## diagnostics.py
 

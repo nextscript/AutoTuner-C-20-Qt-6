@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.24)
 
 # AutoTuner native port (C++20 / Qt 6).
 # Lives beside the Python project; never touches the Python sources.
-project(AutoTunerNative VERSION 0.1.0 LANGUAGES CXX)
+project(AutoTunerNative VERSION 5.6.4 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -13,7 +13,7 @@ option(AUTOTUNER_BUILD_TESTS "Build unit and parity tests" ON)
 option(AUTOTUNER_BUILD_GUI "Build the Qt Widgets GUI" ON)
 option(AUTOTUNER_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Core Concurrent Network)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Core Concurrent Network Gui Pdf)
 if(AUTOTUNER_BUILD_GUI)
   find_package(Qt6 6.5 REQUIRED COMPONENTS Gui Widgets)
 endif()

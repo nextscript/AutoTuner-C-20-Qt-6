@@ -314,6 +314,8 @@ void MainWindow::buildUi()
     m_modelList->setItemDelegate(listDelegate);
     connect(m_modelList, &QListWidget::currentItemChanged, this,
             [this](QListWidgetItem *cur, QListWidgetItem *) { onSelectionChanged(entryFromItem(cur)); });
+    connect(m_modelList, &QListWidget::itemActivated, this,
+            [this](QListWidgetItem *item) { onModelActivated(entryFromItem(item)); });
     m_modelList->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(m_modelList, &QListWidget::customContextMenuRequested, this,
             [this](const QPoint &p) { showModelContextMenu(p, false); });
@@ -327,6 +329,8 @@ void MainWindow::buildUi()
     m_modelTree->setItemDelegate(treeDelegate);
     connect(m_modelTree, &QTreeWidget::currentItemChanged, this,
             [this](QTreeWidgetItem *cur, QTreeWidgetItem *) { onSelectionChanged(entryFromItem(cur)); });
+    connect(m_modelTree, &QTreeWidget::itemActivated, this,
+            [this](QTreeWidgetItem *item, int) { onModelActivated(entryFromItem(item)); });
     connect(m_modelTree, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem *item, int) { onTreeItemClicked(item); });
     connect(m_modelTree, &QTreeWidget::itemExpanded, this, [this](QTreeWidgetItem *i) { onTreeExpansionChanged(i, true); });
     connect(m_modelTree, &QTreeWidget::itemCollapsed, this,
@@ -650,6 +654,17 @@ void MainWindow::buildUi()
                        "unchanged.")));
     connect(m_btnToggleLog, &QPushButton::clicked, this, &MainWindow::toggleLogPanel);
     bl->addWidget(m_btnToggleLog);
+    m_btnOcr = new QPushButton(QString::fromUcs4(U"\U0001F4C4 OCR\u2026"));
+    m_btnOcr->setFixedHeight(32);
+    m_btnOcr->setEnabled(false);
+    m_btnOcr->setVisible(false);
+    m_btnOcr->setToolTip(settingTooltip(
+        QStringLiteral("Opens the document workflow for the selected OCR model."),
+        QStringLiteral("Accepts images, PDF, Word, OpenDocument, presentation, and spreadsheet inputs. Office files are "
+                       "converted with LibreOffice, PDF pages are rendered with Qt PDF, and normalized images are sent "
+                       "to the same llama-server chat-completions API used by the terminal workflow.")));
+    connect(m_btnOcr, &QPushButton::clicked, this, &MainWindow::openOcrWorkflow);
+    bl->addWidget(m_btnOcr);
     m_btnLaunch = new QPushButton(QString::fromUtf8("▶ Launch"));
     m_btnLaunch->setFixedHeight(32);
     m_btnLaunch->setEnabled(false);
@@ -930,6 +945,12 @@ void MainWindow::closeEvent(QCloseEvent *event)
     // A benchmark owns a private llama-server and an active HTTP connection:
     // cancel it and wait for its cleanup before the window can go away.
     if (!stopBenchmarkForQuit()) {
+        m_forceQuit = false;
+        event->ignore();
+        return;
+    }
+    // Same for a running OCR job (job-owned server, blocking page request).
+    if (!stopOcrForQuit()) {
         m_forceQuit = false;
         event->ignore();
         return;

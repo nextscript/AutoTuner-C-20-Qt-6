@@ -106,8 +106,8 @@ bool binaryAvailable(const QString &binary)
 
 void MainWindow::enableLaunchWhenIdle()
 {
-    // _enable_launch_when_ocr_idle: an exclusive benchmark keeps Launch off.
-    const bool active = benchmarkRunning() || !m_benchmarkLockedStates.isEmpty();
+    // _enable_launch_when_ocr_idle: an exclusive benchmark or OCR job keeps Launch off.
+    const bool active = ocrActive() || benchmarkRunning() || !m_benchmarkLockedStates.isEmpty();
     m_btnLaunch->setEnabled(!active);
     updateBenchmarkButton();
 }
@@ -124,8 +124,14 @@ void MainWindow::pruneDeadServers()
     m_servers = live;
     for (const auto &s : dead) {
         const auto code = s->proc ? s->proc->returnCode() : std::nullopt;
-        failControlRecord(*s, QStringLiteral("llama-server exited while loading the requested model (code %1).")
-                                  .arg(code ? QString::number(*code) : QStringLiteral("None")));
+        const QString shown = code ? QString::number(*code) : QStringLiteral("None");
+        failControlRecord(*s, QStringLiteral("llama-server exited while loading the requested model (code %1).").arg(shown));
+        if (s == m_ocrServerRecord) {
+            if (s->ocrStarted && m_ocrWorkerRunner)
+                m_ocrWorkerRunner->cancel();
+            else
+                failPendingOcr(s, QStringLiteral("llama-server exited while loading the OCR model (code %1).").arg(shown));
+        }
     }
 }
 
@@ -692,6 +698,12 @@ void MainWindow::stopServer()
             }
     if (!record)
         record = m_servers.last();
+    if (record == m_ocrServerRecord) {
+        if (m_ocrWorkerRunner)
+            m_ocrWorkerRunner->cancel();
+        else if (!record->ocrStarted)
+            failPendingOcr(record, QStringLiteral("The OCR server was stopped before it became ready."));
+    }
     failControlRecord(*record, QStringLiteral("The API-managed model server was stopped."), 409,
                       QStringLiteral("model_stopped"));
     m_servers.removeOne(record);
@@ -773,6 +785,7 @@ void MainWindow::toggleLogPanel()
 
 void MainWindow::stopAllServers()
 {
+    cancelOcrForStopAll();
     const auto records = m_servers;
     for (const auto &r : records)
         failControlRecord(*r, QStringLiteral("The API-managed model server was stopped."), 409,
@@ -797,6 +810,8 @@ void MainWindow::pollServer()
             log(QStringLiteral("[AutoTuner] Server on port %1 (%2) exited (code %3).")
                     .arg(r->port)
                     .arg(r->model, code ? QString::number(*code) : QStringLiteral("None")));
+            failPendingOcr(r, QStringLiteral("llama-server exited while loading the OCR model (code %1).")
+                                  .arg(code ? QString::number(*code) : QStringLiteral("None")));
             failControlRecord(*r, QStringLiteral("llama-server exited while loading the requested model (code %1).")
                                       .arg(code ? QString::number(*code) : QStringLiteral("None")));
         }
@@ -824,10 +839,20 @@ void MainWindow::pollServer()
             QTimer::singleShot(0, this, [this, r] { stopSpecificServer(r); });
             continue;
         }
+        if (r->ocrDeadlineMs
+            && std::chrono::duration_cast<std::chrono::milliseconds>(
+                   std::chrono::steady_clock::now().time_since_epoch())
+                       .count()
+                   >= r->ocrDeadlineMs) {
+            failPendingOcr(r, QStringLiteral("llama-server did not become ready for OCR within 300 seconds."));
+            QTimer::singleShot(0, this, [this, r] { stopSpecificServer(r); });
+            continue;
+        }
         ProbeJob job;
         job.token = probeToken(*r);
         job.kind = QStringLiteral("health");
         job.url = url;
+        job.verifyModels = r == m_ocrServerRecord;
         m_probe->submit(job);
     }
     for (const auto &r : m_servers)
@@ -858,7 +883,22 @@ void MainWindow::onProbeResult(const ProbeResult &result)
             refreshServerCombo();
         return;
     }
-    if (record->ready || !result.ready)
+    if (record->ready)
+        return;
+    if (result.ready && record == m_ocrServerRecord) {
+        const QString expected = record->alias;
+        if (!result.servedIds)
+            return; // /health can turn green just before /v1/models answers: retry next poll
+        if (expected.isEmpty() || !result.servedIds->contains(expected)) {
+            const QString shown = result.servedIds->isEmpty() ? QStringLiteral("none") : result.servedIds->join(QStringLiteral(", "));
+            failPendingOcr(record, QStringLiteral("A different service answered on the OCR port (expected %1; served "
+                                                  "models: %2).")
+                                       .arg(pyReprStr(expected), shown));
+            QTimer::singleShot(0, this, [this, record] { stopSpecificServer(record); });
+            return;
+        }
+    }
+    if (!result.ready)
         return;
     record->ready = true;
     const qint64 pid = record->proc ? record->proc->pid() : 0;
@@ -871,6 +911,7 @@ void MainWindow::onProbeResult(const ProbeResult &result)
                                   .arg(pid ? QString::number(pid) : QStringLiteral("?"), record->baseUrl)
                                   .arg(m_servers.size()));
     completeControlRecord(*record);
+    startPendingOcr(record);
 }
 
 bool MainWindow::pollSlotsEndpoint(ServerRecord &record)
