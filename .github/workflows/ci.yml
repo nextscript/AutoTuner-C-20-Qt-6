@@ -3,7 +3,8 @@ name: ci
 
 on:
   push:
-    branches: ["**"] # tags are built by release.yml
+    # main is built, tested and released by release.yml (one run per release push)
+    branches-ignore: [main]
   pull_request:
   workflow_dispatch:
 

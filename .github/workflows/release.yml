@@ -1,17 +1,15 @@
 # Build the installable and portable packages for Windows, Linux and macOS.
 #
-# - Every push to main (and a manual run) builds all packages, runs the tests
-#   (reported, not blocking - ci.yml is the strict gate) and keeps the
-#   packages as workflow artefacts, so a release is known to build first.
-# - Pushing a tag "v<version>" (e.g. v5.6.4) additionally publishes a GitHub
-#   release with all six files. The tag must match project(VERSION) in
+# - Pushing a tag "v<version>" (e.g. v5.6.4, together with main in one push)
+#   builds all packages, runs the tests (reported, not blocking) and publishes
+#   a GitHub release with all six files. It is the only workflow such a push
+#   starts: ci.yml ignores main. A manual run builds the packages as artefacts. The tag must match project(VERSION) in
 #   CMakeLists.txt, and README.md must contain a changelog entry for that
 #   version: it becomes the release description (scripts/release_notes.py).
 name: release
 
 on:
   push:
-    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
 
