@@ -3,15 +3,17 @@
     python scripts/ci_ctest.py <preset> [extra ctest arguments]
 
 The full ctest output is printed as usual. For each failed test the
-relevant lines (QtTest FAIL/assert locations, compared values, the end of
-the output) are additionally emitted as an `::error` workflow command, so
-the cause is visible on the run's summary page without opening the log.
-Outside GitHub Actions the annotations are plain lines. The exit code is
-ctest's.
+executable is run once more on its own with QtTest's `-o <file>,txt`
+(QtTest does not always write to a captured stdout on Windows runners), and
+the relevant lines (FAIL/assert locations, compared values, the end of the
+output) are emitted as an `::error` workflow command, so the cause is
+visible on the run's summary page without opening the log. Outside GitHub
+Actions the annotations are plain lines. The exit code is ctest's.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
@@ -29,10 +31,46 @@ def escape(text: str) -> str:
 
 def summary(output: str, limit: int = 3500) -> str:
     lines = output.splitlines()
-    picked = [line for line in lines if INTERESTING.search(line)]
-    tail = lines[-15:]
+    picked = [line for line in lines if INTERESTING.search(line) and "propagateSizeHints" not in line]
+    tail = lines[-12:]
     text = "\n".join(picked[:40] + ["..."] + tail)
     return text[-limit:]
+
+
+def test_commands(preset: str) -> dict[str, dict]:
+    """name -> {"command": [...], "env": {...}, "cwd": ...} from ctest's JSON."""
+    proc = subprocess.run(["ctest", "--preset", preset, "--show-only=json-v1"], capture_output=True, text=True)
+    out: dict[str, dict] = {}
+    try:
+        data = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        return out
+    for test in data.get("tests", []):
+        env = dict(os.environ)
+        cwd = None
+        for prop in test.get("properties", []):
+            if prop.get("name") == "ENVIRONMENT":
+                for item in prop.get("value", []):
+                    key, _, value = item.partition("=")
+                    env[key] = value
+            elif prop.get("name") == "WORKING_DIRECTORY":
+                cwd = prop.get("value")
+        out[test.get("name", "")] = {"command": test.get("command", []), "env": env, "cwd": cwd}
+    return out
+
+
+def rerun(spec: dict) -> str:
+    """Run a QtTest executable once more and return its txt log (plus stderr)."""
+    if not spec.get("command"):
+        return ""
+    log = Path(tempfile.gettempdir()) / f"qtest-{os.getpid()}-{abs(hash(spec['command'][0]))}.txt"
+    try:
+        proc = subprocess.run([*spec["command"], "-o", f"{log},txt"], capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", env=spec["env"], cwd=spec["cwd"], timeout=900)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return f"rerun failed: {exc}"
+    text = log.read_text(encoding="utf-8", errors="replace") if log.is_file() else ""
+    return f"{text}\n{proc.stdout}\n{proc.stderr}\nexit code {proc.returncode}"
 
 
 def main() -> int:
@@ -50,6 +88,7 @@ def main() -> int:
     except (OSError, ET.ParseError) as exc:
         print(f"::error title=ctest::ctest failed with {code}; no JUnit report ({exc})")
         return code
+    commands = test_commands(preset)
     failed = 0
     for case in root.iter("testcase"):
         status = case.get("status", "")
@@ -59,13 +98,9 @@ def main() -> int:
         failed += 1
         name = case.get("name", "?")
         out = case.findtext("system-out") or ""
-        if not INTERESTING.search(out):
-            # Some ctest versions leave <system-out> empty: run the test again
-            # on its own and take its output directly.
-            rerun = subprocess.run(["ctest", "--preset", preset, "-R", f"^{re.escape(name)}$", "--output-on-failure", *extra],
-                                   capture_output=True, text=True, encoding="utf-8", errors="replace")
-            out = rerun.stdout + "\n" + rerun.stderr
-            print(out, flush=True)
+        if not re.search(r"FAIL!|QFATAL", out):
+            out = rerun(commands.get(name, {})) or out
+            print(f"----- {name} (rerun) -----\n{out}", flush=True)
         print(f"::error title=ctest {name}::{escape(summary(out))}", flush=True)
     if not failed:
         print(f"::error title=ctest::ctest failed with exit code {code}")
