@@ -1,5 +1,6 @@
 {
  "models_path": "C:\\GithubRepo\\AutoTuner-C-20-Qt-6\\tests\\fixtures\\gguf",
+ "settings_path": "C:\\GithubRepo\\AutoTuner-C-20-Qt-6\\resources\\settings",
  "ocr_models_path": "C:\\GithubRepo\\AutoTuner-C-20-Qt-6\\tests\\fixtures\\gguf-ocr",
  "fake_server_path": "C:\\GithubRepo\\AutoTuner-C-20-Qt-6\\build\\ci\\fake_llama_server.exe",
  "app_version": "5.6.4",

@@ -26,7 +26,10 @@ HERE = Path(__file__).resolve().parent
 REPO = python_repo()
 OUT = HERE.parent / "fixtures" / "golden" / "launcher.json"
 MODELS = HERE.parent / "fixtures" / "gguf"
-SETTINGS = REPO / "settings"
+# The mirrored profile folder (identical to the Python checkout, see
+# scripts/sync_upstream_resources.py --check); its path is long enough for the
+# native test to stage a copy with the same length on any runner.
+SETTINGS = HERE.parent.parent / "resources" / "settings"
 MISSING = r"C:\nonexistent\llama-server.exe"
 
 
@@ -257,7 +260,8 @@ def main():
 
             rows.append({**case, "out": norm(proc.stdout), "err": norm(proc.stderr), "code": proc.returncode})
             print(f"{case['name']:<28} exit {proc.returncode}")
-    OUT.write_text(json.dumps({"models_path": str(MODELS), "ocr_models_path": str(OCR_MODELS),
+    OUT.write_text(json.dumps({"models_path": str(MODELS), "settings_path": str(SETTINGS),
+                               "ocr_models_path": str(OCR_MODELS),
                                "fake_server_path": str(FAKE_SERVER), "app_version": app_version(), "systems": SYSTEMS, "missing_server": MISSING, "cases": rows, "ocr": ocr_cases()}, ensure_ascii=False,
                               indent=1) + "\n", encoding="utf-8")
     print(f"wrote {OUT}: {len(rows)} transcripts")

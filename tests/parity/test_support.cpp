@@ -281,7 +281,7 @@ private slots:
                  qPrintable(h.runtimeLine));
         QCOMPARE(h.runtimeKind, QStringLiteral("native binary"));
 #ifdef Q_OS_WIN
-        QVERIFY2(QRegularExpression(QStringLiteral(R"(^Windows-\d+-\d+\.\d+\.\d+-SP0$)")).match(h.platform).hasMatch(),
+        QVERIFY2(QRegularExpression(QStringLiteral(R"(^Windows-\d+(Server)?-\d+\.\d+\.\d+-SP0$)")).match(h.platform).hasMatch(),
                  qPrintable(h.platform));
         QVERIFY2(h.machine == QLatin1String("AMD64") || h.machine == QLatin1String("ARM64"), qPrintable(h.machine));
 #endif

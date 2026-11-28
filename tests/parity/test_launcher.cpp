@@ -51,6 +51,13 @@ QString recordedModelsPath()
         golden().value("models_path", std::string("C:\\GithubRepo\\Auto-Tuner\\native-cpp\\tests\\fixtures\\gguf")));
 }
 
+// The same for the profile folder ("Loaded N profile(s) from <path>" wraps
+// at COLUMNS too). Older recordings: the Python checkout's settings folder.
+QString recordedSettingsPath()
+{
+    return QString::fromStdString(golden().value("settings_path", std::string("C:\\GithubRepo\\Auto-Tuner\\settings")));
+}
+
 // Where the preview hard-wraps a path in the middle, the recording still holds
 // the literal recorded path (split by '\n'); the <MODELS> replacement cannot
 // see it. Substitute it character by character with a path of equal length,
@@ -114,6 +121,7 @@ class LauncherParityTest : public QObject {
     std::unique_ptr<QTemporaryDir> stage_;
     QString models_;
     QString settings_;
+    std::unique_ptr<QTemporaryDir> settingsStage_;
     QString repo_;
 
 private slots:
@@ -136,9 +144,23 @@ private slots:
             break;
         }
         QVERIFY2(stage_ != nullptr, "no staging folder short enough for the recorded models path length");
+        // Profile folder: a copy of resources/settings with the recorded path length.
+        for (const QString &base : {QDir::tempPath(), QStringLiteral(AUTOTUNER_TEST_BINARY_DIR)}) {
+            auto dir = std::make_unique<QTemporaryDir>(QDir(base).filePath(QStringLiteral("sXXXXXX")));
+            if (!dir->isValid())
+                continue;
+            const QString root = QDir::toNativeSeparators(QFileInfo(dir->path()).canonicalFilePath());
+            const qsizetype pad = recordedSettingsPath().size() - root.size() - 1;
+            if (pad < 1)
+                continue;
+            settings_ = root + QLatin1Char('\\') + QString(pad, QLatin1Char('s'));
+            settingsStage_ = std::move(dir);
+            break;
+        }
+        QVERIFY2(settingsStage_ != nullptr, "no staging folder short enough for the recorded settings path length");
+        QVERIFY(copyTree(QStringLiteral(AUTOTUNER_RESOURCE_ROOT_DIR "/settings"), settings_));
         QVERIFY(copyTree(QStringLiteral(AUTOTUNER_TEST_FIXTURES "/gguf"), models_));
         repo_ = QDir::toNativeSeparators(QFileInfo(QStringLiteral(AUTOTUNER_RESOURCE_ROOT_DIR)).canonicalFilePath());
-        settings_ = repo_ + QStringLiteral("\\settings");
         const Json &systems = golden()["systems"];
         for (auto it = systems.begin(); it != systems.end(); ++it) {
             QFile f(tmp_.filePath(QStringLiteral("system-%1.json").arg(QString::fromStdString(it.key()))));
@@ -257,8 +279,10 @@ private slots:
         };
         const QString out = norm(proc.readAllStandardOutput());
         const QString err = norm(proc.readAllStandardError());
-        const QString wantOut = withOwnVersion(replaceWrapped(q(c["out"]), recordedModelsPath(), models_));
-        const QString wantErr = withOwnVersion(replaceWrapped(q(c["err"]), recordedModelsPath(), models_));
+        const QString wantOut = withOwnVersion(replaceWrapped(replaceWrapped(q(c["out"]), recordedModelsPath(), models_),
+                                                              recordedSettingsPath(), settings_));
+        const QString wantErr = withOwnVersion(replaceWrapped(replaceWrapped(q(c["err"]), recordedModelsPath(), models_),
+                                                              recordedSettingsPath(), settings_));
         const int wantCode = c["code"].get<int>();
 
         const bool argparseError = wantErr.contains(QStringLiteral("auto_tuner: error:"));

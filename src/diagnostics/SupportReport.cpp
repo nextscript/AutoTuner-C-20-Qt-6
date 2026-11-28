@@ -44,7 +44,11 @@ QString pythonPlatform()
 #if defined(Q_OS_WIN)
     // platform.platform(): "Windows-<release>-<version>-SP<n>"; modern
     // Windows reports no service pack (SP0).
-    return QStringLiteral("Windows-%1-%2-SP0").arg(QSysInfo::productVersion(), QSysInfo::kernelVersion());
+    // Server editions: Qt says "server2022", Python's release is "2022Server".
+    QString release = QSysInfo::productVersion();
+    if (release.startsWith(QLatin1String("server")))
+        release = release.mid(6) + QStringLiteral("Server");
+    return QStringLiteral("Windows-%1-%2-SP0").arg(release, QSysInfo::kernelVersion());
 #elif defined(Q_OS_MACOS)
     return QStringLiteral("macOS-%1-%2").arg(QSysInfo::productVersion(), QSysInfo::currentCpuArchitecture());
 #else

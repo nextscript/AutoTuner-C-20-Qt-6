@@ -47,6 +47,18 @@ using namespace autotuner;
 using namespace autotuner::gui;
 using namespace autotuner::tuning::bench;
 
+// The open message box. activeModalWidget() misses QMessageBox on macOS
+// (offscreen); a visible top-level QMessageBox is the same box.
+static QMessageBox *openMessageBox(QWidget *modal = QApplication::activeModalWidget())
+{
+    if (auto *box = qobject_cast<QMessageBox *>(modal))
+        return box;
+    for (QWidget *w : QApplication::topLevelWidgets())
+        if (auto *box = qobject_cast<QMessageBox *>(w); box && box->isVisible())
+            return box;
+    return nullptr;
+}
+
 class BenchmarkGuiTest : public QObject {
     Q_OBJECT
     QTemporaryDir m_dir;
@@ -413,13 +425,16 @@ private slots:
         QVERIFY(window.m_btnPerformanceAnalysis->isEnabled());
 
         QString seenTitle;
-        QTimer::singleShot(0, this, [&] {
-            if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+        QTimer selectBox; // retries: the box may appear after the first event-loop pass
+        connect(&selectBox, &QTimer::timeout, this, [&] {
+            if (auto *box = openMessageBox()) {
                 seenTitle = box->windowTitle();
                 box->accept();
             }
         });
+        selectBox.start(20);
         window.m_btnPerformanceAnalysis->click();
+        selectBox.stop();
         QCOMPARE(seenTitle, QStringLiteral("Select a model"));
 
         gguf::ModelEntry entry;
@@ -495,7 +510,7 @@ private slots:
         QStringList seen;
         QTimer answer;
         connect(&answer, &QTimer::timeout, this, [&] {
-            if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            if (auto *box = openMessageBox()) {
                 seen << box->text();
                 if (QAbstractButton *no = box->button(QMessageBox::No))
                     no->click();
@@ -549,7 +564,7 @@ private slots:
         QString seen;
         QTimer info;
         connect(&info, &QTimer::timeout, this, [&] {
-            if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            if (auto *box = openMessageBox()) {
                 seen = box->text();
                 box->accept();
             }
@@ -578,7 +593,7 @@ private slots:
                 setup->addPath(QDir(m_dir.path()).filePath(QStringLiteral("missing.png")));
                 setup->outputEdit->setText(out);
                 setup->buttons->button(QDialogButtonBox::Ok)->click();
-            } else if (auto *box = qobject_cast<QMessageBox *>(modal)) {
+            } else if (auto *box = openMessageBox(modal)) {
                 seen = box->windowTitle() + QStringLiteral(": ") + box->text();
                 box->accept();
             }
@@ -630,7 +645,7 @@ private slots:
             QString seen;
             QTimer t;
             connect(&t, &QTimer::timeout, this, [&] {
-                if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                if (auto *box = openMessageBox()) {
                     seen = box->text();
                     box->accept();
                 }
@@ -647,7 +662,7 @@ private slots:
         QTimer drive;
         connect(&drive, &QTimer::timeout, this, [&] {
             QWidget *modal = QApplication::activeModalWidget();
-            if (auto *box = qobject_cast<QMessageBox *>(modal)) {
+            if (auto *box = openMessageBox(modal)) {
                 boxes << box->windowTitle() + QStringLiteral(" | ") + box->text();
                 if (box->windowTitle() == QLatin1String("Scan every GGUF header?"))
                     box->button(QMessageBox::Yes)->click();
@@ -723,7 +738,7 @@ private slots:
         QString refused;
         QTimer info;
         connect(&info, &QTimer::timeout, this, [&] {
-            if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            if (auto *box = openMessageBox()) {
                 refused = box->windowTitle();
                 box->accept();
             }
