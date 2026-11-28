@@ -2,7 +2,7 @@
 
 **Status at stage 6b:** `AutoTuner.exe` (WIN32 subsystem, icon, Qt DLLs deployed) starts the native main window. The core flow has been checked with real data (42 models, RTX 5060 Ti, fork `b16_cuda_tritq_vllm_llama.cpp`): start, scan, hardware detection, model selection, configuration preview, launch of a real llama-server, `/health` → ready (✓ in the server switcher), stop, quit with a confirmation prompt while a server is running. Afterwards no process was left behind. The log lines of the launch path match the format of the Python original.
 
-**Not** yet ported (the corresponding buttons are absent from the window instead of sitting there without function): update buttons, performance report, OCR, support report, log viewer. The performance test (🚀) is ported. Tray icon/hide-on-close, the control API and the settings dialog (incl. theme selection/editor, profile export/import, Windows system menu "About AutoTuner"/"Settings…") are ported. Measured benchmark profiles (`source: measured-*`) apply when their environment fingerprint (binary, build, backend, hardware, quality axes, baseline) matches the active environment, exactly as in Python.
+**Not** yet ported (the corresponding buttons are absent from the window instead of sitting there without function): update buttons, OCR, support report, log viewer. The performance test (🚀) and the performance report (📊, in-app analysis plus the global HTML report in `<data>/reports`) are ported. Tray icon/hide-on-close, the control API and the settings dialog (incl. theme selection/editor, profile export/import, Windows system menu "About AutoTuner"/"Settings…") are ported. Measured benchmark profiles (`source: measured-*`) apply when their environment fingerprint (binary, build, backend, hardware, quality axes, baseline) matches the active environment, exactly as in Python.
 
 The complete, automatically generated list of all literally labelled UI elements (buttons, actions, labels, titles, tooltips, menus) is in [`inventory/UI_STRINGS.md`](inventory/UI_STRINGS.md): 249 elements. This is a **lower bound**, because labels assembled via helper functions or f-strings do not appear there.
 
@@ -17,7 +17,7 @@ The complete, automatically generated list of all literally labelled UI elements
 | `_PathListDialog` | `qt_launcher.py:859` | Path lists (model folders, builds) | ✅ `gui/PathListDialog` |
 | `_OcrSetupDialog`, `_OcrProgressDialog` | `qt_launcher.py:1419`, `:1609` | OCR workflow | ⛔ |
 | `_PerformanceTuneSetupDialog`, `_PerformanceTuneDialog` | `qt_launcher.py:1696`, `:2537` | Performance test | ✅ `gui/PerformanceDialogs` + `MainWindowBenchmark.cpp` (planning per model/build/mode/drafter, rerun reset, confirmation, progress, stop after mode/model, cancel, checkpoint per job, results dialog, fastest mode); `test_benchmark_gui` |
-| `_PerformanceAnalysisDialog` | `qt_launcher.py:2058` | Performance report | ⛔ |
+| `_PerformanceAnalysisDialog` | `qt_launcher.py:2058` | Performance report | ✅ `gui/PerformanceAnalysisDialog` (tiles, bars, candidate trees, "Open detailed HTML report"; `test_benchmark_gui`) |
 | `_LongMessageDialog` | `qt_launcher.py:4142` | Long messages and diagnostics | ✅ `gui/PerformanceDialogs` (`LongMessageDialog`) |
 | `_FavoriteStarDelegate` | `qt_launcher.py:3837` | Favourite star in the list | ✅ `gui/GuiCommon` |
 | Theme editor | `theme_dialog.py` | Edit user themes | ✅ `gui/ThemeEditorDialog`, opened via "Customise…" in the settings dialog; golden `theme` |

@@ -9,14 +9,14 @@ Everything else is `open` - not yet available in the native build.
 
 | Module | Symbols | Ported | Open |
 |---|---:|---:|---:|
-| `qt_launcher.py` | 461 | 0 | 461 |
+| `qt_launcher.py` | 461 | 15 | 446 |
 | `tuner.py` | 98 | 98 | 0 |
 | `auto_tuner.py` | 51 | 47 | 4 |
 | `app_settings.py` | 149 | 137 | 12 |
 | `scanner.py` | 73 | 73 | 0 |
 | `hardware.py` | 50 | 44 | 6 |
 | `model_benchmark.py` | 75 | 0 | 75 |
-| `performance_report.py` | 48 | 0 | 48 |
+| `performance_report.py` | 48 | 47 | 1 |
 | `performance_target.py` | 6 | 5 | 1 |
 | `control_api.py` | 62 | 0 | 62 |
 | `ocr_workflow.py` | 51 | 6 | 45 |
@@ -39,7 +39,7 @@ Everything else is `open` - not yet available in the native build.
 | `verify_auto_matrix.py` | 2 | 0 | 2 |
 | `publish_benchmarks.py` | 2 | 0 | 2 |
 | `build_exe.py` | 4 | 0 | 4 |
-| **total** | **1283** | **467** | **816** |
+| **total** | **1283** | **529** | **754** |
 
 ## qt_launcher.py
 
@@ -141,20 +141,20 @@ Everything else is `open` - not yet available in the native build.
 | `_PerformanceTuneSetupDialog.desired_context` | method | `qt_launcher.py:1981` | open |  |
 | `_PerformanceTuneSetupDialog.prompt_context_fraction` | method | `qt_launcher.py:1987` | open |  |
 | `_PerformanceTuneSetupDialog.accept` | method | `qt_launcher.py:1994` | open |  |
-| `_performance_records_for_model` | function | `qt_launcher.py:2010` | open |  |
-| `_PerformanceAnalysisDialog` | class | `qt_launcher.py:2058` | open |  |
-| `_PerformanceAnalysisDialog.__init__` | method | `qt_launcher.py:2088` | open |  |
-| `_PerformanceAnalysisDialog._positive_float` | method | `qt_launcher.py:2164` | open |  |
-| `_PerformanceAnalysisDialog._nonnegative_int` | method | `qt_launcher.py:2172` | open |  |
-| `_PerformanceAnalysisDialog._winner_metrics` | method | `qt_launcher.py:2179` | open |  |
-| `_PerformanceAnalysisDialog._winner_workload` | method | `qt_launcher.py:2200` | open |  |
-| `_PerformanceAnalysisDialog._model_identity` | method | `qt_launcher.py:2224` | open |  |
-| `_PerformanceAnalysisDialog._model_name` | method | `qt_launcher.py:2230` | open |  |
-| `_PerformanceAnalysisDialog._metric_bar` | method | `qt_launcher.py:2238` | open |  |
-| `_PerformanceAnalysisDialog._winner_settings_text` | method | `qt_launcher.py:2250` | open |  |
-| `_PerformanceAnalysisDialog._candidate_settings_text` | method | `qt_launcher.py:2259` | open |  |
-| `_PerformanceAnalysisDialog._candidate_table` | method | `qt_launcher.py:2269` | open |  |
-| `_PerformanceAnalysisDialog._build_test_tile` | method | `qt_launcher.py:2360` | open |  |
+| `_performance_records_for_model` | function | `qt_launcher.py:2010` | ported | report::performanceRecordsForModel |
+| `_PerformanceAnalysisDialog` | class | `qt_launcher.py:2058` | ported | gui::PerformanceAnalysisDialog |
+| `_PerformanceAnalysisDialog.__init__` | method | `qt_launcher.py:2088` | ported | PerformanceAnalysisDialog.cpp PerformanceAnalysisDialog() |
+| `_PerformanceAnalysisDialog._positive_float` | method | `qt_launcher.py:2164` | ported | PerformanceAnalysisDialog.cpp positiveFloat |
+| `_PerformanceAnalysisDialog._nonnegative_int` | method | `qt_launcher.py:2172` | ported | PerformanceAnalysisDialog.cpp nonnegativeInt |
+| `_PerformanceAnalysisDialog._winner_metrics` | method | `qt_launcher.py:2179` | ported | PerformanceAnalysisDialog.cpp winnerMetrics |
+| `_PerformanceAnalysisDialog._winner_workload` | method | `qt_launcher.py:2200` | ported | PerformanceAnalysisDialog.cpp winnerWorkload |
+| `_PerformanceAnalysisDialog._model_identity` | method | `qt_launcher.py:2224` | ported | PerformanceAnalysisDialog.cpp modelIdentity |
+| `_PerformanceAnalysisDialog._model_name` | method | `qt_launcher.py:2230` | ported | PerformanceAnalysisDialog.cpp modelName |
+| `_PerformanceAnalysisDialog._metric_bar` | method | `qt_launcher.py:2238` | ported | PerformanceAnalysisDialog.cpp metricBar |
+| `_PerformanceAnalysisDialog._winner_settings_text` | method | `qt_launcher.py:2250` | ported | PerformanceAnalysisDialog.cpp winnerSettingsText |
+| `_PerformanceAnalysisDialog._candidate_settings_text` | method | `qt_launcher.py:2259` | ported | PerformanceAnalysisDialog.cpp candidateSettingsText |
+| `_PerformanceAnalysisDialog._candidate_table` | method | `qt_launcher.py:2269` | ported | PerformanceAnalysisDialog.cpp candidateTable |
+| `_PerformanceAnalysisDialog._build_test_tile` | method | `qt_launcher.py:2360` | ported | PerformanceAnalysisDialog.cpp buildTestTile |
 | `_PerformanceTuneDialog` | class | `qt_launcher.py:2537` | open |  |
 | `_PerformanceTuneDialog.__init__` | method | `qt_launcher.py:2544` | open |  |
 | `_PerformanceTuneDialog._request_stop_after_model` | method | `qt_launcher.py:2591` | open |  |
@@ -433,7 +433,7 @@ Everything else is `open` - not yet available in the native build.
 | `MainWindow._on_metadata_diagnostic_finished` | method | `qt_launcher.py:11562` | open |  |
 | `MainWindow._on_metadata_diagnostic_error` | method | `qt_launcher.py:11575` | open |  |
 | `MainWindow._clear_metadata_diagnostic_references` | method | `qt_launcher.py:11580` | open |  |
-| `MainWindow._show_performance_analysis` | method | `qt_launcher.py:11588` | open |  |
+| `MainWindow._show_performance_analysis` | method | `qt_launcher.py:11588` | ported | MainWindow::showPerformanceAnalysis |
 | `MainWindow._is_benchmarkable_entry` | method | `qt_launcher.py:11616` | open |  |
 | `MainWindow._benchmark_model_options` | method | `qt_launcher.py:11628` | open |  |
 | `MainWindow._benchmark_option_variants` | method | `qt_launcher.py:11742` | open |  |
@@ -1037,54 +1037,54 @@ Everything else is `open` - not yet available in the native build.
 
 | Symbol | Kind | Source | Status | Native |
 |---|---|---|---|---|
-| `_float` | function | `performance_report.py:27` | open |  |
-| `_integer` | function | `performance_report.py:35` | open |  |
-| `_text` | function | `performance_report.py:42` | open |  |
-| `_path_name` | function | `performance_report.py:47` | open |  |
-| `_model_name` | function | `performance_report.py:53` | open |  |
-| `_redact_local_paths` | function | `performance_report.py:74` | open |  |
-| `_public_text` | function | `performance_report.py:81` | open |  |
-| `_display_text` | function | `performance_report.py:86` | open |  |
-| `_model_display` | function | `performance_report.py:106` | open |  |
-| `_backend_display` | function | `performance_report.py:110` | open |  |
-| `_winner` | function | `performance_report.py:114` | open |  |
-| `_acceptance` | function | `performance_report.py:127` | open |  |
-| `_candidate_settings` | function | `performance_report.py:138` | open |  |
-| `_candidate_rows` | function | `performance_report.py:143` | open |  |
-| `_format_tps` | function | `performance_report.py:159` | open |  |
-| `_format_seconds` | function | `performance_report.py:164` | open |  |
+| `_float` | function | `performance_report.py:27` | ported | PerformanceReport.cpp pyFloat |
+| `_integer` | function | `performance_report.py:35` | ported | PerformanceReport.cpp pyInteger |
+| `_text` | function | `performance_report.py:42` | ported | PerformanceReport.cpp text |
+| `_path_name` | function | `performance_report.py:47` | ported | PerformanceReport.cpp pathName |
+| `_model_name` | function | `performance_report.py:53` | ported | PerformanceReport.cpp modelName |
+| `_redact_local_paths` | function | `performance_report.py:74` | ported | report::redactLocalPaths |
+| `_public_text` | function | `performance_report.py:81` | ported | PerformanceReport.cpp publicText |
+| `_display_text` | function | `performance_report.py:86` | ported | PerformanceReport.cpp displayText |
+| `_model_display` | function | `performance_report.py:106` | ported | PerformanceReport.cpp modelDisplay |
+| `_backend_display` | function | `performance_report.py:110` | ported | PerformanceReport.cpp backendDisplay |
+| `_winner` | function | `performance_report.py:114` | ported | PerformanceReport.cpp winnerOf |
+| `_acceptance` | function | `performance_report.py:127` | ported | PerformanceReport.cpp acceptanceOf |
+| `_candidate_settings` | function | `performance_report.py:138` | ported | PerformanceReport.cpp candidateSettings |
+| `_candidate_rows` | function | `performance_report.py:143` | ported | PerformanceReport.cpp candidateRows |
+| `_format_tps` | function | `performance_report.py:159` | ported | PerformanceReport.cpp formatTps |
+| `_format_seconds` | function | `performance_report.py:164` | ported | PerformanceReport.cpp formatTps |
 | `_svg_text` | function | `performance_report.py:169` | open |  |
-| `_settings_caption` | function | `performance_report.py:177` | open |  |
-| `_winner_settings_text` | function | `performance_report.py:198` | open |  |
-| `_throughput_chart` | function | `performance_report.py:214` | open |  |
-| `_acceptance_chart` | function | `performance_report.py:271` | open |  |
-| `_samples_summary` | function | `performance_report.py:311` | open |  |
-| `_candidate_table` | function | `performance_report.py:327` | open |  |
-| `_backend_text` | function | `performance_report.py:377` | open |  |
-| `_quality_text` | function | `performance_report.py:386` | open |  |
-| `_record_detail` | function | `performance_report.py:407` | open |  |
-| `_summary_table` | function | `performance_report.py:472` | open |  |
-| `_best_settings_section` | function | `performance_report.py:526` | open |  |
-| `_representative_winners` | function | `performance_report.py:592` | open |  |
-| `_winner_overview` | function | `performance_report.py:620` | open |  |
-| `_winner_acceptance_overview` | function | `performance_report.py:688` | open |  |
-| `_leader_cards` | function | `performance_report.py:743` | open |  |
-| `_hardware_overview` | function | `performance_report.py:802` | open |  |
-| `_has_chart_data` | function | `performance_report.py:882` | open |  |
-| `_run_chart_card` | function | `performance_report.py:896` | open |  |
-| `_run_chart_groups` | function | `performance_report.py:932` | open |  |
-| `_flatten_records` | function | `performance_report.py:973` | open |  |
-| `build_performance_report_html` | function | `performance_report.py:992` | open |  |
-| `_PublicReportPathScanner` | class | `performance_report.py:1165` | open |  |
-| `_PublicReportPathScanner.__init__` | method | `performance_report.py:1168` | open |  |
-| `_PublicReportPathScanner._scan` | method | `performance_report.py:1172` | open |  |
-| `_PublicReportPathScanner.handle_data` | method | `performance_report.py:1179` | open |  |
-| `_PublicReportPathScanner.handle_comment` | method | `performance_report.py:1182` | open |  |
-| `_PublicReportPathScanner.handle_starttag` | method | `performance_report.py:1185` | open |  |
-| `_PublicReportPathScanner.handle_startendtag` | method | `performance_report.py:1189` | open |  |
-| `validate_public_report_html` | function | `performance_report.py:1195` | open |  |
-| `write_public_performance_report` | function | `performance_report.py:1207` | open |  |
-| `write_performance_report` | function | `performance_report.py:1227` | open |  |
+| `_settings_caption` | function | `performance_report.py:177` | ported | PerformanceReport.cpp settingsCaption |
+| `_winner_settings_text` | function | `performance_report.py:198` | ported | PerformanceReport.cpp winnerSettingsText |
+| `_throughput_chart` | function | `performance_report.py:214` | ported | PerformanceReport.cpp throughputChart |
+| `_acceptance_chart` | function | `performance_report.py:271` | ported | PerformanceReport.cpp acceptanceChart |
+| `_samples_summary` | function | `performance_report.py:311` | ported | PerformanceReport.cpp samplesSummary |
+| `_candidate_table` | function | `performance_report.py:327` | ported | PerformanceReport.cpp candidateTable |
+| `_backend_text` | function | `performance_report.py:377` | ported | PerformanceReport.cpp backendText |
+| `_quality_text` | function | `performance_report.py:386` | ported | PerformanceReport.cpp qualityText |
+| `_record_detail` | function | `performance_report.py:407` | ported | PerformanceReport.cpp recordDetail |
+| `_summary_table` | function | `performance_report.py:472` | ported | PerformanceReport.cpp summaryTable |
+| `_best_settings_section` | function | `performance_report.py:526` | ported | PerformanceReport.cpp bestSettingsSection |
+| `_representative_winners` | function | `performance_report.py:592` | ported | PerformanceReport.cpp representativeWinners |
+| `_winner_overview` | function | `performance_report.py:620` | ported | PerformanceReport.cpp winnerOverview |
+| `_winner_acceptance_overview` | function | `performance_report.py:688` | ported | PerformanceReport.cpp winnerAcceptanceOverview |
+| `_leader_cards` | function | `performance_report.py:743` | ported | PerformanceReport.cpp leaderCards |
+| `_hardware_overview` | function | `performance_report.py:802` | ported | PerformanceReport.cpp hardwareOverview |
+| `_has_chart_data` | function | `performance_report.py:882` | ported | PerformanceReport.cpp hasChartData |
+| `_run_chart_card` | function | `performance_report.py:896` | ported | PerformanceReport.cpp runChartCard |
+| `_run_chart_groups` | function | `performance_report.py:932` | ported | PerformanceReport.cpp runChartGroups |
+| `_flatten_records` | function | `performance_report.py:973` | ported | PerformanceReport.cpp flattenRecords |
+| `build_performance_report_html` | function | `performance_report.py:992` | ported | report::buildPerformanceReportHtml |
+| `_PublicReportPathScanner` | class | `performance_report.py:1165` | ported | PerformanceReport.cpp htmlHasLocalPath |
+| `_PublicReportPathScanner.__init__` | method | `performance_report.py:1168` | ported | PerformanceReport.cpp htmlHasLocalPath |
+| `_PublicReportPathScanner._scan` | method | `performance_report.py:1172` | ported | PerformanceReport.cpp containsLocalPath |
+| `_PublicReportPathScanner.handle_data` | method | `performance_report.py:1179` | ported | PerformanceReport.cpp htmlHasLocalPath (text) |
+| `_PublicReportPathScanner.handle_comment` | method | `performance_report.py:1182` | ported | PerformanceReport.cpp htmlHasLocalPath (comments) |
+| `_PublicReportPathScanner.handle_starttag` | method | `performance_report.py:1185` | ported | PerformanceReport.cpp htmlHasLocalPath (attributes) |
+| `_PublicReportPathScanner.handle_startendtag` | method | `performance_report.py:1189` | ported | PerformanceReport.cpp htmlHasLocalPath (attributes) |
+| `validate_public_report_html` | function | `performance_report.py:1195` | ported | report::validatePublicReportHtml |
+| `write_public_performance_report` | function | `performance_report.py:1207` | ported | report::writePublicPerformanceReport |
+| `write_performance_report` | function | `performance_report.py:1227` | ported | report::writePerformanceReport |
 
 ## performance_target.py
 

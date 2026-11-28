@@ -323,6 +323,7 @@ private:
                                                                        const hardware::SystemInfo &system,
                                                                        const QString &benchmarkBackend) const;
     void startPerformanceTuning();
+    void showPerformanceAnalysis();
     void cancelPerformanceTuning();
     void stopPerformanceTuningAfterModel();
     void stopPerformanceTuningAfterMode();
@@ -457,6 +458,7 @@ private:
     QPushButton *m_btnMore = nullptr;
     QPushButton *m_btnSettings = nullptr;
     QPushButton *m_btnBenchmark = nullptr;
+    QPushButton *m_btnPerformanceAnalysis = nullptr;
     QComboBox *m_languageCombo = nullptr;
     QPushButton *m_btnLanguageFolder = nullptr;
     QLabel *m_cpuLbl = nullptr;

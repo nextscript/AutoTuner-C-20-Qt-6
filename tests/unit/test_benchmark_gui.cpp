@@ -7,6 +7,7 @@
 #include "gui/BenchmarkPlan.h"
 #include "gui/LanguageUi.h"
 #include "gui/MainWindow.h"
+#include "gui/PerformanceAnalysisDialog.h"
 #include "gui/PerformanceDialogs.h"
 #include "gui/ThemeUi.h"
 #include "core/AppPaths.h"
@@ -19,13 +20,17 @@
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QFile>
+#include <QLabel>
 #include <QListWidget>
+#include <QMessageBox>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QSignalSpy>
 #include <QSpinBox>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
+#include <QTreeWidget>
 
 #include <cstdio>
 #include <exception>
@@ -300,6 +305,134 @@ private slots:
         window.setBenchmarkControlsLocked(false);
         QVERIFY(window.m_btnLaunch->isEnabled());
         QVERIFY(window.m_btnSettings->isEnabled());
+        ThemeManager::setInstance(nullptr);
+    }
+
+    // test_smoke.py: per-test tiles, counts, normalized bars, candidate trees.
+    void performanceAnalysisDialog()
+    {
+        const auto record = [](const QString &name, const QString &testType, double value) {
+            const std::string winnerId = py::s(name + QLatin1Char('-') + testType);
+            return Json{
+                {"model_name", py::s(name)},
+                {"model_path", py::s(QStringLiteral("C:/%1.gguf").arg(name))},
+                {"benchmark_type", py::s(testType)},
+                {"performance_target", "balanced"},
+                {"desired_context", 32768},
+                {"winner_id", winnerId},
+                {"winner_settings", {{"threads", 8}, {"batch", 512}, {"ubatch", 256}}},
+                {"candidates",
+                 {{{"id", winnerId},
+                   {"label", py::s(QStringLiteral("Winner ") + name)},
+                   {"settings", {{"threads", 8}, {"batch_threads", 8}, {"batch", 512}, {"ubatch", 256}, {"draft_n_max", 2}}},
+                   {"prompt_tps", value * 4},
+                   {"generation_tps", value},
+                   {"overall_tps", value * 2},
+                   {"samples", {{{"prompt_tokens", 1024}, {"generated_tokens", 128}}}}},
+                  {{"id", "failed-" + winnerId},
+                   {"label", "Oversized batch"},
+                   {"settings", {{"threads", 16}, {"batch_threads", 16}, {"batch", 4096}, {"ubatch", 2048}}},
+                   {"error", "backend allocation failed"},
+                   {"log_tail", "out of device memory"}}}},
+            };
+        };
+        const Json records{{"fast", {record(QStringLiteral("QuickModel"), QStringLiteral("fast"), 8.0)}},
+                           {"quick", {record(QStringLiteral("StandardModel"), QStringLiteral("quick"), 10.0)}},
+                           {"custom", {record(QStringLiteral("CustomModel"), QStringLiteral("custom"), 50.0)}}};
+        PerformanceAnalysisDialog dialog(records, nullptr, QDir(m_dir.path()).filePath(QStringLiteral("report.html")));
+        const QMap<QString, int> one{{QStringLiteral("fast"), 1}, {QStringLiteral("quick"), 1}, {QStringLiteral("custom"), 1}};
+        const QMap<QString, int> two{{QStringLiteral("fast"), 2}, {QStringLiteral("quick"), 2}, {QStringLiteral("custom"), 2}};
+        QCOMPARE(dialog.recordCountByTest, one);
+        QCOMPARE(dialog.candidateCountByTest, two);
+        QCOMPARE(dialog.failedCandidateCountByTest, one);
+        QCOMPARE(dialog.modelNamesByTest.value(QStringLiteral("fast")), QStringList{QStringLiteral("QuickModel")});
+        QCOMPARE(dialog.modelNamesByTest.value(QStringLiteral("quick")), QStringList{QStringLiteral("StandardModel")});
+        QCOMPARE(dialog.modelNamesByTest.value(QStringLiteral("custom")), QStringList{QStringLiteral("CustomModel")});
+        for (const QString &type : {QStringLiteral("fast"), QStringLiteral("quick"), QStringLiteral("custom")})
+            QCOMPARE(dialog.testTiles.value(type)->property("benchmarkType").toString(), type);
+        QVERIFY(dialog.findChild<QPushButton *>(QStringLiteral("openPerformanceHtmlReport")) != nullptr);
+        for (QFrame *tile : dialog.testTiles) {
+            const auto bars = tile->findChildren<QProgressBar *>();
+            QCOMPARE(bars.size(), 3);
+            for (const QProgressBar *bar : bars)
+                QCOMPARE(bar->value(), 1000);
+        }
+        QStringList texts;
+        for (const QLabel *label : dialog.findChildren<QLabel *>())
+            texts << label->text();
+        const QString text = texts.join(QLatin1Char(' '));
+        QVERIFY(text.contains(QLatin1String("Prompt processing (PP)")));
+        QVERIFY(text.contains(QLatin1String("n_decode")));
+        QVERIFY(text.contains(QLatin1String("End-to-end")));
+        const auto trees = dialog.findChildren<QTreeWidget *>();
+        QCOMPARE(trees.size(), 3);
+        QSet<QString> statuses;
+        bool errorShown = false;
+        bool batchShown = false;
+        for (const QTreeWidget *tree : trees) {
+            QCOMPARE(tree->topLevelItemCount(), 2);
+            for (int row = 0; row < tree->topLevelItemCount(); ++row)
+                statuses.insert(tree->topLevelItem(row)->text(0));
+            errorShown |= tree->topLevelItem(1)->text(7) == QLatin1String("backend allocation failed");
+            batchShown |= tree->topLevelItem(1)->text(2).contains(QLatin1String("batch=4096"));
+            QCOMPARE(tree->topLevelItem(1)->toolTip(7), QStringLiteral("out of device memory"));
+        }
+        QCOMPARE(statuses, (QSet<QString>{QStringLiteral("Winner"), QStringLiteral("Failed")}));
+        QVERIFY(errorShown);
+        QVERIFY(batchShown);
+
+        PerformanceAnalysisDialog empty(Json::object());
+        QVERIFY(empty.findChild<QPushButton *>(QStringLiteral("openPerformanceHtmlReport")) == nullptr);
+        QCOMPARE(empty.findChildren<QLabel *>(QStringLiteral("performanceAnalysisEmpty")).size(), 3);
+    }
+
+    // _show_performance_analysis: without a model a hint, with a model the
+    // global HTML report in <data>/reports and the filtered dialog.
+    void performanceReportButton()
+    {
+        ThemeManager theme(resourceDir(QStringLiteral("assets/themes")),
+                           QStringLiteral(AUTOTUNER_TEST_FIXTURES "/empty-user-themes"));
+        ThemeManager::setInstance(&theme);
+        LanguageManager language(resourceDir(QStringLiteral("assets/languages")),
+                                 QStringLiteral(AUTOTUNER_TEST_FIXTURES "/empty-user-languages"));
+        MainWindow window(m_dir.path(), m_dir.path(), &language, &theme, false);
+        QVERIFY(window.m_btnPerformanceAnalysis);
+        QCOMPARE(window.m_btnPerformanceAnalysis->text(), QString::fromUcs4(U"\U0001F4CA Performance report"));
+        QCOMPARE(window.m_btnPerformanceAnalysis->parentWidget(), window.m_btnExpertRow);
+        window.setBenchmarkControlsLocked(true);
+        QVERIFY(!window.m_btnPerformanceAnalysis->isEnabled());
+        window.setBenchmarkControlsLocked(false);
+        QVERIFY(window.m_btnPerformanceAnalysis->isEnabled());
+
+        QString seenTitle;
+        QTimer::singleShot(0, this, [&] {
+            if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                seenTitle = box->windowTitle();
+                box->accept();
+            }
+        });
+        window.m_btnPerformanceAnalysis->click();
+        QCOMPARE(seenTitle, QStringLiteral("Select a model"));
+
+        gguf::ModelEntry entry;
+        entry.name = QStringLiteral("Selected");
+        entry.path = QDir(m_dir.path()).filePath(QStringLiteral("Selected.gguf"));
+        entry.sizeBytes = 42;
+        window.m_currentEntry = entry;
+        QString dialogTitle;
+        int tiles = 0;
+        QTimer::singleShot(0, this, [&] {
+            if (auto *dialog = qobject_cast<PerformanceAnalysisDialog *>(QApplication::activeModalWidget())) {
+                dialogTitle = dialog->windowTitle();
+                tiles = int(dialog->testTiles.size());
+                QVERIFY(dialog->findChild<QPushButton *>(QStringLiteral("openPerformanceHtmlReport")) != nullptr);
+                dialog->accept();
+            }
+        });
+        window.m_btnPerformanceAnalysis->click();
+        QCOMPARE(dialogTitle, QStringLiteral("Performance analysis"));
+        QCOMPARE(tiles, 3);
+        QVERIFY(QFile::exists(QDir(m_dir.path()).filePath(QStringLiteral("reports/performance-report-latest.html"))));
         ThemeManager::setInstance(nullptr);
     }
 };

@@ -23,10 +23,12 @@
 #include "llama/LlamaRuntime.h"
 #include "localization/LanguagePack.h"
 #include "profiles/ModelProfile.h"
+#include "report/PerformanceReport.h"
 #include "themes/Theme.h"
 
 #include <QCommandLineParser>
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -530,6 +532,36 @@ int cmdForks(const QStringList &queries, const QString &llamaCppDir, const QStri
     return 0;
 }
 
+// performance_report.build_performance_report_html over the saved benchmark
+// results (settings::listPerformanceRunResults), written to --out or stdout.
+int cmdReport(const QString &out, bool publicReport, const QString &generated)
+{
+    QDateTime when = QDateTime::currentDateTimeUtc();
+    if (!generated.isEmpty()) {
+        when = QDateTime::fromString(generated, Qt::ISODateWithMs);
+        if (!when.isValid()) {
+            std::fprintf(stderr, "invalid --generated (ISO 8601 expected): %s\n", generated.toLocal8Bit().constData());
+            return 2;
+        }
+    }
+    QString error;
+    const auto html = report::buildPerformanceReportHtml(settings::listPerformanceRunResults(), when, publicReport, &error);
+    if (!html) {
+        std::fprintf(stderr, "report failed: %s\n", error.toLocal8Bit().constData());
+        return 1;
+    }
+    const QByteArray bytes = html->toUtf8();
+    if (out.isEmpty()) {
+        std::fwrite(bytes.constData(), 1, size_t(bytes.size()), stdout);
+        return 0;
+    }
+    if (!writeFileAtomically(out, bytes, false, &error)) {
+        std::fprintf(stderr, "could not write %s: %s\n", out.toLocal8Bit().constData(), error.toLocal8Bit().constData());
+        return 1;
+    }
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char *argv[])
@@ -556,7 +588,8 @@ int main(int argc, char *argv[])
         "  config <folder>      tuner.compute_config per model (JSON)\n"
         "  command <folder>     compute_config + build_command per model (argv list; --llama BIN probes it)\n"
         "  config-core <folder> tuner._compute_config per model (JSON; no adaptive-memory pass)\n"
-        "  benchmark <model>    real performance test of one model (--llama BIN, --target, --type, --max-candidates)"));
+        "  benchmark <model>    real performance test of one model (--llama BIN, --target, --type, --max-candidates)\n"
+        "  report               HTML performance report of the saved results (--out FILE, --public, --generated ISO)"));
     parser.addHelpOption();
     parser.addVersionOption();
     QCommandLineOption jsonOpt(QStringLiteral("json"), QStringLiteral("Machine-readable JSON output."));
@@ -583,8 +616,14 @@ int main(int argc, char *argv[])
                                QStringLiteral("type"));
     QCommandLineOption maxCandOpt(QStringLiteral("max-candidates"), QStringLiteral("benchmark: candidate budget."),
                                   QStringLiteral("n"));
+    QCommandLineOption outOpt(QStringLiteral("out"), QStringLiteral("report: output file (default: stdout)."),
+                              QStringLiteral("file"));
+    QCommandLineOption publicOpt(QStringLiteral("public"), QStringLiteral("report: path-redacted public variant."));
+    QCommandLineOption generatedOpt(QStringLiteral("generated"),
+                                    QStringLiteral("report: timestamp shown in the report (default: now)."),
+                                    QStringLiteral("iso"));
     parser.addOptions({jsonOpt, fullOpt, noMdOpt, settingsOpt, archOpt, llamaOpt, systemJsonOpt, targetOpt, ctxOpt,
-                       llamaCppDirOpt, scriptDirOpt, typeOpt, maxCandOpt});
+                       llamaCppDirOpt, scriptDirOpt, typeOpt, maxCandOpt, outOpt, publicOpt, generatedOpt});
     parser.addPositionalArgument(QStringLiteral("command"), QStringLiteral("Command to run."));
     parser.process(app);
 
@@ -623,6 +662,8 @@ int main(int argc, char *argv[])
     if (command == QLatin1String("benchmark"))
         return cmdBenchmark(positional, settingsDir, parser.value(llamaOpt), parser.value(targetOpt),
                             parser.value(typeOpt), parser.value(maxCandOpt));
+    if (command == QLatin1String("report"))
+        return cmdReport(parser.value(outOpt), parser.isSet(publicOpt), parser.value(generatedOpt));
     if (command == QLatin1String("settings"))
         return cmdSettings();
     if (command == QLatin1String("system"))

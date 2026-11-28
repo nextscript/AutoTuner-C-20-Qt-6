@@ -375,6 +375,53 @@ PORTED = {
     "app_settings": {
         "app_data_dir": "autotuner::appDataDir",
     },
+    # Stage 6i: test_report (10 reports byte-identical, redaction, validator,
+    # record filter) and test_benchmark_gui (dialog, button). _svg_text is
+    # dead code in Python (never called) and stays open.
+    "performance_report": {
+        **{name: f"PerformanceReport.cpp {native}" for name, native in {
+            "_float": "pyFloat", "_integer": "pyInteger", "_text": "text", "_path_name": "pathName",
+            "_model_name": "modelName", "_public_text": "publicText", "_display_text": "displayText",
+            "_model_display": "modelDisplay", "_backend_display": "backendDisplay", "_winner": "winnerOf",
+            "_acceptance": "acceptanceOf", "_candidate_settings": "candidateSettings",
+            "_candidate_rows": "candidateRows", "_format_tps": "formatTps", "_format_seconds": "formatTps",
+            "_settings_caption": "settingsCaption", "_winner_settings_text": "winnerSettingsText",
+            "_throughput_chart": "throughputChart", "_acceptance_chart": "acceptanceChart",
+            "_samples_summary": "samplesSummary", "_candidate_table": "candidateTable",
+            "_backend_text": "backendText", "_quality_text": "qualityText", "_record_detail": "recordDetail",
+            "_summary_table": "summaryTable", "_best_settings_section": "bestSettingsSection",
+            "_representative_winners": "representativeWinners", "_winner_overview": "winnerOverview",
+            "_winner_acceptance_overview": "winnerAcceptanceOverview", "_leader_cards": "leaderCards",
+            "_hardware_overview": "hardwareOverview", "_has_chart_data": "hasChartData",
+            "_run_chart_card": "runChartCard", "_run_chart_groups": "runChartGroups",
+            "_flatten_records": "flattenRecords",
+            "_PublicReportPathScanner": "htmlHasLocalPath",
+            "_PublicReportPathScanner.__init__": "htmlHasLocalPath",
+            "_PublicReportPathScanner._scan": "containsLocalPath",
+            "_PublicReportPathScanner.handle_data": "htmlHasLocalPath (text)",
+            "_PublicReportPathScanner.handle_comment": "htmlHasLocalPath (comments)",
+            "_PublicReportPathScanner.handle_starttag": "htmlHasLocalPath (attributes)",
+            "_PublicReportPathScanner.handle_startendtag": "htmlHasLocalPath (attributes)",
+        }.items()},
+        "_redact_local_paths": "report::redactLocalPaths",
+        "build_performance_report_html": "report::buildPerformanceReportHtml",
+        "validate_public_report_html": "report::validatePublicReportHtml",
+        "write_public_performance_report": "report::writePublicPerformanceReport",
+        "write_performance_report": "report::writePerformanceReport",
+    },
+    "qt_launcher": {
+        "_performance_records_for_model": "report::performanceRecordsForModel",
+        "_PerformanceAnalysisDialog": "gui::PerformanceAnalysisDialog",
+        **{f"_PerformanceAnalysisDialog.{name}": f"PerformanceAnalysisDialog.cpp {native}" for name, native in {
+            "__init__": "PerformanceAnalysisDialog()", "_positive_float": "positiveFloat",
+            "_nonnegative_int": "nonnegativeInt", "_winner_metrics": "winnerMetrics",
+            "_winner_workload": "winnerWorkload", "_model_identity": "modelIdentity", "_model_name": "modelName",
+            "_metric_bar": "metricBar", "_winner_settings_text": "winnerSettingsText",
+            "_candidate_settings_text": "candidateSettingsText", "_candidate_table": "candidateTable",
+            "_build_test_tile": "buildTestTile",
+        }.items()},
+        "MainWindow._show_performance_analysis": "MainWindow::showPerformanceAnalysis",
+    },
 }
 
 # app_settings.py: everything outside the performance-result / profile

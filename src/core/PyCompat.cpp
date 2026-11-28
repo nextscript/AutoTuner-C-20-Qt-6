@@ -1,9 +1,12 @@
 #include "core/PyCompat.h"
 
+#include <QList>
 #include <QString>
 
+#include <algorithm>
 #include <charconv>
 #include <cmath>
+#include <iterator>
 #include <limits>
 
 namespace autotuner::py {
@@ -317,6 +320,189 @@ bool endsWith(const std::string &text, const std::string &suffix)
 bool startsWith(const std::string &text, const std::string &prefix)
 {
     return text.size() >= prefix.size() && text.compare(0, prefix.size(), prefix) == 0;
+}
+
+namespace {
+
+struct CaseFoldEntry {
+    char32_t cp;
+    char32_t fold[3];
+};
+
+constexpr CaseFoldEntry kCaseFold[] = {
+#include "core/CaseFoldTable.inc"
+};
+
+bool reprPrintable(char32_t c)
+{
+    if (c == U' ')
+        return true;
+    if (c < 0x20 || c == 0x7f)
+        return false;
+    if (c < 0x7f)
+        return true;
+    switch (QChar::category(c)) {
+    case QChar::Other_Control:
+    case QChar::Other_Format:
+    case QChar::Other_Surrogate:
+    case QChar::Other_PrivateUse:
+    case QChar::Other_NotAssigned:
+    case QChar::Separator_Line:
+    case QChar::Separator_Paragraph:
+    case QChar::Separator_Space:
+        return false;
+    default:
+        return true;
+    }
+}
+
+std::string reprString(const std::string &utf8)
+{
+    const QString text = q(utf8);
+    const bool hasSingle = text.contains(QLatin1Char('\''));
+    const bool hasDouble = text.contains(QLatin1Char('"'));
+    const char32_t quote = hasSingle && !hasDouble ? U'"' : U'\'';
+    QString out{QChar(char16_t(quote))};
+    for (char32_t c : text.toUcs4()) {
+        if (c == quote || c == U'\\') {
+            out += QLatin1Char('\\');
+            out += QChar(char16_t(c));
+        } else if (c == U'\t') {
+            out += QStringLiteral("\\t");
+        } else if (c == U'\n') {
+            out += QStringLiteral("\\n");
+        } else if (c == U'\r') {
+            out += QStringLiteral("\\r");
+        } else if (!reprPrintable(c)) {
+            if (c < 0x100)
+                out += QStringLiteral("\\x%1").arg(uint(c), 2, 16, QLatin1Char('0'));
+            else if (c < 0x10000)
+                out += QStringLiteral("\\u%1").arg(uint(c), 4, 16, QLatin1Char('0'));
+            else
+                out += QStringLiteral("\\U%1").arg(uint(c), 8, 16, QLatin1Char('0'));
+        } else {
+            const char32_t one[] = {c};
+            out += QString::fromUcs4(one, 1);
+        }
+    }
+    out += QChar(quote);
+    return s(out);
+}
+
+} // namespace
+
+std::string repr(const Json &value)
+{
+    switch (value.type()) {
+    case Json::value_t::string:
+        return reprString(value.get<std::string>());
+    case Json::value_t::array: {
+        std::string out = "[";
+        bool first = true;
+        for (const Json &item : value) {
+            if (!first)
+                out += ", ";
+            first = false;
+            out += repr(item);
+        }
+        return out + "]";
+    }
+    case Json::value_t::object: {
+        std::string out = "{";
+        bool first = true;
+        for (auto it = value.begin(); it != value.end(); ++it) {
+            if (!first)
+                out += ", ";
+            first = false;
+            out += reprString(it.key()) + ": " + repr(it.value());
+        }
+        return out + "}";
+    }
+    default:
+        return str(value);
+    }
+}
+
+std::string strFull(const Json &value)
+{
+    return value.is_array() || value.is_object() ? repr(value) : str(value);
+}
+
+std::string strFullOrEmpty(const Json &value)
+{
+    return truthy(value) ? strFull(value) : std::string();
+}
+
+QString casefold(const QString &text)
+{
+    bool ascii = true;
+    for (QChar c : text) {
+        if (c.unicode() >= 0x80) {
+            ascii = false;
+            break;
+        }
+    }
+    if (ascii)
+        return text.toLower();
+    QList<char32_t> out;
+    out.reserve(text.size());
+    for (char32_t c : text.toUcs4()) {
+        const auto *end = std::end(kCaseFold);
+        const auto *it = std::lower_bound(std::begin(kCaseFold), end, c,
+                                          [](const CaseFoldEntry &e, char32_t v) { return e.cp < v; });
+        if (it != end && it->cp == c) {
+            for (char32_t f : it->fold)
+                if (f != 0)
+                    out.push_back(f);
+        } else {
+            out.push_back(c);
+        }
+    }
+    return QString::fromUcs4(out.constData(), out.size());
+}
+
+bool less(const QString &a, const QString &b)
+{
+    const qsizetype n = std::min(a.size(), b.size());
+    for (qsizetype i = 0; i < n; ++i) {
+        const QChar x = a[i];
+        const QChar y = b[i];
+        if (x == y)
+            continue;
+        // Surrogates (U+D800..DFFF) encode code points above U+FFFF and must
+        // sort after every BMP code point, unlike their raw UTF-16 value.
+        const auto key = [](QChar c) { return c.isSurrogate() ? 0x10000u + c.unicode() : uint(c.unicode()); };
+        return key(x) < key(y);
+    }
+    return a.size() < b.size();
+}
+
+QString htmlEscape(const QString &text)
+{
+    QString out;
+    out.reserve(text.size() + text.size() / 8);
+    for (QChar c : text) {
+        switch (c.unicode()) {
+        case '&':
+            out += QStringLiteral("&amp;");
+            break;
+        case '<':
+            out += QStringLiteral("&lt;");
+            break;
+        case '>':
+            out += QStringLiteral("&gt;");
+            break;
+        case '"':
+            out += QStringLiteral("&quot;");
+            break;
+        case '\'':
+            out += QStringLiteral("&#x27;");
+            break;
+        default:
+            out += c;
+        }
+    }
+    return out;
 }
 
 } // namespace autotuner::py

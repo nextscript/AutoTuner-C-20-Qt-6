@@ -17,10 +17,12 @@
 #include "gui/BenchmarkPlan.h"
 #include "gui/ExpertPanel.h"
 #include "gui/GuiCommon.h"
+#include "gui/PerformanceAnalysisDialog.h"
 #include "gui/PerformanceDialogs.h"
 #include "hardware/HostProbes.h"
 #include "launcher/BinaryResolver.h"
 #include "ocr/OcrModels.h"
+#include "report/PerformanceReport.h"
 #include "tuning/CommandAdapt.h"
 #include "tuning/ComputeConfig.h"
 #include "tuning/ExpertValues.h"
@@ -150,7 +152,7 @@ void MainWindow::setBenchmarkControlsLocked(bool locked)
         m_btnRefresh,       m_btnSettings,     m_forkCombo,        m_btnForkFolder,  m_perfCombo,
         m_modeCombo,        m_gpuCombo,        m_chkMmprojCpu,     m_chkNgram,       m_chkPromptCache,
         m_spPromptCacheMib, m_chkThinking,     m_cbMmproj,         m_cbDraft,        m_settingProfileCombo,
-        m_btnRenameSettingProfile, m_btnExpert, m_btnDiagnose,     m_btnBenchmark,   m_btnLaunch,
+        m_btnRenameSettingProfile, m_btnExpert, m_btnDiagnose,     m_btnBenchmark,   m_btnPerformanceAnalysis, m_btnLaunch,
         m_expertPanel,      m_hostEdit,        m_portEdit,         m_portOffsetCombo,
     };
     if (locked) {
@@ -610,6 +612,31 @@ bool MainWindow::measuredSnapshotMatchesEnvironment(const Json &snapshot, const 
     const Json expected = benchmarkEnvironmentFingerprint(
         *runtimeBinary, tuning::RuntimeProbe::native().buildNumber(*runtimeBinary), *m_system, baseline);
     return jsonEqualUnordered(*stored, expected);
+}
+
+// ---------------------------------------------------------------------------
+// Report (qt_launcher._show_performance_analysis)
+
+void MainWindow::showPerformanceAnalysis()
+{
+    if (!m_currentEntry) {
+        QMessageBox::information(this, QStringLiteral("Select a model"),
+                                 QStringLiteral("Select a model first. In-app analysis is intentionally scoped to "
+                                                "that model; the generated HTML report remains global."));
+        return;
+    }
+    const gguf::ModelEntry entry = *m_currentEntry;
+    const Json allRecords = settings::listPerformanceRunResults();
+    // Export remains global even though the in-app view is filtered.
+    QString error;
+    const QString reportPath = report::writePerformanceReport(allRecords, QString(), &error);
+    if (!reportPath.isEmpty())
+        log(QStringLiteral("[Performance] Detailed HTML report: ") + QDir::toNativeSeparators(reportPath));
+    else
+        log(QStringLiteral("[Warning] Could not write performance HTML report: ") + error);
+    const Json selected = report::performanceRecordsForModel(allRecords, entry.path, entry.sizeBytes, entry.name);
+    PerformanceAnalysisDialog dialog(selected, this, reportPath, entry.name);
+    dialog.exec();
 }
 
 // ---------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 # Übergabe: nächste Sitzung der C++20/Qt-6-Portierung
 
-Stand: 2026-11-28. Etappe 6h (Performance-Test) ist abgeschlossen, danach wurde das Projekt in ein eigenes Repo umgezogen (siehe unten).
+Stand: 2026-11-28. Das Projekt ist in ein eigenes Repo umgezogen (siehe unten), danach wurde Etappe 6i (Performance-Bericht) abgeschlossen.
 Grundlage bleibt `../Auto-Tuner/AUTO_TUNER_CPP20_QT6_PORTIERUNG.md` (Regeln: keine Python-Dateien ändern, kein Python zur Laufzeit, Parität inkl. Fehlerpfade, keine Stubs, Benutzerdaten in `~/.autotuner` kompatibel, ehrliche Messungen).
 
 ## 0. Eigenständiges Repo (seit 2026-11-28)
@@ -24,18 +24,19 @@ Grundlage bleibt `../Auto-Tuner/AUTO_TUNER_CPP20_QT6_PORTIERUNG.md` (Regeln: kei
 | 6e | `88831e4` | Theme-Editor (`theme_dialog.py`) |
 | 6f | `472a62f` | Windows-Packaging: `AutoTuner-<v>-win64-Portable.zip` und `-Setup.exe` (NSIS) |
 | 6g | siehe `git log` | Einstellungsdialog `gui/SettingsDialog` (Appearance mit Theme-Editor, Login-Start, Start minimiert, Hide on close, Debug-Modus, Control-API, Profil-Export/-Import, About) über „··· → ⚙ Settings“; Windows-Systemmenü (About/Settings über „Schließen“) und HWND-Icons; Export/Import von Performance-Profilen in `AppSettings` (Golden-Trace) |
+| 6i | siehe `git log` | Performance-Bericht: `src/report/PerformanceReport.*` (HTML byte-identisch zu `performance_report.py`, öffentliche Variante mit Pfad-Schwärzung und Validator, Schreiben nach `<data>/reports`), Filter `performanceRecordsForModel`, Dialog `gui/PerformanceAnalysisDialog`, Button „📊 Performance report“ (`MainWindow::showPerformanceAnalysis`), `autotuner-inspect report`; in `PyCompat`: `casefold` (volle Unicode-Faltung, Tabelle aus Python), `repr`/`strFull` für Listen und Dicts, `less` (Codepunkt-Vergleich), `htmlEscape` |
 | 6h | siehe `git log` | Performance-Test: Engine `src/tuning/Benchmark.*` (Bibliothek `autotuner_bench`), Ergebnis-Speicherung in `AppSettings`, Planung `gui/BenchmarkPlan`, Dialoge `gui/PerformanceDialogs`, Ablauf `MainWindowBenchmark.cpp`, `measuredSnapshotMatchesEnvironment` echt, `autotuner-inspect benchmark`; Graceful Stop von llama-server ohne eigene Konsole repariert |
 
-Tests: 25 CTest-Suites, alle grün (`scripts\build-windows.cmd ci`).
+Tests: 26 CTest-Suites, alle grün (`scripts\build-windows.cmd ci`).
 Echt geprüft: Launch/Stop eines llama-server aus der GUI; Control-API Ende-zu-Ende (Switch → llama-server → Chat-Antwort über den Proxy → Stop); Portable.zip entpackt mit PATH ohne Qt/Python.
 
 ## 2. Offene Punkte (in empfohlener Reihenfolge)
 
 Zeilennummern beziehen sich auf den aktuellen Python-Stand in `../Auto-Tuner`.
 
-1. **Performance-Bericht**: `performance_report.py` (1245 Zeilen) und `_PerformanceAnalysisDialog` (`:2058`), Einstieg `:11588`.
-   - `settings::listPerformanceRunResults()` existiert schon; `_performance_records_for_model` (`qt_launcher.py:2010`) fehlt noch. Der Button „📊 Performance report“ kommt neben „🚀 Performance test“ (`m_btnExpertRow`).
-   - Offener Messpunkt aus 6h: ein Benchmark-Kandidat dauert nativ ca. 1,5 s länger als in Python (32,5 s gegen 20,7 s für 8 Starts). Kandidaten: HTTP-Warteschleifen in `httpRequest` (50-ms-Takte), Thread-Auf-/Abbau in `ThreadedServerProcess`. Messen mit `autotuner-inspect benchmark`.
+1. **Zwei offene Messpunkte** (vor OCR angehen, beide betreffen den Alltag):
+   - Einstellungen laden ist nativ langsamer: Die echte `autotuner_settings.json` des Nutzers hat 6,1 MB. `autotuner-inspect settings` braucht 0,35–0,38 s, Python `list_performance_run_results` 0,24 s (Messung in `docs/PERFORMANCE.md`, Abschnitt 6i). Verdacht: `nlohmann::ordered_json` sucht Schlüssel linear (`ordered_map`), große Objekte werden beim Parsen quadratisch. Zuerst messen, ob die GUI die Datei öfter neu lädt (Cache über Signatur wie in Python?).
+   - Aus 6h: Ein Benchmark-Kandidat dauert nativ ca. 1,5 s länger als in Python (32,5 s gegen 20,7 s für 8 Starts). Kandidaten: HTTP-Warteschleifen in `httpRequest` (50-ms-Takte), Thread-Auf-/Abbau in `ThreadedServerProcess`. Messen mit `autotuner-inspect benchmark`.
 2. **OCR**:
    - `ocr_workflow.py` (1386 Zeilen; die Presets sind schon in `src/ocr/OcrModels`).
    - Dialoge `_OcrSetupDialog` `:1419`, `_OcrProgressDialog` `:1609`, Worker `:1656`/`:1677`, Einstieg `_open_ocr_workflow` `:14061`.
@@ -48,7 +49,7 @@ Zeilennummern beziehen sich auf den aktuellen Python-Stand in `../Auto-Tuner`.
    - Für das native Paket muss das Update-Ziel neu definiert werden (Portable.zip/Setup.exe statt PyInstaller-EXE). Das gehört in DATA_COMPATIBILITY.
    - Der Update-Button gehört in „···“ vor „⚙ Settings“ (Python-Reihenfolge).
 6. **Abschluss**:
-   - Inventar aktualisieren (`scripts/generate_inventory.py`, PORTED-Mapping).
+   - Inventar aktualisieren (`scripts/generate_inventory.py`, PORTED-Mapping). Bisher sind nur `performance_report` und die Bericht-Symbole von `qt_launcher` eingetragen (529/1283). Die GUI-Ports aus 6a–6h (Hauptfenster, Expert-Panel, Tray, Control-API, Einstellungen, Benchmark) fehlen dort noch.
    - Messreihe Python vs. nativ nach Abschnitt 8 der Anleitung (Kaltstart, Idle-RSS, CPU-Leerlauf, GUI-Reaktionszeit) in `docs/PERFORMANCE.md`.
    - Screenshot-Vergleich Alt/Neu in `docs/UI_PARITY.md`. Achtung: Die eigenen Testscreenshots zeigen die Modellliste und Hardware des Nutzers, also nicht unbearbeitet ins Repo.
    - Linux (AppImage/deb) und macOS (.app/.dmg) packen, CI-Matrix (GitHub Actions).
@@ -58,6 +59,7 @@ Zeilennummern beziehen sich auf den aktuellen Python-Stand in `../Auto-Tuner`.
 - **Setup.exe** einmal installieren/deinstallieren. Es fordert Adminrechte an und wurde deshalb nicht automatisch ausgeführt. Prüfen: Startmenü-Verknüpfung, Checkbox „Create a desktop shortcut“ auf der Seite „Install Options“ (an/aus), Icon, Start ohne Qt im PATH, Deinstallation lässt `~/.autotuner` unberührt.
 - **Einstellungsdialog** („··· → ⚙ Settings“ und Rechtsklick auf die Titelleiste → „Settings…“/„About AutoTuner“): Theme wechseln (Vorschau), Cancel stellt es zurück; Customise… → Farben ändern, speichern; Hide on close an → Fenster schließen → Tray-Icon, Doppelklick stellt wieder her, Tray-Menü „Quit“ beendet; Control-API an → „Copy Pi setup“ einfügen und prüfen; Export profiles… → Datei ansehen, Import profiles… derselben Datei.
 - **Fenster-Icon** in Taskleiste und Alt-Tab (scharf in 16/32 px).
+- **Performance-Bericht in der GUI**: Modell mit gespeicherten Läufen wählen → „📊 Performance report“ → drei Kacheln (Quick pass, Standard, Custom), Balken, Kandidaten-Tabellen; „Open detailed HTML report“ öffnet den Browser. Der Bericht liegt in `~/.autotuner/reports/` (plus `performance-report-latest.html`).
 - **Performance-Test in der GUI**: Modell wählen → „🚀 Performance test“ → Quick pass, ein Modus → Fortschritt, Ergebnisdialog, danach zeigt „Settings profile“ den Perform-Slot. Einmal „Cancel performance test“ und einmal „Stop after Performance Mode“ ausprobieren; danach darf kein llama-server übrig sein (Task-Manager). Es darf kein Konsolenfenster aufpoppen.
 
 ## 4. Arbeitsweise und Fallstricke (aus dieser Sitzung)
@@ -76,6 +78,9 @@ Zeilennummern beziehen sich auf den aktuellen Python-Stand in `../Auto-Tuner`.
 - Der Nutzer möchte Ergebnisse pro Etappe, keine Zwischenschritte.
 - `autotuner-inspect benchmark <model.gguf> --llama BIN [--target T] [--type fast|quick|custom] [--max-candidates N]` führt einen echten Lauf ohne GUI und ohne Schreibzugriff auf die Einstellungen aus. Der Python-Gegenlauf geht über `model_benchmark.BenchmarkRunner` mit denselben Limits.
 - Qt startet Kindprozesse von Programmen ohne Konsole mit `CREATE_NO_WINDOW`. `GetConsoleWindow()` ist auch bei fensterlosen Konsolen (mintty) leer; ob eine Konsole existiert, prüft `GetConsoleCP() != 0`.
+- Golden-Generatoren mit Python-Repo-Import (`generate_report_golden.py`, `generate_gui_golden.py`) setzen `QT_QPA_PLATFORM=offscreen` selbst. Für JSON mit Umlauten `python -X utf8` verwenden (Konsolen-Codepage).
+- `scripts/generate_report_css.py` kopiert das CSS aus `performance_report.py` nach `src/report/PerformanceReportCss.inc` (MSVC: höchstens 16 KB pro String-Literal). `scripts/generate_casefold_table.py` erzeugt `src/core/CaseFoldTable.inc`. Beide `.inc` sind per `.gitattributes` auf LF festgelegt.
+- `QString out(QChar(x));` ist eine Funktionsdeklaration (Most Vexing Parse). Geschweifte Klammern nehmen.
 - GUI-Abläufe mit modalen Dialogen lassen sich ohne Maus testen: `MainWindow(..., startBackground=false)`, Button per `click()`, den Dialog per Timer über `QApplication::activeModalWidget()` steuern (Muster: `tests/unit/test_settings_dialog.cpp`).
 
 ## 5. Bekannte, dokumentierte Abweichungen (Auswahl)

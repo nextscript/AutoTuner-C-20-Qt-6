@@ -18,7 +18,8 @@ Principle: the native version uses the **same** user data folder as the Python v
 | App settings | `<data>/autotuner_settings.json` | `AUTOTUNER_DATA_DIR` | ✅ read and write, same keys and same layout |
 | Legacy migration | `~/autotuner_settings.json`, EXE folder (+ `dist` parent folder) → `<data>/migrations/<folder>-<sha12>.json` + `.migration-state.json` | off when `AUTOTUNER_DATA_DIR` is set and `AUTOTUNER_MIGRATE_LEGACY` is not | ✅ |
 | Control API | `<data>/control_api.json` | – | ⛔ |
-| Reports, logs | `<data>/reports/`, `<data>/logs/`, `autotuner_console.log*` | – | ⛔ |
+| Performance reports | `<data>/reports/performance-report-YYYYmmdd-HHMMSS.html` (UTC) + `performance-report-latest.html` | `AUTOTUNER_DATA_DIR` | ✅ written atomically, byte-identical HTML except the version number |
+| Logs | `<data>/logs/`, `autotuner_console.log*` | – | ⛔ |
 
 ## Formats
 

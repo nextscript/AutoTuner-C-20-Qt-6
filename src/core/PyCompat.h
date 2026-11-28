@@ -48,6 +48,19 @@ std::string strip(const std::string &text);
 bool endsWith(const std::string &text, const std::string &suffix);
 bool startsWith(const std::string &text, const std::string &prefix);
 
+// Python repr(value): strings quoted like Python, lists/dicts as [..]/{..}.
+std::string repr(const Json &value);
+// Python str(value) including lists and dicts (rendered via repr()).
+std::string strFull(const Json &value);
+// Python `str(value or "")` including lists and dicts.
+std::string strFullOrEmpty(const Json &value);
+// Python str.casefold() (full Unicode case folding, table from Python 3.13).
+QString casefold(const QString &text);
+// Python `a < b` on str: compares code points, not UTF-16 units.
+bool less(const QString &a, const QString &b);
+// Python html.escape(text, quote=True).
+QString htmlEscape(const QString &text);
+
 inline QString q(const std::string &s) { return QString::fromUtf8(s.data(), qsizetype(s.size())); }
 inline std::string s(const QString &q) { return q.toUtf8().toStdString(); }
 

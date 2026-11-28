@@ -430,6 +430,14 @@ void MainWindow::buildUi()
                           "reported, remembered per model, and selected. Exact contexts above the static safe estimate "
                           "are saved only after the real server proves them. No hardware overclock setting is changed.")));
     connect(m_btnBenchmark, &QPushButton::clicked, this, &MainWindow::startPerformanceTuning);
+    m_btnPerformanceAnalysis = new QPushButton(QString::fromUcs4(U"📊 Performance report"));
+    m_btnPerformanceAnalysis->setToolTip(settingTooltip(
+        QStringLiteral("Shows summaries in-app and opens a detailed browser report for every run."),
+        QStringLiteral("Quick pass, Standard 12.5%, and Custom evidence is grouped separately; "
+                       "legacy 25% records migrate to Custom. The self-contained HTML expands "
+                       "every candidate's settings, samples, PP/decode/end-to-end charts, "
+                       "drafter variant, and drafted-token acceptance without external assets.")));
+    connect(m_btnPerformanceAnalysis, &QPushButton::clicked, this, &MainWindow::showPerformanceAnalysis);
     m_btnExpertRow = new QWidget;
     auto *bex = new QHBoxLayout(m_btnExpertRow);
     bex->setContentsMargins(0, 0, 0, 0);
@@ -437,6 +445,7 @@ void MainWindow::buildUi()
     bex->addWidget(m_btnExpert);
     bex->addWidget(m_btnDiagnose);
     bex->addWidget(m_btnBenchmark);
+    bex->addWidget(m_btnPerformanceAnalysis);
     bex->addStretch(1);
 
     // ── Launch options

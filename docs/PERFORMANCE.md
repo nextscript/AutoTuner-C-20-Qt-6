@@ -51,6 +51,17 @@ Invocation: `--models-path <42 real models> --server <b12623> --model gemma4-opu
 
 Both sides print identical transcripts (see TEST_REPORT, 111 real-data transcripts without differences). What is measured is the time until the command line; the run time of llama-server itself is unchanged.
 
+## Performance report (6i)
+
+Measured on 2026-11-28, preset `ci` (Release), as a new process each, 5 runs after one warm-up, on a copy of the real `autotuner_settings.json` (6.1 MB, 23 saved runs, 426 KB of HTML):
+
+| | Python (median ± σ) | Native (median ± σ) |
+|---|---:|---:|
+| Load the settings + build the report + write it | 0.231 s ± 0.011 | 0.349 s ± 0.013 |
+| For comparison: only load the settings (`list_performance_run_results` / `autotuner-inspect settings`) | 0.236 s | 0.35–0.38 s |
+
+Interpretation: building the report itself is negligible on both sides. The native time is dominated by loading the 6 MB settings file (nlohmann `ordered_json`), which is slower than Python's C JSON parser. This affects every native settings read with a large file and is an open point (see `NEXT_SESSION.md`).
+
 ## Measurement script (short version)
 ```python
 # Alternating, 5 runs each after one warm-up, both as a fresh process:

@@ -34,6 +34,7 @@ add_library(autotuner_core STATIC
   launcher/AutoTunerApp.cpp
   ocr/OcrModels.cpp
   diagnostics/Diagnostics.cpp
+  report/PerformanceReport.cpp
 )
 target_include_directories(autotuner_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(autotuner_core
@@ -119,6 +120,7 @@ if(AUTOTUNER_BUILD_GUI)
     gui/SettingsDialog.cpp
     gui/BenchmarkPlan.cpp
     gui/PerformanceDialogs.cpp
+    gui/PerformanceAnalysisDialog.cpp
     gui/MainWindowBenchmark.cpp
     control/ControlApi.cpp
     control/ControlCatalogue.cpp

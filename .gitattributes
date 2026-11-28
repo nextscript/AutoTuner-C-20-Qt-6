@@ -1,0 +1,4 @@
+# Generated C++ includes hold raw string literals and lookup tables; keep LF.
+*.inc text eol=lf
+# Golden traces and fixtures are compared byte for byte.
+tests/fixtures/** -text
