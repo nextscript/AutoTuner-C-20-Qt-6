@@ -18,6 +18,8 @@ Principle: the native version uses the **same** user data folder as the Python v
 | App settings | `<data>/autotuner_settings.json` | `AUTOTUNER_DATA_DIR` | ✅ read and write, same keys and same layout |
 | Legacy migration | `~/autotuner_settings.json`, EXE folder (+ `dist` parent folder) → `<data>/migrations/<folder>-<sha12>.json` + `.migration-state.json` | off when `AUTOTUNER_DATA_DIR` is set and `AUTOTUNER_MIGRATE_LEGACY` is not | ✅ |
 | Control API | `<data>/control_api.json` | – | ⛔ |
+| Support reports | `<data>/reports/AutoTuner-support-YYYYmmdd-HHMMSS-ffffff.txt` (UTF-8, CRLF on Windows) | – | ✅ same name and text; header lines name the native runtime |
+| Metadata inventories | `<data>/reports/AutoTuner-model-metadata-YYYYmmdd-HHMMSS-ffffff.md` | – | ✅ byte-identical (also on real data) |
 | OCR jobs | `<output>/AutoTuner-OCR-YYYYmmdd-HHMMSS[-n]/` with `manifest.json` (version 1), `OCR-result.md`/`.txt`, `pages/`, optional `rendered/`, `converted/` | – | ✅ same layout, names and manifest keys (compared in `test_ocr`) |
 | Performance reports | `<data>/reports/performance-report-YYYYmmdd-HHMMSS.html` (UTC) + `performance-report-latest.html` | `AUTOTUNER_DATA_DIR` | ✅ written atomically, byte-identical HTML except the version number |
 | Logs | `<data>/logs/`, `autotuner_console.log*` | – | ⛔ |

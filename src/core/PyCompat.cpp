@@ -505,4 +505,99 @@ QString htmlEscape(const QString &text)
     return out;
 }
 
+QStringList splitlines(const QString &text)
+{
+    QStringList lines;
+    QString current;
+    const qsizetype n = text.size();
+    for (qsizetype i = 0; i < n; ++i) {
+        const char16_t c = text[i].unicode();
+        const bool boundary = c == u'\n' || c == u'\r' || c == u'\v' || c == u'\f' || c == 0x1c || c == 0x1d || c == 0x1e
+            || c == 0x85 || c == 0x2028 || c == 0x2029;
+        if (!boundary) {
+            current += text[i];
+            continue;
+        }
+        if (c == u'\r' && i + 1 < n && text[i + 1] == QLatin1Char('\n'))
+            ++i;
+        lines << current;
+        current.clear();
+    }
+    if (!current.isEmpty())
+        lines << current;
+    return lines;
+}
+
+qsizetype codePointCount(const QString &text)
+{
+    qsizetype n = 0;
+    for (qsizetype i = 0; i < text.size(); ++i) {
+        if (text[i].isHighSurrogate() && i + 1 < text.size() && text[i + 1].isLowSurrogate())
+            ++i;
+        ++n;
+    }
+    return n;
+}
+
+QString decodeUtf8Replace(const char *data, qsizetype size)
+{
+    const auto *b = reinterpret_cast<const unsigned char *>(data);
+    QString out;
+    out.reserve(size);
+    qsizetype i = 0;
+    while (i < size) {
+        const unsigned c = b[i];
+        if (c < 0x80) {
+            out += QChar(char16_t(c));
+            ++i;
+            continue;
+        }
+        int need = 0;
+        unsigned lo = 0x80, hi = 0xBF, cp = 0;
+        if (c >= 0xC2 && c <= 0xDF) {
+            need = 1;
+            cp = c & 0x1F;
+        } else if (c >= 0xE0 && c <= 0xEF) {
+            need = 2;
+            cp = c & 0x0F;
+            if (c == 0xE0)
+                lo = 0xA0;
+            else if (c == 0xED)
+                hi = 0x9F;
+        } else if (c >= 0xF0 && c <= 0xF4) {
+            need = 3;
+            cp = c & 0x07;
+            if (c == 0xF0)
+                lo = 0x90;
+            else if (c == 0xF4)
+                hi = 0x8F;
+        } else {
+            out += QChar(char16_t(0xFFFD));
+            ++i;
+            continue;
+        }
+        qsizetype j = i + 1;
+        bool ok = true;
+        for (int k = 0; k < need; ++k, ++j) {
+            const unsigned unit = j < size ? b[j] : 0u;
+            if (j >= size || unit < lo || unit > hi) {
+                ok = false;
+                break;
+            }
+            cp = (cp << 6) | (unit & 0x3F);
+            lo = 0x80;
+            hi = 0xBF;
+        }
+        if (!ok) {
+            out += QChar(char16_t(0xFFFD));
+            i = j; // the offending byte starts the next sequence
+            continue;
+        }
+        const char32_t ucs = char32_t(cp);
+        out += QString::fromUcs4(&ucs, 1);
+        i = j;
+    }
+    return out;
+}
+
 } // namespace autotuner::py

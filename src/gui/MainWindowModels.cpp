@@ -5,7 +5,10 @@
 #include "gui/MainWindow.h"
 #include "gui/BenchmarkPlan.h"
 
+#include "core/AppPaths.h"
 #include "diagnostics/Diagnostics.h"
+#include "diagnostics/MetadataInventory.h"
+#include "diagnostics/SupportReport.h"
 #include "gguf/MetadataCache.h"
 #include "gguf/ModelScanner.h"
 #include "gui/ExpertPanel.h"
@@ -24,7 +27,10 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDateTime>
+#include <QDesktopServices>
 #include <QDialog>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFileInfo>
@@ -42,8 +48,10 @@
 #include <QStatusBar>
 #include <QStyle>
 #include <QTextEdit>
+#include <QThread>
 #include <QTimer>
 #include <QTreeWidget>
+#include <QUrl>
 #include <QVBoxLayout>
 #include <QtConcurrent/QtConcurrentRun>
 
@@ -1782,7 +1790,149 @@ void MainWindow::showDiagnosticReport()
     view->setPlainText(report);
     applyMonoFont(view);
     layout->addWidget(view, 1);
+
+    auto *hint = new QLabel(QStringLiteral("Support report creates a redacted, shareable system/model summary. "
+                                           "Full metadata scans every GGUF header (including drafters/projectors) "
+                                           "only after confirmation and never reads tensor payloads."));
+    hint->setWordWrap(true);
+    layout->addWidget(hint);
+
+    auto *bb = new QDialogButtonBox(QDialogButtonBox::Close);
+    auto *supportButton = new QPushButton(QStringLiteral("Save support report"));
+    auto *metadataButton = new QPushButton(QString::fromUtf8("Scan all model metadata…"));
+    bb->addButton(supportButton, QDialogButtonBox::ActionRole);
+    bb->addButton(metadataButton, QDialogButtonBox::ActionRole);
+    connect(supportButton, &QPushButton::clicked, this, &MainWindow::saveSupportReport);
+    connect(metadataButton, &QPushButton::clicked, &dlg, [this, metadataButton] {
+        if (startMetadataDiagnosticExport()) {
+            metadataButton->setEnabled(false);
+            metadataButton->setText(QString::fromUtf8("Metadata scan running…"));
+        }
+    });
+    connect(bb, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    connect(bb, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+    if (QPushButton *close = bb->button(QDialogButtonBox::Close))
+        connect(close, &QPushButton::clicked, &dlg, &QDialog::accept);
+    layout->addWidget(bb);
+
+    const QString name = m_currentEntry->name;
     dlg.exec();
+    log(QStringLiteral("[Diagnose] Inspected metadata for %1").arg(name));
+}
+
+void MainWindow::saveSupportReport()
+{
+    QString output;
+    try {
+        diagnostics::SupportReportInputs in;
+        in.models = m_allEntries;
+        in.system = m_system;
+        in.forks = m_forks;
+        in.activeFork = m_forkPath;
+        in.modelRoots = activeModelPaths();
+        in.appLogPath = m_appLogPath;
+        in.debugEnabled = m_debugMode;
+        output = diagnostics::writeSupportReport(in);
+    } catch (const std::exception &exc) {
+        const QString message = QString::fromUtf8(exc.what());
+        QMessageBox::warning(this, QStringLiteral("Support report failed"),
+                             QStringLiteral("Could not create the report:\n%1").arg(message));
+        log(QStringLiteral("[Diagnose] Support report failed: %1").arg(message));
+        return;
+    }
+    log(QStringLiteral("[Diagnose] Redacted support report: %1").arg(output));
+    const auto answer = QMessageBox::question(
+        this, QStringLiteral("Support report saved"),
+        QStringLiteral("Saved a redacted report with %1 model(s):\n%2\n\nPrompts, credentials, raw settings, and server "
+                       "output are excluded. Open it now?")
+            .arg(m_allEntries.size())
+            .arg(output),
+        QMessageBox::Open | QMessageBox::Close, QMessageBox::Open);
+    if (answer == QMessageBox::Open)
+        QDesktopServices::openUrl(QUrl::fromLocalFile(output));
+}
+
+bool MainWindow::startMetadataDiagnosticExport()
+{
+    if (m_diagnosticThread != nullptr && m_diagnosticThread->isRunning()) {
+        QMessageBox::information(this, QStringLiteral("Metadata scan"), QStringLiteral("A full metadata scan is already running."));
+        return false;
+    }
+    const QStringList roots = activeModelPaths();
+    if (roots.isEmpty()) {
+        QMessageBox::information(this, QStringLiteral("Metadata scan"), QStringLiteral("No active model folders are configured."));
+        return false;
+    }
+    const auto answer = QMessageBox::question(
+        this, QStringLiteral("Scan every GGUF header?"),
+        QString::fromUtf8("Scan all GGUF files below %1 active model folder(s) and write a detailed Markdown inventory?"
+                          "\n\nThis reads metadata and tensor names only—not model weights or prompts. GGUF metadata may "
+                          "contain converter provenance strings, so review the file before sharing it. Unchanged files use "
+                          "the local metadata cache, but a large first scan can still take several minutes.")
+            .arg(roots.size()),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (answer != QMessageBox::Yes)
+        return false;
+
+    const QDateTime now = QDateTime::currentDateTime();
+    const QString stamp = now.toString(QStringLiteral("yyyyMMdd-HHmmss-"))
+        + QStringLiteral("%1").arg(now.time().msec() * 1000, 6, 10, QLatin1Char('0'));
+    const QString output = QDir(QDir(appDataDir()).filePath(QStringLiteral("reports")))
+                               .filePath(QStringLiteral("AutoTuner-model-metadata-%1.md").arg(stamp));
+    QPointer<MainWindow> self(this);
+    QThread *thread = QThread::create([self, roots, output] {
+        const auto post = [self](auto fn) {
+            QMetaObject::invokeMethod(
+                self, [self, fn] {
+                    if (self)
+                        fn(self.data());
+                },
+                Qt::QueuedConnection);
+        };
+        try {
+            const auto result = diagnostics::writeMetadataReport(roots, output, [&](int done, int total, const QString &name) {
+                post([done, total, name](MainWindow *w) { w->onMetadataDiagnosticProgress(done, total, name); });
+            });
+            post([result](MainWindow *w) { w->onMetadataDiagnosticFinished(QDir::toNativeSeparators(result.path), result.count); });
+        } catch (const std::exception &exc) {
+            const QString message = QString::fromUtf8(exc.what());
+            post([message](MainWindow *w) { w->onMetadataDiagnosticError(message); });
+        }
+    });
+    connect(thread, &QThread::finished, this, [this, thread] {
+        if (m_diagnosticThread == thread)
+            m_diagnosticThread = nullptr;
+        thread->deleteLater();
+    });
+    m_diagnosticThread = thread;
+    m_status->showMessage(QString::fromUtf8("Scanning all GGUF metadata…"));
+    log(QStringLiteral("[Diagnose] Confirmed full metadata scan across %1 root(s).").arg(roots.size()));
+    thread->start();
+    return true;
+}
+
+void MainWindow::onMetadataDiagnosticProgress(int completed, int total, const QString &name)
+{
+    m_status->showMessage(QStringLiteral("Metadata scan %1/%2: %3").arg(completed).arg(std::max(1, total)).arg(name));
+}
+
+void MainWindow::onMetadataDiagnosticFinished(const QString &path, int count)
+{
+    m_status->showMessage(QString::fromUtf8("Metadata report complete — %1 GGUF file(s)").arg(count));
+    log(QStringLiteral("[Diagnose] Full metadata report (%1 files): %2").arg(count).arg(path));
+    const auto answer = QMessageBox::question(
+        this, QStringLiteral("Metadata report complete"),
+        QStringLiteral("Scanned %1 GGUF file(s) and saved:\n%2\n\nOpen it now?").arg(count).arg(path),
+        QMessageBox::Open | QMessageBox::Close, QMessageBox::Open);
+    if (answer == QMessageBox::Open)
+        QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+}
+
+void MainWindow::onMetadataDiagnosticError(const QString &message)
+{
+    m_status->showMessage(QStringLiteral("Metadata scan failed"));
+    log(QStringLiteral("[Diagnose] Full metadata scan failed: %1").arg(message));
+    QMessageBox::warning(this, QStringLiteral("Metadata scan failed"), message);
 }
 
 } // namespace autotuner::gui

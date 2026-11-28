@@ -1,0 +1,1552 @@
+{
+ "cache": {
+  "entries": 7,
+  "hits": 3,
+  "misses": 4,
+  "workers": 2
+ },
+ "mask": [
+  "Generated (UTC): <GENERATED>",
+  "AutoTuner: v<VERSION>",
+  "<RUNTIME_LINE>",
+  "Runtime: <RUNTIME>",
+  "Platform: <PLATFORM>",
+  "Machine: <MACHINE>"
+ ],
+ "systems": [
+  {
+   "system": null,
+   "lines": [
+    "Hardware snapshot: unavailable"
+   ]
+  },
+  {
+   "system": {
+    "os_name": "Windows 11 Pro",
+    "cpu_name": "AMD Ryzen 9 7950X",
+    "cpu_cores_physical": 16,
+    "cpu_cores_logical": 32,
+    "total_ram_gb": 63.95,
+    "free_ram_gb": 40.04,
+    "gpus": []
+   },
+   "lines": [
+    "OS snapshot: Windows 11 Pro",
+    "CPU: AMD Ryzen 9 7950X",
+    "CPU cores: 16 physical / 32 logical",
+    "RAM: 40.0 GiB free / 64.0 GiB total",
+    "GPUs: none selected/detected"
+   ]
+  },
+  {
+   "system": {
+    "os_name": "Windows 11 Pro",
+    "cpu_name": "AMD Ryzen 9 7950X",
+    "cpu_cores_physical": 16,
+    "cpu_cores_logical": 32,
+    "total_ram_gb": 63.95,
+    "free_ram_gb": 40.04,
+    "gpus": [
+     {
+      "index": 0,
+      "name": "Radeon RX 9070 XT",
+      "vendor": "amd",
+      "total_vram_mb": 16304,
+      "free_vram_mb": 15000,
+      "runtime_backend": "Vulkan",
+      "runtime_device": "Vulkan0"
+     },
+     {
+      "index": 1,
+      "name": "RTX 4090",
+      "vendor": "nvidia",
+      "total_vram_mb": 24564,
+      "free_vram_mb": 1023,
+      "runtime_backend": null,
+      "runtime_device": null
+     },
+     {
+      "index": 2,
+      "name": "Empty backend",
+      "vendor": "intel",
+      "total_vram_mb": 0,
+      "free_vram_mb": 0,
+      "runtime_backend": "",
+      "runtime_device": ""
+     }
+    ]
+   },
+   "lines": [
+    "OS snapshot: Windows 11 Pro",
+    "CPU: AMD Ryzen 9 7950X",
+    "CPU cores: 16 physical / 32 logical",
+    "RAM: 40.0 GiB free / 64.0 GiB total",
+    "GPU 0: Radeon RX 9070 XT · 14.6/15.9 GiB free/total · backend=Vulkan · device=Vulkan0",
+    "GPU 1: RTX 4090 · 1.0/24.0 GiB free/total · backend=? · device=?",
+    "GPU 2: Empty backend · 0.0/0.0 GiB free/total · backend=? · device=?"
+   ]
+  }
+ ],
+ "log_template": "[2026-11-28 10:00:00] AutoTuner started from {APP}\nScanning {MODELS}\\plain and {/MODELS/}/vision\nHome config {HOME}\\.autotuner\\autotuner_settings.json\nBuild {FORK1}\\llama-server.exe and {/FORK2/}/bin/llama-server\nAuthorization: Bearer sk-abc.DEF_123/xyz=\ncurl -H 'Bearer  tok~en+1' --api-key s3cret --hf-token=hf_ABC --connect-code \"quoted\"\nargs: --API-KEY <redacted> --connect-code=abc123\napi_key = sk-live-123, password: hunter2; secret=xyz\nACCESS-TOKEN:abc\r\nAPI_KEY=1\rnext\u000bvt\fff\u001cfsnel ls\nnot_a_secret=fine, bearer\nUnicode üñîçødé 😀 path {MODELS}\\ümläut\n\ntrailing",
+ "big_log_lines": 9000,
+ "reports": [
+  {
+   "name": "full",
+   "models": "all",
+   "system": 2,
+   "forks": [
+    [
+     "llama-b9999-vulkan",
+     "{FORK1}"
+    ],
+    [
+     "ik_llama-cuda",
+     "{FORK2}"
+    ]
+   ],
+   "active_fork": "{FORK1}",
+   "model_roots": [
+    "{MODELS}"
+   ],
+   "log": "small",
+   "debug": true,
+   "text": "AutoTuner support report\n================================================================================\nGenerated (UTC): <GENERATED>\nAutoTuner: v<VERSION>\n<RUNTIME_LINE>\nRuntime: <RUNTIME>\nPlatform: <PLATFORM>\nMachine: <MACHINE>\nDebug mode: on\n\nPrivacy boundary\n--------------------------------------------------------------------------------\nNo prompts, API payloads, credentials, environment-variable values, raw settings,\nor llama-server output are included. Known home/model paths are redacted in the\nbounded AutoTuner application-log tail below.\n\nHardware\n--------------------------------------------------------------------------------\nOS snapshot: Windows 11 Pro\nCPU: AMD Ryzen 9 7950X\nCPU cores: 16 physical / 32 logical\nRAM: 40.0 GiB free / 64.0 GiB total\nGPU 0: Radeon RX 9070 XT · 14.6/15.9 GiB free/total · backend=Vulkan · device=Vulkan0\nGPU 1: RTX 4090 · 1.0/24.0 GiB free/total · backend=? · device=?\nGPU 2: Empty backend · 0.0/0.0 GiB free/total · backend=? · device=?\n\nllama.cpp builds\n--------------------------------------------------------------------------------\nDiscovered builds: 2\nActive build folder: llama-b9999-vulkan\n- llama-b9999-vulkan\n- ik_llama-cuda\n\nScanner\n--------------------------------------------------------------------------------\nModels: 18\nConfigured active roots: 1\nMetadata cache: 7 entries, 3 hit(s), 4 miss(es), up to 2 worker(s)\n\nModel diagnostics\n--------------------------------------------------------------------------------\n━━━ Vocab-Model-F16 ━━━\n  file size             : 0.00 GB\n  architecture          : llama\n  block_count           : 2\n  attention_layer_count : 2\n  head_count            : 0\n  head_count_kv         : 0\n  embedding_length      : 0\n  key_length            : 0\n  value_length          : 0\n  context_length        : 4,096\n  expert_count (md)     : 0\n  ── KV size per token (source: heuristic (no metadata)) ──\n  f16 base              : 0.2000 MB/token\n  q8_0                  : 0.1100 MB/token\n  q5_0                  : 0.0800 MB/token\n  q4_0                  : 0.0640 MB/token\n  ── Capacity at q5_0 (the AutoTuner's preferred quant) ──\n  →  32,768 ctx          :   2.56 GB KV cache\n  →  65,536 ctx          :   5.12 GB KV cache\n  → 131,072 ctx          :  10.24 GB KV cache\n  → 262,144 ctx          :  20.48 GB KV cache\n  ── Active warnings ──\n  ⚠ [KV-HEAD-COUNT-MISSING] Vocab-Model-F16: head_count_kv not found in metadata. KV size estimate will use head_count instead (GQA reduction lost). Run diag_kv_v2.py to find the real key name if one exists.\n\n━━━ Qwen3-32B-Q4_K_M ━━━\n  file size             : 0.00 GB\n  architecture          : qwen3\n  block_count           : 4\n  attention_layer_count : 4\n  head_count            : 0\n  head_count_kv         : 0\n  embedding_length      : 0\n  key_length            : 0\n  value_length          : 0\n  context_length        : 4,096\n  expert_count (md)     : 0\n  ── KV size per token (source: heuristic (no metadata)) ──\n  f16 base              : 0.8500 MB/token\n  q8_0                  : 0.4675 MB/token\n  q5_0                  : 0.3400 MB/token\n  q4_0                  : 0.2720 MB/token\n  ── Capacity at q5_0 (the AutoTuner's preferred quant) ──\n  →  32,768 ctx          :  10.88 GB KV cache\n  →  65,536 ctx          :  21.76 GB KV cache\n  → 131,072 ctx          :  43.52 GB KV cache\n  → 262,144 ctx          :  87.04 GB KV cache\n  draft model           : Qwen3-32B-Assistant-Q4_K_M.gguf\n  ── Active warnings ──\n  ⚠ [KV-HEAD-COUNT-MISSING] Qwen3-32B-Q4_K_M: head_count_kv not found in metadata. KV size estimate will use head_count instead (GQA reduction lost). Run diag_kv_v2.py to find the real key name if one exists.\n\n━━━ LFM2.5-Audio-1.5B-Q8_0 ━━━\n  file size             : 0.00 GB\n  architecture          : lfm2\n  block_count           : 6\n  attention_layer_count : 2  (HYBRID architecture detected)\n  head_count            : 0\n  head_count_kv         : 0\n  embedding_length      : 0\n  key_length            : 0\n  value_length          : 0\n  context_length        : 4,096\n  expert_count (md)     : 0\n  ── KV size per token (source: heuristic (no metadata)) ──\n  f16 base              : 0.1000 MB/token\n  q8_0                  : 0.0550 MB/token\n  q5_0                  : 0.0400 MB/token\n  q4_0                  : 0.0320 MB/token\n  ── Capacity at q5_0 (the AutoTuner's preferred quant) ──\n  →  32,768 ctx          :   1.28 GB KV cache\n  →  65,536 ctx          :   2.56 GB KV cache\n  → 131,072 ctx          :   5.12 GB KV cache\n  → 262,144 ctx          :  10.24 GB KV cache\n  vision projector      : LFM2.5-Audio-1.5B-f32.mmproj (0.00 GB)\n  ── Active warnings ──\n  ⚠ [KV-HEAD-COUNT-MISSING] LFM2.5-Audio-1.5B-Q8_0: head_count_kv not found in metadata. KV size estimate will use head_count instead (GQA reduction lost). Run diag_kv_v2.py to find the real key name if one exists.\n\n━━━ not-a-gguf ━━━\n  file size             : 0.00 GB\n  architecture          : ?\n  block_count           : 0\n  attention_layer_count : 0\n  head_count            : 0\n  head_count_kv         : 0\n  embedding_length      : 0\n  key_length            : 0\n  value_length          : 0\n  context_length        : 0\n  expert_count (md)     : 0\n  ── KV size per token (source: heuristic (no metadata)) ──\n  f16 base              : 0.2000 MB/token\n  q8_0                  : 0.1100 MB/token\n  q5_0                  : 0.0800 MB/token\n  q4_0                  : 0.0640 MB/token\n  ── Capacity at q5_0 (the AutoTuner's preferred quant) ──\n  →  32,768 ctx          :   2.56 GB KV cache\n  →  65,536 ctx          :   5.12 GB KV cache\n  → 131,072 ctx          :  10.24 GB KV cache\n  → 262,144 ctx          :  20.48 GB KV cache\n  ── Active warnings ──\n  ⚠ [GGUF-NO-METADATA] not-a-gguf: GGUF metadata empty or unreadable. Tuner falls back to filename + params heuristics; KV sizing and MoE placement will be approximate.\n\n━━━ Tensors-Cut-Q4_K_M ━━━\n  file size             : 0.00 GB\n  architecture          : llama\n  block_count           : 4\n  attention_layer_count : 4\n  head_count            : 0\n  head_count_kv         : 0\n  embedding_length      : 0\n  key_length            : 0\n  value_length          : 0\n  context_length        : 4,096\n  expert_count (md)     : 0\n  ── KV size per token (source: heuristic (no metadata)) ──\n  f16 base              : 0.2000 MB/token\n  q8_0                  : 0.1100 MB/token\n  q5_0                  : 0.0800 MB/token\n  q4_0                  : 0.0640 MB/token\n  ── Capacity at q5_0 (the AutoTuner's preferred quant) ──\n  →  32,768 ctx          :   2.56 GB KV cache\n  →  65,536 ctx          :   5.12 GB KV cache\n  → 131,072 ctx          :  10.24 GB KV cache\n  → 262,144 ctx          :  20.48 GB KV cache\n  ── Active warnings ──\n  ⚠ [KV-HEAD-COUNT-MISSING] Tensors-Cut-Q4_K_M: head_count_kv not found in metadata. KV size estimate will use head_count instead (GQA reduction lost). Run diag_kv_v2.py to find the real key name if one exists.\n\n━━━ Truncated-Q4_K_M ━━━\n  file size             : 0.00 GB\n  architecture          : ?\n  block_count           : 0\n  attention_layer_count : 0\n  head_count            : 0\n  head_count_kv         : 0\n  embedding_length      : 0\n  key_length            : 0\n  value_length          : 0\n  context_length        : 0\n  expert_count (md)     : 0\n  ── KV size per token (source: heuristic (no metadata)) ──\n  f16 base              : 0.2000 MB/token\n  q8_0                  : 0.1100 MB/token\n  q5_0                  : 0.0800 MB/token\n  q4_0                  : 0.0640 MB/token\n  ── Capacity at q5_0 (the AutoTuner's preferred quant) ──\n  →  32,768 ctx          :   2.56 GB KV cache\n  →  65,536 ctx          :   5.12 GB KV cache\n  → 131,072 ctx          :  10.24 GB KV cache\n  → 262,144 ctx          :  20.48 GB KV cache\n  ── Active warnings ──\n  ⚠ [GGUF-NO-METADATA] Truncated-Q4_K_M: GGUF metadata empty or unreadable. Tuner falls back to filename + params heuristics; KV sizing and MoE placement will be approximate.\n\n━━━ Version1-Q4_K_M ━━━\n  file size             : 0.00 GB\n  architecture          : ?\n  block_count           : 0\n  attention_layer_count : 0\n  head_count            : 0\n  head_count_kv         : 0\n  embedding_length      : 0\n  key_length            : 0\n  value_length          : 0\n  context_length        : 0\n  expert_count (md)     : 0\n  ── KV size per token (source: heuristic (no metadata)) ──\n  f16 base              : 0.2000 MB/token\n  q8_0                  : 0.1100 MB/token\n  q5_0                  : 0.0800 MB/token\n  q4_0                  : 0.0640 MB/token\n  ── Capacity at q5_0 (the AutoTuner's preferred quant) ──\n  →  32,768 ctx          :   2.56 GB KV cache\n  →  65,536 ctx          :   5.12 GB KV cache\n  → 131,072 ctx          :  10.24 GB KV cache\n  → 262,144 ctx          :  20.48 GB KV cache\n  ── Active warnings ──\n  ⚠ [GGUF-NO-METADATA] Version1-Q4_K_M: GGUF metadata empty or unreadable. Tuner falls back to filename + params heuristics; KV sizing and MoE placement will be approximate.\n\n━━━ Nemotron-3-Nano-30B-A3B-Q4_K_M ━━━\n  file size             : 0.00 GB\n  architecture          : nemotron_h\n  block_count           : 8\n  attention_layer_count : 2  (HYBRID architecture detected)\n  head_count            : 0\n  head_count_kv         : 0\n  embedding_length      : 0\n  key_length            : 0\n  value_length          : 0\n  context_length        : 4,096\n  expert_count (md)     : 0   ← from filename fallback\n  ── KV size per token (source: heuristic (no metadata)) ──\n  f16 base              : 0.5000 MB/token\n  q8_0                  : 0.2750 MB/token\n  q5_0                  : 0.2000 MB/token\n  q4_0                  : 0.1600 MB/token\n  ── Capacity at q5_0 (the AutoTuner's preferred quant) ──\n  →  32,768 ctx          :   6.40 GB KV cache\n  →  65,536 ctx          :  12.80 GB KV cache\n  → 131,072 ctx          :  25.60 GB KV cache\n  → 262,144 ctx          :  51.20 GB KV cache\n  draft model           : lilicorr-Nemotron-3-Nano-30B-A3B.gguf\n  ── Active warnings ──\n  ⚠ [KV-HEAD-COUNT-MISSING] Nemotron-3-Nano-30B-A3B-Q4_K_M: head_count_kv not found in metadata. KV size estimate will use head_count instead (GQA reduction lost). Run diag_kv_v2.py to find the real key name if one exists.\n  ⚠ [MOE-FILENAME-FALLBACK] Nemotron-3-Nano-30B-A3B-Q4_K_M: detected as MoE from filename only (no expert_count in metadata). Placement routed through MoE path but expert distribution is approximate. Consider re-quantizing from upstream if performance is unsatisfactory.\n\n━━━ LLaDA-8B-Q4_K_M ━━━\n  file size             : 0.00 GB\n  architecture          : llada\n  block_count           : 4\n  attention_layer_count : 4\n  head_count            : 0\n  head_count_kv         : 0\n  embedding_length      : 0\n  key_length            : 0\n  value_length          : 0\n  context_length        : 4,096\n  expert_count (md)     : 0\n  ── KV size per token (source: heuristic (no metadata)) ──\n  f16 base              : 0.1800 MB/token\n  q8_0                  : 0.0990 MB/token\n  q5_0                  : 0.0720 MB/token\n  q4_0                  : 0.0576 MB/token\n  ── Capacity at q5_0 (the AutoTuner's preferred quant) ──\n  →  32,768 ctx          :   2.30 GB KV cache\n  →  65,536 ctx          :   4.61 GB KV cache\n  → 131,072 ctx          :   9.22 GB KV cache\n  → 262,144 ctx          :  18.43 GB KV cache\n  ── Active warnings ──\n  ⚠ [KV-HEAD-COUNT-MISSING] LLaDA-8B-Q4_K_M: head_count_kv not found in metadata. KV size estimate will use head_count instead (GQA reduction lost). Run diag_kv_v2.py to find the real key name if one exists.\n\n━━━ gemma-4-12b-it-qat-q4_0 ━━━\n  file size             : 0.00 GB\n  architecture          : gemma4\n  block_count           : 6\n  attention_layer_count : 1\n  head_count            : 0\n  head_count_kv         : 0\n  embedding_length      : 0\n  key_length            : 0\n  value_length          : 0\n  context_length        : 131,072\n  expert_count (md)     : 0\n  ── KV size per token (source: heuristic (no metadata)) ──\n  f16 base              : 0.2000 MB/token\n  q8_0                  : 0.1100 MB/token\n  q5_0                  : 0.0800 MB/token\n  q4_0                  : 0.0640 MB/token\n  ── Capacity at q5_0 (the AutoTuner's preferred quant) ──\n  →  32,768 ctx          :   2.56 GB KV cache\n  →  65,536 ctx          :   5.12 GB KV cache\n  → 131,072 ctx          :  10.24 GB KV cache\n  → 262,144 ctx          :  20.48 GB KV cache\n  draft model           : mtp-gemma-4-12B-it-qat-UD.gguf\n  ── Active warnings ──\n  ⚠ [KV-HEAD-COUNT-MISSING] gemma-4-12b-it-qat-q4_0: head_count_kv not found in metadata. KV size estimate will use head_count instead (GQA reduction lost). Run diag_kv_v2.py to find the real key name if one exists.\n\n━━━ gemma-4-12B-it-qat-UD-Q4_K_XL ━━━\n  file size             : 0.00 GB\n  architecture          : gemma4\n  block_count           : 6\n  attention_layer_count : 1\n  head_count            : 0\n  head_count_kv         : 0\n  embedding_length      : 0\n  key_length            : 0\n  value_length          : 0\n  context_length        : 131,072\n  expert_count (md)     : 0\n  ── KV size per token (source: heuristic (no metadata)) ──\n  f16 base              : 0.3000 MB/token\n  q8_0                  : 0.1650 MB/token\n  q5_0                  : 0.1200 MB/token\n  q4_0                  : 0.0960 MB/token\n  ── Capacity at q5_0 (the AutoTuner's preferred quant) ──\n  →  32,768 ctx          :   3.84 GB KV cache\n  →  65,536 ctx          :   7.68 GB KV cache\n  → 131,072 ctx          :  15.36 GB KV cache\n  → 262,144 ctx          :  30.72 GB KV cache\n  draft model           : mtp-gemma-4-12B-it-qat-UD.gguf\n  ── Active warnings ──\n  ⚠ [KV-HEAD-COUNT-MISSING] gemma-4-12B-it-qat-UD-Q4_K_XL: head_count_kv not found in metadata. KV size estimate will use head_count instead (GQA reduction lost). Run diag_kv_v2.py to find the real key name if one exists.\n\n━━━ Laguna-XS-Q8_0 ━━━\n  file size             : 0.00 GB\n  architecture          : laguna\n  block_count           : 8\n  attention_layer_count : 2\n  head_count            : 0\n  head_count_kv         : 0\n  embedding_length      : 0\n  key_length            : 0\n  value_length          : 0\n  context_length        : 4,096\n  expert_count (md)     : 0\n  ── KV size per token (source: heuristic (no metadata)) ──\n  f16 base              : 0.2000 MB/token\n  q8_0                  : 0.1100 MB/token\n  q5_0                  : 0.0800 MB/token\n  q4_0                  : 0.0640 MB/token\n  ── Capacity at q5_0 (the AutoTuner's preferred quant) ──\n  →  32,768 ctx          :   2.56 GB KV cache\n  →  65,536 ctx          :   5.12 GB KV cache\n  → 131,072 ctx          :  10.24 GB KV cache\n  → 262,144 ctx          :  20.48 GB KV cache\n  ── Active warnings ──\n  ⚠ [KV-HEAD-COUNT-MISSING] Laguna-XS-Q8_0: head_count_kv not found in metadata. KV size estimate will use head_count instead (GQA reduction lost). Run diag_kv_v2.py to find the real key name if one exists.\n\n━━━ Mixtral-Tiny-Q4_K_M ━━━\n  file size             : 0.00 GB\n  architecture          : llama\n  block_count           : 3\n  attention_layer_count : 3\n  head_count            : 0\n  head_count_kv         : 0\n  embedding_length      : 0\n  key_length            : 0\n  value_length          : 0\n  context_length        : 4,096\n  expert_count (md)     : 0\n  ── KV size per token (source: heuristic (no metadata)) ──\n  f16 base              : 0.2000 MB/token\n  q8_0                  : 0.1100 MB/token\n  q5_0                  : 0.0800 MB/token\n  q4_0                  : 0.0640 MB/token\n  ── Capacity at q5_0 (the AutoTuner's preferred quant) ──\n  →  32,768 ctx          :   2.56 GB KV cache\n  →  65,536 ctx          :   5.12 GB KV cache\n  → 131,072 ctx          :  10.24 GB KV cache\n  → 262,144 ctx          :  20.48 GB KV cache\n  ── Active warnings ──\n  ⚠ [KV-HEAD-COUNT-MISSING] Mixtral-Tiny-Q4_K_M: head_count_kv not found in metadata. KV size estimate will use head_count instead (GQA reduction lost). Run diag_kv_v2.py to find the real key name if one exists.\n\n━━━ Qwen3.6-27B-UD-Q3_K_XL ━━━\n  file size             : 0.00 GB\n  architecture          : qwen35\n  block_count           : 4\n  attention_layer_count : 1  (HYBRID architecture detected)\n  head_count            : 0\n  head_count_kv         : 0\n  embedding_length      : 0\n  key_length            : 0\n  value_length          : 0\n  context_length        : 4,096\n  expert_count (md)     : 0\n  ── KV size per token (source: heuristic (no metadata)) ──\n  f16 base              : 0.5000 MB/token\n  q8_0                  : 0.2750 MB/token\n  q5_0                  : 0.2000 MB/token\n  q4_0                  : 0.1600 MB/token\n  ── Capacity at q5_0 (the AutoTuner's preferred quant) ──\n  →  32,768 ctx          :   6.40 GB KV cache\n  →  65,536 ctx          :  12.80 GB KV cache\n  → 131,072 ctx          :  25.60 GB KV cache\n  → 262,144 ctx          :  51.20 GB KV cache\n  draft model           : Qwen3.6-27B-MTP-Q4_K_M.gguf\n  ── Active warnings ──\n  ⚠ [KV-HEAD-COUNT-MISSING] Qwen3.6-27B-UD-Q3_K_XL: head_count_kv not found in metadata. KV size estimate will use head_count instead (GQA reduction lost). Run diag_kv_v2.py to find the real key name if one exists.\n\n━━━ qwen3.6-35b-a3b-mxfp4_moe ━━━\n  file size             : 0.00 GB\n  architecture          : qwen35moe\n  block_count           : 4\n  attention_layer_count : 1  (HYBRID architecture detected)\n  head_count            : 0\n  head_count_kv         : 0\n  embedding_length      : 0\n  key_length            : 0\n  value_length          : 0\n  context_length        : 4,096\n  expert_count (md)     : 0   ← from architecture fallback\n  ── KV size per token (source: heuristic (no metadata)) ──\n  f16 base              : 0.2000 MB/token\n  q8_0                  : 0.1100 MB/token\n  q5_0                  : 0.0800 MB/token\n  q4_0                  : 0.0640 MB/token\n  ── Capacity at q5_0 (the AutoTuner's preferred quant) ──\n  →  32,768 ctx          :   2.56 GB KV cache\n  →  65,536 ctx          :   5.12 GB KV cache\n  → 131,072 ctx          :  10.24 GB KV cache\n  → 262,144 ctx          :  20.48 GB KV cache\n  vision projector      : qwen3.6-35b-a3b-mxfp4-moe-mmproj-f16.gguf (0.00 GB)\n  ── Active warnings ──\n  ⚠ [KV-HEAD-COUNT-MISSING] qwen3.6-35b-a3b-mxfp4_moe: head_count_kv not found in metadata. KV size estimate will use head_count instead (GQA reduction lost). Run diag_kv_v2.py to find the real key name if one exists.\n  ⚠ [MOE-ARCH-FALLBACK] qwen3.6-35b-a3b-mxfp4_moe: architecture 'qwen35moe' is MoE but expert_count is missing. Expert-aware placement is enabled with an unknown count; re-quantize from authoritative metadata if possible.\n\n━━━ Llama-3-8B-Instruct-Q4_K_M ━━━\n  file size             : 0.00 GB\n  architecture          : llama\n  block_count           : 4\n  attention_layer_count : 4\n  head_count            : 0\n  head_count_kv         : 0\n  embedding_length      : 0\n  key_length            : 0\n  value_length          : 0\n  context_length        : 8,192\n  expert_count (md)     : 0\n  ── KV size per token (source: heuristic (no metadata)) ──\n  f16 base              : 0.1800 MB/token\n  q8_0                  : 0.0990 MB/token\n  q5_0                  : 0.0720 MB/token\n  q4_0                  : 0.0576 MB/token\n  ── Capacity at q5_0 (the AutoTuner's preferred quant) ──\n  →  32,768 ctx          :   2.30 GB KV cache\n  →  65,536 ctx          :   4.61 GB KV cache\n  → 131,072 ctx          :   9.22 GB KV cache\n  → 262,144 ctx          :  18.43 GB KV cache\n  ── Active warnings ──\n  ⚠ [KV-HEAD-COUNT-MISSING] Llama-3-8B-Instruct-Q4_K_M: head_count_kv not found in metadata. KV size estimate will use head_count instead (GQA reduction lost). Run diag_kv_v2.py to find the real key name if one exists.\n\n━━━ Qwen3.6-27B-Q4_K_M ━━━\n  file size             : 0.00 GB\n  architecture          : qwen35\n  block_count           : 8\n  attention_layer_count : 2  (HYBRID architecture detected)\n  head_count            : 0\n  head_count_kv         : 0\n  embedding_length      : 0\n  key_length            : 0\n  value_length          : 0\n  context_length        : 262,144\n  expert_count (md)     : 0\n  ── KV size per token (source: heuristic (no metadata)) ──\n  f16 base              : 0.5000 MB/token\n  q8_0                  : 0.2750 MB/token\n  q5_0                  : 0.2000 MB/token\n  q4_0                  : 0.1600 MB/token\n  ── Capacity at q5_0 (the AutoTuner's preferred quant) ──\n  →  32,768 ctx          :   6.40 GB KV cache\n  →  65,536 ctx          :  12.80 GB KV cache\n  → 131,072 ctx          :  25.60 GB KV cache\n  → 262,144 ctx          :  51.20 GB KV cache\n  vision projector      : mmproj-Qwen3.6-27B-f32.gguf (0.00 GB)\n  ── Active warnings ──\n  ⚠ [KV-HEAD-COUNT-MISSING] Qwen3.6-27B-Q4_K_M: head_count_kv not found in metadata. KV size estimate will use head_count instead (GQA reduction lost). Run diag_kv_v2.py to find the real key name if one exists.\n\n━━━ Big-Model-Q4_K_M ━━━\n  file size             : 0.00 GB\n  architecture          : qwen35moe\n  block_count           : 4\n  attention_layer_count : 1  (HYBRID architecture detected)\n  head_count            : 0\n  head_count_kv         : 0\n  embedding_length      : 0\n  key_length            : 0\n  value_length          : 0\n  context_length        : 4,096\n  expert_count (md)     : 0   ← from architecture fallback\n  ── KV size per token (source: heuristic (no metadata)) ──\n  f16 base              : 0.2000 MB/token\n  q8_0                  : 0.1100 MB/token\n  q5_0                  : 0.0800 MB/token\n  q4_0                  : 0.0640 MB/token\n  ── Capacity at q5_0 (the AutoTuner's preferred quant) ──\n  →  32,768 ctx          :   2.56 GB KV cache\n  →  65,536 ctx          :   5.12 GB KV cache\n  → 131,072 ctx          :  10.24 GB KV cache\n  → 262,144 ctx          :  20.48 GB KV cache\n  ── Active warnings ──\n  ⚠ [KV-HEAD-COUNT-MISSING] Big-Model-Q4_K_M: head_count_kv not found in metadata. KV size estimate will use head_count instead (GQA reduction lost). Run diag_kv_v2.py to find the real key name if one exists.\n  ⚠ [MOE-ARCH-FALLBACK] Big-Model-Q4_K_M: architecture 'qwen35moe' is MoE but expert_count is missing. Expert-aware placement is enabled with an unknown count; re-quantize from authoritative metadata if possible.\n\nApplication log tail (redacted)\n--------------------------------------------------------------------------------\n[2026-11-28 10:00:00] AutoTuner started from <AUTOTUNER_APP>\nScanning <MODEL_ROOT_1>\\plain and <MODEL_ROOT_1>/vision\nHome config ~\\.autotuner\\autotuner_settings.json\nBuild <MODEL_ROOT_2>\\llama-server.exe and <MODEL_ROOT_3>/bin/llama-server\nAuthorization=<redacted>\ncurl -H 'Bearer <redacted>' --api-key <redacted> --hf-token <redacted> --connect-code \"quoted\"\nargs: --API-KEY <redacted> --connect-code <redacted>\napi_key=<redacted>, password=<redacted>; secret=<redacted>\nACCESS-TOKEN=<redacted>\nAPI_KEY=<redacted>\nnext\nvt\nff\nfs\nnel\nls\nnot_a_secret=fine, Bearer <redacted> üñîçødé 😀 path <MODEL_ROOT_1>\\ümläut\n\ntrailing\n\nEnd of report\n"
+  },
+  {
+   "name": "empty",
+   "models": "none",
+   "system": 0,
+   "forks": [],
+   "active_fork": null,
+   "model_roots": [],
+   "log": null,
+   "debug": false,
+   "text": "AutoTuner support report\n================================================================================\nGenerated (UTC): <GENERATED>\nAutoTuner: v<VERSION>\n<RUNTIME_LINE>\nRuntime: <RUNTIME>\nPlatform: <PLATFORM>\nMachine: <MACHINE>\nDebug mode: off\n\nPrivacy boundary\n--------------------------------------------------------------------------------\nNo prompts, API payloads, credentials, environment-variable values, raw settings,\nor llama-server output are included. Known home/model paths are redacted in the\nbounded AutoTuner application-log tail below.\n\nHardware\n--------------------------------------------------------------------------------\nHardware snapshot: unavailable\n\nllama.cpp builds\n--------------------------------------------------------------------------------\nDiscovered builds: 0\nActive build folder: none\n\nScanner\n--------------------------------------------------------------------------------\nModels: 0\nConfigured active roots: 0\nMetadata cache: 7 entries, 3 hit(s), 4 miss(es), up to 2 worker(s)\n\nModel diagnostics\n--------------------------------------------------------------------------------\nNo scanned models were available.\nApplication log tail (redacted)\n--------------------------------------------------------------------------------\nNo application log was available.\n\nEnd of report\n"
+  },
+  {
+   "name": "big-log",
+   "models": "none",
+   "system": 1,
+   "forks": [
+    [
+     "llama-b9999-vulkan",
+     "{FORK1}"
+    ]
+   ],
+   "active_fork": "{FORK2}",
+   "model_roots": [
+    "{MODELS}",
+    "{TMP}\\missing-root"
+   ],
+   "log": "big",
+   "debug": true,
+   "text": "AutoTuner support report\n================================================================================\nGenerated (UTC): <GENERATED>\nAutoTuner: v<VERSION>\n<RUNTIME_LINE>\nRuntime: <RUNTIME>\nPlatform: <PLATFORM>\nMachine: <MACHINE>\nDebug mode: on\n\nPrivacy boundary\n--------------------------------------------------------------------------------\nNo prompts, API payloads, credentials, environment-variable values, raw settings,\nor llama-server output are included. Known home/model paths are redacted in the\nbounded AutoTuner application-log tail below.\n\nHardware\n--------------------------------------------------------------------------------\nOS snapshot: Windows 11 Pro\nCPU: AMD Ryzen 9 7950X\nCPU cores: 16 physical / 32 logical\nRAM: 40.0 GiB free / 64.0 GiB total\nGPUs: none selected/detected\n\nllama.cpp builds\n--------------------------------------------------------------------------------\nDiscovered builds: 1\nActive build folder: ik_llama-cuda\n- llama-b9999-vulkan\n\nScanner\n--------------------------------------------------------------------------------\nModels: 0\nConfigured active roots: 2\nMetadata cache: 7 entries, 3 hit(s), 4 miss(es), up to 2 worker(s)\n\nModel diagnostics\n--------------------------------------------------------------------------------\nNo scanned models were available.\nApplication log tail (redacted)\n--------------------------------------------------------------------------------\nline 08600 äöü€ xxxxxxxxxxxxxxxx token=abc8600\nline 08601 äöü€ xxxxxxxxxxxxxxxxx token=abc8601\nline 08602 äöü€ xxxxxxxxxxxxxxxxxx token=abc8602\nline 08603 äöü€ xxxxxxxxxxxxxxxxxxx token=abc8603\nline 08604 äöü€ xxxxxxxxxxxxxxxxxxxx token=abc8604\nline 08605 äöü€ xxxxxxxxxxxxxxxxxxxxx token=abc8605\nline 08606 äöü€ xxxxxxxxxxxxxxxxxxxxxx token=abc8606\nline 08607 äöü€ xxxxxxxxxxxxxxxxxxxxxxx token=abc8607\nline 08608 äöü€ xxxxxxxxxxxxxxxxxxxxxxxx token=abc8608\nline 08609 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxx token=abc8609\nline 08610 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8610\nline 08611 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8611\nline 08612 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8612\nline 08613 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8613\nline 08614 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8614\nline 08615 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8615\nline 08616 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8616\nline 08617 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8617\nline 08618 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8618\nline 08619 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8619\nline 08620 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8620\nline 08621 äöü€  token=abc8621\nline 08622 äöü€ x token=abc8622\nline 08623 äöü€ xx token=abc8623\nline 08624 äöü€ xxx token=abc8624\nline 08625 äöü€ xxxx token=abc8625\nline 08626 äöü€ xxxxx token=abc8626\nline 08627 äöü€ xxxxxx token=abc8627\nline 08628 äöü€ xxxxxxx token=abc8628\nline 08629 äöü€ xxxxxxxx token=abc8629\nline 08630 äöü€ xxxxxxxxx token=abc8630\nline 08631 äöü€ xxxxxxxxxx token=abc8631\nline 08632 äöü€ xxxxxxxxxxx token=abc8632\nline 08633 äöü€ xxxxxxxxxxxx token=abc8633\nline 08634 äöü€ xxxxxxxxxxxxx token=abc8634\nline 08635 äöü€ xxxxxxxxxxxxxx token=abc8635\nline 08636 äöü€ xxxxxxxxxxxxxxx token=abc8636\nline 08637 äöü€ xxxxxxxxxxxxxxxx token=abc8637\nline 08638 äöü€ xxxxxxxxxxxxxxxxx token=abc8638\nline 08639 äöü€ xxxxxxxxxxxxxxxxxx token=abc8639\nline 08640 äöü€ xxxxxxxxxxxxxxxxxxx token=abc8640\nline 08641 äöü€ xxxxxxxxxxxxxxxxxxxx token=abc8641\nline 08642 äöü€ xxxxxxxxxxxxxxxxxxxxx token=abc8642\nline 08643 äöü€ xxxxxxxxxxxxxxxxxxxxxx token=abc8643\nline 08644 äöü€ xxxxxxxxxxxxxxxxxxxxxxx token=abc8644\nline 08645 äöü€ xxxxxxxxxxxxxxxxxxxxxxxx token=abc8645\nline 08646 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxx token=abc8646\nline 08647 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8647\nline 08648 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8648\nline 08649 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8649\nline 08650 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8650\nline 08651 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8651\nline 08652 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8652\nline 08653 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8653\nline 08654 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8654\nline 08655 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8655\nline 08656 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8656\nline 08657 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8657\nline 08658 äöü€  token=abc8658\nline 08659 äöü€ x token=abc8659\nline 08660 äöü€ xx token=abc8660\nline 08661 äöü€ xxx token=abc8661\nline 08662 äöü€ xxxx token=abc8662\nline 08663 äöü€ xxxxx token=abc8663\nline 08664 äöü€ xxxxxx token=abc8664\nline 08665 äöü€ xxxxxxx token=abc8665\nline 08666 äöü€ xxxxxxxx token=abc8666\nline 08667 äöü€ xxxxxxxxx token=abc8667\nline 08668 äöü€ xxxxxxxxxx token=abc8668\nline 08669 äöü€ xxxxxxxxxxx token=abc8669\nline 08670 äöü€ xxxxxxxxxxxx token=abc8670\nline 08671 äöü€ xxxxxxxxxxxxx token=abc8671\nline 08672 äöü€ xxxxxxxxxxxxxx token=abc8672\nline 08673 äöü€ xxxxxxxxxxxxxxx token=abc8673\nline 08674 äöü€ xxxxxxxxxxxxxxxx token=abc8674\nline 08675 äöü€ xxxxxxxxxxxxxxxxx token=abc8675\nline 08676 äöü€ xxxxxxxxxxxxxxxxxx token=abc8676\nline 08677 äöü€ xxxxxxxxxxxxxxxxxxx token=abc8677\nline 08678 äöü€ xxxxxxxxxxxxxxxxxxxx token=abc8678\nline 08679 äöü€ xxxxxxxxxxxxxxxxxxxxx token=abc8679\nline 08680 äöü€ xxxxxxxxxxxxxxxxxxxxxx token=abc8680\nline 08681 äöü€ xxxxxxxxxxxxxxxxxxxxxxx token=abc8681\nline 08682 äöü€ xxxxxxxxxxxxxxxxxxxxxxxx token=abc8682\nline 08683 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxx token=abc8683\nline 08684 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8684\nline 08685 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8685\nline 08686 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8686\nline 08687 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8687\nline 08688 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8688\nline 08689 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8689\nline 08690 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8690\nline 08691 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8691\nline 08692 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8692\nline 08693 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8693\nline 08694 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8694\nline 08695 äöü€  token=abc8695\nline 08696 äöü€ x token=abc8696\nline 08697 äöü€ xx token=abc8697\nline 08698 äöü€ xxx token=abc8698\nline 08699 äöü€ xxxx token=abc8699\nline 08700 äöü€ xxxxx token=abc8700\nline 08701 äöü€ xxxxxx token=abc8701\nline 08702 äöü€ xxxxxxx token=abc8702\nline 08703 äöü€ xxxxxxxx token=abc8703\nline 08704 äöü€ xxxxxxxxx token=abc8704\nline 08705 äöü€ xxxxxxxxxx token=abc8705\nline 08706 äöü€ xxxxxxxxxxx token=abc8706\nline 08707 äöü€ xxxxxxxxxxxx token=abc8707\nline 08708 äöü€ xxxxxxxxxxxxx token=abc8708\nline 08709 äöü€ xxxxxxxxxxxxxx token=abc8709\nline 08710 äöü€ xxxxxxxxxxxxxxx token=abc8710\nline 08711 äöü€ xxxxxxxxxxxxxxxx token=abc8711\nline 08712 äöü€ xxxxxxxxxxxxxxxxx token=abc8712\nline 08713 äöü€ xxxxxxxxxxxxxxxxxx token=abc8713\nline 08714 äöü€ xxxxxxxxxxxxxxxxxxx token=abc8714\nline 08715 äöü€ xxxxxxxxxxxxxxxxxxxx token=abc8715\nline 08716 äöü€ xxxxxxxxxxxxxxxxxxxxx token=abc8716\nline 08717 äöü€ xxxxxxxxxxxxxxxxxxxxxx token=abc8717\nline 08718 äöü€ xxxxxxxxxxxxxxxxxxxxxxx token=abc8718\nline 08719 äöü€ xxxxxxxxxxxxxxxxxxxxxxxx token=abc8719\nline 08720 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxx token=abc8720\nline 08721 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8721\nline 08722 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8722\nline 08723 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8723\nline 08724 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8724\nline 08725 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8725\nline 08726 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8726\nline 08727 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8727\nline 08728 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8728\nline 08729 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8729\nline 08730 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8730\nline 08731 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8731\nline 08732 äöü€  token=abc8732\nline 08733 äöü€ x token=abc8733\nline 08734 äöü€ xx token=abc8734\nline 08735 äöü€ xxx token=abc8735\nline 08736 äöü€ xxxx token=abc8736\nline 08737 äöü€ xxxxx token=abc8737\nline 08738 äöü€ xxxxxx token=abc8738\nline 08739 äöü€ xxxxxxx token=abc8739\nline 08740 äöü€ xxxxxxxx token=abc8740\nline 08741 äöü€ xxxxxxxxx token=abc8741\nline 08742 äöü€ xxxxxxxxxx token=abc8742\nline 08743 äöü€ xxxxxxxxxxx token=abc8743\nline 08744 äöü€ xxxxxxxxxxxx token=abc8744\nline 08745 äöü€ xxxxxxxxxxxxx token=abc8745\nline 08746 äöü€ xxxxxxxxxxxxxx token=abc8746\nline 08747 äöü€ xxxxxxxxxxxxxxx token=abc8747\nline 08748 äöü€ xxxxxxxxxxxxxxxx token=abc8748\nline 08749 äöü€ xxxxxxxxxxxxxxxxx token=abc8749\nline 08750 äöü€ xxxxxxxxxxxxxxxxxx token=abc8750\nline 08751 äöü€ xxxxxxxxxxxxxxxxxxx token=abc8751\nline 08752 äöü€ xxxxxxxxxxxxxxxxxxxx token=abc8752\nline 08753 äöü€ xxxxxxxxxxxxxxxxxxxxx token=abc8753\nline 08754 äöü€ xxxxxxxxxxxxxxxxxxxxxx token=abc8754\nline 08755 äöü€ xxxxxxxxxxxxxxxxxxxxxxx token=abc8755\nline 08756 äöü€ xxxxxxxxxxxxxxxxxxxxxxxx token=abc8756\nline 08757 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxx token=abc8757\nline 08758 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8758\nline 08759 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8759\nline 08760 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8760\nline 08761 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8761\nline 08762 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8762\nline 08763 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8763\nline 08764 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8764\nline 08765 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8765\nline 08766 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8766\nline 08767 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8767\nline 08768 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8768\nline 08769 äöü€  token=abc8769\nline 08770 äöü€ x token=abc8770\nline 08771 äöü€ xx token=abc8771\nline 08772 äöü€ xxx token=abc8772\nline 08773 äöü€ xxxx token=abc8773\nline 08774 äöü€ xxxxx token=abc8774\nline 08775 äöü€ xxxxxx token=abc8775\nline 08776 äöü€ xxxxxxx token=abc8776\nline 08777 äöü€ xxxxxxxx token=abc8777\nline 08778 äöü€ xxxxxxxxx token=abc8778\nline 08779 äöü€ xxxxxxxxxx token=abc8779\nline 08780 äöü€ xxxxxxxxxxx token=abc8780\nline 08781 äöü€ xxxxxxxxxxxx token=abc8781\nline 08782 äöü€ xxxxxxxxxxxxx token=abc8782\nline 08783 äöü€ xxxxxxxxxxxxxx token=abc8783\nline 08784 äöü€ xxxxxxxxxxxxxxx token=abc8784\nline 08785 äöü€ xxxxxxxxxxxxxxxx token=abc8785\nline 08786 äöü€ xxxxxxxxxxxxxxxxx token=abc8786\nline 08787 äöü€ xxxxxxxxxxxxxxxxxx token=abc8787\nline 08788 äöü€ xxxxxxxxxxxxxxxxxxx token=abc8788\nline 08789 äöü€ xxxxxxxxxxxxxxxxxxxx token=abc8789\nline 08790 äöü€ xxxxxxxxxxxxxxxxxxxxx token=abc8790\nline 08791 äöü€ xxxxxxxxxxxxxxxxxxxxxx token=abc8791\nline 08792 äöü€ xxxxxxxxxxxxxxxxxxxxxxx token=abc8792\nline 08793 äöü€ xxxxxxxxxxxxxxxxxxxxxxxx token=abc8793\nline 08794 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxx token=abc8794\nline 08795 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8795\nline 08796 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8796\nline 08797 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8797\nline 08798 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8798\nline 08799 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8799\nline 08800 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8800\nline 08801 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8801\nline 08802 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8802\nline 08803 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8803\nline 08804 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8804\nline 08805 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8805\nline 08806 äöü€  token=abc8806\nline 08807 äöü€ x token=abc8807\nline 08808 äöü€ xx token=abc8808\nline 08809 äöü€ xxx token=abc8809\nline 08810 äöü€ xxxx token=abc8810\nline 08811 äöü€ xxxxx token=abc8811\nline 08812 äöü€ xxxxxx token=abc8812\nline 08813 äöü€ xxxxxxx token=abc8813\nline 08814 äöü€ xxxxxxxx token=abc8814\nline 08815 äöü€ xxxxxxxxx token=abc8815\nline 08816 äöü€ xxxxxxxxxx token=abc8816\nline 08817 äöü€ xxxxxxxxxxx token=abc8817\nline 08818 äöü€ xxxxxxxxxxxx token=abc8818\nline 08819 äöü€ xxxxxxxxxxxxx token=abc8819\nline 08820 äöü€ xxxxxxxxxxxxxx token=abc8820\nline 08821 äöü€ xxxxxxxxxxxxxxx token=abc8821\nline 08822 äöü€ xxxxxxxxxxxxxxxx token=abc8822\nline 08823 äöü€ xxxxxxxxxxxxxxxxx token=abc8823\nline 08824 äöü€ xxxxxxxxxxxxxxxxxx token=abc8824\nline 08825 äöü€ xxxxxxxxxxxxxxxxxxx token=abc8825\nline 08826 äöü€ xxxxxxxxxxxxxxxxxxxx token=abc8826\nline 08827 äöü€ xxxxxxxxxxxxxxxxxxxxx token=abc8827\nline 08828 äöü€ xxxxxxxxxxxxxxxxxxxxxx token=abc8828\nline 08829 äöü€ xxxxxxxxxxxxxxxxxxxxxxx token=abc8829\nline 08830 äöü€ xxxxxxxxxxxxxxxxxxxxxxxx token=abc8830\nline 08831 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxx token=abc8831\nline 08832 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8832\nline 08833 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8833\nline 08834 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8834\nline 08835 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8835\nline 08836 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8836\nline 08837 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8837\nline 08838 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8838\nline 08839 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8839\nline 08840 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8840\nline 08841 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8841\nline 08842 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8842\nline 08843 äöü€  token=abc8843\nline 08844 äöü€ x token=abc8844\nline 08845 äöü€ xx token=abc8845\nline 08846 äöü€ xxx token=abc8846\nline 08847 äöü€ xxxx token=abc8847\nline 08848 äöü€ xxxxx token=abc8848\nline 08849 äöü€ xxxxxx token=abc8849\nline 08850 äöü€ xxxxxxx token=abc8850\nline 08851 äöü€ xxxxxxxx token=abc8851\nline 08852 äöü€ xxxxxxxxx token=abc8852\nline 08853 äöü€ xxxxxxxxxx token=abc8853\nline 08854 äöü€ xxxxxxxxxxx token=abc8854\nline 08855 äöü€ xxxxxxxxxxxx token=abc8855\nline 08856 äöü€ xxxxxxxxxxxxx token=abc8856\nline 08857 äöü€ xxxxxxxxxxxxxx token=abc8857\nline 08858 äöü€ xxxxxxxxxxxxxxx token=abc8858\nline 08859 äöü€ xxxxxxxxxxxxxxxx token=abc8859\nline 08860 äöü€ xxxxxxxxxxxxxxxxx token=abc8860\nline 08861 äöü€ xxxxxxxxxxxxxxxxxx token=abc8861\nline 08862 äöü€ xxxxxxxxxxxxxxxxxxx token=abc8862\nline 08863 äöü€ xxxxxxxxxxxxxxxxxxxx token=abc8863\nline 08864 äöü€ xxxxxxxxxxxxxxxxxxxxx token=abc8864\nline 08865 äöü€ xxxxxxxxxxxxxxxxxxxxxx token=abc8865\nline 08866 äöü€ xxxxxxxxxxxxxxxxxxxxxxx token=abc8866\nline 08867 äöü€ xxxxxxxxxxxxxxxxxxxxxxxx token=abc8867\nline 08868 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxx token=abc8868\nline 08869 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8869\nline 08870 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8870\nline 08871 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8871\nline 08872 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8872\nline 08873 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8873\nline 08874 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8874\nline 08875 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8875\nline 08876 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8876\nline 08877 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8877\nline 08878 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8878\nline 08879 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8879\nline 08880 äöü€  token=abc8880\nline 08881 äöü€ x token=abc8881\nline 08882 äöü€ xx token=abc8882\nline 08883 äöü€ xxx token=abc8883\nline 08884 äöü€ xxxx token=abc8884\nline 08885 äöü€ xxxxx token=abc8885\nline 08886 äöü€ xxxxxx token=abc8886\nline 08887 äöü€ xxxxxxx token=abc8887\nline 08888 äöü€ xxxxxxxx token=abc8888\nline 08889 äöü€ xxxxxxxxx token=abc8889\nline 08890 äöü€ xxxxxxxxxx token=abc8890\nline 08891 äöü€ xxxxxxxxxxx token=abc8891\nline 08892 äöü€ xxxxxxxxxxxx token=abc8892\nline 08893 äöü€ xxxxxxxxxxxxx token=abc8893\nline 08894 äöü€ xxxxxxxxxxxxxx token=abc8894\nline 08895 äöü€ xxxxxxxxxxxxxxx token=abc8895\nline 08896 äöü€ xxxxxxxxxxxxxxxx token=abc8896\nline 08897 äöü€ xxxxxxxxxxxxxxxxx token=abc8897\nline 08898 äöü€ xxxxxxxxxxxxxxxxxx token=abc8898\nline 08899 äöü€ xxxxxxxxxxxxxxxxxxx token=abc8899\nline 08900 äöü€ xxxxxxxxxxxxxxxxxxxx token=abc8900\nline 08901 äöü€ xxxxxxxxxxxxxxxxxxxxx token=abc8901\nline 08902 äöü€ xxxxxxxxxxxxxxxxxxxxxx token=abc8902\nline 08903 äöü€ xxxxxxxxxxxxxxxxxxxxxxx token=abc8903\nline 08904 äöü€ xxxxxxxxxxxxxxxxxxxxxxxx token=abc8904\nline 08905 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxx token=abc8905\nline 08906 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8906\nline 08907 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8907\nline 08908 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8908\nline 08909 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8909\nline 08910 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8910\nline 08911 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8911\nline 08912 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8912\nline 08913 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8913\nline 08914 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8914\nline 08915 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8915\nline 08916 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8916\nline 08917 äöü€  token=abc8917\nline 08918 äöü€ x token=abc8918\nline 08919 äöü€ xx token=abc8919\nline 08920 äöü€ xxx token=abc8920\nline 08921 äöü€ xxxx token=abc8921\nline 08922 äöü€ xxxxx token=abc8922\nline 08923 äöü€ xxxxxx token=abc8923\nline 08924 äöü€ xxxxxxx token=abc8924\nline 08925 äöü€ xxxxxxxx token=abc8925\nline 08926 äöü€ xxxxxxxxx token=abc8926\nline 08927 äöü€ xxxxxxxxxx token=abc8927\nline 08928 äöü€ xxxxxxxxxxx token=abc8928\nline 08929 äöü€ xxxxxxxxxxxx token=abc8929\nline 08930 äöü€ xxxxxxxxxxxxx token=abc8930\nline 08931 äöü€ xxxxxxxxxxxxxx token=abc8931\nline 08932 äöü€ xxxxxxxxxxxxxxx token=abc8932\nline 08933 äöü€ xxxxxxxxxxxxxxxx token=abc8933\nline 08934 äöü€ xxxxxxxxxxxxxxxxx token=abc8934\nline 08935 äöü€ xxxxxxxxxxxxxxxxxx token=abc8935\nline 08936 äöü€ xxxxxxxxxxxxxxxxxxx token=abc8936\nline 08937 äöü€ xxxxxxxxxxxxxxxxxxxx token=abc8937\nline 08938 äöü€ xxxxxxxxxxxxxxxxxxxxx token=abc8938\nline 08939 äöü€ xxxxxxxxxxxxxxxxxxxxxx token=abc8939\nline 08940 äöü€ xxxxxxxxxxxxxxxxxxxxxxx token=abc8940\nline 08941 äöü€ xxxxxxxxxxxxxxxxxxxxxxxx token=abc8941\nline 08942 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxx token=abc8942\nline 08943 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8943\nline 08944 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8944\nline 08945 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8945\nline 08946 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8946\nline 08947 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8947\nline 08948 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8948\nline 08949 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8949\nline 08950 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8950\nline 08951 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8951\nline 08952 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8952\nline 08953 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8953\nline 08954 äöü€  token=abc8954\nline 08955 äöü€ x token=abc8955\nline 08956 äöü€ xx token=abc8956\nline 08957 äöü€ xxx token=abc8957\nline 08958 äöü€ xxxx token=abc8958\nline 08959 äöü€ xxxxx token=abc8959\nline 08960 äöü€ xxxxxx token=abc8960\nline 08961 äöü€ xxxxxxx token=abc8961\nline 08962 äöü€ xxxxxxxx token=abc8962\nline 08963 äöü€ xxxxxxxxx token=abc8963\nline 08964 äöü€ xxxxxxxxxx token=abc8964\nline 08965 äöü€ xxxxxxxxxxx token=abc8965\nline 08966 äöü€ xxxxxxxxxxxx token=abc8966\nline 08967 äöü€ xxxxxxxxxxxxx token=abc8967\nline 08968 äöü€ xxxxxxxxxxxxxx token=abc8968\nline 08969 äöü€ xxxxxxxxxxxxxxx token=abc8969\nline 08970 äöü€ xxxxxxxxxxxxxxxx token=abc8970\nline 08971 äöü€ xxxxxxxxxxxxxxxxx token=abc8971\nline 08972 äöü€ xxxxxxxxxxxxxxxxxx token=abc8972\nline 08973 äöü€ xxxxxxxxxxxxxxxxxxx token=abc8973\nline 08974 äöü€ xxxxxxxxxxxxxxxxxxxx token=abc8974\nline 08975 äöü€ xxxxxxxxxxxxxxxxxxxxx token=abc8975\nline 08976 äöü€ xxxxxxxxxxxxxxxxxxxxxx token=abc8976\nline 08977 äöü€ xxxxxxxxxxxxxxxxxxxxxxx token=abc8977\nline 08978 äöü€ xxxxxxxxxxxxxxxxxxxxxxxx token=abc8978\nline 08979 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxx token=abc8979\nline 08980 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8980\nline 08981 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8981\nline 08982 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8982\nline 08983 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8983\nline 08984 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8984\nline 08985 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8985\nline 08986 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8986\nline 08987 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8987\nline 08988 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8988\nline 08989 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8989\nline 08990 äöü€ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx token=abc8990\nline 08991 äöü€  token=abc8991\nline 08992 äöü€ x token=abc8992\nline 08993 äöü€ xx token=abc8993\nline 08994 äöü€ xxx token=abc8994\nline 08995 äöü€ xxxx token=abc8995\nline 08996 äöü€ xxxxx token=abc8996\nline 08997 äöü€ xxxxxx token=abc8997\nline 08998 äöü€ xxxxxxx token=abc8998\nline 08999 äöü€ xxxxxxxx token=abc8999\n\nEnd of report\n"
+  },
+  {
+   "name": "many-forks",
+   "models": "none",
+   "system": 1,
+   "forks": [
+    [
+     "fork-000",
+     "{TMP}\\forks\\fork-000"
+    ],
+    [
+     "fork-001",
+     "{TMP}\\forks\\fork-001"
+    ],
+    [
+     "fork-002",
+     "{TMP}\\forks\\fork-002"
+    ],
+    [
+     "fork-003",
+     "{TMP}\\forks\\fork-003"
+    ],
+    [
+     "fork-004",
+     "{TMP}\\forks\\fork-004"
+    ],
+    [
+     "fork-005",
+     "{TMP}\\forks\\fork-005"
+    ],
+    [
+     "fork-006",
+     "{TMP}\\forks\\fork-006"
+    ],
+    [
+     "fork-007",
+     "{TMP}\\forks\\fork-007"
+    ],
+    [
+     "fork-008",
+     "{TMP}\\forks\\fork-008"
+    ],
+    [
+     "fork-009",
+     "{TMP}\\forks\\fork-009"
+    ],
+    [
+     "fork-010",
+     "{TMP}\\forks\\fork-010"
+    ],
+    [
+     "fork-011",
+     "{TMP}\\forks\\fork-011"
+    ],
+    [
+     "fork-012",
+     "{TMP}\\forks\\fork-012"
+    ],
+    [
+     "fork-013",
+     "{TMP}\\forks\\fork-013"
+    ],
+    [
+     "fork-014",
+     "{TMP}\\forks\\fork-014"
+    ],
+    [
+     "fork-015",
+     "{TMP}\\forks\\fork-015"
+    ],
+    [
+     "fork-016",
+     "{TMP}\\forks\\fork-016"
+    ],
+    [
+     "fork-017",
+     "{TMP}\\forks\\fork-017"
+    ],
+    [
+     "fork-018",
+     "{TMP}\\forks\\fork-018"
+    ],
+    [
+     "fork-019",
+     "{TMP}\\forks\\fork-019"
+    ],
+    [
+     "fork-020",
+     "{TMP}\\forks\\fork-020"
+    ],
+    [
+     "fork-021",
+     "{TMP}\\forks\\fork-021"
+    ],
+    [
+     "fork-022",
+     "{TMP}\\forks\\fork-022"
+    ],
+    [
+     "fork-023",
+     "{TMP}\\forks\\fork-023"
+    ],
+    [
+     "fork-024",
+     "{TMP}\\forks\\fork-024"
+    ],
+    [
+     "fork-025",
+     "{TMP}\\forks\\fork-025"
+    ],
+    [
+     "fork-026",
+     "{TMP}\\forks\\fork-026"
+    ],
+    [
+     "fork-027",
+     "{TMP}\\forks\\fork-027"
+    ],
+    [
+     "fork-028",
+     "{TMP}\\forks\\fork-028"
+    ],
+    [
+     "fork-029",
+     "{TMP}\\forks\\fork-029"
+    ],
+    [
+     "fork-030",
+     "{TMP}\\forks\\fork-030"
+    ],
+    [
+     "fork-031",
+     "{TMP}\\forks\\fork-031"
+    ],
+    [
+     "fork-032",
+     "{TMP}\\forks\\fork-032"
+    ],
+    [
+     "fork-033",
+     "{TMP}\\forks\\fork-033"
+    ],
+    [
+     "fork-034",
+     "{TMP}\\forks\\fork-034"
+    ],
+    [
+     "fork-035",
+     "{TMP}\\forks\\fork-035"
+    ],
+    [
+     "fork-036",
+     "{TMP}\\forks\\fork-036"
+    ],
+    [
+     "fork-037",
+     "{TMP}\\forks\\fork-037"
+    ],
+    [
+     "fork-038",
+     "{TMP}\\forks\\fork-038"
+    ],
+    [
+     "fork-039",
+     "{TMP}\\forks\\fork-039"
+    ],
+    [
+     "fork-040",
+     "{TMP}\\forks\\fork-040"
+    ],
+    [
+     "fork-041",
+     "{TMP}\\forks\\fork-041"
+    ],
+    [
+     "fork-042",
+     "{TMP}\\forks\\fork-042"
+    ],
+    [
+     "fork-043",
+     "{TMP}\\forks\\fork-043"
+    ],
+    [
+     "fork-044",
+     "{TMP}\\forks\\fork-044"
+    ],
+    [
+     "fork-045",
+     "{TMP}\\forks\\fork-045"
+    ],
+    [
+     "fork-046",
+     "{TMP}\\forks\\fork-046"
+    ],
+    [
+     "fork-047",
+     "{TMP}\\forks\\fork-047"
+    ],
+    [
+     "fork-048",
+     "{TMP}\\forks\\fork-048"
+    ],
+    [
+     "fork-049",
+     "{TMP}\\forks\\fork-049"
+    ],
+    [
+     "fork-050",
+     "{TMP}\\forks\\fork-050"
+    ],
+    [
+     "fork-051",
+     "{TMP}\\forks\\fork-051"
+    ],
+    [
+     "fork-052",
+     "{TMP}\\forks\\fork-052"
+    ],
+    [
+     "fork-053",
+     "{TMP}\\forks\\fork-053"
+    ],
+    [
+     "fork-054",
+     "{TMP}\\forks\\fork-054"
+    ],
+    [
+     "fork-055",
+     "{TMP}\\forks\\fork-055"
+    ],
+    [
+     "fork-056",
+     "{TMP}\\forks\\fork-056"
+    ],
+    [
+     "fork-057",
+     "{TMP}\\forks\\fork-057"
+    ],
+    [
+     "fork-058",
+     "{TMP}\\forks\\fork-058"
+    ],
+    [
+     "fork-059",
+     "{TMP}\\forks\\fork-059"
+    ],
+    [
+     "fork-060",
+     "{TMP}\\forks\\fork-060"
+    ],
+    [
+     "fork-061",
+     "{TMP}\\forks\\fork-061"
+    ],
+    [
+     "fork-062",
+     "{TMP}\\forks\\fork-062"
+    ],
+    [
+     "fork-063",
+     "{TMP}\\forks\\fork-063"
+    ],
+    [
+     "fork-064",
+     "{TMP}\\forks\\fork-064"
+    ],
+    [
+     "fork-065",
+     "{TMP}\\forks\\fork-065"
+    ],
+    [
+     "fork-066",
+     "{TMP}\\forks\\fork-066"
+    ],
+    [
+     "fork-067",
+     "{TMP}\\forks\\fork-067"
+    ],
+    [
+     "fork-068",
+     "{TMP}\\forks\\fork-068"
+    ],
+    [
+     "fork-069",
+     "{TMP}\\forks\\fork-069"
+    ],
+    [
+     "fork-070",
+     "{TMP}\\forks\\fork-070"
+    ],
+    [
+     "fork-071",
+     "{TMP}\\forks\\fork-071"
+    ],
+    [
+     "fork-072",
+     "{TMP}\\forks\\fork-072"
+    ],
+    [
+     "fork-073",
+     "{TMP}\\forks\\fork-073"
+    ],
+    [
+     "fork-074",
+     "{TMP}\\forks\\fork-074"
+    ],
+    [
+     "fork-075",
+     "{TMP}\\forks\\fork-075"
+    ],
+    [
+     "fork-076",
+     "{TMP}\\forks\\fork-076"
+    ],
+    [
+     "fork-077",
+     "{TMP}\\forks\\fork-077"
+    ],
+    [
+     "fork-078",
+     "{TMP}\\forks\\fork-078"
+    ],
+    [
+     "fork-079",
+     "{TMP}\\forks\\fork-079"
+    ],
+    [
+     "fork-080",
+     "{TMP}\\forks\\fork-080"
+    ],
+    [
+     "fork-081",
+     "{TMP}\\forks\\fork-081"
+    ],
+    [
+     "fork-082",
+     "{TMP}\\forks\\fork-082"
+    ],
+    [
+     "fork-083",
+     "{TMP}\\forks\\fork-083"
+    ],
+    [
+     "fork-084",
+     "{TMP}\\forks\\fork-084"
+    ],
+    [
+     "fork-085",
+     "{TMP}\\forks\\fork-085"
+    ],
+    [
+     "fork-086",
+     "{TMP}\\forks\\fork-086"
+    ],
+    [
+     "fork-087",
+     "{TMP}\\forks\\fork-087"
+    ],
+    [
+     "fork-088",
+     "{TMP}\\forks\\fork-088"
+    ],
+    [
+     "fork-089",
+     "{TMP}\\forks\\fork-089"
+    ],
+    [
+     "fork-090",
+     "{TMP}\\forks\\fork-090"
+    ],
+    [
+     "fork-091",
+     "{TMP}\\forks\\fork-091"
+    ],
+    [
+     "fork-092",
+     "{TMP}\\forks\\fork-092"
+    ],
+    [
+     "fork-093",
+     "{TMP}\\forks\\fork-093"
+    ],
+    [
+     "fork-094",
+     "{TMP}\\forks\\fork-094"
+    ],
+    [
+     "fork-095",
+     "{TMP}\\forks\\fork-095"
+    ],
+    [
+     "fork-096",
+     "{TMP}\\forks\\fork-096"
+    ],
+    [
+     "fork-097",
+     "{TMP}\\forks\\fork-097"
+    ],
+    [
+     "fork-098",
+     "{TMP}\\forks\\fork-098"
+    ],
+    [
+     "fork-099",
+     "{TMP}\\forks\\fork-099"
+    ],
+    [
+     "fork-100",
+     "{TMP}\\forks\\fork-100"
+    ],
+    [
+     "fork-101",
+     "{TMP}\\forks\\fork-101"
+    ],
+    [
+     "fork-102",
+     "{TMP}\\forks\\fork-102"
+    ],
+    [
+     "fork-103",
+     "{TMP}\\forks\\fork-103"
+    ],
+    [
+     "fork-104",
+     "{TMP}\\forks\\fork-104"
+    ],
+    [
+     "fork-105",
+     "{TMP}\\forks\\fork-105"
+    ],
+    [
+     "fork-106",
+     "{TMP}\\forks\\fork-106"
+    ],
+    [
+     "fork-107",
+     "{TMP}\\forks\\fork-107"
+    ],
+    [
+     "fork-108",
+     "{TMP}\\forks\\fork-108"
+    ],
+    [
+     "fork-109",
+     "{TMP}\\forks\\fork-109"
+    ],
+    [
+     "fork-110",
+     "{TMP}\\forks\\fork-110"
+    ],
+    [
+     "fork-111",
+     "{TMP}\\forks\\fork-111"
+    ],
+    [
+     "fork-112",
+     "{TMP}\\forks\\fork-112"
+    ],
+    [
+     "fork-113",
+     "{TMP}\\forks\\fork-113"
+    ],
+    [
+     "fork-114",
+     "{TMP}\\forks\\fork-114"
+    ],
+    [
+     "fork-115",
+     "{TMP}\\forks\\fork-115"
+    ],
+    [
+     "fork-116",
+     "{TMP}\\forks\\fork-116"
+    ],
+    [
+     "fork-117",
+     "{TMP}\\forks\\fork-117"
+    ],
+    [
+     "fork-118",
+     "{TMP}\\forks\\fork-118"
+    ],
+    [
+     "fork-119",
+     "{TMP}\\forks\\fork-119"
+    ],
+    [
+     "fork-120",
+     "{TMP}\\forks\\fork-120"
+    ],
+    [
+     "fork-121",
+     "{TMP}\\forks\\fork-121"
+    ],
+    [
+     "fork-122",
+     "{TMP}\\forks\\fork-122"
+    ],
+    [
+     "fork-123",
+     "{TMP}\\forks\\fork-123"
+    ],
+    [
+     "fork-124",
+     "{TMP}\\forks\\fork-124"
+    ],
+    [
+     "fork-125",
+     "{TMP}\\forks\\fork-125"
+    ],
+    [
+     "fork-126",
+     "{TMP}\\forks\\fork-126"
+    ],
+    [
+     "fork-127",
+     "{TMP}\\forks\\fork-127"
+    ],
+    [
+     "fork-128",
+     "{TMP}\\forks\\fork-128"
+    ],
+    [
+     "fork-129",
+     "{TMP}\\forks\\fork-129"
+    ]
+   ],
+   "active_fork": null,
+   "model_roots": [],
+   "log": "missing",
+   "debug": false,
+   "text": "AutoTuner support report\n================================================================================\nGenerated (UTC): <GENERATED>\nAutoTuner: v<VERSION>\n<RUNTIME_LINE>\nRuntime: <RUNTIME>\nPlatform: <PLATFORM>\nMachine: <MACHINE>\nDebug mode: off\n\nPrivacy boundary\n--------------------------------------------------------------------------------\nNo prompts, API payloads, credentials, environment-variable values, raw settings,\nor llama-server output are included. Known home/model paths are redacted in the\nbounded AutoTuner application-log tail below.\n\nHardware\n--------------------------------------------------------------------------------\nOS snapshot: Windows 11 Pro\nCPU: AMD Ryzen 9 7950X\nCPU cores: 16 physical / 32 logical\nRAM: 40.0 GiB free / 64.0 GiB total\nGPUs: none selected/detected\n\nllama.cpp builds\n--------------------------------------------------------------------------------\nDiscovered builds: 130\nActive build folder: none\n- fork-000\n- fork-001\n- fork-002\n- fork-003\n- fork-004\n- fork-005\n- fork-006\n- fork-007\n- fork-008\n- fork-009\n- fork-010\n- fork-011\n- fork-012\n- fork-013\n- fork-014\n- fork-015\n- fork-016\n- fork-017\n- fork-018\n- fork-019\n- fork-020\n- fork-021\n- fork-022\n- fork-023\n- fork-024\n- fork-025\n- fork-026\n- fork-027\n- fork-028\n- fork-029\n- fork-030\n- fork-031\n- fork-032\n- fork-033\n- fork-034\n- fork-035\n- fork-036\n- fork-037\n- fork-038\n- fork-039\n- fork-040\n- fork-041\n- fork-042\n- fork-043\n- fork-044\n- fork-045\n- fork-046\n- fork-047\n- fork-048\n- fork-049\n- fork-050\n- fork-051\n- fork-052\n- fork-053\n- fork-054\n- fork-055\n- fork-056\n- fork-057\n- fork-058\n- fork-059\n- fork-060\n- fork-061\n- fork-062\n- fork-063\n- fork-064\n- fork-065\n- fork-066\n- fork-067\n- fork-068\n- fork-069\n- fork-070\n- fork-071\n- fork-072\n- fork-073\n- fork-074\n- fork-075\n- fork-076\n- fork-077\n- fork-078\n- fork-079\n- fork-080\n- fork-081\n- fork-082\n- fork-083\n- fork-084\n- fork-085\n- fork-086\n- fork-087\n- fork-088\n- fork-089\n- fork-090\n- fork-091\n- fork-092\n- fork-093\n- fork-094\n- fork-095\n- fork-096\n- fork-097\n- fork-098\n- fork-099\n- fork-100\n- fork-101\n- fork-102\n- fork-103\n- fork-104\n- fork-105\n- fork-106\n- fork-107\n- fork-108\n- fork-109\n- fork-110\n- fork-111\n- fork-112\n- fork-113\n- fork-114\n- fork-115\n- fork-116\n- fork-117\n- fork-118\n- fork-119\n- fork-120\n- fork-121\n- fork-122\n- fork-123\n- fork-124\n- fork-125\n- fork-126\n- fork-127\n\nScanner\n--------------------------------------------------------------------------------\nModels: 0\nConfigured active roots: 0\nMetadata cache: 7 entries, 3 hit(s), 4 miss(es), up to 2 worker(s)\n\nModel diagnostics\n--------------------------------------------------------------------------------\nNo scanned models were available.\nApplication log tail (redacted)\n--------------------------------------------------------------------------------\nNo application log was available.\n\nEnd of report\n"
+  }
+ ],
+ "redact": [
+  {
+   "template": "[2026-11-28 10:00:00] AutoTuner started from {APP}\nScanning {MODELS}\\plain and {/MODELS/}/vision\nHome config {HOME}\\.autotuner\\autotuner_settings.json\nBuild {FORK1}\\llama-server.exe and {/FORK2/}/bin/llama-server\nAuthorization: Bearer sk-abc.DEF_123/xyz=\ncurl -H 'Bearer  tok~en+1' --api-key s3cret --hf-token=hf_ABC --connect-code \"quoted\"\nargs: --API-KEY <redacted> --connect-code=abc123\napi_key = sk-live-123, password: hunter2; secret=xyz\nACCESS-TOKEN:abc\r\nAPI_KEY=1\rnext\u000bvt\fff\u001cfsnel ls\nnot_a_secret=fine, bearer\nUnicode üñîçødé 😀 path {MODELS}\\ümläut\n\ntrailing",
+   "roots": [
+    "{MODELS}",
+    "{FORK1}",
+    "{FORK2}",
+    "{TMP}\\nested"
+   ],
+   "nt": "[2026-11-28 10:00:00] AutoTuner started from <AUTOTUNER_APP>\nScanning <MODEL_ROOT_1>\\plain and <MODEL_ROOT_1>/vision\nHome config ~\\.autotuner\\autotuner_settings.json\nBuild <MODEL_ROOT_2>\\llama-server.exe and <MODEL_ROOT_3>/bin/llama-server\nAuthorization=<redacted>\ncurl -H 'Bearer <redacted>' --api-key <redacted> --hf-token <redacted> --connect-code \"quoted\"\nargs: --API-KEY <redacted> --connect-code <redacted>\napi_key=<redacted>, password=<redacted>; secret=<redacted>\nACCESS-TOKEN=<redacted>\r\nAPI_KEY=<redacted>\rnext\u000bvt\fff\u001cfsnel ls\nnot_a_secret=fine, Bearer <redacted> üñîçødé 😀 path <MODEL_ROOT_1>\\ümläut\n\ntrailing",
+   "posix": "[2026-11-28 10:00:00] AutoTuner started from <AUTOTUNER_APP>\nScanning <MODEL_ROOT_1>\\plain and <MODEL_ROOT_1>/vision\nHome config ~\\.autotuner\\autotuner_settings.json\nBuild <MODEL_ROOT_2>\\llama-server.exe and <MODEL_ROOT_3>/bin/llama-server\nAuthorization=<redacted>\ncurl -H 'Bearer <redacted>' --api-key <redacted> --hf-token <redacted> --connect-code \"quoted\"\nargs: --API-KEY <redacted> --connect-code <redacted>\napi_key=<redacted>, password=<redacted>; secret=<redacted>\nACCESS-TOKEN=<redacted>\r\nAPI_KEY=<redacted>\rnext\u000bvt\fff\u001cfsnel ls\nnot_a_secret=fine, Bearer <redacted> üñîçødé 😀 path <MODEL_ROOT_1>\\ümläut\n\ntrailing"
+  },
+  {
+   "template": "{TMP}\\nested\\x and {/TMP/}/nested",
+   "roots": [
+    "{MODELS}",
+    "{FORK1}",
+    "{FORK2}",
+    "{TMP}\\nested"
+   ],
+   "nt": "<MODEL_ROOT_4>\\x and <MODEL_ROOT_4>",
+   "posix": "<MODEL_ROOT_4>\\x and <MODEL_ROOT_4>"
+  },
+  {
+   "template": "Upper case {^MODELS^}\\moe and {^HOME^}\\x (matches on Windows only)",
+   "roots": [
+    "{MODELS}",
+    "{FORK1}",
+    "{FORK2}",
+    "{TMP}\\nested"
+   ],
+   "nt": "Upper case <MODEL_ROOT_1>\\moe and ~\\x (matches on Windows only)"
+  },
+  {
+   "template": "--hf-token  value --hf-token=<redacted> --connect-code\t'q'",
+   "roots": [
+    "{MODELS}",
+    "{FORK1}",
+    "{FORK2}",
+    "{TMP}\\nested"
+   ],
+   "nt": "--hf-token <redacted> --hf-token=<redacted> --connect-code\t'q'",
+   "posix": "--hf-token <redacted> --hf-token=<redacted> --connect-code\t'q'"
+  },
+  {
+   "template": "",
+   "roots": [
+    "{MODELS}",
+    "{FORK1}",
+    "{FORK2}",
+    "{TMP}\\nested"
+   ],
+   "nt": "",
+   "posix": ""
+  }
+ ],
+ "tail": [
+  {
+   "bytes": [
+    195,
+    164,
+    226,
+    130,
+    172,
+    240,
+    159,
+    152,
+    128,
+    32,
+    101,
+    110,
+    100
+   ],
+   "max_bytes": 1,
+   "text": "d"
+  },
+  {
+   "bytes": [
+    195,
+    164,
+    226,
+    130,
+    172,
+    240,
+    159,
+    152,
+    128,
+    32,
+    101,
+    110,
+    100
+   ],
+   "max_bytes": 2,
+   "text": "nd"
+  },
+  {
+   "bytes": [
+    195,
+    164,
+    226,
+    130,
+    172,
+    240,
+    159,
+    152,
+    128,
+    32,
+    101,
+    110,
+    100
+   ],
+   "max_bytes": 3,
+   "text": "end"
+  },
+  {
+   "bytes": [
+    195,
+    164,
+    226,
+    130,
+    172,
+    240,
+    159,
+    152,
+    128,
+    32,
+    101,
+    110,
+    100
+   ],
+   "max_bytes": 4,
+   "text": " end"
+  },
+  {
+   "bytes": [
+    195,
+    164,
+    226,
+    130,
+    172,
+    240,
+    159,
+    152,
+    128,
+    32,
+    101,
+    110,
+    100
+   ],
+   "max_bytes": 5,
+   "text": "� end"
+  },
+  {
+   "bytes": [
+    195,
+    164,
+    226,
+    130,
+    172,
+    240,
+    159,
+    152,
+    128,
+    32,
+    101,
+    110,
+    100
+   ],
+   "max_bytes": 6,
+   "text": "�� end"
+  },
+  {
+   "bytes": [
+    195,
+    164,
+    226,
+    130,
+    172,
+    240,
+    159,
+    152,
+    128,
+    32,
+    101,
+    110,
+    100
+   ],
+   "max_bytes": 7,
+   "text": "��� end"
+  },
+  {
+   "bytes": [
+    195,
+    164,
+    226,
+    130,
+    172,
+    240,
+    159,
+    152,
+    128,
+    32,
+    101,
+    110,
+    100
+   ],
+   "max_bytes": 8,
+   "text": "😀 end"
+  },
+  {
+   "bytes": [
+    195,
+    164,
+    226,
+    130,
+    172,
+    240,
+    159,
+    152,
+    128,
+    32,
+    101,
+    110,
+    100
+   ],
+   "max_bytes": 9,
+   "text": "�😀 end"
+  },
+  {
+   "bytes": [
+    195,
+    164,
+    226,
+    130,
+    172,
+    240,
+    159,
+    152,
+    128,
+    32,
+    101,
+    110,
+    100
+   ],
+   "max_bytes": 100,
+   "text": "ä€😀 end"
+  },
+  {
+   "bytes": [
+    111,
+    107,
+    255,
+    254,
+    195,
+    40,
+    226,
+    130,
+    32,
+    120,
+    240,
+    159,
+    152
+   ],
+   "max_bytes": 100,
+   "text": "ok���(� x�"
+  }
+ ],
+ "inventory": [
+  {
+   "roots": [
+    "{MODELS}"
+   ],
+   "files": [
+    "{MODELS}\\arrays\\Vocab-Model-F16.gguf",
+    "{MODELS}\\assist\\Qwen3-0.6B-draft-Q8_0.gguf",
+    "{MODELS}\\assist\\Qwen3-32B-Assistant-Q4_K_M.gguf",
+    "{MODELS}\\assist\\Qwen3-32B-Q4_K_M.gguf",
+    "{MODELS}\\audio\\LFM2.5-Audio-1.5B-Q8_0.gguf",
+    "{MODELS}\\broken\\not-a-gguf.gguf",
+    "{MODELS}\\broken\\Tensors-Cut-Q4_K_M.gguf",
+    "{MODELS}\\broken\\Truncated-Q4_K_M.gguf",
+    "{MODELS}\\broken\\Version1-Q4_K_M.gguf",
+    "{MODELS}\\dflash\\dflash-Nemotron-3.5-Bolt-74B-A9B.gguf",
+    "{MODELS}\\dflash\\lilicorr-Nemotron-3-Nano-30B-A3B.gguf",
+    "{MODELS}\\dflash\\Nemotron-3-Nano-30B-A3B-Q4_K_M.gguf",
+    "{MODELS}\\diffusion\\LLaDA-8B-Q4_K_M.gguf",
+    "{MODELS}\\gemma\\gemma-4-12B-helper-head.gguf",
+    "{MODELS}\\gemma\\gemma-4-12b-it-qat-q4_0.gguf",
+    "{MODELS}\\gemma\\gemma-4-12B-it-qat-UD-Q4_K_XL.gguf",
+    "{MODELS}\\gemma\\mtp-gemma-4-12B-it-qat-UD.gguf",
+    "{MODELS}\\laguna\\Laguna-XS-Q8_0.gguf",
+    "{MODELS}\\moe\\Mixtral-Tiny-Q4_K_M.gguf",
+    "{MODELS}\\mtp\\Escha-Qwen3.8-27B-headQ4.gguf",
+    "{MODELS}\\mtp\\Qwen3.6-27B-MTP-Q4_K_M.gguf",
+    "{MODELS}\\mtp\\Qwen3.6-27B-UD-Q3_K_XL.gguf",
+    "{MODELS}\\mxfp4\\qwen3.6-35b-a3b-mxfp4-moe-mmproj-f16.gguf",
+    "{MODELS}\\mxfp4\\qwen3.6-35b-a3b-mxfp4_moe.gguf",
+    "{MODELS}\\plain\\Llama-3-8B-Instruct-Q4_K_M.gguf",
+    "{MODELS}\\split\\Big-Model-Q4_K_M-00001-of-00002.gguf",
+    "{MODELS}\\split\\Big-Model-Q4_K_M-00002-of-00002.gguf",
+    "{MODELS}\\vision\\mmproj-Other-Model-F16.gguf",
+    "{MODELS}\\vision\\mmproj-Qwen3.6-27B-BF16.gguf",
+    "{MODELS}\\vision\\mmproj-Qwen3.6-27B-F16.gguf",
+    "{MODELS}\\vision\\mmproj-Qwen3.6-27B-f32.gguf",
+    "{MODELS}\\vision\\Qwen3.6-27B-Q4_K_M.gguf"
+   ],
+   "markdown": "# GGUF model metadata inventory\n\nGenerated by AutoTuner's bounded header reader. Tensor payloads and prompts are not included; paths are root-relative. GGUF metadata can still contain converter-supplied provenance strings, so review this inventory before sharing it.\n\nFiles: **32**\n\n## Vocab-Model-F16.gguf\n**Relative path:** `arrays\\Vocab-Model-F16.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `llama` |\n| `llama.block_count` | `2` |\n| `llama.context_length` | `4096` |\n| `tokenizer.ggml.tokens` | `<large array omitted by bounded reader>` |\n| `tokenizer.ggml.scores` | `<large array omitted by bounded reader>` |\n| `custom.small` | `[1, -2, 3]` |\n| `custom.nested` | `[[1, 2], [3]]` |\n| `custom.u64` | `9223372036854775813` |\n| `custom.i8` | `-7` |\n| `custom.utf8` | `Grüße ✓` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `1` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## Qwen3-0.6B-draft-Q8_0.gguf\n**Relative path:** `assist\\Qwen3-0.6B-draft-Q8_0.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `qwen3` |\n| `qwen3.block_count` | `2` |\n| `qwen3.context_length` | `4096` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `1` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## Qwen3-32B-Assistant-Q4_K_M.gguf\n**Relative path:** `assist\\Qwen3-32B-Assistant-Q4_K_M.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `qwen3` |\n| `qwen3.block_count` | `2` |\n| `qwen3.context_length` | `4096` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `1` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## Qwen3-32B-Q4_K_M.gguf\n**Relative path:** `assist\\Qwen3-32B-Q4_K_M.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `qwen3` |\n| `qwen3.block_count` | `4` |\n| `qwen3.context_length` | `4096` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `3` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## LFM2.5-Audio-1.5B-Q8_0.gguf\n**Relative path:** `audio\\LFM2.5-Audio-1.5B-Q8_0.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `lfm2` |\n| `lfm2.block_count` | `6` |\n| `lfm2.context_length` | `4096` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `5` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## not-a-gguf.gguf\n**Relative path:** `broken\\not-a-gguf.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `error` | Metadata could not be read |\n\n---\n\n## Tensors-Cut-Q4_K_M.gguf\n**Relative path:** `broken\\Tensors-Cut-Q4_K_M.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `llama` |\n| `llama.block_count` | `4` |\n| `llama.context_length` | `4096` |\n| `__mtp_scan__` | `inconclusive` |\n| `__tensor_scan_complete__` | `False` |\n| `__max_block_index__` | `1` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## Truncated-Q4_K_M.gguf\n**Relative path:** `broken\\Truncated-Q4_K_M.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `error` | Metadata could not be read |\n\n---\n\n## Version1-Q4_K_M.gguf\n**Relative path:** `broken\\Version1-Q4_K_M.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `error` | Metadata could not be read |\n\n---\n\n## dflash-Nemotron-3.5-Bolt-74B-A9B.gguf\n**Relative path:** `dflash\\dflash-Nemotron-3.5-Bolt-74B-A9B.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `dflash` |\n| `dflash.block_count` | `2` |\n| `dflash.context_length` | `4096` |\n| `__mtp_scan__` | `absent` |\n| `__dspark_scan__` | `found` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `1` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'markov_w1.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## lilicorr-Nemotron-3-Nano-30B-A3B.gguf\n**Relative path:** `dflash\\lilicorr-Nemotron-3-Nano-30B-A3B.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `dflash` |\n| `dflash.block_count` | `5` |\n| `dflash.context_length` | `4096` |\n| `lilicorr.candidate_topk` | `4` |\n| `__mtp_scan__` | `found` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `7` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## Nemotron-3-Nano-30B-A3B-Q4_K_M.gguf\n**Relative path:** `dflash\\Nemotron-3-Nano-30B-A3B-Q4_K_M.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `nemotron_h` |\n| `nemotron_h.block_count` | `8` |\n| `nemotron_h.context_length` | `4096` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `7` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## LLaDA-8B-Q4_K_M.gguf\n**Relative path:** `diffusion\\LLaDA-8B-Q4_K_M.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `llada` |\n| `llada.block_count` | `4` |\n| `llada.context_length` | `4096` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `3` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## gemma-4-12B-helper-head.gguf\n**Relative path:** `gemma\\gemma-4-12B-helper-head.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `eagle3` |\n| `eagle3.block_count` | `1` |\n| `eagle3.context_length` | `4096` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `0` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## gemma-4-12b-it-qat-q4_0.gguf\n**Relative path:** `gemma\\gemma-4-12b-it-qat-q4_0.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `gemma4` |\n| `gemma4.block_count` | `6` |\n| `gemma4.context_length` | `131072` |\n| `gemma4.attention.sliding_window` | `512` |\n| `gemma4.attention.sliding_window_pattern` | `[True, True, True, True, True, False]` |\n| `tokenizer.chat_template` | `See bounded block below` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `5` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n**tokenizer.chat_template:**\n````text\n<start_of_turn>\n````\n\n---\n\n## gemma-4-12B-it-qat-UD-Q4_K_XL.gguf\n**Relative path:** `gemma\\gemma-4-12B-it-qat-UD-Q4_K_XL.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `gemma4` |\n| `gemma4.block_count` | `6` |\n| `gemma4.context_length` | `131072` |\n| `gemma4.attention.sliding_window` | `512` |\n| `gemma4.attention.sliding_window_pattern` | `[True, True, True, True, True, False]` |\n| `tokenizer.chat_template` | `See bounded block below` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `5` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n**tokenizer.chat_template:**\n````text\n<start_of_turn>\n````\n\n---\n\n## mtp-gemma-4-12B-it-qat-UD.gguf\n**Relative path:** `gemma\\mtp-gemma-4-12B-it-qat-UD.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `gemma4-assistant` |\n| `gemma4-assistant.block_count` | `4` |\n| `gemma4-assistant.context_length` | `4096` |\n| `gemma4-assistant.nextn_predict_layers` | `1` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `3` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## Laguna-XS-Q8_0.gguf\n**Relative path:** `laguna\\Laguna-XS-Q8_0.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `laguna` |\n| `laguna.block_count` | `8` |\n| `laguna.context_length` | `4096` |\n| `laguna.attention.sliding_window` | `512` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `7` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## Mixtral-Tiny-Q4_K_M.gguf\n**Relative path:** `moe\\Mixtral-Tiny-Q4_K_M.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `llama` |\n| `llama.block_count` | `3` |\n| `llama.context_length` | `4096` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `2` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight']` |\n| `__ggml_types__` | `[1]` |\n| `__moe_expert_bytes_by_layer__` | `[160, 160, 160]` |\n| `__input_embedding_bytes__` | `128` |\n| `__tied_output_embedding__` | `True` |\n\n---\n\n## Escha-Qwen3.8-27B-headQ4.gguf\n**Relative path:** `mtp\\Escha-Qwen3.8-27B-headQ4.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `qwen35` |\n| `qwen35.block_count` | `5` |\n| `qwen35.context_length` | `4096` |\n| `qwen35.nextn_predict_layers` | `1` |\n| `__mtp_scan__` | `found` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `4` |\n| `__min_block_index__` | `4` |\n| `__root_tensors__` | `['output_norm.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## Qwen3.6-27B-MTP-Q4_K_M.gguf\n**Relative path:** `mtp\\Qwen3.6-27B-MTP-Q4_K_M.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `qwen35` |\n| `qwen35.block_count` | `4` |\n| `qwen35.context_length` | `4096` |\n| `qwen35.nextn_predict_layers` | `1` |\n| `__mtp_scan__` | `found` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `4` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## Qwen3.6-27B-UD-Q3_K_XL.gguf\n**Relative path:** `mtp\\Qwen3.6-27B-UD-Q3_K_XL.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `qwen35` |\n| `qwen35.block_count` | `4` |\n| `qwen35.context_length` | `4096` |\n| `qwen35.nextn_predict_layers` | `1` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `3` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## qwen3.6-35b-a3b-mxfp4-moe-mmproj-f16.gguf\n**Relative path:** `mxfp4\\qwen3.6-35b-a3b-mxfp4-moe-mmproj-f16.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `clip` |\n| `__mtp_scan__` | `inconclusive` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `-1` |\n| `__min_block_index__` | `-1` |\n| `__root_tensors__` | `[]` |\n| `__ggml_types__` | `[]` |\n\n---\n\n## qwen3.6-35b-a3b-mxfp4_moe.gguf\n**Relative path:** `mxfp4\\qwen3.6-35b-a3b-mxfp4_moe.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `qwen35moe` |\n| `qwen35moe.block_count` | `4` |\n| `qwen35moe.context_length` | `4096` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `3` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## Llama-3-8B-Instruct-Q4_K_M.gguf\n**Relative path:** `plain\\Llama-3-8B-Instruct-Q4_K_M.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `llama` |\n| `llama.block_count` | `4` |\n| `llama.context_length` | `8192` |\n| `tokenizer.chat_template` | `See bounded block below` |\n| `general.sampling.temp` | `0.6000000238418579` |\n| `general.sampling.top_k` | `20` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `3` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n**tokenizer.chat_template:**\n````text\n{%- if tools %}<tool_call>{% endif %}\n````\n\n---\n\n## Big-Model-Q4_K_M-00001-of-00002.gguf\n**Relative path:** `split\\Big-Model-Q4_K_M-00001-of-00002.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `qwen35moe` |\n| `qwen35moe.block_count` | `4` |\n| `qwen35moe.context_length` | `4096` |\n| `qwen35moe.nextn_predict_layers` | `1` |\n| `split.count` | `2` |\n| `__mtp_scan__` | `inconclusive` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `1` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## Big-Model-Q4_K_M-00002-of-00002.gguf\n**Relative path:** `split\\Big-Model-Q4_K_M-00002-of-00002.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `qwen35moe` |\n| `qwen35moe.block_count` | `4` |\n| `qwen35moe.context_length` | `4096` |\n| `qwen35moe.nextn_predict_layers` | `1` |\n| `split.count` | `2` |\n| `__mtp_scan__` | `found` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `4` |\n| `__min_block_index__` | `2` |\n| `__root_tensors__` | `[]` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## mmproj-Other-Model-F16.gguf\n**Relative path:** `vision\\mmproj-Other-Model-F16.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `clip` |\n| `__mtp_scan__` | `inconclusive` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `-1` |\n| `__min_block_index__` | `-1` |\n| `__root_tensors__` | `[]` |\n| `__ggml_types__` | `[]` |\n\n---\n\n## mmproj-Qwen3.6-27B-BF16.gguf\n**Relative path:** `vision\\mmproj-Qwen3.6-27B-BF16.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `clip` |\n| `__mtp_scan__` | `inconclusive` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `-1` |\n| `__min_block_index__` | `-1` |\n| `__root_tensors__` | `[]` |\n| `__ggml_types__` | `[]` |\n\n---\n\n## mmproj-Qwen3.6-27B-F16.gguf\n**Relative path:** `vision\\mmproj-Qwen3.6-27B-F16.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `clip` |\n| `__mtp_scan__` | `inconclusive` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `-1` |\n| `__min_block_index__` | `-1` |\n| `__root_tensors__` | `[]` |\n| `__ggml_types__` | `[]` |\n\n---\n\n## mmproj-Qwen3.6-27B-f32.gguf\n**Relative path:** `vision\\mmproj-Qwen3.6-27B-f32.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `clip` |\n| `__mtp_scan__` | `inconclusive` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `-1` |\n| `__min_block_index__` | `-1` |\n| `__root_tensors__` | `[]` |\n| `__ggml_types__` | `[]` |\n\n---\n\n## Qwen3.6-27B-Q4_K_M.gguf\n**Relative path:** `vision\\Qwen3.6-27B-Q4_K_M.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `qwen35` |\n| `qwen35.block_count` | `8` |\n| `qwen35.context_length` | `262144` |\n| `qwen35.attention.recurrent_layers` | `[True, True, True, False, True, True, True, False]` |\n| `tokenizer.chat_template` | `See bounded block below` |\n| `general.sampling.top_p` | `0.949999988079071` |\n| `general.sampling.min_p` | `0.0` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `7` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n**tokenizer.chat_template:**\n````text\n<think>{{ messages }}</think>{%- if tools %}<tool_call>{% endif %}\n````\n\n---\n",
+   "events": [
+    [
+     0,
+     32,
+     "Discovering GGUF files"
+    ],
+    [
+     1,
+     32,
+     "Vocab-Model-F16.gguf"
+    ],
+    [
+     2,
+     32,
+     "Qwen3-0.6B-draft-Q8_0.gguf"
+    ],
+    [
+     3,
+     32,
+     "Qwen3-32B-Assistant-Q4_K_M.gguf"
+    ],
+    [
+     4,
+     32,
+     "Qwen3-32B-Q4_K_M.gguf"
+    ],
+    [
+     5,
+     32,
+     "LFM2.5-Audio-1.5B-Q8_0.gguf"
+    ],
+    [
+     6,
+     32,
+     "not-a-gguf.gguf"
+    ],
+    [
+     7,
+     32,
+     "Tensors-Cut-Q4_K_M.gguf"
+    ],
+    [
+     8,
+     32,
+     "Truncated-Q4_K_M.gguf"
+    ],
+    [
+     9,
+     32,
+     "Version1-Q4_K_M.gguf"
+    ],
+    [
+     10,
+     32,
+     "dflash-Nemotron-3.5-Bolt-74B-A9B.gguf"
+    ],
+    [
+     11,
+     32,
+     "lilicorr-Nemotron-3-Nano-30B-A3B.gguf"
+    ],
+    [
+     12,
+     32,
+     "Nemotron-3-Nano-30B-A3B-Q4_K_M.gguf"
+    ],
+    [
+     13,
+     32,
+     "LLaDA-8B-Q4_K_M.gguf"
+    ],
+    [
+     14,
+     32,
+     "gemma-4-12B-helper-head.gguf"
+    ],
+    [
+     15,
+     32,
+     "gemma-4-12b-it-qat-q4_0.gguf"
+    ],
+    [
+     16,
+     32,
+     "gemma-4-12B-it-qat-UD-Q4_K_XL.gguf"
+    ],
+    [
+     17,
+     32,
+     "mtp-gemma-4-12B-it-qat-UD.gguf"
+    ],
+    [
+     18,
+     32,
+     "Laguna-XS-Q8_0.gguf"
+    ],
+    [
+     19,
+     32,
+     "Mixtral-Tiny-Q4_K_M.gguf"
+    ],
+    [
+     20,
+     32,
+     "Escha-Qwen3.8-27B-headQ4.gguf"
+    ],
+    [
+     21,
+     32,
+     "Qwen3.6-27B-MTP-Q4_K_M.gguf"
+    ],
+    [
+     22,
+     32,
+     "Qwen3.6-27B-UD-Q3_K_XL.gguf"
+    ],
+    [
+     23,
+     32,
+     "qwen3.6-35b-a3b-mxfp4-moe-mmproj-f16.gguf"
+    ],
+    [
+     24,
+     32,
+     "qwen3.6-35b-a3b-mxfp4_moe.gguf"
+    ],
+    [
+     25,
+     32,
+     "Llama-3-8B-Instruct-Q4_K_M.gguf"
+    ],
+    [
+     26,
+     32,
+     "Big-Model-Q4_K_M-00001-of-00002.gguf"
+    ],
+    [
+     27,
+     32,
+     "Big-Model-Q4_K_M-00002-of-00002.gguf"
+    ],
+    [
+     28,
+     32,
+     "mmproj-Other-Model-F16.gguf"
+    ],
+    [
+     29,
+     32,
+     "mmproj-Qwen3.6-27B-BF16.gguf"
+    ],
+    [
+     30,
+     32,
+     "mmproj-Qwen3.6-27B-F16.gguf"
+    ],
+    [
+     31,
+     32,
+     "mmproj-Qwen3.6-27B-f32.gguf"
+    ],
+    [
+     32,
+     32,
+     "Qwen3.6-27B-Q4_K_M.gguf"
+    ]
+   ]
+  },
+  {
+   "roots": [
+    "{MODELS}\\moe",
+    "{MODELS}\\vision",
+    "{TMP}\\does-not-exist"
+   ],
+   "files": [
+    "{MODELS}\\moe\\Mixtral-Tiny-Q4_K_M.gguf",
+    "{MODELS}\\vision\\mmproj-Other-Model-F16.gguf",
+    "{MODELS}\\vision\\mmproj-Qwen3.6-27B-BF16.gguf",
+    "{MODELS}\\vision\\mmproj-Qwen3.6-27B-F16.gguf",
+    "{MODELS}\\vision\\mmproj-Qwen3.6-27B-f32.gguf",
+    "{MODELS}\\vision\\Qwen3.6-27B-Q4_K_M.gguf"
+   ],
+   "markdown": "# GGUF model metadata inventory\n\nGenerated by AutoTuner's bounded header reader. Tensor payloads and prompts are not included; paths are root-relative. GGUF metadata can still contain converter-supplied provenance strings, so review this inventory before sharing it.\n\nFiles: **6**\n\n## Mixtral-Tiny-Q4_K_M.gguf\n**Relative path:** `moe\\Mixtral-Tiny-Q4_K_M.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `llama` |\n| `llama.block_count` | `3` |\n| `llama.context_length` | `4096` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `2` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight']` |\n| `__ggml_types__` | `[1]` |\n| `__moe_expert_bytes_by_layer__` | `[160, 160, 160]` |\n| `__input_embedding_bytes__` | `128` |\n| `__tied_output_embedding__` | `True` |\n\n---\n\n## mmproj-Other-Model-F16.gguf\n**Relative path:** `vision\\mmproj-Other-Model-F16.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `clip` |\n| `__mtp_scan__` | `inconclusive` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `-1` |\n| `__min_block_index__` | `-1` |\n| `__root_tensors__` | `[]` |\n| `__ggml_types__` | `[]` |\n\n---\n\n## mmproj-Qwen3.6-27B-BF16.gguf\n**Relative path:** `vision\\mmproj-Qwen3.6-27B-BF16.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `clip` |\n| `__mtp_scan__` | `inconclusive` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `-1` |\n| `__min_block_index__` | `-1` |\n| `__root_tensors__` | `[]` |\n| `__ggml_types__` | `[]` |\n\n---\n\n## mmproj-Qwen3.6-27B-F16.gguf\n**Relative path:** `vision\\mmproj-Qwen3.6-27B-F16.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `clip` |\n| `__mtp_scan__` | `inconclusive` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `-1` |\n| `__min_block_index__` | `-1` |\n| `__root_tensors__` | `[]` |\n| `__ggml_types__` | `[]` |\n\n---\n\n## mmproj-Qwen3.6-27B-f32.gguf\n**Relative path:** `vision\\mmproj-Qwen3.6-27B-f32.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `clip` |\n| `__mtp_scan__` | `inconclusive` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `-1` |\n| `__min_block_index__` | `-1` |\n| `__root_tensors__` | `[]` |\n| `__ggml_types__` | `[]` |\n\n---\n\n## Qwen3.6-27B-Q4_K_M.gguf\n**Relative path:** `vision\\Qwen3.6-27B-Q4_K_M.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `qwen35` |\n| `qwen35.block_count` | `8` |\n| `qwen35.context_length` | `262144` |\n| `qwen35.attention.recurrent_layers` | `[True, True, True, False, True, True, True, False]` |\n| `tokenizer.chat_template` | `See bounded block below` |\n| `general.sampling.top_p` | `0.949999988079071` |\n| `general.sampling.min_p` | `0.0` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `7` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n**tokenizer.chat_template:**\n````text\n<think>{{ messages }}</think>{%- if tools %}<tool_call>{% endif %}\n````\n\n---\n",
+   "events": [
+    [
+     0,
+     6,
+     "Discovering GGUF files"
+    ],
+    [
+     1,
+     6,
+     "Mixtral-Tiny-Q4_K_M.gguf"
+    ],
+    [
+     2,
+     6,
+     "mmproj-Other-Model-F16.gguf"
+    ],
+    [
+     3,
+     6,
+     "mmproj-Qwen3.6-27B-BF16.gguf"
+    ],
+    [
+     4,
+     6,
+     "mmproj-Qwen3.6-27B-F16.gguf"
+    ],
+    [
+     5,
+     6,
+     "mmproj-Qwen3.6-27B-f32.gguf"
+    ],
+    [
+     6,
+     6,
+     "Qwen3.6-27B-Q4_K_M.gguf"
+    ]
+   ]
+  },
+  {
+   "roots": [
+    "{MODELS}",
+    "{MODELS}\\moe",
+    "{SUPPORT}"
+   ],
+   "files": [
+    "{MODELS}\\arrays\\Vocab-Model-F16.gguf",
+    "{MODELS}\\assist\\Qwen3-0.6B-draft-Q8_0.gguf",
+    "{MODELS}\\assist\\Qwen3-32B-Assistant-Q4_K_M.gguf",
+    "{MODELS}\\assist\\Qwen3-32B-Q4_K_M.gguf",
+    "{MODELS}\\audio\\LFM2.5-Audio-1.5B-Q8_0.gguf",
+    "{MODELS}\\broken\\not-a-gguf.gguf",
+    "{MODELS}\\broken\\Tensors-Cut-Q4_K_M.gguf",
+    "{MODELS}\\broken\\Truncated-Q4_K_M.gguf",
+    "{MODELS}\\broken\\Version1-Q4_K_M.gguf",
+    "{MODELS}\\dflash\\dflash-Nemotron-3.5-Bolt-74B-A9B.gguf",
+    "{MODELS}\\dflash\\lilicorr-Nemotron-3-Nano-30B-A3B.gguf",
+    "{MODELS}\\dflash\\Nemotron-3-Nano-30B-A3B-Q4_K_M.gguf",
+    "{MODELS}\\diffusion\\LLaDA-8B-Q4_K_M.gguf",
+    "{MODELS}\\gemma\\gemma-4-12B-helper-head.gguf",
+    "{MODELS}\\gemma\\gemma-4-12b-it-qat-q4_0.gguf",
+    "{MODELS}\\gemma\\gemma-4-12B-it-qat-UD-Q4_K_XL.gguf",
+    "{MODELS}\\gemma\\mtp-gemma-4-12B-it-qat-UD.gguf",
+    "{MODELS}\\laguna\\Laguna-XS-Q8_0.gguf",
+    "{MODELS}\\moe\\Mixtral-Tiny-Q4_K_M.gguf",
+    "{MODELS}\\mtp\\Escha-Qwen3.8-27B-headQ4.gguf",
+    "{MODELS}\\mtp\\Qwen3.6-27B-MTP-Q4_K_M.gguf",
+    "{MODELS}\\mtp\\Qwen3.6-27B-UD-Q3_K_XL.gguf",
+    "{MODELS}\\mxfp4\\qwen3.6-35b-a3b-mxfp4-moe-mmproj-f16.gguf",
+    "{MODELS}\\mxfp4\\qwen3.6-35b-a3b-mxfp4_moe.gguf",
+    "{MODELS}\\plain\\Llama-3-8B-Instruct-Q4_K_M.gguf",
+    "{MODELS}\\split\\Big-Model-Q4_K_M-00001-of-00002.gguf",
+    "{MODELS}\\split\\Big-Model-Q4_K_M-00002-of-00002.gguf",
+    "{MODELS}\\vision\\mmproj-Other-Model-F16.gguf",
+    "{MODELS}\\vision\\mmproj-Qwen3.6-27B-BF16.gguf",
+    "{MODELS}\\vision\\mmproj-Qwen3.6-27B-F16.gguf",
+    "{MODELS}\\vision\\mmproj-Qwen3.6-27B-f32.gguf",
+    "{MODELS}\\vision\\Qwen3.6-27B-Q4_K_M.gguf",
+    "{SUPPORT}\\Edge-Model-Q4_K_M.gguf"
+   ],
+   "markdown": "# GGUF model metadata inventory\n\nGenerated by AutoTuner's bounded header reader. Tensor payloads and prompts are not included; paths are root-relative. GGUF metadata can still contain converter-supplied provenance strings, so review this inventory before sharing it.\n\nFiles: **33**\n\n## Vocab-Model-F16.gguf\n**Relative path:** `gguf\\arrays\\Vocab-Model-F16.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `llama` |\n| `llama.block_count` | `2` |\n| `llama.context_length` | `4096` |\n| `tokenizer.ggml.tokens` | `<large array omitted by bounded reader>` |\n| `tokenizer.ggml.scores` | `<large array omitted by bounded reader>` |\n| `custom.small` | `[1, -2, 3]` |\n| `custom.nested` | `[[1, 2], [3]]` |\n| `custom.u64` | `9223372036854775813` |\n| `custom.i8` | `-7` |\n| `custom.utf8` | `Grüße ✓` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `1` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## Qwen3-0.6B-draft-Q8_0.gguf\n**Relative path:** `gguf\\assist\\Qwen3-0.6B-draft-Q8_0.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `qwen3` |\n| `qwen3.block_count` | `2` |\n| `qwen3.context_length` | `4096` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `1` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## Qwen3-32B-Assistant-Q4_K_M.gguf\n**Relative path:** `gguf\\assist\\Qwen3-32B-Assistant-Q4_K_M.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `qwen3` |\n| `qwen3.block_count` | `2` |\n| `qwen3.context_length` | `4096` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `1` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## Qwen3-32B-Q4_K_M.gguf\n**Relative path:** `gguf\\assist\\Qwen3-32B-Q4_K_M.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `qwen3` |\n| `qwen3.block_count` | `4` |\n| `qwen3.context_length` | `4096` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `3` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## LFM2.5-Audio-1.5B-Q8_0.gguf\n**Relative path:** `gguf\\audio\\LFM2.5-Audio-1.5B-Q8_0.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `lfm2` |\n| `lfm2.block_count` | `6` |\n| `lfm2.context_length` | `4096` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `5` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## not-a-gguf.gguf\n**Relative path:** `gguf\\broken\\not-a-gguf.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `error` | Metadata could not be read |\n\n---\n\n## Tensors-Cut-Q4_K_M.gguf\n**Relative path:** `gguf\\broken\\Tensors-Cut-Q4_K_M.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `llama` |\n| `llama.block_count` | `4` |\n| `llama.context_length` | `4096` |\n| `__mtp_scan__` | `inconclusive` |\n| `__tensor_scan_complete__` | `False` |\n| `__max_block_index__` | `1` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## Truncated-Q4_K_M.gguf\n**Relative path:** `gguf\\broken\\Truncated-Q4_K_M.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `error` | Metadata could not be read |\n\n---\n\n## Version1-Q4_K_M.gguf\n**Relative path:** `gguf\\broken\\Version1-Q4_K_M.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `error` | Metadata could not be read |\n\n---\n\n## dflash-Nemotron-3.5-Bolt-74B-A9B.gguf\n**Relative path:** `gguf\\dflash\\dflash-Nemotron-3.5-Bolt-74B-A9B.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `dflash` |\n| `dflash.block_count` | `2` |\n| `dflash.context_length` | `4096` |\n| `__mtp_scan__` | `absent` |\n| `__dspark_scan__` | `found` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `1` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'markov_w1.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## lilicorr-Nemotron-3-Nano-30B-A3B.gguf\n**Relative path:** `gguf\\dflash\\lilicorr-Nemotron-3-Nano-30B-A3B.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `dflash` |\n| `dflash.block_count` | `5` |\n| `dflash.context_length` | `4096` |\n| `lilicorr.candidate_topk` | `4` |\n| `__mtp_scan__` | `found` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `7` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## Nemotron-3-Nano-30B-A3B-Q4_K_M.gguf\n**Relative path:** `gguf\\dflash\\Nemotron-3-Nano-30B-A3B-Q4_K_M.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `nemotron_h` |\n| `nemotron_h.block_count` | `8` |\n| `nemotron_h.context_length` | `4096` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `7` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## LLaDA-8B-Q4_K_M.gguf\n**Relative path:** `gguf\\diffusion\\LLaDA-8B-Q4_K_M.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `llada` |\n| `llada.block_count` | `4` |\n| `llada.context_length` | `4096` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `3` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## gemma-4-12B-helper-head.gguf\n**Relative path:** `gguf\\gemma\\gemma-4-12B-helper-head.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `eagle3` |\n| `eagle3.block_count` | `1` |\n| `eagle3.context_length` | `4096` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `0` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## gemma-4-12b-it-qat-q4_0.gguf\n**Relative path:** `gguf\\gemma\\gemma-4-12b-it-qat-q4_0.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `gemma4` |\n| `gemma4.block_count` | `6` |\n| `gemma4.context_length` | `131072` |\n| `gemma4.attention.sliding_window` | `512` |\n| `gemma4.attention.sliding_window_pattern` | `[True, True, True, True, True, False]` |\n| `tokenizer.chat_template` | `See bounded block below` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `5` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n**tokenizer.chat_template:**\n````text\n<start_of_turn>\n````\n\n---\n\n## gemma-4-12B-it-qat-UD-Q4_K_XL.gguf\n**Relative path:** `gguf\\gemma\\gemma-4-12B-it-qat-UD-Q4_K_XL.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `gemma4` |\n| `gemma4.block_count` | `6` |\n| `gemma4.context_length` | `131072` |\n| `gemma4.attention.sliding_window` | `512` |\n| `gemma4.attention.sliding_window_pattern` | `[True, True, True, True, True, False]` |\n| `tokenizer.chat_template` | `See bounded block below` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `5` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n**tokenizer.chat_template:**\n````text\n<start_of_turn>\n````\n\n---\n\n## mtp-gemma-4-12B-it-qat-UD.gguf\n**Relative path:** `gguf\\gemma\\mtp-gemma-4-12B-it-qat-UD.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `gemma4-assistant` |\n| `gemma4-assistant.block_count` | `4` |\n| `gemma4-assistant.context_length` | `4096` |\n| `gemma4-assistant.nextn_predict_layers` | `1` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `3` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## Laguna-XS-Q8_0.gguf\n**Relative path:** `gguf\\laguna\\Laguna-XS-Q8_0.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `laguna` |\n| `laguna.block_count` | `8` |\n| `laguna.context_length` | `4096` |\n| `laguna.attention.sliding_window` | `512` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `7` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## Mixtral-Tiny-Q4_K_M.gguf\n**Relative path:** `gguf\\moe\\Mixtral-Tiny-Q4_K_M.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `llama` |\n| `llama.block_count` | `3` |\n| `llama.context_length` | `4096` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `2` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight']` |\n| `__ggml_types__` | `[1]` |\n| `__moe_expert_bytes_by_layer__` | `[160, 160, 160]` |\n| `__input_embedding_bytes__` | `128` |\n| `__tied_output_embedding__` | `True` |\n\n---\n\n## Escha-Qwen3.8-27B-headQ4.gguf\n**Relative path:** `gguf\\mtp\\Escha-Qwen3.8-27B-headQ4.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `qwen35` |\n| `qwen35.block_count` | `5` |\n| `qwen35.context_length` | `4096` |\n| `qwen35.nextn_predict_layers` | `1` |\n| `__mtp_scan__` | `found` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `4` |\n| `__min_block_index__` | `4` |\n| `__root_tensors__` | `['output_norm.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## Qwen3.6-27B-MTP-Q4_K_M.gguf\n**Relative path:** `gguf\\mtp\\Qwen3.6-27B-MTP-Q4_K_M.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `qwen35` |\n| `qwen35.block_count` | `4` |\n| `qwen35.context_length` | `4096` |\n| `qwen35.nextn_predict_layers` | `1` |\n| `__mtp_scan__` | `found` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `4` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## Qwen3.6-27B-UD-Q3_K_XL.gguf\n**Relative path:** `gguf\\mtp\\Qwen3.6-27B-UD-Q3_K_XL.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `qwen35` |\n| `qwen35.block_count` | `4` |\n| `qwen35.context_length` | `4096` |\n| `qwen35.nextn_predict_layers` | `1` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `3` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## qwen3.6-35b-a3b-mxfp4-moe-mmproj-f16.gguf\n**Relative path:** `gguf\\mxfp4\\qwen3.6-35b-a3b-mxfp4-moe-mmproj-f16.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `clip` |\n| `__mtp_scan__` | `inconclusive` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `-1` |\n| `__min_block_index__` | `-1` |\n| `__root_tensors__` | `[]` |\n| `__ggml_types__` | `[]` |\n\n---\n\n## qwen3.6-35b-a3b-mxfp4_moe.gguf\n**Relative path:** `gguf\\mxfp4\\qwen3.6-35b-a3b-mxfp4_moe.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `qwen35moe` |\n| `qwen35moe.block_count` | `4` |\n| `qwen35moe.context_length` | `4096` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `3` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## Llama-3-8B-Instruct-Q4_K_M.gguf\n**Relative path:** `gguf\\plain\\Llama-3-8B-Instruct-Q4_K_M.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `llama` |\n| `llama.block_count` | `4` |\n| `llama.context_length` | `8192` |\n| `tokenizer.chat_template` | `See bounded block below` |\n| `general.sampling.temp` | `0.6000000238418579` |\n| `general.sampling.top_k` | `20` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `3` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n**tokenizer.chat_template:**\n````text\n{%- if tools %}<tool_call>{% endif %}\n````\n\n---\n\n## Big-Model-Q4_K_M-00001-of-00002.gguf\n**Relative path:** `gguf\\split\\Big-Model-Q4_K_M-00001-of-00002.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `qwen35moe` |\n| `qwen35moe.block_count` | `4` |\n| `qwen35moe.context_length` | `4096` |\n| `qwen35moe.nextn_predict_layers` | `1` |\n| `split.count` | `2` |\n| `__mtp_scan__` | `inconclusive` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `1` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight']` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## Big-Model-Q4_K_M-00002-of-00002.gguf\n**Relative path:** `gguf\\split\\Big-Model-Q4_K_M-00002-of-00002.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `qwen35moe` |\n| `qwen35moe.block_count` | `4` |\n| `qwen35moe.context_length` | `4096` |\n| `qwen35moe.nextn_predict_layers` | `1` |\n| `split.count` | `2` |\n| `__mtp_scan__` | `found` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `4` |\n| `__min_block_index__` | `2` |\n| `__root_tensors__` | `[]` |\n| `__ggml_types__` | `[1]` |\n\n---\n\n## mmproj-Other-Model-F16.gguf\n**Relative path:** `gguf\\vision\\mmproj-Other-Model-F16.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `clip` |\n| `__mtp_scan__` | `inconclusive` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `-1` |\n| `__min_block_index__` | `-1` |\n| `__root_tensors__` | `[]` |\n| `__ggml_types__` | `[]` |\n\n---\n\n## mmproj-Qwen3.6-27B-BF16.gguf\n**Relative path:** `gguf\\vision\\mmproj-Qwen3.6-27B-BF16.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `clip` |\n| `__mtp_scan__` | `inconclusive` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `-1` |\n| `__min_block_index__` | `-1` |\n| `__root_tensors__` | `[]` |\n| `__ggml_types__` | `[]` |\n\n---\n\n## mmproj-Qwen3.6-27B-F16.gguf\n**Relative path:** `gguf\\vision\\mmproj-Qwen3.6-27B-F16.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `clip` |\n| `__mtp_scan__` | `inconclusive` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `-1` |\n| `__min_block_index__` | `-1` |\n| `__root_tensors__` | `[]` |\n| `__ggml_types__` | `[]` |\n\n---\n\n## mmproj-Qwen3.6-27B-f32.gguf\n**Relative path:** `gguf\\vision\\mmproj-Qwen3.6-27B-f32.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `clip` |\n| `__mtp_scan__` | `inconclusive` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `-1` |\n| `__min_block_index__` | `-1` |\n| `__root_tensors__` | `[]` |\n| `__ggml_types__` | `[]` |\n\n---\n\n## Qwen3.6-27B-Q4_K_M.gguf\n**Relative path:** `gguf\\vision\\Qwen3.6-27B-Q4_K_M.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `qwen35` |\n| `qwen35.block_count` | `8` |\n| `qwen35.context_length` | `262144` |\n| `qwen35.attention.recurrent_layers` | `[True, True, True, False, True, True, True, False]` |\n| `tokenizer.chat_template` | `See bounded block below` |\n| `general.sampling.top_p` | `0.949999988079071` |\n| `general.sampling.min_p` | `0.0` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `7` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n**tokenizer.chat_template:**\n````text\n<think>{{ messages }}</think>{%- if tools %}<tool_call>{% endif %}\n````\n\n---\n\n## Edge-Model-Q4_K_M.gguf\n**Relative path:** `support\\Edge-Model-Q4_K_M.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `llama` |\n| `llama.block_count` | `2` |\n| `llama.context_length` | `4096` |\n| `general.name` | `See bounded block below` |\n| `general.description` | `See bounded block below` |\n| `general.license` | `MIT \\| Apache ` |\n| `general.short` | `eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee` |\n| `edge.Template_Name` | `See bounded block below` |\n| `edge.unicode` | `Grüße ☃ 😀` |\n| `edge.wide` | `😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀` |\n| `edge.flag` | `True` |\n| `edge.off` | `False` |\n| `edge.big` | `9223372036854775813` |\n| `edge.neg` | `-5` |\n| `edge.f32` | `0.10000000149011612` |\n| `edge.f64` | `1e-07` |\n| `edge.f64_int` | `3.0` |\n| `edge.scores` | `[0.10000000149011612, 0.5, -2.0]` |\n| `edge.strings` | `[\"a'b\", 'c\"d', 'ü', '\\\\', 'tab\\tx']` |\n| `edge.bools` | `[True, False]` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `1` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n**general.name:**\n````text\npipe | name\nsecond line\n````\n\n**general.description:**\n````text\nddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\n````\n\n**edge.Template_Name:**\n````text\nshort\n````\n\n---\n",
+   "events": [
+    [
+     0,
+     33,
+     "Discovering GGUF files"
+    ],
+    [
+     1,
+     33,
+     "Vocab-Model-F16.gguf"
+    ],
+    [
+     2,
+     33,
+     "Qwen3-0.6B-draft-Q8_0.gguf"
+    ],
+    [
+     3,
+     33,
+     "Qwen3-32B-Assistant-Q4_K_M.gguf"
+    ],
+    [
+     4,
+     33,
+     "Qwen3-32B-Q4_K_M.gguf"
+    ],
+    [
+     5,
+     33,
+     "LFM2.5-Audio-1.5B-Q8_0.gguf"
+    ],
+    [
+     6,
+     33,
+     "not-a-gguf.gguf"
+    ],
+    [
+     7,
+     33,
+     "Tensors-Cut-Q4_K_M.gguf"
+    ],
+    [
+     8,
+     33,
+     "Truncated-Q4_K_M.gguf"
+    ],
+    [
+     9,
+     33,
+     "Version1-Q4_K_M.gguf"
+    ],
+    [
+     10,
+     33,
+     "dflash-Nemotron-3.5-Bolt-74B-A9B.gguf"
+    ],
+    [
+     11,
+     33,
+     "lilicorr-Nemotron-3-Nano-30B-A3B.gguf"
+    ],
+    [
+     12,
+     33,
+     "Nemotron-3-Nano-30B-A3B-Q4_K_M.gguf"
+    ],
+    [
+     13,
+     33,
+     "LLaDA-8B-Q4_K_M.gguf"
+    ],
+    [
+     14,
+     33,
+     "gemma-4-12B-helper-head.gguf"
+    ],
+    [
+     15,
+     33,
+     "gemma-4-12b-it-qat-q4_0.gguf"
+    ],
+    [
+     16,
+     33,
+     "gemma-4-12B-it-qat-UD-Q4_K_XL.gguf"
+    ],
+    [
+     17,
+     33,
+     "mtp-gemma-4-12B-it-qat-UD.gguf"
+    ],
+    [
+     18,
+     33,
+     "Laguna-XS-Q8_0.gguf"
+    ],
+    [
+     19,
+     33,
+     "Mixtral-Tiny-Q4_K_M.gguf"
+    ],
+    [
+     20,
+     33,
+     "Escha-Qwen3.8-27B-headQ4.gguf"
+    ],
+    [
+     21,
+     33,
+     "Qwen3.6-27B-MTP-Q4_K_M.gguf"
+    ],
+    [
+     22,
+     33,
+     "Qwen3.6-27B-UD-Q3_K_XL.gguf"
+    ],
+    [
+     23,
+     33,
+     "qwen3.6-35b-a3b-mxfp4-moe-mmproj-f16.gguf"
+    ],
+    [
+     24,
+     33,
+     "qwen3.6-35b-a3b-mxfp4_moe.gguf"
+    ],
+    [
+     25,
+     33,
+     "Llama-3-8B-Instruct-Q4_K_M.gguf"
+    ],
+    [
+     26,
+     33,
+     "Big-Model-Q4_K_M-00001-of-00002.gguf"
+    ],
+    [
+     27,
+     33,
+     "Big-Model-Q4_K_M-00002-of-00002.gguf"
+    ],
+    [
+     28,
+     33,
+     "mmproj-Other-Model-F16.gguf"
+    ],
+    [
+     29,
+     33,
+     "mmproj-Qwen3.6-27B-BF16.gguf"
+    ],
+    [
+     30,
+     33,
+     "mmproj-Qwen3.6-27B-F16.gguf"
+    ],
+    [
+     31,
+     33,
+     "mmproj-Qwen3.6-27B-f32.gguf"
+    ],
+    [
+     32,
+     33,
+     "Qwen3.6-27B-Q4_K_M.gguf"
+    ],
+    [
+     33,
+     33,
+     "Edge-Model-Q4_K_M.gguf"
+    ]
+   ]
+  },
+  {
+   "roots": [
+    "{TREE}"
+   ],
+   "files": [
+    "{TREE}\\.hidden\\z-edge.gguf",
+    "{TREE}\\a\\Model.gguf",
+    "{TREE}\\b\\dir.gguf",
+    "{TREE}\\b\\dir.gguf\\inner.gguf"
+   ],
+   "markdown": "# GGUF model metadata inventory\n\nGenerated by AutoTuner's bounded header reader. Tensor payloads and prompts are not included; paths are root-relative. GGUF metadata can still contain converter-supplied provenance strings, so review this inventory before sharing it.\n\nFiles: **4**\n\n## z-edge.gguf\n**Relative path:** `.hidden\\z-edge.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `llama` |\n| `llama.block_count` | `2` |\n| `llama.context_length` | `4096` |\n| `general.name` | `See bounded block below` |\n| `general.description` | `See bounded block below` |\n| `general.license` | `MIT \\| Apache ` |\n| `general.short` | `eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee` |\n| `edge.Template_Name` | `See bounded block below` |\n| `edge.unicode` | `Grüße ☃ 😀` |\n| `edge.wide` | `😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀` |\n| `edge.flag` | `True` |\n| `edge.off` | `False` |\n| `edge.big` | `9223372036854775813` |\n| `edge.neg` | `-5` |\n| `edge.f32` | `0.10000000149011612` |\n| `edge.f64` | `1e-07` |\n| `edge.f64_int` | `3.0` |\n| `edge.scores` | `[0.10000000149011612, 0.5, -2.0]` |\n| `edge.strings` | `[\"a'b\", 'c\"d', 'ü', '\\\\', 'tab\\tx']` |\n| `edge.bools` | `[True, False]` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `1` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n**general.name:**\n````text\npipe | name\nsecond line\n````\n\n**general.description:**\n````text\nddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\n````\n\n**edge.Template_Name:**\n````text\nshort\n````\n\n---\n\n## Model.gguf\n**Relative path:** `a\\Model.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `llama` |\n| `llama.block_count` | `4` |\n| `llama.context_length` | `8192` |\n| `tokenizer.chat_template` | `See bounded block below` |\n| `general.sampling.temp` | `0.6000000238418579` |\n| `general.sampling.top_k` | `20` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `3` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n**tokenizer.chat_template:**\n````text\n{%- if tools %}<tool_call>{% endif %}\n````\n\n---\n\n## dir.gguf\n**Relative path:** `b\\dir.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `error` | Metadata could not be read |\n\n---\n\n## inner.gguf\n**Relative path:** `b\\dir.gguf\\inner.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `error` | Metadata could not be read |\n\n---\n",
+   "events": [
+    [
+     0,
+     4,
+     "Discovering GGUF files"
+    ],
+    [
+     1,
+     4,
+     "z-edge.gguf"
+    ],
+    [
+     2,
+     4,
+     "Model.gguf"
+    ],
+    [
+     3,
+     4,
+     "dir.gguf"
+    ],
+    [
+     4,
+     4,
+     "inner.gguf"
+    ]
+   ]
+  },
+  {
+   "roots": [
+    "{SUPPORT}",
+    "{TREE}\\a"
+   ],
+   "files": [
+    "{SUPPORT}\\Edge-Model-Q4_K_M.gguf",
+    "{TREE}\\a\\Model.gguf"
+   ],
+   "markdown": "# GGUF model metadata inventory\n\nGenerated by AutoTuner's bounded header reader. Tensor payloads and prompts are not included; paths are root-relative. GGUF metadata can still contain converter-supplied provenance strings, so review this inventory before sharing it.\n\nFiles: **2**\n\n## Edge-Model-Q4_K_M.gguf\n**Relative path:** `support\\Edge-Model-Q4_K_M.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `llama` |\n| `llama.block_count` | `2` |\n| `llama.context_length` | `4096` |\n| `general.name` | `See bounded block below` |\n| `general.description` | `See bounded block below` |\n| `general.license` | `MIT \\| Apache ` |\n| `general.short` | `eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee` |\n| `edge.Template_Name` | `See bounded block below` |\n| `edge.unicode` | `Grüße ☃ 😀` |\n| `edge.wide` | `😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀` |\n| `edge.flag` | `True` |\n| `edge.off` | `False` |\n| `edge.big` | `9223372036854775813` |\n| `edge.neg` | `-5` |\n| `edge.f32` | `0.10000000149011612` |\n| `edge.f64` | `1e-07` |\n| `edge.f64_int` | `3.0` |\n| `edge.scores` | `[0.10000000149011612, 0.5, -2.0]` |\n| `edge.strings` | `[\"a'b\", 'c\"d', 'ü', '\\\\', 'tab\\tx']` |\n| `edge.bools` | `[True, False]` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `1` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n**general.name:**\n````text\npipe | name\nsecond line\n````\n\n**general.description:**\n````text\nddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\n````\n\n**edge.Template_Name:**\n````text\nshort\n````\n\n---\n\n## Model.gguf\n**Relative path:** `a\\Model.gguf`\n\n| Metadata key | Value |\n|---|---|\n| `general.architecture` | `llama` |\n| `llama.block_count` | `4` |\n| `llama.context_length` | `8192` |\n| `tokenizer.chat_template` | `See bounded block below` |\n| `general.sampling.temp` | `0.6000000238418579` |\n| `general.sampling.top_k` | `20` |\n| `__mtp_scan__` | `absent` |\n| `__tensor_scan_complete__` | `True` |\n| `__max_block_index__` | `3` |\n| `__min_block_index__` | `0` |\n| `__root_tensors__` | `['token_embd.weight', 'output.weight']` |\n| `__ggml_types__` | `[1]` |\n\n**tokenizer.chat_template:**\n````text\n{%- if tools %}<tool_call>{% endif %}\n````\n\n---\n",
+   "events": [
+    [
+     0,
+     2,
+     "Discovering GGUF files"
+    ],
+    [
+     1,
+     2,
+     "Edge-Model-Q4_K_M.gguf"
+    ],
+    [
+     2,
+     2,
+     "Model.gguf"
+    ]
+   ]
+  },
+  {
+   "roots": [],
+   "files": [],
+   "markdown": "# GGUF model metadata inventory\n\nGenerated by AutoTuner's bounded header reader. Tensor payloads and prompts are not included; paths are root-relative. GGUF metadata can still contain converter-supplied provenance strings, so review this inventory before sharing it.\n\nFiles: **0**\n",
+   "events": [
+    [
+     0,
+     0,
+     "Discovering GGUF files"
+    ]
+   ]
+  }
+ ],
+ "render": [
+  {
+   "value": null,
+   "text": "<large array omitted by bounded reader>"
+  },
+  {
+   "value": "text",
+   "text": "text"
+  },
+  {
+   "value": 1,
+   "text": "1"
+  },
+  {
+   "value": -2,
+   "text": "-2"
+  },
+  {
+   "value": 0.5,
+   "text": "0.5"
+  },
+  {
+   "value": 1e-07,
+   "text": "1e-07"
+  },
+  {
+   "value": 3.0,
+   "text": "3.0"
+  },
+  {
+   "value": true,
+   "text": "True"
+  },
+  {
+   "value": false,
+   "text": "False"
+  },
+  {
+   "value": [
+    1,
+    "a'b",
+    null,
+    0.25
+   ],
+   "text": "[1, \"a'b\", None, 0.25]"
+  },
+  {
+   "value": [],
+   "text": "[]"
+  }
+ ]
+}

@@ -34,6 +34,8 @@ add_library(autotuner_core STATIC
   launcher/AutoTunerApp.cpp
   ocr/OcrModels.cpp
   diagnostics/Diagnostics.cpp
+  diagnostics/MetadataInventory.cpp
+  diagnostics/SupportReport.cpp
   report/PerformanceReport.cpp
 )
 target_include_directories(autotuner_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

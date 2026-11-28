@@ -353,6 +353,21 @@ PORTED = {
         "audit_model_metadata": "diagnostics::auditModelMetadata",
         "format_diagnostic_report": "diagnostics::formatDiagnosticReport",
         "find_model_by_substring": "diagnostics::findModelBySubstring",
+        # Stage 6k: test_support (golden support).
+        "_tail_text": "diagnostics::supportTailText",
+        "_redact_support_text": "diagnostics::redactSupportText",
+        "_format_system_support": "diagnostics::formatSystemSupport",
+        "format_support_report": "diagnostics::formatSupportReport",
+        "write_support_report": "diagnostics::writeSupportReport",
+    },
+    "get_metadata": {
+        "discover_gguf_files": "diagnostics::discoverGgufFiles",
+        "_relative_label": "diagnostics::metadataRelativeLabel",
+        "_render_value": "diagnostics::renderMetadataValue",
+        "_escape_table": "diagnostics::escapeMetadataTable",
+        "format_metadata_markdown": "diagnostics::formatMetadataMarkdown",
+        "write_metadata_report": "diagnostics::writeMetadataReport",
+        "scan_models": "autotuner-inspect metadata-report",
     },
     "ocr_workflow": {
         "OcrModelPreset": "ocr::OcrModelPreset",
@@ -490,6 +505,18 @@ PORTED = {
             "_on_ocr_failed": "onOcrFailed", "_on_ocr_thread_finished": "onOcrThreadFinished",
             "_finish_ocr_ui": "finishOcrUi", "_fail_pending_ocr": "failPendingOcr",
             "_on_model_activated": "onModelActivated",
+        }.items()},
+        # Stage 6k: test_benchmark_gui (Diagnose dialog actions, close guard).
+        "_MetadataDiagnosticWorker": "MainWindowModels.cpp metadata thread (QThread::create)",
+        "_MetadataDiagnosticWorker.__init__": "MainWindowModels.cpp metadata thread",
+        "_MetadataDiagnosticWorker.run": "MainWindowModels.cpp metadata thread",
+        **{f"MainWindow.{name}": f"MainWindow::{native}" for name, native in {
+            "_show_diagnostic_report": "showDiagnosticReport", "_save_support_report": "saveSupportReport",
+            "_start_metadata_diagnostic_export": "startMetadataDiagnosticExport",
+            "_on_metadata_diagnostic_progress": "onMetadataDiagnosticProgress",
+            "_on_metadata_diagnostic_finished": "onMetadataDiagnosticFinished",
+            "_on_metadata_diagnostic_error": "onMetadataDiagnosticError",
+            "_clear_metadata_diagnostic_references": "startMetadataDiagnosticExport (finished handler)",
         }.items()},
     },
 }

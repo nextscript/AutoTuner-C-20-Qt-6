@@ -225,6 +225,12 @@ private:
     void renderCfgToPreview(const gguf::ModelEntry &entry, const profiles::ModelProfile &profile,
                             const tuning::TunedConfig &cfg);
     void showDiagnosticReport();
+    // Diagnose dialog actions: redacted support report, full metadata inventory.
+    void saveSupportReport();
+    bool startMetadataDiagnosticExport();
+    void onMetadataDiagnosticProgress(int completed, int total, const QString &name);
+    void onMetadataDiagnosticFinished(const QString &path, int count);
+    void onMetadataDiagnosticError(const QString &message);
 
     // ---- control API
     bool configureControlApi();
@@ -463,6 +469,7 @@ private:
     QHash<QWidget *, bool> m_benchmarkLockedStates;
     QPushButton *m_btnOcr = nullptr;
     QThread *m_ocrThread = nullptr;
+    QThread *m_diagnosticThread = nullptr; // full metadata scan (_MetadataDiagnosticWorker)
     std::shared_ptr<ocr::OcrJobRunner> m_ocrWorkerRunner; // runner of the active prepare/run worker
     bool m_ocrWorkerIsRun = false;
     std::shared_ptr<ocr::OcrJobRunner> m_ocrPreparedRunner;

@@ -3,8 +3,7 @@
 // used by `--diagnose` (DiagnosticWarning, audit_model_metadata,
 // format_diagnostic_report, find_model_by_substring).
 //
-// The shareable support report (format_support_report / write_support_report)
-// is consumed by the GUI and is ported together with it (stage 6).
+// The shareable support report lives in diagnostics/SupportReport.h.
 
 #include "gguf/ModelEntry.h"
 

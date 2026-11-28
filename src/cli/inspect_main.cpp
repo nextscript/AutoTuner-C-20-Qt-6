@@ -9,6 +9,7 @@
 
 #include "core/AppPaths.h"
 #include "core/PyCompat.h"
+#include "diagnostics/MetadataInventory.h"
 #include "gguf/GgufReader.h"
 #include "gguf/MetadataCache.h"
 #include "gguf/ModelScanner.h"
@@ -534,6 +535,25 @@ int cmdForks(const QStringList &queries, const QString &llamaCppDir, const QStri
 
 // performance_report.build_performance_report_html over the saved benchmark
 // results (settings::listPerformanceRunResults), written to --out or stdout.
+// get_metadata.write_metadata_report: the Diagnose "Scan all model metadata"
+// inventory of every GGUF header below the given folders.
+int cmdMetadataReport(const QStringList &args, const QString &out)
+{
+    if (args.isEmpty() || out.isEmpty()) {
+        std::fprintf(stderr, "usage: autotuner-inspect metadata-report <models-folder>... --out <file.md>\n");
+        return 2;
+    }
+    try {
+        const auto result = diagnostics::writeMetadataReport(args, out);
+        std::printf("Done: %d file(s) -> %s\n", result.count,
+                    QDir::toNativeSeparators(result.path).toLocal8Bit().constData());
+    } catch (const std::exception &exc) {
+        std::fprintf(stderr, "error: %s\n", exc.what());
+        return 1;
+    }
+    return 0;
+}
+
 int cmdReport(const QString &out, bool publicReport, const QString &generated)
 {
     QDateTime when = QDateTime::currentDateTimeUtc();
@@ -616,7 +636,7 @@ int main(int argc, char *argv[])
                                QStringLiteral("type"));
     QCommandLineOption maxCandOpt(QStringLiteral("max-candidates"), QStringLiteral("benchmark: candidate budget."),
                                   QStringLiteral("n"));
-    QCommandLineOption outOpt(QStringLiteral("out"), QStringLiteral("report: output file (default: stdout)."),
+    QCommandLineOption outOpt(QStringLiteral("out"), QStringLiteral("report/metadata-report: output file (default: stdout)."),
                               QStringLiteral("file"));
     QCommandLineOption publicOpt(QStringLiteral("public"), QStringLiteral("report: path-redacted public variant."));
     QCommandLineOption generatedOpt(QStringLiteral("generated"),
@@ -664,6 +684,8 @@ int main(int argc, char *argv[])
                             parser.value(typeOpt), parser.value(maxCandOpt));
     if (command == QLatin1String("report"))
         return cmdReport(parser.value(outOpt), parser.isSet(publicOpt), parser.value(generatedOpt));
+    if (command == QLatin1String("metadata-report"))
+        return cmdMetadataReport(positional, parser.value(outOpt));
     if (command == QLatin1String("settings"))
         return cmdSettings();
     if (command == QLatin1String("system"))

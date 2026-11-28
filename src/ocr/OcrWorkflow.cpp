@@ -465,25 +465,7 @@ QStringList redactCommand(const QStringList &command)
 
 QStringList pySplitlines(const QString &text)
 {
-    QStringList lines;
-    QString current;
-    const qsizetype n = text.size();
-    for (qsizetype i = 0; i < n; ++i) {
-        const char16_t c = text[i].unicode();
-        const bool boundary = c == u'\n' || c == u'\r' || c == u'\v' || c == u'\f' || c == 0x1c || c == 0x1d || c == 0x1e
-            || c == 0x85 || c == 0x2028 || c == 0x2029;
-        if (!boundary) {
-            current += text[i];
-            continue;
-        }
-        if (c == u'\r' && i + 1 < n && text[i + 1] == QLatin1Char('\n'))
-            ++i;
-        lines << current;
-        current.clear();
-    }
-    if (!current.isEmpty())
-        lines << current;
-    return lines;
+    return py::splitlines(text);
 }
 
 QString stripGroundingMarkup(const QString &textIn)

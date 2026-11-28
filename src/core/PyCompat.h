@@ -7,7 +7,9 @@
 
 #include <nlohmann/json.hpp>
 
+#include <QByteArray>
 #include <QString>
+#include <QStringList>
 
 #include <optional>
 #include <string>
@@ -60,6 +62,14 @@ QString casefold(const QString &text);
 bool less(const QString &a, const QString &b);
 // Python html.escape(text, quote=True).
 QString htmlEscape(const QString &text);
+// Python str.splitlines() (all Unicode line boundaries, CRLF as one).
+QStringList splitlines(const QString &text);
+// Python bytes.decode("utf-8", errors="replace"): one U+FFFD per maximal
+// invalid subpart (Qt's decoder emits one per byte).
+QString decodeUtf8Replace(const char *data, qsizetype size);
+inline QString decodeUtf8Replace(const QByteArray &bytes) { return decodeUtf8Replace(bytes.constData(), bytes.size()); }
+// Python len(str): number of code points.
+qsizetype codePointCount(const QString &text);
 
 inline QString q(const std::string &s) { return QString::fromUtf8(s.data(), qsizetype(s.size())); }
 inline std::string s(const QString &q) { return q.toUtf8().toStdString(); }

@@ -73,6 +73,17 @@ Interpretation: building the report itself is negligible on both sides. The nati
 
 Remaining difference: nlohmann `ordered_json` parses this file in ≈ 99 ms (`nlohmann::json`: 55 ms), CPython's C parser in 21 ms. It is paid once per process start or external change of the file; the largest object has 118 keys, so the ordered map does not degrade quadratically.
 
+## Metadata inventory (6k)
+
+Measured on 2026-11-28, preset `ci` (Release), metadata cache off on both sides (`AUTOTUNER_METADATA_CACHE=off`), warm OS file cache, 3 runs each: the user's model folder with 70 GGUF files, 852 KB of Markdown, byte-identical output.
+
+| | Python | Native |
+|---|---:|---:|
+| `write_metadata_report` (scan + format + write) | 5.62 s (inside the process; imports 0.06 s) | – |
+| Whole process | 5.76–5.82 s | **0.18 s** (`autotuner-inspect metadata-report`) |
+
+Both read only the KV and tensor-info sections with the same bounded worker count; the difference is the header parsing itself (Python decodes every array element and tensor record in the interpreter). With a warm metadata cache, as in the GUI after a scan, both sides skip the parsing.
+
 ## Measurement script (short version)
 ```python
 # Alternating, 5 runs each after one warm-up, both as a fresh process:

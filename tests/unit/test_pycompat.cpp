@@ -9,6 +9,23 @@ using namespace autotuner;
 class PyCompatTest : public QObject {
     Q_OBJECT
 private slots:
+    void utf8ReplaceLikePython()
+    {
+        // Expected values printed by CPython 3.13: bytes.decode("utf-8", "replace").
+        const auto decode = [](const QByteArray &b) { return py::decodeUtf8Replace(b).toUcs4(); };
+        const uint r = 0xFFFD;
+        QCOMPARE(decode("\xe2\x82"), (QList<uint>{r}));
+        QCOMPARE(decode("\xf0\x80"), (QList<uint>{r, r}));
+        QCOMPARE(decode("\xed\xa0\x80"), (QList<uint>{r, r, r}));
+        QCOMPARE(decode("\xc0\xaf"), (QList<uint>{r, r}));
+        QCOMPARE(decode("\xf4\x90\x80\x80"), (QList<uint>{r, r, r, r}));
+        QCOMPARE(decode("a\xf0\x9f\x98" "b"), (QList<uint>{uint('a'), r, uint('b')}));
+        QCOMPARE(decode("\xe0\xa0\x80"), (QList<uint>{0x800}));
+        QCOMPARE(decode("\xf0\x9f\x98\x80!"), (QList<uint>{0x1F600, uint('!')}));
+        QCOMPARE(decode("\xff"), (QList<uint>{r}));
+        QCOMPARE(decode(QByteArray()), QList<uint>{});
+    }
+
     void intCoercion()
     {
         QCOMPARE(py::toInt(Json(true)).value(), 1LL);

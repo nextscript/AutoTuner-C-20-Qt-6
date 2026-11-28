@@ -29,10 +29,13 @@
 #include <QMessageBox>
 #include <QProgressBar>
 #include <QPushButton>
+#include <QSemaphore>
 #include <QSignalSpy>
 #include <QSpinBox>
+#include <QStatusBar>
 #include <QTemporaryDir>
 #include <QTextEdit>
+#include <QThread>
 #include <QTest>
 #include <QTimer>
 #include <QTreeWidget>
@@ -591,6 +594,138 @@ private slots:
         const Json m = Json::parse(manifest.readAll().toStdString());
         QCOMPARE(m["status"].get<std::string>(), std::string("failed"));
 
+        ThemeManager::setInstance(nullptr);
+    }
+
+    // Diagnose dialog: hint, "Save support report", "Scan all model metadata…"
+    // (confirmation, background scan, completion question), close guard.
+    void diagnoseSupportAndMetadataActions()
+    {
+        ThemeManager theme(resourceDir(QStringLiteral("assets/themes")),
+                           QStringLiteral(AUTOTUNER_TEST_FIXTURES "/empty-user-themes"));
+        ThemeManager::setInstance(&theme);
+        LanguageManager language(resourceDir(QStringLiteral("assets/languages")),
+                                 QStringLiteral(AUTOTUNER_TEST_FIXTURES "/empty-user-languages"));
+        MainWindow window(m_dir.path(), m_dir.path(), &language, &theme, false);
+        const QString models = QStringLiteral(AUTOTUNER_TEST_FIXTURES "/gguf-ocr");
+        window.m_modelPaths = {settings::PathEnabled{models, true}};
+        window.m_allEntries = gguf::scanModels(models);
+        QVERIFY(!window.m_allEntries.isEmpty());
+        window.m_currentEntry = window.m_allEntries.front();
+
+        // Nothing configured: the scan is refused before any question.
+        {
+            const auto saved = window.m_modelPaths;
+            window.m_modelPaths.clear();
+            QString seen;
+            QTimer t;
+            connect(&t, &QTimer::timeout, this, [&] {
+                if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                    seen = box->text();
+                    box->accept();
+                }
+            });
+            t.start(20);
+            QVERIFY(!window.startMetadataDiagnosticExport());
+            QCOMPARE(seen, QStringLiteral("No active model folders are configured."));
+            window.m_modelPaths = saved;
+        }
+
+        QStringList boxes;
+        QString hint, metadataText;
+        int step = 0;
+        QTimer drive;
+        connect(&drive, &QTimer::timeout, this, [&] {
+            QWidget *modal = QApplication::activeModalWidget();
+            if (auto *box = qobject_cast<QMessageBox *>(modal)) {
+                boxes << box->windowTitle() + QStringLiteral(" | ") + box->text();
+                if (box->windowTitle() == QLatin1String("Scan every GGUF header?"))
+                    box->button(QMessageBox::Yes)->click();
+                else
+                    box->button(QMessageBox::Close)->click(); // never open an editor on the desktop
+                return;
+            }
+            auto *dialog = qobject_cast<QDialog *>(modal);
+            if (dialog == nullptr || !dialog->windowTitle().startsWith(QString::fromUtf8("Diagnose — ")))
+                return;
+            QPushButton *support = nullptr, *metadata = nullptr;
+            for (auto *b : dialog->findChildren<QPushButton *>()) {
+                if (b->text() == QLatin1String("Save support report"))
+                    support = b;
+                else if (b->text().startsWith(QLatin1String("Scan all model metadata"))
+                         || b->text().startsWith(QLatin1String("Metadata scan running")))
+                    metadata = b;
+            }
+            if (!support || !metadata)
+                return;
+            if (const auto labels = dialog->findChildren<QLabel *>(); !labels.isEmpty())
+                hint = labels.back()->text();
+            if (step == 0) {
+                step = 1;
+                // Clicks open nested modal loops: run them outside this timer slot.
+                QTimer::singleShot(0, support, &QPushButton::click);
+            } else if (step == 1 && boxes.size() == 1) {
+                step = 2;
+                QTimer::singleShot(0, metadata, [&, metadata] {
+                    metadata->click();
+                    metadataText = metadata->text();
+                });
+            } else if (step == 2 && boxes.size() == 3) {
+                step = 3;
+                dialog->reject();
+            }
+        });
+        drive.start(20);
+        window.showDiagnosticReport();
+        QTRY_COMPARE_WITH_TIMEOUT(step, 3, 15000);
+        drive.stop();
+        QTRY_VERIFY(window.m_diagnosticThread == nullptr);
+
+        QVERIFY(hint.startsWith(QStringLiteral("Support report creates a redacted, shareable system/model summary.")));
+        QCOMPARE(metadataText, QString::fromUtf8("Metadata scan running…"));
+        QCOMPARE(boxes.size(), 3);
+        QVERIFY2(boxes[0].startsWith(QStringLiteral("Support report saved | Saved a redacted report with %1 model(s):\n")
+                                         .arg(window.m_allEntries.size())),
+                 qPrintable(boxes[0]));
+        QVERIFY(boxes[1].startsWith(QStringLiteral("Scan every GGUF header? | Scan all GGUF files below 1 active model folder(s)")));
+        QVERIFY2(boxes[2].startsWith(QStringLiteral("Metadata report complete | Scanned ")), qPrintable(boxes[2]));
+
+        const QDir reports(QDir(m_dir.path()).filePath(QStringLiteral("reports")));
+        const QStringList support = reports.entryList({QStringLiteral("AutoTuner-support-*.txt")}, QDir::Files);
+        const QStringList inventory = reports.entryList({QStringLiteral("AutoTuner-model-metadata-*.md")}, QDir::Files);
+        QCOMPARE(support.size(), 1);
+        QCOMPARE(inventory.size(), 1);
+        QFile report(reports.filePath(support.front()));
+        QVERIFY(report.open(QIODevice::ReadOnly));
+        const QByteArray text = report.readAll();
+        QVERIFY(text.contains(QStringLiteral("Models: %1").arg(window.m_allEntries.size()).toUtf8()));
+        QVERIFY(text.contains("Configured active roots: 1"));
+        QVERIFY(!text.contains(models.toUtf8()) && !text.contains(QDir::toNativeSeparators(models).toUtf8()));
+        QFile md(reports.filePath(inventory.front()));
+        QVERIFY(md.open(QIODevice::ReadOnly));
+        QVERIFY(md.readAll().startsWith("# GGUF model metadata inventory"));
+        QVERIFY(window.m_status->currentMessage().startsWith(QString::fromUtf8("Metadata report complete — ")));
+
+        // While a scan runs, closing is refused with Python's message.
+        QSemaphore release;
+        window.m_diagnosticThread = QThread::create([&release] { release.acquire(); });
+        window.m_diagnosticThread->start();
+        QString refused;
+        QTimer info;
+        connect(&info, &QTimer::timeout, this, [&] {
+            if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                refused = box->windowTitle();
+                box->accept();
+            }
+        });
+        info.start(20);
+        QCloseEvent close;
+        window.closeEvent(&close);
+        QVERIFY(!close.isAccepted());
+        QCOMPARE(refused, QStringLiteral("Metadata scan in progress"));
+        info.stop();
+        release.release();
+        // The destructor waits for and deletes the thread.
         ThemeManager::setInstance(nullptr);
     }
 };

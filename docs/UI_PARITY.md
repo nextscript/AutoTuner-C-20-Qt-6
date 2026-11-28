@@ -2,7 +2,7 @@
 
 **Status at stage 6b:** `AutoTuner.exe` (WIN32 subsystem, icon, Qt DLLs deployed) starts the native main window. The core flow has been checked with real data (42 models, RTX 5060 Ti, fork `b16_cuda_tritq_vllm_llama.cpp`): start, scan, hardware detection, model selection, configuration preview, launch of a real llama-server, `/health` → ready (✓ in the server switcher), stop, quit with a confirmation prompt while a server is running. Afterwards no process was left behind. The log lines of the launch path match the format of the Python original.
 
-**Not** yet ported (the corresponding buttons are absent from the window instead of sitting there without function): update buttons, support report, log viewer. OCR (📄 next to Launch, double-click on an OCR model) is ported. The performance test (🚀) and the performance report (📊, in-app analysis plus the global HTML report in `<data>/reports`) are ported. Tray icon/hide-on-close, the control API and the settings dialog (incl. theme selection/editor, profile export/import, Windows system menu "About AutoTuner"/"Settings…") are ported. Measured benchmark profiles (`source: measured-*`) apply when their environment fingerprint (binary, build, backend, hardware, quality axes, baseline) matches the active environment, exactly as in Python.
+**Not** yet ported (the corresponding buttons are absent from the window instead of sitting there without function): update buttons, log viewer. OCR (📄 next to Launch, double-click on an OCR model) is ported. The Diagnose dialog has Python's hint and both actions ("Save support report", "Scan all model metadata…"). The performance test (🚀) and the performance report (📊, in-app analysis plus the global HTML report in `<data>/reports`) are ported. Tray icon/hide-on-close, the control API and the settings dialog (incl. theme selection/editor, profile export/import, Windows system menu "About AutoTuner"/"Settings…") are ported. Measured benchmark profiles (`source: measured-*`) apply when their environment fingerprint (binary, build, backend, hardware, quality axes, baseline) matches the active environment, exactly as in Python.
 
 The complete, automatically generated list of all literally labelled UI elements (buttons, actions, labels, titles, tooltips, menus) is in [`inventory/UI_STRINGS.md`](inventory/UI_STRINGS.md): 249 elements. This is a **lower bound**, because labels assembled via helper functions or f-strings do not appear there.
 
@@ -29,7 +29,7 @@ The complete, automatically generated list of all literally labelled UI elements
 |---|---|---|
 | `_ScanWorker` | Model scan | ✅ QtConcurrent worker in `MainWindow::startScan` |
 | `_HwDetectWorker` | Hardware detection | ✅ QtConcurrent (`startHardwareDetection`, `sysinfoAsync`, 6 s interval) |
-| `_MetadataDiagnosticWorker` | Metadata diagnostics | ⛔ |
+| `_MetadataDiagnosticWorker` | Metadata diagnostics | ✅ `MainWindowModels.cpp` (`QThread::create`, progress in the status bar, completion question, close guard "Metadata scan in progress"; `test_benchmark_gui`) |
 | `_ServerProbeWorker` | Server probe | ✅ `gui/ServerProbe` (asynchronous, same timeouts) |
 | `_UpdateWorker`, `_BinaryUpdateWorker` | App and llama.cpp updates | ⛔ |
 | `_PerformanceTuneWorker` | Benchmark | ✅ `QThread::create` + `BenchmarkSuiteRunner`; each llama-server runs via `ServerProcess` on its own event-loop thread |

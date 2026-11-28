@@ -9,7 +9,7 @@ Everything else is `open` - not yet available in the native build.
 
 | Module | Symbols | Ported | Open |
 |---|---:|---:|---:|
-| `qt_launcher.py` | 461 | 54 | 407 |
+| `qt_launcher.py` | 461 | 64 | 397 |
 | `tuner.py` | 98 | 98 | 0 |
 | `auto_tuner.py` | 51 | 49 | 2 |
 | `app_settings.py` | 149 | 137 | 12 |
@@ -20,7 +20,7 @@ Everything else is `open` - not yet available in the native build.
 | `performance_target.py` | 6 | 5 | 1 |
 | `control_api.py` | 62 | 0 | 62 |
 | `ocr_workflow.py` | 51 | 51 | 0 |
-| `diagnostics.py` | 11 | 6 | 5 |
+| `diagnostics.py` | 11 | 11 | 0 |
 | `localization.py` | 27 | 16 | 11 |
 | `theme_manager.py` | 20 | 13 | 7 |
 | `theme_dialog.py` | 14 | 0 | 14 |
@@ -31,7 +31,7 @@ Everything else is `open` - not yet available in the native build.
 | `single_instance.py` | 14 | 0 | 14 |
 | `startup_manager.py` | 16 | 0 | 16 |
 | `qt_log_viewer.py` | 7 | 0 | 7 |
-| `get_metadata.py` | 8 | 0 | 8 |
+| `get_metadata.py` | 8 | 7 | 1 |
 | `inspect_context_capacity.py` | 2 | 0 | 2 |
 | `merge_mtp_head.py` | 5 | 0 | 5 |
 | `fix_gemma_assistant_arch.py` | 3 | 0 | 3 |
@@ -39,7 +39,7 @@ Everything else is `open` - not yet available in the native build.
 | `verify_auto_matrix.py` | 2 | 0 | 2 |
 | `publish_benchmarks.py` | 2 | 0 | 2 |
 | `build_exe.py` | 4 | 0 | 4 |
-| **total** | **1283** | **615** | **668** |
+| **total** | **1283** | **637** | **646** |
 
 ## qt_launcher.py
 
@@ -176,9 +176,9 @@ Everything else is `open` - not yet available in the native build.
 | `_ScanWorker` | class | `qt_launcher.py:2741` | open |  |
 | `_ScanWorker.__init__` | method | `qt_launcher.py:2745` | open |  |
 | `_ScanWorker.run` | method | `qt_launcher.py:2750` | open |  |
-| `_MetadataDiagnosticWorker` | class | `qt_launcher.py:2783` | open |  |
-| `_MetadataDiagnosticWorker.__init__` | method | `qt_launcher.py:2788` | open |  |
-| `_MetadataDiagnosticWorker.run` | method | `qt_launcher.py:2793` | open |  |
+| `_MetadataDiagnosticWorker` | class | `qt_launcher.py:2783` | ported | MainWindowModels.cpp metadata thread (QThread::create) |
+| `_MetadataDiagnosticWorker.__init__` | method | `qt_launcher.py:2788` | ported | MainWindowModels.cpp metadata thread |
+| `_MetadataDiagnosticWorker.run` | method | `qt_launcher.py:2793` | ported | MainWindowModels.cpp metadata thread |
 | `_UpdateWorker` | class | `qt_launcher.py:2811` | open |  |
 | `_UpdateWorker.__init__` | method | `qt_launcher.py:2841` | open |  |
 | `_UpdateWorker._find_git_root` | method | `qt_launcher.py:2873` | open |  |
@@ -426,13 +426,13 @@ Everything else is `open` - not yet available in the native build.
 | `MainWindow._on_expert_mode_changed` | method | `qt_launcher.py:11289` | open |  |
 | `MainWindow._on_expert_state_changed` | method | `qt_launcher.py:11292` | open |  |
 | `MainWindow._on_expert_reset` | method | `qt_launcher.py:11346` | open |  |
-| `MainWindow._show_diagnostic_report` | method | `qt_launcher.py:11390` | open |  |
-| `MainWindow._save_support_report` | method | `qt_launcher.py:11464` | open |  |
-| `MainWindow._start_metadata_diagnostic_export` | method | `qt_launcher.py:11496` | open |  |
-| `MainWindow._on_metadata_diagnostic_progress` | method | `qt_launcher.py:11557` | open |  |
-| `MainWindow._on_metadata_diagnostic_finished` | method | `qt_launcher.py:11562` | open |  |
-| `MainWindow._on_metadata_diagnostic_error` | method | `qt_launcher.py:11575` | open |  |
-| `MainWindow._clear_metadata_diagnostic_references` | method | `qt_launcher.py:11580` | open |  |
+| `MainWindow._show_diagnostic_report` | method | `qt_launcher.py:11390` | ported | MainWindow::showDiagnosticReport |
+| `MainWindow._save_support_report` | method | `qt_launcher.py:11464` | ported | MainWindow::saveSupportReport |
+| `MainWindow._start_metadata_diagnostic_export` | method | `qt_launcher.py:11496` | ported | MainWindow::startMetadataDiagnosticExport |
+| `MainWindow._on_metadata_diagnostic_progress` | method | `qt_launcher.py:11557` | ported | MainWindow::onMetadataDiagnosticProgress |
+| `MainWindow._on_metadata_diagnostic_finished` | method | `qt_launcher.py:11562` | ported | MainWindow::onMetadataDiagnosticFinished |
+| `MainWindow._on_metadata_diagnostic_error` | method | `qt_launcher.py:11575` | ported | MainWindow::onMetadataDiagnosticError |
+| `MainWindow._clear_metadata_diagnostic_references` | method | `qt_launcher.py:11580` | ported | MainWindow::startMetadataDiagnosticExport (finished handler) |
 | `MainWindow._show_performance_analysis` | method | `qt_launcher.py:11588` | ported | MainWindow::showPerformanceAnalysis |
 | `MainWindow._is_benchmarkable_entry` | method | `qt_launcher.py:11616` | open |  |
 | `MainWindow._benchmark_model_options` | method | `qt_launcher.py:11628` | open |  |
@@ -1230,11 +1230,11 @@ Everything else is `open` - not yet available in the native build.
 | `audit_model_metadata` | function | `diagnostics.py:102` | ported | diagnostics::auditModelMetadata |
 | `format_diagnostic_report` | function | `diagnostics.py:219` | ported | diagnostics::formatDiagnosticReport |
 | `find_model_by_substring` | function | `diagnostics.py:340` | ported | diagnostics::findModelBySubstring |
-| `_tail_text` | function | `diagnostics.py:356` | open |  |
-| `_redact_support_text` | function | `diagnostics.py:370` | open |  |
-| `_format_system_support` | function | `diagnostics.py:425` | open |  |
-| `format_support_report` | function | `diagnostics.py:455` | open |  |
-| `write_support_report` | function | `diagnostics.py:529` | open |  |
+| `_tail_text` | function | `diagnostics.py:356` | ported | diagnostics::supportTailText |
+| `_redact_support_text` | function | `diagnostics.py:370` | ported | diagnostics::redactSupportText |
+| `_format_system_support` | function | `diagnostics.py:425` | ported | diagnostics::formatSystemSupport |
+| `format_support_report` | function | `diagnostics.py:455` | ported | diagnostics::formatSupportReport |
+| `write_support_report` | function | `diagnostics.py:529` | ported | diagnostics::writeSupportReport |
 
 ## localization.py
 
@@ -1416,13 +1416,13 @@ Everything else is `open` - not yet available in the native build.
 
 | Symbol | Kind | Source | Status | Native |
 |---|---|---|---|---|
-| `discover_gguf_files` | function | `get_metadata.py:24` | open |  |
-| `_relative_label` | function | `get_metadata.py:48` | open |  |
-| `_render_value` | function | `get_metadata.py:60` | open |  |
-| `_escape_table` | function | `get_metadata.py:68` | open |  |
-| `format_metadata_markdown` | function | `get_metadata.py:72` | open |  |
-| `write_metadata_report` | function | `get_metadata.py:126` | open |  |
-| `scan_models` | function | `get_metadata.py:151` | open |  |
+| `discover_gguf_files` | function | `get_metadata.py:24` | ported | diagnostics::discoverGgufFiles |
+| `_relative_label` | function | `get_metadata.py:48` | ported | diagnostics::metadataRelativeLabel |
+| `_render_value` | function | `get_metadata.py:60` | ported | diagnostics::renderMetadataValue |
+| `_escape_table` | function | `get_metadata.py:68` | ported | diagnostics::escapeMetadataTable |
+| `format_metadata_markdown` | function | `get_metadata.py:72` | ported | diagnostics::formatMetadataMarkdown |
+| `write_metadata_report` | function | `get_metadata.py:126` | ported | diagnostics::writeMetadataReport |
+| `scan_models` | function | `get_metadata.py:151` | ported | autotuner-inspect metadata-report |
 | `_parse_args` | function | `get_metadata.py:161` | open |  |
 
 ## inspect_context_capacity.py

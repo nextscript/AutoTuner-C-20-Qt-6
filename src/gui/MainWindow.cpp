@@ -39,6 +39,7 @@
 #include <QStackedWidget>
 #include <QStatusBar>
 #include <QTextEdit>
+#include <QThread>
 #include <QTimer>
 #include <QToolBar>
 #include <QTreeWidget>
@@ -103,6 +104,13 @@ MainWindow::MainWindow(const QString &modelsPath, const QString &settingsPath, L
 
 MainWindow::~MainWindow()
 {
+    // closeEvent refuses to close during the metadata scan; a window destroyed
+    // without closing (tests, shutdown) still must not delete a live thread.
+    if (m_diagnosticThread != nullptr) {
+        m_diagnosticThread->wait();
+        delete m_diagnosticThread;
+        m_diagnosticThread = nullptr;
+    }
     releaseWindowsNativeIcons();
 }
 
@@ -931,6 +939,15 @@ void MainWindow::activateFromOtherInstance()
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
+    // The confirmed all-model metadata inventory is still being written.
+    if (m_diagnosticThread != nullptr && m_diagnosticThread->isRunning()) {
+        m_forceQuit = false;
+        QMessageBox::information(this, QStringLiteral("Metadata scan in progress"),
+                                 QStringLiteral("AutoTuner is still writing the confirmed all-model metadata "
+                                                "report. Please wait for it to finish before closing."));
+        event->ignore();
+        return;
+    }
     persistWindowGeometry();
     // Hide-on-close applies only to an ordinary title-bar close; Quit sets m_forceQuit.
     if (settings::getMinimizeOnClose() && !m_forceQuit) {
