@@ -41,8 +41,8 @@ namespace autotuner::gui {
 
 namespace {
 const char *kGithubRepo = "DaWasteh/Auto-Tuner";
-constexpr unsigned kWinSettingsCommandId = 0x1FFE;
-constexpr unsigned kWinAboutCommandId = 0x1FFD;
+[[maybe_unused]] constexpr unsigned kWinSettingsCommandId = 0x1FFE; // Windows system menu only
+[[maybe_unused]] constexpr unsigned kWinAboutCommandId = 0x1FFD;
 } // namespace
 
 void MainWindow::showAbout(QWidget *parent)
