@@ -272,6 +272,15 @@ void MainWindow::buildUi()
         QStringLiteral("These opt-in preferences are shared by source and frozen builds through ~/.autotuner. They do "
                        "not change model tuning, generated llama-server arguments, or per-model Expert overrides.")));
     more->addWidget(settingsButton);
+    auto *aboutButton = new QPushButton(QString::fromUtf8("ℹ About"));
+    m_btnAbout = aboutButton;
+    aboutButton->setObjectName(QStringLiteral("aboutToolbarButton"));
+    connect(aboutButton, &QPushButton::clicked, this, [this] { showAbout(); });
+    aboutButton->setToolTip(settingTooltip(
+        QStringLiteral("Shows the version, project links and a manual update check."),
+        QStringLiteral("The update check reads only the releases of nextscript/AutoTuner-C-20-Qt-6 on GitHub "
+                       "and runs only when you click it; nothing is installed automatically.")));
+    more->addWidget(aboutButton);
     more->hide();
 
     // ── Sysinfo bar

@@ -61,7 +61,7 @@ autotuner-cli --help
 - **Desktop integration:** themes with editor, 8+ UI languages, tray icon, start at login, single instance.
 - **Terminal tools:** `autotuner-cli` (the complete `auto_tuner.py` launcher incl. OCR, `--diagnose` and the `--gui` log viewer) and `autotuner-inspect` (scanner, profiles, configuration and benchmark inspection).
 
-Not ported yet: the self-update functions of the Python version. The detailed status, every known difference to the Python reference and how each part is tested are documented in [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md), [docs/UI_PARITY.md](docs/UI_PARITY.md) and [docs/TEST_REPORT.md](docs/TEST_REPORT.md). Windows is the most thoroughly tested platform; the Linux and macOS packages are built and tested by CI, but the hardware probes on those systems have seen less real-world use — reports are welcome.
+Not ported yet: the automatic self-update of the Python version — the native **ℹ About** window checks for new releases and links to them, installing stays a manual download. The detailed status, every known difference to the Python reference and how each part is tested are documented in [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md), [docs/UI_PARITY.md](docs/UI_PARITY.md) and [docs/TEST_REPORT.md](docs/TEST_REPORT.md). Windows is the most thoroughly tested platform; the Linux and macOS packages are built and tested by CI, but the hardware probes on those systems have seen less real-world use — reports are welcome.
 
 ## Building from source
 
@@ -92,6 +92,13 @@ Thanks to **DaWasteh** and the contributors of the original Auto-Tuner, and to t
 ## Changelog
 
 New entries go on top, one `### <version> - <date>` heading per release. The release workflow publishes the entry of the tagged version as the release description (`scripts/release_notes.py`).
+
+### 5.6.5 - 2026-11-28
+
+- **About window:** new **ℹ About** button right after **⚙ Settings** in the toolbar (also behind Settings → "About AutoTuner" and the Windows title-bar menu). Shows name and version, the project and the original Auto-Tuner by DaWasteh, and links to the GitHub repository and the releases.
+- **Update check:** *Check for updates* asks GitHub for the releases of this repository, without blocking the window. It reports "up to date", a new version with its release notes from this changelog, a release that is still being prepared, or the connection error. It reads the public Git tags and release files instead of the rate-limited GitHub API, sends nothing else and installs nothing.
+- The window follows the selected AutoTuner theme (colours, fonts, icons), also when the theme is changed while it is open.
+- Release builds: Linux and macOS test fixes for the hosted runners (Windows Server version string, temp folder symlinks on macOS, stable floating-point rounding on Apple Silicon).
 
 ### 5.6.4 - 2026-11-28
 

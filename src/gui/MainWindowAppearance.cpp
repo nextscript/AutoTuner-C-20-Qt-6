@@ -8,6 +8,8 @@
 
 #include "gui/MainWindow.h"
 
+#include "gui/AboutDialog.h"
+
 #include "core/AppPaths.h"
 #include "gui/GuiCommon.h"
 #include "gui/SettingsDialog.h"
@@ -40,22 +42,15 @@
 namespace autotuner::gui {
 
 namespace {
-const char *kGithubRepo = "DaWasteh/Auto-Tuner";
 [[maybe_unused]] constexpr unsigned kWinSettingsCommandId = 0x1FFE; // Windows system menu only
 [[maybe_unused]] constexpr unsigned kWinAboutCommandId = 0x1FFD;
 } // namespace
 
 void MainWindow::showAbout(QWidget *parent)
 {
-    QMessageBox dialog(parent ? parent : this);
-    dialog.setWindowTitle(QStringLiteral("About AutoTuner"));
-    dialog.setIcon(QMessageBox::Information);
-    dialog.setTextFormat(Qt::RichText);
-    dialog.setTextInteractionFlags(Qt::TextBrowserInteraction);
-    const QString url = QStringLiteral("https://github.com/%1").arg(QString::fromLatin1(kGithubRepo));
-    dialog.setText(QStringLiteral("<b>AutoTuner</b><br>Version v%1<br><a href=\"%2\">%2</a>")
-                       .arg(QStringLiteral(AUTOTUNER_APP_VERSION), url));
-    dialog.setStandardButtons(QMessageBox::Ok);
+    // Toolbar "ℹ About", Settings → "About AutoTuner" and the Windows system
+    // menu all open the same themed window with the manual update check.
+    AboutDialog dialog(parent ? parent : this);
     dialog.exec();
 }
 

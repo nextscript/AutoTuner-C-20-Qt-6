@@ -135,6 +135,8 @@ if(AUTOTUNER_BUILD_GUI)
     gui/OcrDialogs.cpp
     gui/MainWindowOcr.cpp
     gui/MainWindowBenchmark.cpp
+    gui/AboutDialog.cpp
+    gui/UpdateChecker.cpp
     control/ControlApi.cpp
     control/ControlCatalogue.cpp
   )

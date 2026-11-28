@@ -498,6 +498,7 @@ private:
     QComboBox *m_gpuCombo = nullptr;
     QPushButton *m_btnMore = nullptr;
     QPushButton *m_btnSettings = nullptr;
+    QPushButton *m_btnAbout = nullptr;
     QPushButton *m_btnBenchmark = nullptr;
     QPushButton *m_btnPerformanceAnalysis = nullptr;
     QComboBox *m_languageCombo = nullptr;

@@ -37,4 +37,5 @@ def notes(version: str, text: str) -> str:
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         raise SystemExit("usage: release_notes.py <version>")
-    sys.stdout.write(notes(sys.argv[1], README.read_text(encoding="utf-8")))
+    # Always UTF-8 (the Windows console code page cannot encode every character).
+    sys.stdout.buffer.write(notes(sys.argv[1], README.read_text(encoding="utf-8")).encode("utf-8"))
