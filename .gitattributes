@@ -2,3 +2,5 @@
 *.inc text eol=lf
 # Golden traces and fixtures are compared byte for byte.
 tests/fixtures/** -text
+*.sh text eol=lf
+*.desktop text eol=lf

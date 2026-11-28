@@ -158,6 +158,24 @@ if(AUTOTUNER_BUILD_GUI)
   target_link_libraries(AutoTuner PRIVATE autotuner_gui)
   target_compile_definitions(AutoTuner PRIVATE AUTOTUNER_APP_VERSION="${AUTOTUNER_APP_VERSION}")
   autotuner_set_warnings(AutoTuner)
+  if(APPLE)
+    # AutoTuner.app; the CLI tools and resources are installed into the bundle
+    # (packaging/Packaging.cmake). AUTOTUNER_MACOS_ICNS: optional .icns icon.
+    set_target_properties(AutoTuner PROPERTIES
+      MACOSX_BUNDLE TRUE
+      MACOSX_BUNDLE_BUNDLE_NAME "AutoTuner"
+      MACOSX_BUNDLE_GUI_IDENTIFIER "io.github.nextscript.autotuner"
+      MACOSX_BUNDLE_BUNDLE_VERSION "${AUTOTUNER_APP_VERSION}"
+      MACOSX_BUNDLE_SHORT_VERSION_STRING "${AUTOTUNER_APP_VERSION}"
+      MACOSX_BUNDLE_COPYRIGHT "MIT License")
+    set(AUTOTUNER_MACOS_ICNS "" CACHE FILEPATH "Optional .icns file for AutoTuner.app")
+    if(AUTOTUNER_MACOS_ICNS AND EXISTS "${AUTOTUNER_MACOS_ICNS}")
+      set_source_files_properties("${AUTOTUNER_MACOS_ICNS}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+      target_sources(AutoTuner PRIVATE "${AUTOTUNER_MACOS_ICNS}")
+      get_filename_component(_icns_name "${AUTOTUNER_MACOS_ICNS}" NAME)
+      set_target_properties(AutoTuner PROPERTIES MACOSX_BUNDLE_ICON_FILE "${_icns_name}")
+    endif()
+  endif()
   if(WIN32)
     target_link_libraries(AutoTuner PRIVATE shell32)
     set(AUTOTUNER_RC_NAME "AutoTuner")

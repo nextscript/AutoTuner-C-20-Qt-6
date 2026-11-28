@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=AutoTuner
+GenericName=llama.cpp launcher and tuner
+Comment=Find GGUF models, size them for your hardware and launch llama-server
+Exec=AutoTuner
+Icon=autotuner
+Terminal=false
+Categories=Development;Utility;
+Keywords=llama.cpp;llama-server;GGUF;LLM;
+StartupWMClass=AutoTuner

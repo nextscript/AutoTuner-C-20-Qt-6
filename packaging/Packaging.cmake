@@ -1,8 +1,13 @@
 # Install layout + CPack packaging for the native AutoTuner.
 #
-# Windows artefacts (scripts\package-windows.cmd):
+# Windows artefacts (scripts\package-windows.cmd, CPack):
 #   AutoTuner-<version>-win64-Portable.zip   (flat folder, run AutoTuner.exe)
 #   AutoTuner-<version>-win64-Setup.exe      (NSIS installer)
+# Linux (scripts/package-linux.sh: install + linuxdeploy, own archives):
+#   bin/ + share/autotuner/ -> -linux-x86_64-Portable.tar.gz and -Setup.deb
+# macOS (scripts/package-macos.sh: install + macdeployqt):
+#   AutoTuner.app with the CLI tools in Contents/MacOS and the resources in
+#   Contents/Resources -> -macos-Portable.zip and -Setup.dmg
 #
 # Layout (flat; resourceDir() finds settings/ and assets/ next to the exe):
 #   AutoTuner.exe, autotuner-cli.exe, autotuner-inspect.exe, Qt runtime,
@@ -19,17 +24,18 @@ if(NOT AUTOTUNER_BUILD_GUI)
 endif()
 
 set(_dest ".")
-if(NOT WIN32)
+set(_share ".")
+if(APPLE)
+  set(_dest "AutoTuner.app/Contents/MacOS")
+  set(_share "AutoTuner.app/Contents/Resources")
+elseif(NOT WIN32)
   include(GNUInstallDirs)
   set(_dest "${CMAKE_INSTALL_BINDIR}")
-endif()
-
-install(TARGETS AutoTuner autotuner-cli autotuner-inspect RUNTIME DESTINATION "${_dest}" BUNDLE DESTINATION ".")
-
-set(_share ".")
-if(NOT WIN32)
   set(_share "${CMAKE_INSTALL_DATADIR}/autotuner")
 endif()
+
+install(TARGETS AutoTuner BUNDLE DESTINATION "." RUNTIME DESTINATION "${_dest}")
+install(TARGETS autotuner-cli autotuner-inspect RUNTIME DESTINATION "${_dest}")
 install(DIRECTORY "${AUTOTUNER_RESOURCE_ROOT}/settings/" DESTINATION "${_share}/settings"
         FILES_MATCHING PATTERN "*.yaml" PATTERN "*.yml")
 install(DIRECTORY "${AUTOTUNER_RESOURCE_ROOT}/assets/themes" "${AUTOTUNER_RESOURCE_ROOT}/assets/languages"
@@ -76,7 +82,7 @@ set(CPACK_PACKAGE_NAME "AutoTuner")
 set(CPACK_PACKAGE_VENDOR "AutoTuner for llama.cpp contributors")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "AutoTuner - native llama.cpp launcher and tuner")
 set(CPACK_PACKAGE_VERSION "${AUTOTUNER_APP_VERSION}")
-set(CPACK_PACKAGE_HOMEPAGE_URL "https://github.com/DaWasteh/Auto-Tuner")
+set(CPACK_PACKAGE_HOMEPAGE_URL "https://github.com/nextscript/AutoTuner-C-20-Qt-6")
 set(CPACK_RESOURCE_FILE_LICENSE "${PROJECT_SOURCE_DIR}/LICENSE")
 set(CPACK_PACKAGE_INSTALL_DIRECTORY "AutoTuner Native")
 set(CPACK_PACKAGE_INSTALL_REGISTRY_KEY "AutoTunerNative")
@@ -93,7 +99,7 @@ if(WIN32)
   set(CPACK_NSIS_MUI_UNIICON "${AUTOTUNER_RESOURCE_ROOT}/assets/AutoTuner.ico")
   set(CPACK_NSIS_INSTALLED_ICON_NAME "AutoTuner.exe")
   set(CPACK_NSIS_EXECUTABLES_DIRECTORY ".")
-  set(CPACK_NSIS_URL_INFO_ABOUT "https://github.com/DaWasteh/Auto-Tuner")
+  set(CPACK_NSIS_URL_INFO_ABOUT "https://github.com/nextscript/AutoTuner-C-20-Qt-6")
   set(CPACK_NSIS_MODIFY_PATH OFF)
   set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON) # only a previous native install (own registry key)
   set(CPACK_NSIS_MUI_FINISHPAGE_RUN "AutoTuner.exe")

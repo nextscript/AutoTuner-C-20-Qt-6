@@ -1,60 +1,107 @@
 # AutoTuner — C++20 / Qt 6 Edition
 
-**A native C++20 and Qt 6 port of [DaWasteh's Auto-Tuner](https://github.com/DaWasteh/Auto-Tuner) for managing and optimizing local GGUF models with `llama.cpp`.**
+[![release](https://github.com/nextscript/AutoTuner-C-20-Qt-6/actions/workflows/release.yml/badge.svg)](https://github.com/nextscript/AutoTuner-C-20-Qt-6/actions/workflows/release.yml)
+[![ci](https://github.com/nextscript/AutoTuner-C-20-Qt-6/actions/workflows/ci.yml/badge.svg)](https://github.com/nextscript/AutoTuner-C-20-Qt-6/actions/workflows/ci.yml)
+[![latest release](https://img.shields.io/github/v/release/nextscript/AutoTuner-C-20-Qt-6)](https://github.com/nextscript/AutoTuner-C-20-Qt-6/releases/latest)
 
-AutoTuner helps you find local GGUF models, inspect your hardware, and configure `llama-server` without manually calculating every memory and performance parameter. This edition brings the original project's concept to a C++20 / Qt 6 application with a native desktop interface.
+**A native C++20 and Qt 6 port of [DaWasteh's Auto-Tuner](https://github.com/DaWasteh/Auto-Tuner) for finding, sizing and launching local GGUF models with `llama.cpp`.**
+
+AutoTuner finds your GGUF models, reads your hardware (CPU, RAM, GPUs and their llama.cpp backends) and computes a working `llama-server` command line — context length, KV-cache quantisation, GPU offload and split, threads, batch sizes, speculative decoding, vision projectors — so you do not have to calculate memory budgets by hand. This edition is a complete rewrite in C++20 / Qt 6: one native application, no Python runtime.
 
 > [!IMPORTANT]
-> **Credits and original project:** This project is an independent C++20 / Qt 6 port based on **[Auto-Tuner by DaWasteh](https://github.com/DaWasteh/Auto-Tuner)**. The original design, concepts, and upstream development belong to their respective authors. This port is not an official upstream release.
+> **Credits and original project:** this is an independent C++20 / Qt 6 port of **[Auto-Tuner by DaWasteh](https://github.com/DaWasteh/Auto-Tuner)**. The original design, tuning logic, model profiles and upstream development belong to their authors. This port is not an official upstream release.
 
-## Highlights
+## Download
 
-- **Native C++20 / Qt 6 application** — desktop interface built with Qt 6 instead of the original Python-based UI.
-- **GGUF model discovery** — browse and select locally stored model files.
-- **Hardware-aware configuration** — use information about available CPU, RAM, and GPU resources when preparing a model launch.
-- **`llama.cpp` integration** — configure and launch local models through `llama-server`.
-- **Performance-oriented tuning** — manage settings such as context length, KV cache, GPU offload, thread counts, and batch sizes.
-- **Original Auto-Tuner workflow** — retains the purpose and core approach of the upstream project in a different application stack.
+Get the newest version from the **[Releases page](https://github.com/nextscript/AutoTuner-C-20-Qt-6/releases/latest)**. Every release has an installer ("Setup") and a portable package for each platform:
 
-> **Feature availability:** The original Python project includes additional features and integrations. Support in this port depends on what has been implemented; do not assume complete feature parity with upstream.
+| Platform | Setup | Portable |
+| --- | --- | --- |
+| Windows 10/11 (x64) | `AutoTuner-<version>-win64-Setup.exe` | `AutoTuner-<version>-win64-Portable.zip` |
+| Linux x86_64 (glibc ≥ 2.35, e.g. Ubuntu 22.04+, Debian 12+) | `AutoTuner-<version>-linux-x86_64-Setup.deb` | `AutoTuner-<version>-linux-x86_64-Portable.tar.gz` |
+| macOS 12+ (Apple Silicon and Intel, universal) | `AutoTuner-<version>-macos-universal-Setup.dmg` | `AutoTuner-<version>-macos-universal-Portable.zip` |
 
-## Technology
+`SHA256SUMS.txt` in each release lists the checksums. Qt 6 is bundled in every package; you only need a `llama-server` build from [llama.cpp](https://github.com/ggml-org/llama.cpp) (or a fork such as ik_llama.cpp).
 
-| Component | Technology |
-| --- | --- |
-| Language | C++20 |
-| Desktop UI | Qt 6 |
-| Model format | GGUF |
-| Inference backend | [llama.cpp](https://github.com/ggml-org/llama.cpp) / `llama-server` |
-| Project origin | [DaWasteh/Auto-Tuner](https://github.com/DaWasteh/Auto-Tuner) |
+### Installing
 
-## Getting started
+- **Windows Setup:** run the installer (installs to `Program Files\AutoTuner Native`, optional desktop shortcut, uninstaller in *Apps & features*). **Portable:** unzip anywhere and start `AutoTuner.exe`; `autotuner-cli.exe` and `autotuner-inspect.exe` are in the same folder.
+- **Linux Setup:** `sudo apt install ./AutoTuner-<version>-linux-x86_64-Setup.deb` — installs to `/opt/autotuner`, adds a menu entry and the commands `autotuner`, `autotuner-cli`, `autotuner-inspect`. **Portable:** `tar xzf AutoTuner-<version>-linux-x86_64-Portable.tar.gz`, then `./AutoTuner` or `./autotuner-cli` inside the folder.
+- **macOS Setup:** open the `.dmg` and drag `AutoTuner.app` to *Applications*. **Portable:** unzip and start `AutoTuner.app`. The terminal tools are inside the bundle: `AutoTuner.app/Contents/MacOS/autotuner-cli`. The app is not notarised: on first start right-click → *Open*, or run `xattr -dr com.apple.quarantine /Applications/AutoTuner.app`.
 
-1. Obtain a build of this C++20 / Qt 6 edition from this repository's **Releases** page, if one is available, or build it from source using the instructions provided with this port.
-2. Install or build a compatible `llama-server` from [llama.cpp](https://github.com/ggml-org/llama.cpp).
-3. Open AutoTuner and configure the location of `llama-server` and your GGUF model directory.
-4. Select a model, review its configuration, and launch it.
+User data lives in `~/.autotuner` (Windows: `%USERPROFILE%\.autotuner`) on every platform — settings, favourites, themes, language packs, benchmark results and reports. Uninstalling never removes it.
 
-*Exact build instructions, system requirements, and supported operating systems should be documented according to this port's actual implementation.*
+## Quick start
 
-## Why a C++20 / Qt 6 port?
+1. Install or build `llama-server` from [llama.cpp](https://github.com/ggml-org/llama.cpp).
+2. Start **AutoTuner**, click **📂 Models folder** and add the folder(s) with your GGUF files.
+3. Pick a llama.cpp build (AutoTuner searches the usual locations; `LLAMA_CPP_DIR` or `--server` point it elsewhere).
+4. Select a model, check the preview (memory estimate, command line) and click **Launch**.
 
-This edition focuses on a native desktop implementation, with the goal of reducing UI startup overhead and Python runtime dependencies. Actual startup speed, memory usage, and inference performance depend on the build and system configuration; the port itself does not inherently make model inference faster.
+Terminal launcher (same logic as the GUI):
+
+```bash
+autotuner-cli                                   # interactive model menu
+autotuner-cli --model "Qwen3" --dry-run         # show the tuned command, do not start
+autotuner-cli --model "Llama-3-8B" --yes --gui  # start and stream the log into a window
+autotuner-cli --diagnose qwen                   # metadata diagnostics for matching models
+autotuner-cli --model "GLM-OCR" --ocr-input scan.pdf --ocr-output out/   # OCR a document
+autotuner-cli --help
+```
+
+## What is included
+
+- **Model discovery:** recursive GGUF scan with split files, vision projectors (mmproj), speculative-decoding drafters (incl. MTP heads), metadata cache shared with the Python build; list and tree views, favourites.
+- **Hardware-aware tuning:** CPU/RAM/GPU detection (NVIDIA, AMD, Intel, Apple), llama.cpp device mapping, multi-GPU balance, performance targets (`safe`, `balanced`, `throughput`, `low_vram`), model-family profiles (YAML), expert panel with manual overrides and setting profiles.
+- **Launching:** several `llama-server` instances side by side, health and slot monitoring, graceful stop.
+- **Performance test and report:** measures real prompt/generation throughput for candidate settings, stores the winner as a measured profile, HTML report (also as a path-redacted public version).
+- **OCR workflow:** images, multi-page TIFF, PDF and (with LibreOffice) Office documents page by page through an OCR model; Markdown/text output with a job manifest.
+- **Control API:** local HTTP API and OpenAI-compatible proxy that switches models on demand.
+- **Diagnostics:** per-model metadata report, redacted support report, full GGUF metadata inventory.
+- **Desktop integration:** themes with editor, 8+ UI languages, tray icon, start at login, single instance.
+- **Terminal tools:** `autotuner-cli` (the complete `auto_tuner.py` launcher incl. OCR, `--diagnose` and the `--gui` log viewer) and `autotuner-inspect` (scanner, profiles, configuration and benchmark inspection).
+
+Not ported yet: the self-update functions of the Python version. The detailed status, every known difference to the Python reference and how each part is tested are documented in [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md), [docs/UI_PARITY.md](docs/UI_PARITY.md) and [docs/TEST_REPORT.md](docs/TEST_REPORT.md). Windows is the most thoroughly tested platform; the Linux and macOS packages are built and tested by CI, but the hardware probes on those systems have seen less real-world use — reports are welcome.
+
+## Building from source
+
+Requirements: CMake ≥ 3.24, Ninja, a C++20 compiler (MSVC 2022, GCC 12+, Clang 15+), Qt 6.10 with the modules **Qt PDF** and **Qt Image Formats**. nlohmann/json and yaml-cpp are fetched by CMake.
+
+```bash
+cmake --preset release -DCMAKE_PREFIX_PATH=/path/to/Qt/6.10.3/<platform>
+cmake --build --preset release
+ctest --preset release
+```
+
+Packages: `scripts\package-windows.cmd` (ZIP + NSIS setup), `scripts/package-linux.sh` (portable tar.gz + .deb, uses linuxdeploy), `scripts/package-macos.sh` (portable zip + dmg, uses macdeployqt). The [release workflow](.github/workflows/release.yml) runs exactly these on every push to `main`; pushing a tag `v<version>` publishes the release.
+
+Parity with the Python reference is checked by golden traces: the generators in `tests/parity/` run the unmodified Python code and record its results, the native test suites compare against them (`AUTOTUNER_PYTHON_REPO` points the generators at a checkout of the Python project).
 
 ## Upstream project and attribution
 
-This edition is based on the original open-source project:
-
-**[DaWasteh / Auto-Tuner](https://github.com/DaWasteh/Auto-Tuner)**  
-Original author: **DaWasteh**  
-Original repository: https://github.com/DaWasteh/Auto-Tuner
-
-For the original Python implementation, full upstream documentation, features, and development history, please visit the repository above.
+Based on **[DaWasteh / Auto-Tuner](https://github.com/DaWasteh/Auto-Tuner)** — original author **DaWasteh**. For the original Python implementation, its documentation and development history, visit that repository. The model profiles, themes and language packs in `resources/` are taken from it (see `resources/LICENSE-upstream.txt`).
 
 ## License
 
-The original Auto-Tuner repository is distributed under the **MIT License**. If this port includes or adapts upstream source code, retain its applicable copyright and license notices and include the original license text alongside this port's license information. Check the `LICENSE` file in this repository for the exact terms governing this edition.
+MIT, see [LICENSE](LICENSE). The upstream Auto-Tuner project is MIT-licensed as well (`resources/LICENSE-upstream.txt`). Qt is used under the LGPL-3.0 (dynamically linked); third-party notices ship with every package (`THIRD_PARTY_NOTICES.md`, `licenses/`).
 
 ## Acknowledgments
 
-Thanks to **DaWasteh** and the contributors to the original Auto-Tuner project, and to the developers of **llama.cpp** and **Qt**.
+Thanks to **DaWasteh** and the contributors of the original Auto-Tuner, and to the developers of **llama.cpp** and **Qt**.
+
+## Changelog
+
+New entries go on top, one `### <version> - <date>` heading per release. The release workflow publishes the entry of the tagged version as the release description (`scripts/release_notes.py`).
+
+### 5.6.4 - 2026-11-28
+
+First release of the native C++20 / Qt 6 edition.
+
+- **Packages for Windows, Linux and macOS:** setup and portable version for each platform (`.exe`/`.zip`, `.deb`/`.tar.gz`, `.dmg`/`.zip`), built and published by the new release workflow with SHA-256 checksums.
+- **GUI (`AutoTuner`):** model scan with list/tree view and favourites, hardware detection, tuned preview, multi-server launch and stop, expert panel with setting profiles, GPU balance, tray icon, start at login, settings dialog with theme editor, profile export/import, control API with OpenAI-compatible proxy.
+- **Performance test and report:** measured settings per model and hardware, HTML report and in-app analysis.
+- **OCR workflow:** images, TIFF, PDF and Office documents through OCR models, in the GUI and with `autotuner-cli --ocr-*`.
+- **Diagnostics:** metadata report, redacted support report, full GGUF metadata inventory (`autotuner-inspect metadata-report`).
+- **Terminal launcher (`autotuner-cli`):** the complete `auto_tuner.py` workflow incl. `--diagnose` and the `--gui` log viewer; help and messages identical to the Python version.
+- **Compatibility:** shares `~/.autotuner` (settings, favourites, metadata cache, benchmark results) with the Python build.
+- Not yet included: the self-update functions.

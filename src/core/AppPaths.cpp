@@ -57,7 +57,8 @@ QString resourceDir(const QString &relative)
         const QString exeDir = QCoreApplication::applicationDirPath();
         roots << exeDir << exeDir + QStringLiteral("/..") << exeDir + QStringLiteral("/../..")
               << exeDir + QStringLiteral("/../../..")
-              << exeDir + QStringLiteral("/../Resources"); // macOS bundle
+              << exeDir + QStringLiteral("/../Resources")         // macOS bundle
+              << exeDir + QStringLiteral("/../share/autotuner"); // Linux: bin/ + share/autotuner/
     }
     roots << QStringLiteral(AUTOTUNER_RESOURCE_ROOT_DIR);
     for (const QString &root : roots) {
