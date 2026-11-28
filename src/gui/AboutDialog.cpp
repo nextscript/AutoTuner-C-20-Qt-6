@@ -39,7 +39,9 @@ QLabel *roleLabel(const QString &text, const char *role = nullptr)
 
 } // namespace
 
-AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent), m_checker(new UpdateChecker(kVersion, this))
+AboutDialog::AboutDialog(QWidget *parent)
+    : QDialog(parent), m_checker(new UpdateChecker(kVersion, this)),
+      m_installer(new UpdateInstaller(appDataDir(false) + QStringLiteral("/updates"), this))
 {
     setWindowTitle(QStringLiteral("About AutoTuner"));
     setModal(true);
@@ -88,6 +90,10 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent), m_checker(new Updat
     m_checkButton->setObjectName(QStringLiteral("aboutCheckButton"));
     m_releaseButton = new QPushButton(QStringLiteral("Open release page"));
     m_releaseButton->setObjectName(QStringLiteral("aboutReleaseButton"));
+    m_installButton = new QPushButton(QStringLiteral("Install update"));
+    m_installButton->setObjectName(QStringLiteral("aboutInstallButton"));
+    m_installButton->setAutoDefault(false);
+    actions->addWidget(m_installButton);
     actions->addWidget(m_checkButton);
     actions->addWidget(m_releaseButton);
     actions->addStretch(1);
@@ -140,6 +146,31 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent), m_checker(new Updat
         QDesktopServices::openUrl(QUrl(m_last.releaseUrl.isEmpty() ? m_checker->releasesUrl() : m_last.releaseUrl));
     });
     connect(m_checkButton, &QPushButton::clicked, this, &AboutDialog::startCheck);
+    connect(m_installButton, &QPushButton::clicked, this, [this] {
+        if (m_installer->busy())
+            m_installer->cancel();
+        else
+            startInstall();
+    });
+    connect(m_installer, &UpdateInstaller::progress, this, [this](qint64 received, qint64 total) {
+        if (total > 0) {
+            m_progress->setRange(0, 1000);
+            m_progress->setValue(int(received * 1000 / total));
+            m_statusDetail->setText(QStringLiteral("%1 of %2 MB")
+                                        .arg(double(received) / 1048576.0, 0, 'f', 1)
+                                        .arg(double(total) / 1048576.0, 0, 'f', 1));
+        }
+    });
+    connect(m_installer, &UpdateInstaller::failed, this, [this](const QString &message) {
+        setState(QStringLiteral("error"), QStringLiteral("Update not installed"),
+                 message + QStringLiteral(" Version %1 stays installed.").arg(kVersion));
+    });
+    connect(m_installer, &UpdateInstaller::packageReady, this, [this](const QString &file) {
+        m_readyPackage = file;
+        setState(QStringLiteral("ready"), QStringLiteral("Installing AutoTuner %1").arg(m_last.latestVersion),
+                 QStringLiteral("The package is verified. AutoTuner closes, installs the update and starts again."));
+        accept();
+    });
     connect(m_checker, &UpdateChecker::finished, this, &AboutDialog::showResult);
 
     setState(QStringLiteral("idle"), QStringLiteral("Updates are checked only on request"),
@@ -173,7 +204,10 @@ void AboutDialog::showResult(const UpdateCheckResult &result)
         QString detail = QStringLiteral("You are using %1. ").arg(result.currentVersion);
         if (result.newerVersions.size() > 1)
             detail += QStringLiteral("%1 newer releases: %2. ").arg(result.newerVersions.size()).arg(result.newerVersions.join(QStringLiteral(", ")));
-        detail += QStringLiteral("Download the setup or portable package for your system from the release page.");
+        detail += result.canInstall()
+                      ? QStringLiteral("Install update downloads %1, verifies it and restarts AutoTuner.").arg(result.assetName)
+                      : QStringLiteral("This copy was not installed from a release package; download the setup or "
+                                       "portable package for your system from the release page.");
         setState(QStringLiteral("update"), QStringLiteral("Update available: AutoTuner %1").arg(result.latestVersion), detail);
         if (result.releaseNotes.isEmpty())
             m_notes->setPlainText(QStringLiteral("The release notes could not be loaded; they are on the release page."));
@@ -181,16 +215,20 @@ void AboutDialog::showResult(const UpdateCheckResult &result)
             m_notes->setMarkdown(result.releaseNotes);
         break;
     }
-    case UpdateCheckResult::State::Pending:
-        setState(QStringLiteral("pending"), QStringLiteral("AutoTuner %1 is being prepared").arg(result.latestVersion),
-                 QStringLiteral("The release v%1 has no packages yet. Try again in a few minutes; version %2 stays usable.")
-                     .arg(result.latestVersion, result.currentVersion));
-        break;
     case UpdateCheckResult::State::Error:
         setState(QStringLiteral("error"), QStringLiteral("Update check failed"),
                  result.error + QStringLiteral(" — check the connection and try again."));
         break;
     }
+}
+
+void AboutDialog::startInstall()
+{
+    if (!m_last.canInstall() || m_installer->busy())
+        return;
+    setState(QStringLiteral("downloading"), QString::fromUtf8("Downloading AutoTuner %1…").arg(m_last.latestVersion),
+             m_last.assetName);
+    m_installer->download(m_last);
 }
 
 void AboutDialog::setState(const QString &state, const QString &title, const QString &detail)
@@ -199,11 +237,16 @@ void AboutDialog::setState(const QString &state, const QString &title, const QSt
     m_statusTitle->setText(title);
     m_statusDetail->setText(detail);
     const bool checking = state == QLatin1String("checking");
-    m_progress->setVisible(checking);
-    m_checkButton->setEnabled(!checking);
+    const bool downloading = state == QLatin1String("downloading");
+    if (checking || downloading)
+        m_progress->setRange(0, 0); // busy until the size is known
+    m_progress->setVisible(checking || downloading);
+    m_checkButton->setEnabled(!checking && !downloading);
+    m_installButton->setVisible((state == QLatin1String("update") && m_last.canInstall()) || downloading);
+    m_installButton->setText(downloading ? QStringLiteral("Cancel download") : QStringLiteral("Install update"));
     m_checkButton->setText(state == QLatin1String("idle") ? QStringLiteral("Check for updates") : QStringLiteral("Check again"));
-    const bool update = state == QLatin1String("update");
-    m_releaseButton->setVisible(update || state == QLatin1String("pending"));
+    const bool update = state == QLatin1String("update") || downloading;
+    m_releaseButton->setVisible(update);
     m_notesHeading->setVisible(update);
     m_notes->setVisible(update);
     refreshAppearance();
@@ -231,7 +274,8 @@ void AboutDialog::refreshAppearance()
         pix = QStyle::SP_DialogApplyButton;
     else if (m_state == QLatin1String("update"))
         pix = QStyle::SP_ArrowUp;
-    else if (m_state == QLatin1String("pending") || m_state == QLatin1String("checking"))
+    else if (m_state == QLatin1String("checking") || m_state == QLatin1String("downloading")
+             || m_state == QLatin1String("ready"))
         pix = QStyle::SP_BrowserReload;
     else if (m_state == QLatin1String("error"))
         pix = QStyle::SP_MessageBoxWarning;

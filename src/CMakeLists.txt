@@ -137,6 +137,7 @@ if(AUTOTUNER_BUILD_GUI)
     gui/MainWindowBenchmark.cpp
     gui/AboutDialog.cpp
     gui/UpdateChecker.cpp
+    gui/UpdateInstaller.cpp
     control/ControlApi.cpp
     control/ControlCatalogue.cpp
   )

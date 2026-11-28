@@ -1,5 +1,8 @@
 #include "gui/UpdateChecker.h"
 
+#include <QCoreApplication>
+#include <QDir>
+#include <QFileInfo>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -12,6 +15,7 @@ namespace autotuner::gui {
 
 UpdateChecker::UpdateChecker(QString currentVersion, QObject *parent)
     : QObject(parent), m_current(std::move(currentVersion)),
+      m_kind(detectInstallKind(QCoreApplication::applicationDirPath())),
       m_repoBase(QStringLiteral("https://github.com/%1").arg(QLatin1String(kRepository))),
       m_rawBase(QStringLiteral("https://raw.githubusercontent.com/%1").arg(QLatin1String(kRepository))),
       m_net(new QNetworkAccessManager(this))
@@ -33,6 +37,46 @@ void UpdateChecker::setBaseUrls(const QString &repositoryBase, const QString &ra
 {
     m_repoBase = repositoryBase;
     m_rawBase = rawBase;
+}
+
+QString UpdateChecker::detectInstallKind(const QString &appDir)
+{
+    const QDir dir(appDir);
+#if defined(Q_OS_WIN)
+    if (QFileInfo::exists(dir.filePath(QStringLiteral("Uninstall.exe"))))
+        return QStringLiteral("win-setup");
+    if (QFileInfo(dir.filePath(QStringLiteral("settings"))).isDir() && QFileInfo(dir.filePath(QStringLiteral("assets"))).isDir()
+        && QFileInfo::exists(dir.filePath(QStringLiteral("Qt6Core.dll"))))
+        return QStringLiteral("win-portable");
+#elif defined(Q_OS_MACOS)
+    if (QDir::cleanPath(appDir).endsWith(QLatin1String(".app/Contents/MacOS")))
+        return QStringLiteral("macos-app");
+#else
+    const QString clean = QDir::cleanPath(appDir);
+    if (clean == QLatin1String("/opt/autotuner/usr/bin"))
+        return QStringLiteral("linux-deb");
+    if (clean.endsWith(QLatin1String("/usr/bin")) && !clean.startsWith(QLatin1String("/usr/"))
+        && QFileInfo(dir.filePath(QStringLiteral("../share/autotuner"))).isDir())
+        return QStringLiteral("linux-portable");
+#endif
+    Q_UNUSED(dir);
+    return QStringLiteral("manual");
+}
+
+QString UpdateChecker::assetName(const QString &kind, const QString &version)
+{
+    const QString base = QStringLiteral("AutoTuner-") + version;
+    if (kind == QLatin1String("win-setup"))
+        return base + QStringLiteral("-win64-Setup.exe");
+    if (kind == QLatin1String("win-portable"))
+        return base + QStringLiteral("-win64-Portable.zip");
+    if (kind == QLatin1String("linux-deb"))
+        return base + QStringLiteral("-linux-x86_64-Setup.deb");
+    if (kind == QLatin1String("linux-portable"))
+        return base + QStringLiteral("-linux-x86_64-Portable.tar.gz");
+    if (kind == QLatin1String("macos-app"))
+        return base + QStringLiteral("-macos-universal-Portable.zip"); // the bundle itself, replaced in place
+    return {};
 }
 
 QStringList UpdateChecker::parseTagVersions(const QByteArray &advertisement)
@@ -76,6 +120,18 @@ QStringList UpdateChecker::parseSha256Sums(const QByteArray &text)
     return names;
 }
 
+QHash<QString, QString> UpdateChecker::parseSha256Map(const QByteArray &text)
+{
+    QHash<QString, QString> sums;
+    static const QRegularExpression line(QStringLiteral(R"(^([0-9a-fA-F]{64})\s+\*?(\S.*?)\s*$)"));
+    for (const QString &l : QString::fromUtf8(text).split(QLatin1Char('\n'))) {
+        const auto m = line.match(l);
+        if (m.hasMatch())
+            sums.insert(m.captured(2), m.captured(1).toLower());
+    }
+    return sums;
+}
+
 std::optional<QString> UpdateChecker::changelogEntry(const QString &readme, const QString &version)
 {
     const qsizetype start = readme.indexOf(QStringLiteral("\n## Changelog"));
@@ -100,13 +156,13 @@ std::optional<QString> UpdateChecker::changelogEntry(const QString &readme, cons
     return std::nullopt;
 }
 
-void UpdateChecker::get(const QUrl &url, Done done)
+void UpdateChecker::get(const QUrl &url, Done done, bool head)
 {
     QNetworkRequest request(url);
     request.setTransferTimeout(kTimeoutMs);
     request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("AutoTuner/%1").arg(m_current));
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
-    QNetworkReply *reply = m_net->get(request);
+    QNetworkReply *reply = head ? m_net->head(request) : m_net->get(request);
     connect(reply, &QNetworkReply::finished, this, [reply, done = std::move(done)] {
         reply->deleteLater();
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
@@ -151,17 +207,15 @@ void UpdateChecker::check()
 void UpdateChecker::probe(int index)
 {
     if (index >= m_candidates.size()) {
-        // Newer tags exist, but none has published packages yet (release still building).
-        UpdateCheckResult r;
-        r.state = UpdateCheckResult::State::Pending;
-        r.latestVersion = m_candidates.front();
-        r.releaseUrl = releasesUrl();
-        finish(r);
+        // Newer tags exist, but none has a published package for this system
+        // (e.g. the release workflow is still building): no update yet.
+        finish(UpdateCheckResult{});
         return;
     }
     const QString version = m_candidates[index];
-    get(QUrl(m_repoBase + QStringLiteral("/releases/download/v%1/SHA256SUMS.txt").arg(version)),
-        [this, index, version](bool ok, int status, const QByteArray &body, const QString &error) {
+    const QString download = m_repoBase + QStringLiteral("/releases/download/v%1/").arg(version);
+    get(QUrl(download + QStringLiteral("SHA256SUMS.txt")),
+        [this, index, version, download](bool ok, int status, const QByteArray &body, const QString &error) {
             if (!ok && status == 404) {
                 probe(index + 1);
                 return;
@@ -180,18 +234,57 @@ void UpdateChecker::probe(int index)
             r.newerVersions = m_candidates.mid(index);
             r.assets = parseSha256Sums(body);
             r.releaseUrl = m_repoBase + QStringLiteral("/releases/tag/v%1").arg(version);
-            get(QUrl(m_rawBase + QStringLiteral("/v%1/README.md").arg(version)),
-                [this, r](bool readmeOk, int, const QByteArray &readme, const QString &) mutable {
-                    if (readmeOk) {
-                        const QString text = QString::fromUtf8(readme);
-                        QStringList parts;
-                        for (const QString &v : r.newerVersions)
-                            if (const auto entry = changelogEntry(text, v))
-                                parts << QStringLiteral("### %1\n\n%2").arg(v, *entry);
-                        r.releaseNotes = parts.join(QStringLiteral("\n\n"));
+            r.installKind = m_kind;
+            const QString asset = assetName(m_kind, version);
+            if (asset.isEmpty()) { // not an installed package: offer the release page only
+                found(r);
+                return;
+            }
+            const QString sha = parseSha256Map(body).value(asset);
+            if (sha.isEmpty()) { // the release has no package for this system
+                probe(index + 1);
+                return;
+            }
+            // The package must be downloadable, not only listed (upload still running).
+            get(
+                QUrl(download + asset),
+                [this, index, r, asset, sha, download](bool headOk, int headStatus, const QByteArray &,
+                                                       const QString &headError) mutable {
+                    if (!headOk && headStatus == 404) {
+                        probe(index + 1);
+                        return;
                     }
-                    finish(r);
-                });
+                    if (!headOk) {
+                        UpdateCheckResult e;
+                        e.state = UpdateCheckResult::State::Error;
+                        e.error = !headError.isEmpty()
+                                      ? QStringLiteral("Could not read %1: %2").arg(asset, headError)
+                                      : QStringLiteral("GitHub answered with HTTP %1 for %2").arg(headStatus).arg(asset);
+                        finish(e);
+                        return;
+                    }
+                    r.assetName = asset;
+                    r.assetSha256 = sha;
+                    r.assetUrl = download + asset;
+                    found(r);
+                },
+                true);
+        });
+}
+
+void UpdateChecker::found(UpdateCheckResult r)
+{
+    get(QUrl(m_rawBase + QStringLiteral("/v%1/README.md").arg(r.latestVersion)),
+        [this, r](bool readmeOk, int, const QByteArray &readme, const QString &) mutable {
+            if (readmeOk) {
+                const QString text = QString::fromUtf8(readme);
+                QStringList parts;
+                for (const QString &v : r.newerVersions)
+                    if (const auto entry = changelogEntry(text, v))
+                        parts << QStringLiteral("### %1\n\n%2").arg(v, *entry);
+                r.releaseNotes = parts.join(QStringLiteral("\n\n"));
+            }
+            finish(r);
         });
 }
 

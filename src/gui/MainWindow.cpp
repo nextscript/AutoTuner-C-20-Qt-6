@@ -279,7 +279,7 @@ void MainWindow::buildUi()
     aboutButton->setToolTip(settingTooltip(
         QStringLiteral("Shows the version, project links and a manual update check."),
         QStringLiteral("The update check reads only the releases of nextscript/AutoTuner-C-20-Qt-6 on GitHub "
-                       "and runs only when you click it; nothing is installed automatically.")));
+                       "and runs only when you click it. Install update downloads the package for this system, verifies it and restarts AutoTuner.")));
     more->addWidget(aboutButton);
     more->hide();
 

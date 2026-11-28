@@ -61,7 +61,7 @@ autotuner-cli --help
 - **Desktop integration:** themes with editor, 8+ UI languages, tray icon, start at login, single instance.
 - **Terminal tools:** `autotuner-cli` (the complete `auto_tuner.py` launcher incl. OCR, `--diagnose` and the `--gui` log viewer) and `autotuner-inspect` (scanner, profiles, configuration and benchmark inspection).
 
-Not ported yet: the automatic self-update of the Python version — the native **ℹ About** window checks for new releases and links to them, installing stays a manual download. The detailed status, every known difference to the Python reference and how each part is tested are documented in [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md), [docs/UI_PARITY.md](docs/UI_PARITY.md) and [docs/TEST_REPORT.md](docs/TEST_REPORT.md). Windows is the most thoroughly tested platform; the Linux and macOS packages are built and tested by CI, but the hardware probes on those systems have seen less real-world use — reports are welcome.
+Updates: the **ℹ About** window checks for new releases and installs the right package for your system (setup or portable, Windows, Linux or macOS) after verifying its checksum. The detailed status, every known difference to the Python reference and how each part is tested are documented in [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md), [docs/UI_PARITY.md](docs/UI_PARITY.md) and [docs/TEST_REPORT.md](docs/TEST_REPORT.md). Windows is the most thoroughly tested platform; the Linux and macOS packages are built and tested by CI, but the hardware probes on those systems have seen less real-world use — reports are welcome.
 
 ## Building from source
 
@@ -92,6 +92,12 @@ Thanks to **DaWasteh** and the contributors of the original Auto-Tuner, and to t
 ## Changelog
 
 New entries go on top, one `### <version> - <date>` heading per release. The release workflow publishes the entry of the tagged version as the release description (`scripts/release_notes.py`).
+
+### 5.6.7 - 2026-11-28
+
+- **Automatic update installation:** in **ℹ About**, *Install update* downloads the package that matches how AutoTuner is installed (Windows setup or portable ZIP, Linux .deb or portable archive, macOS app), checks it against the release's `SHA256SUMS.txt`, closes AutoTuner through the normal quit (running servers are asked about first), installs it and starts the new version. The Windows setup asks for administrator rights itself; the Linux .deb is installed with `pkexec apt-get`. A copy that was not installed from a release package (e.g. a build folder) only offers the release page. The last run is logged in `~/.autotuner/updates/install-update.log`.
+- **Updates only when the release is ready:** a new version is reported only when its release contains the package for this system and that package can be downloaded; a tag whose release is still being built is no longer shown.
+- CI: tests adjusted to the hosted runners (macOS message boxes have no title, the Windows runner is elevated).
 
 ### 5.6.6 - 2026-11-28
 

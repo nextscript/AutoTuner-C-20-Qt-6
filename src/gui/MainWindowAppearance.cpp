@@ -52,6 +52,25 @@ void MainWindow::showAbout(QWidget *parent)
     // menu all open the same themed window with the manual update check.
     AboutDialog dialog(parent ? parent : this);
     dialog.exec();
+    if (dialog.readyPackage().isEmpty())
+        return;
+    // Install a verified update: quit through the normal path first (it may
+    // ask about running servers and can be declined), then hand off.
+    if (parent != nullptr && parent != this)
+        if (auto *owner = qobject_cast<QDialog *>(parent))
+            owner->reject();
+    m_forceQuit = true;
+    if (!close()) {
+        m_forceQuit = false;
+        return;
+    }
+    QString error;
+    if (!dialog.installer()->launch(dialog.readyPackage(), dialog.readyKind(), &error)) {
+        QMessageBox::warning(nullptr, QStringLiteral("Update not installed"), error);
+        show();
+        return;
+    }
+    QApplication::quit();
 }
 
 void MainWindow::applyThemeDefinition(const themes::ThemeDefinition &theme)
