@@ -14,6 +14,8 @@
 # Ninja, Xcode command line tools. SKIP_TESTS=1 skips ctest.
 # MACOS_ARCHS overrides the architectures (default "arm64;x86_64").
 set -euo pipefail
+# On GitHub Actions a failing command becomes a visible annotation.
+trap 'echo "::error title=$(basename "$0") line $LINENO::command failed (exit $?): $BASH_COMMAND"' ERR
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
@@ -41,7 +43,7 @@ cmake --preset release -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" -DCMAKE_OSX_ARCHITECTU
   -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 -DAUTOTUNER_MACOS_ICNS="$ROOT/build/AutoTuner.icns"
 cmake --build --preset release
 if [[ "${SKIP_TESTS:-0}" != "1" ]]; then
-  QT_QPA_PLATFORM=offscreen ctest --preset release
+  QT_QPA_PLATFORM=offscreen python3 "$ROOT/scripts/ci_ctest.py" release
 fi
 
 rm -rf "$STAGE" && mkdir -p "$STAGE" "$DIST"

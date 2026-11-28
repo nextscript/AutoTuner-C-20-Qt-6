@@ -23,6 +23,7 @@
 #include <QStatusBar>
 #include <QTimer>
 #include <QTemporaryDir>
+#include <QSystemTrayIcon>
 #include <QTest>
 
 #include <cstdio>
@@ -111,6 +112,8 @@ private slots:
         QVERIFY(!settings::startMinimizedAtLoginIsExplicit());
         ApplicationSettingsDialog d(nullptr);
         QVERIFY(!d.startMinimizedExplicit);
+        if (!QSystemTrayIcon::isSystemTrayAvailable())
+            QSKIP("no notification area (headless/offscreen): hide-on-close is disabled by design");
         QVERIFY(d.minimizeCheckbox->isEnabled()); // Windows/macOS always host a tray
         d.minimizeCheckbox->setChecked(true);
         QVERIFY(d.startMinimizedCheckbox->isChecked());

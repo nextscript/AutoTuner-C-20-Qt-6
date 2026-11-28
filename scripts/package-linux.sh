@@ -12,6 +12,8 @@
 # its Qt plugin are downloaded into build/tools when missing.
 # SKIP_TESTS=1 skips ctest.
 set -euo pipefail
+# On GitHub Actions a failing command becomes a visible annotation.
+trap 'echo "::error title=$(basename "$0") line $LINENO::command failed (exit $?): $BASH_COMMAND"' ERR
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
@@ -29,7 +31,7 @@ echo "AutoTuner ${VERSION}, Qt from ${QT_ROOT_DIR}"
 cmake --preset release -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build --preset release
 if [[ "${SKIP_TESTS:-0}" != "1" ]]; then
-  QT_QPA_PLATFORM=offscreen ctest --preset release
+  QT_QPA_PLATFORM=offscreen python3 "$ROOT/scripts/ci_ctest.py" release
 fi
 
 rm -rf "$STAGE" "$DIST/$NAME" && mkdir -p "$STAGE" "$DIST" "$TOOLS"
@@ -48,7 +50,11 @@ fetch https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/con
 
 ICON_DIR="$ROOT/build/linux-icon"
 mkdir -p "$ICON_DIR"
-convert "$ROOT/resources/assets/AutoTuner.png" -resize 256x256 "$ICON_DIR/autotuner.png"
+if command -v convert >/dev/null; then
+  convert "$ROOT/resources/assets/AutoTuner.png" -resize 256x256 "$ICON_DIR/autotuner.png"
+else # Pillow fallback
+  python3 -c "import sys; from PIL import Image; Image.open(sys.argv[1]).resize((256, 256), Image.LANCZOS).save(sys.argv[2])"     "$ROOT/resources/assets/AutoTuner.png" "$ICON_DIR/autotuner.png"
+fi
 
 export APPIMAGE_EXTRACT_AND_RUN=1
 export QMAKE="$QT_ROOT_DIR/bin/qmake"

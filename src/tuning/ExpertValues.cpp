@@ -176,20 +176,20 @@ TunedConfig &applyExpertValues(TunedConfig &cfg, const Json &vals)
         cfg.loadMode = loadMode;
         cfg.mlock = loadMode == QLatin1String("mlock") || loadMode == QLatin1String("mmap+mlock");
         cfg.noMmap = loadMode == QLatin1String("none") || loadMode == QLatin1String("mlock");
-        const Json &numaJson = getOr(vals, "numa", Json("off"));
+        const Json numaJson = getOr(vals, "numa", Json("off"));
         const QString numa = py::truthy(numaJson) ? pyStrOf(numaJson) : QStringLiteral("off");
         cfg.numa = numa == QLatin1String("off") ? std::nullopt : std::optional<QString>(numa);
         cfg.sampling = expertSamplingFromValues(vals);
         cfg.extraCliFlags = expertExtrasFromValues(vals);
         {
-            const Json &d = getOr(vals, "draft_n_max", Json(cfg.draftNMax));
+            const Json d = getOr(vals, "draft_n_max", Json(cfg.draftNMax));
             const auto n = py::truthy(d) ? py::toInt(d) : std::optional<long long>(0);
             cfg.draftNMax = n ? std::max<long long>(0, *n) : 0;
         }
         cfg.metricsEnabled = py::truthy(getOr(vals, "metrics_enabled", Json(cfg.metricsEnabled)));
         cfg.slotsApiEnabled = py::truthy(getOr(vals, "slots_api_enabled", Json(cfg.slotsApiEnabled)));
         if (truthyKey("parallel_enabled")) {
-            const Json &pc = getOr(vals, "parallel_count", Json(cfg.nParallel));
+            const Json pc = getOr(vals, "parallel_count", Json(cfg.nParallel));
             const auto n = py::truthy(pc) ? py::toInt(pc) : std::optional<long long>(cfg.nParallel);
             if (n)
                 cfg.nParallel = std::max<long long>(1, *n);
@@ -230,14 +230,14 @@ TunedConfig expertCfgFromValues(const TunedConfig &base, const Json &vals)
     cfg.ngl = pyInt(getOr(vals, "ngl", Json(base.ngl)));
     long long nCpu = 0;
     {
-        const Json &v = getOr(vals, "n_cpu_moe", Json(0));
+        const Json v = getOr(vals, "n_cpu_moe", Json(0));
         const auto n = py::truthy(v) ? py::toInt(v) : std::optional<long long>(0);
         nCpu = n.value_or(0);
     }
     cfg.nCpuMoe = nCpu > 0 ? std::optional<long long>(nCpu) : std::nullopt;
     cfg.ropeScaling = has(vals, "rope_scaling") ? py::truthy(vals["rope_scaling"]) : base.ropeScaling;
     {
-        const Json &v = getOr(vals, "rope_factor", Json(base.ropeScaleFactor));
+        const Json v = getOr(vals, "rope_factor", Json(base.ropeScaleFactor));
         const auto f = py::truthy(v) ? py::toFloat(v) : std::optional<double>(1.0);
         cfg.ropeScaleFactor = f ? *f : (base.ropeScaleFactor != 0.0 ? base.ropeScaleFactor : 1.0);
     }

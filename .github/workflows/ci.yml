@@ -17,9 +17,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, ubuntu-24.04, macos-14]
+        os: [windows-2022, ubuntu-24.04, macos-latest]
     steps:
       - uses: actions/checkout@v4
+
+      - name: Compiler problem matchers
+        shell: bash
+        run: echo "::add-matcher::.github/problem-matchers/compilers.json"
 
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
@@ -50,4 +54,11 @@ jobs:
       - name: Test
         env:
           QT_QPA_PLATFORM: offscreen
-        run: ctest --preset ci
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            unset QT_QPA_PLATFORM # the GUI tests use the native platform plugin on Windows
+            python scripts/ci_ctest.py ci
+          else
+            python3 scripts/ci_ctest.py ci
+          fi

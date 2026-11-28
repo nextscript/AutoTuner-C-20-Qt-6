@@ -347,7 +347,7 @@ QString settingsCaption(const Json &candidate, bool pub)
 
 QString winnerSettingsText(const Json *candidate)
 {
-    const Json &settings = candidate != nullptr ? candidateSettings(*candidate) : candidateSettings(Json());
+    const Json settings = candidate != nullptr ? candidateSettings(*candidate) : candidateSettings(Json());
     if (settings.empty())
         return QStringLiteral("—");
     QString t = QStringLiteral("threads ") + getOrDash(settings, "threads") + QStringLiteral(" / batch threads ")

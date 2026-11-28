@@ -183,6 +183,13 @@ class OcrParityTest : public QObject {
     Q_OBJECT
 
 private slots:
+    void initTestCase()
+    {
+#ifndef Q_OS_WIN
+        QSKIP("OCR golden jobs were recorded on Windows (paths, separators)");
+#endif
+    }
+
     void pageRanges()
     {
         for (const auto &c : golden()["page_ranges"]) {

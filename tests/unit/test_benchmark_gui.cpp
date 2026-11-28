@@ -468,13 +468,23 @@ private slots:
         dialog.addPath(QStringLiteral("C:/Docs/a.pdf"));
         dialog.addPath(QStringLiteral("c:\\docs\\A.PDF"));
         dialog.addPath(QStringLiteral("C:/Docs/b.png"));
-        QCOMPARE(dialog.inputList->count(), 2);
+#ifdef Q_OS_WIN
+        QCOMPARE(dialog.inputList->count(), 2); // duplicates by os.path.normcase (case-insensitive)
+#else
+        QCOMPARE(dialog.inputList->count(), 3); // POSIX paths are case-sensitive
+#endif
         dialog.pagesEdit->setText(QStringLiteral(" 1-2 "));
         dialog.formatCombo->setCurrentIndex(1);
         dialog.keepGrounding->setChecked(false);
         dialog.dpiSpin->setValue(150);
         const ocr::OcrJobOptions o = dialog.options();
+#ifdef Q_OS_WIN
         QCOMPARE(o.inputs, (QStringList{QStringLiteral("C:\\Docs\\a.pdf"), QStringLiteral("C:\\Docs\\b.png")}));
+#else
+        QCOMPARE(o.inputs.size(), 3);
+        QCOMPARE(o.inputs.front(), QStringLiteral("C:/Docs/a.pdf"));
+        QCOMPARE(o.inputs.back(), QStringLiteral("C:/Docs/b.png"));
+#endif
         QCOMPARE(o.pageRange, QStringLiteral("1-2"));
         QCOMPARE(o.outputFormat, QStringLiteral("text"));
         QVERIFY(o.stripGrounding);

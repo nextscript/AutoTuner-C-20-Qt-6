@@ -51,7 +51,7 @@ using RE = QRegularExpression;
     return v == QLatin1String("1") || v == QLatin1String("true") || v == QLatin1String("on") || v == QLatin1String("yes");
 }
 
-bool isVirtualAdapter(const QString &lowerName)
+[[maybe_unused]] bool isVirtualAdapter(const QString &lowerName)
 {
     for (const char *skip : {"basic render", "remote display", "hyper-v", "rdp", "microsoft", "mirror"})
         if (lowerName.contains(QLatin1String(skip)))
@@ -137,7 +137,7 @@ QList<GpuInfo> detectNvidia()
     return out ? parseNvidiaSmi(*out) : QList<GpuInfo>{};
 }
 
-QHash<QString, double> nvidiaUtilization()
+[[maybe_unused]] QHash<QString, double> nvidiaUtilization()
 {
     if (QStandardPaths::findExecutable(QStringLiteral("nvidia-smi")).isEmpty())
         return {};

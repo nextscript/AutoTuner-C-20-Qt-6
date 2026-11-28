@@ -1,0 +1,40 @@
+{
+  "problemMatcher": [
+    {
+      "owner": "autotuner-gcc-clang",
+      "pattern": [
+        {
+          "regexp": "^(.+?):(\\d+):(\\d+):\\s+(?:fatal\\s+)?(error|warning):\\s+(.+)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "message": 5
+        }
+      ]
+    },
+    {
+      "owner": "autotuner-msvc",
+      "pattern": [
+        {
+          "regexp": "^(?:\\s*\\d+>)?([^\\s].*?)\\((\\d+)(?:,(\\d+))?\\)\\s*:\\s+(?:fatal\\s+)?(error|warning)\\s+(\\w+\\d+)\\s*:\\s+(.+)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "code": 5,
+          "message": 6
+        }
+      ]
+    },
+    {
+      "owner": "autotuner-linker",
+      "pattern": [
+        {
+          "regexp": "^(.*(?:undefined reference to|Undefined symbols for architecture|ld: error|LNK\\d{4}).*)$",
+          "message": 1
+        }
+      ]
+    }
+  ]
+}

@@ -132,6 +132,9 @@ private slots:
 
     void recordsForModel()
     {
+#ifndef Q_OS_WIN
+        QSKIP("golden filter uses Windows path normalisation (normcase)");
+#endif
         const Json &g = golden()["records_for_model"];
         for (const auto &c : g["cases"]) {
             const Json &e = c["entry"];

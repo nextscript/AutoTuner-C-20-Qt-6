@@ -119,6 +119,9 @@ private slots:
 
     void benchmarkPlanning()
     {
+#ifndef Q_OS_WIN
+        QSKIP("golden plan uses Windows runtime paths");
+#endif
         const Json &g = golden()["benchmark_plan"];
         auto systemOf = [&g](const std::string &key) {
             const Json &s = g["systems"][key];

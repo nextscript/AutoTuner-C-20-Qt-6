@@ -12,6 +12,8 @@
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
+#include <QHostAddress>
+#include <QTcpServer>
 #include <QTest>
 #include <QThread>
 
@@ -112,6 +114,16 @@ BenchmarkResult okResult()
 }
 
 } // namespace
+
+// A loopback port that is free right now. Fixed ports can fall into the
+// ranges Windows reserves for Hyper-V/WSL ("cannot listen"), on CI runners too.
+static int freeLoopbackPort()
+{
+    QTcpServer probe;
+    if (!probe.listen(QHostAddress::LocalHost, 0))
+        return 0;
+    return int(probe.serverPort());
+}
 
 class BenchmarkRuntimeTest : public QObject {
     Q_OBJECT
@@ -290,7 +302,10 @@ private slots:
     // spent the whole 2 s request timeout, on every benchmark candidate.
     void connectCompletesWhenServerListensLate()
     {
-        const int port = 40997;
+#ifndef Q_OS_WIN
+        QSKIP("only the Windows TCP stack retries a refused SYN; elsewhere the refusal is immediate, as in Python");
+#endif
+        const int port = freeLoopbackPort();
         auto process = makeServerProcess({QStringLiteral(AUTOTUNER_FAKE_SERVER), QStringLiteral("--port"),
                                           QString::number(port), QStringLiteral("-a"), QStringLiteral("late")},
                                          {{QStringLiteral("FAKE_LISTEN_DELAY_MS"), QStringLiteral("300")}});
@@ -316,7 +331,7 @@ private slots:
         QElapsedTimer t;
         t.start();
         try {
-            httpRequest(40996, QStringLiteral("GET"), QStringLiteral("/health"), nullptr, 5.0, {});
+            httpRequest(freeLoopbackPort(), QStringLiteral("GET"), QStringLiteral("/health"), nullptr, 5.0, {});
             QFAIL("expected an error");
         } catch (const std::exception &exc) {
             const QString text = QString::fromLocal8Bit(exc.what());
@@ -334,7 +349,7 @@ private slots:
         // A private benchmark server must stop on the graceful signal, not via
         // the 10 s kill escalation (Python stops it in well under a second).
         auto process = makeServerProcess({QStringLiteral(AUTOTUNER_FAKE_SERVER), QStringLiteral("--port"),
-                                          QStringLiteral("40999"), QStringLiteral("-a"), QStringLiteral("x")},
+                                          QString::number(freeLoopbackPort()), QStringLiteral("-a"), QStringLiteral("x")},
                                          {});
         process->start();
         QElapsedTimer wait;

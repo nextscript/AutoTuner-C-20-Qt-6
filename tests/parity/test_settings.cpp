@@ -125,11 +125,6 @@ QList<PathEnabled> pathListArg(const Json &arr)
     return out;
 }
 
-Json strArg(const Json &args, size_t i)
-{
-    return i < args.size() ? args[i] : Json(nullptr);
-}
-
 using Fn = std::function<Json(const Json &)>;
 
 QHash<QString, Fn> dispatch()
@@ -336,6 +331,9 @@ class SettingsParityTest : public QObject {
 private slots:
     void replay()
     {
+#ifndef Q_OS_WIN
+        QSKIP("trace recorded on Windows (os.path normalisation, backslashes)");
+#endif
         QTemporaryDir tmp;
         QVERIFY(tmp.isValid());
         g_root = QFileInfo(tmp.path()).canonicalFilePath();
@@ -457,6 +455,7 @@ private slots:
         for (int i = 0; i < 2000; ++i)
             filler.insert(QStringLiteral("C:/models/folder-%1/%2").arg(i).arg(QString(64, QLatin1Char('x'))));
         setModelTreeCollapsedPaths(filler);
+        setThemeId(QStringLiteral("theme-start")); // readers may start before the first save below
         std::atomic<bool> stop{false};
         std::atomic<int> reads{0};
         std::atomic<int> bad{0};

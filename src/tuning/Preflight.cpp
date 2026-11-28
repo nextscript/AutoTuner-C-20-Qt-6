@@ -244,10 +244,12 @@ QString rocmfpxBlockReason(const ModelEntry &model, const QString &binary, const
         for (const auto &v : *raw)
             if (auto id = py::toInt(v); id && *id >= 100 && *id < 140)
                 seen.insert(int(*id));
-    std::optional<long long> ft = fileType(md);
-    if (ft && !(*ft >= 100 && *ft < 140))
-        ft.reset();
-    if (seen.empty() && !ft)
+    // file_type in the ROCmFPX range 100..139 (two plain values: GCC reports a
+    // false maybe-uninitialized for an optional here).
+    const std::optional<long long> rawFt = fileType(md);
+    const bool hasFt = rawFt.has_value() && *rawFt >= 100 && *rawFt < 140;
+    const long long ftValue = hasFt ? *rawFt : 0;
+    if (seen.empty() && !hasFt)
         return {};
     if (probe.hasMarkers(binary, {kRocmfpxMarker}))
         return {};
@@ -258,9 +260,9 @@ QString rocmfpxBlockReason(const ModelEntry &model, const QString &binary, const
             parts << QStringLiteral("%1 (ggml type %2)").arg(tensorTypes.value(id, QStringLiteral("ROCmFPX"))).arg(id);
         packing = parts.join(QStringLiteral(", "));
     } else {
-        packing = QStringLiteral("file_type %1").arg(*ft);
+        packing = QStringLiteral("file_type %1").arg(ftValue);
     }
-    const QString tier = ft ? fileTypes.value(int(*ft)) : QString();
+    const QString tier = hasFt ? fileTypes.value(int(ftValue)) : QString();
     const QString tierText = tier.isEmpty() ? QString() : QStringLiteral(", tier '%1'").arg(tier);
     QString offending;
     if (!seen.empty()) {
@@ -269,7 +271,7 @@ QString rocmfpxBlockReason(const ModelEntry &model, const QString &binary, const
             ids << QString::number(id);
         offending = ids.join(QLatin1Char('/'));
     } else {
-        offending = QString::number(*ft);
+        offending = QString::number(ftValue);
     }
     return model.name + QStringLiteral(" is quantized with ROCmFPX tensor types (") + packing + tierText
            + QStringLiteral(") that only the ROCmFPX fork of llama.cpp loads (github.com/ROCmFPX/ROCmFPX, legacy "

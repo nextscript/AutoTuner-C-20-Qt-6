@@ -82,7 +82,7 @@ double nowEpoch()
     return double(QDateTime::currentMSecsSinceEpoch()) / 1000.0;
 }
 
-bool isLoopbackHostName(const QString &host, QString *compressed = nullptr)
+[[maybe_unused]] bool isLoopbackHostName(const QString &host, QString *compressed = nullptr)
 {
     QHostAddress addr;
     if (!addr.setAddress(host))

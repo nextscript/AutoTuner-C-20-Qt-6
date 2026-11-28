@@ -55,7 +55,8 @@ bool ServerProbe::submit(const ProbeJob &job)
     if (job.kind == QLatin1String("slots")) {
         QNetworkReply *reply = m_net->get(request(base + QStringLiteral("/slots"), 400));
         connect(reply, &QNetworkReply::finished, this, [this, reply, job] {
-            ProbeResult r{job};
+            ProbeResult r;
+            r.job = job;
             if (reply->error() == QNetworkReply::NoError) {
                 QByteArray body = reply->readAll();
                 if (body.isEmpty())
@@ -75,7 +76,8 @@ bool ServerProbe::submit(const ProbeJob &job)
     }
     QNetworkReply *reply = m_net->get(request(base + QStringLiteral("/health"), 300));
     connect(reply, &QNetworkReply::finished, this, [this, reply, job, base] {
-        ProbeResult r{job};
+        ProbeResult r;
+        r.job = job;
         r.ready = reply->error() == QNetworkReply::NoError
                   && reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 200;
         reply->deleteLater();
