@@ -15,6 +15,7 @@
 #include <QStringDecoder>
 
 #include <algorithm>
+#include <memory>
 
 namespace autotuner::settings {
 
@@ -29,11 +30,15 @@ QRecursiveMutex &lock()
     return m;
 }
 
+// Immutable snapshots: readers keep the one they started with alive, a save
+// only swaps the pointer (Python relies on the GIL for the same guarantee).
+using Snapshot = std::shared_ptr<const Json>;
+
 struct Cache {
     QString pathKey;
     qint64 size = -1;
     long long mtime = -1;
-    Json data = Json::object();
+    Snapshot data = std::make_shared<const Json>(Json::object());
 };
 Cache &cache()
 {
@@ -223,7 +228,9 @@ void migrateLegacySettings(const QString &target)
     if (!isDict(py::get(state, "sources")))
         state["sources"] = Json::object();
 
-    Json current = readJsonDict(target);
+    // Python reads the target unconditionally; it is only used when a legacy
+    // file has to be merged, so read it then (saves a second parse of a large
+    // settings file on every start).
     long long currentMtime = -1;
     {
         qint64 sz = 0;
@@ -257,6 +264,7 @@ void migrateLegacySettings(const QString &target)
         return normcase(a.source) < normcase(b.source);
     });
     bool imported = false;
+    Json current = candidates.empty() ? Json::object() : readJsonDict(target);
     for (const auto &c : candidates) {
         copyLegacyBackup(c.source, c.signature, targetDir);
         if (c.mtime >= currentMtime) {
@@ -284,7 +292,9 @@ QString settingsFile()
     return target;
 }
 
-const Json &readShared()
+// _read_settings_shared(): the process cache, re-parsed only when the file
+// signature changed. The snapshot must not be mutated.
+Snapshot snapshot()
 {
     const QString path = settingsFile();
     const QString key = normcase(pyResolve(path));
@@ -294,10 +304,12 @@ const Json &readShared()
         size = 0;
         mtime = 0;
     }
-    Guard g(&lock());
-    Cache &c = cache();
-    if (key == c.pathKey && size == c.size && mtime == c.mtime)
-        return c.data;
+    {
+        Guard g(&lock());
+        const Cache &c = cache();
+        if (key == c.pathKey && size == c.size && mtime == c.mtime)
+            return c.data;
+    }
     Json data = Json::object();
     if (!(size == 0 && mtime == 0)) {
         QFile f(path);
@@ -308,10 +320,12 @@ const Json &readShared()
                 data = parsed;
         }
     }
+    Guard g(&lock());
+    Cache &c = cache();
     c.pathKey = key;
     c.size = size;
     c.mtime = mtime;
-    c.data = data;
+    c.data = std::make_shared<const Json>(std::move(data));
     return c.data;
 }
 
@@ -330,7 +344,8 @@ QString osPathKey(const QString &key)
 
 std::optional<QString> getOsPath(const QString &key)
 {
-    const Json s = loadSettings();
+    const Snapshot held = snapshot();
+    const Json &s = *held;
     for (const QString &k : {osPathKey(key), key}) {
         const Json *p = py::get(s, ss(k));
         if (p != nullptr && py::truthy(*p) && p->is_string()) {
@@ -353,7 +368,8 @@ void setOsPath(const QString &key, const QString &value)
 
 QList<PathEnabled> readPathList(const QString &key)
 {
-    const Json s = loadSettings();
+    const Snapshot held = snapshot();
+    const Json &s = *held;
     const Json *raw = py::get(s, ss(osPathKey(key)));
     if (raw == nullptr || !raw->is_array() || raw->empty())
         raw = py::get(s, ss(key));
@@ -685,7 +701,8 @@ bool isB64Strict(const QString &v)
 
 std::optional<QString> getB64(const QString &key)
 {
-    const Json *v = py::get(readShared(), ss(key));
+    const Snapshot held = snapshot();
+    const Json *v = py::get(*held, ss(key));
     if (v == nullptr || !v->is_string() || v->get_ref<const std::string &>().empty())
         return std::nullopt;
     const QString val = qq(v->get<std::string>());
@@ -695,7 +712,8 @@ std::optional<QString> getB64(const QString &key)
 int clampedInt(const char *key, int dflt, int lo, int hi, bool shared = false)
 {
     (void)shared; // load_settings and _read_settings_shared read the same cache
-    const Json *v = py::get(readShared(), key);
+    const Snapshot held = snapshot();
+    const Json *v = py::get(*held, key);
     long long n = dflt;
     if (!py::isNone(v)) {
         auto i = py::toInt(*v);
@@ -710,7 +728,8 @@ std::optional<QString> perModelString(const char *bucketKey, const QString &mode
 {
     if (modelName.isEmpty())
         return std::nullopt;
-    const Json *bucket = py::get(readShared(), bucketKey);
+    const Snapshot held = snapshot();
+    const Json *bucket = py::get(*held, bucketKey);
     if (!isDict(bucket))
         return std::nullopt;
     const Json *v = py::get(*bucket, ss(modelName));
@@ -765,8 +784,7 @@ QString settingsFileLocation()
 
 Json loadSettings()
 {
-    Guard g(&lock());
-    return readShared();
+    return *snapshot(); // deep copy, like copy.deepcopy(_read_settings_shared())
 }
 
 bool saveSettings(const Json &data)
@@ -783,7 +801,7 @@ bool saveSettings(const Json &data)
     c.pathKey = normcase(pyResolve(path));
     c.size = size;
     c.mtime = mtime;
-    c.data = data;
+    c.data = std::make_shared<const Json>(data);
     return true;
 }
 
@@ -971,7 +989,8 @@ Json getModelOverrides(const QString &modelName)
     Json out = Json::object();
     if (modelName.isEmpty())
         return out;
-    const Json *overrides = py::get(readShared(), "model_overrides");
+    const Snapshot held = snapshot();
+    const Json *overrides = py::get(*held, "model_overrides");
     if (!isDict(overrides))
         return out;
     const Json *raw = py::get(*overrides, ss(modelName));
@@ -1015,7 +1034,8 @@ void clearModelOverrides(const QString &modelName)
 QSet<QString> getFavoriteModels()
 {
     QSet<QString> favorites;
-    const Json *raw = py::get(readShared(), ss(osPathKey(QStringLiteral("favorite_models"))));
+    const Snapshot held = snapshot();
+    const Json *raw = py::get(*held, ss(osPathKey(QStringLiteral("favorite_models"))));
     if (raw == nullptr || !raw->is_array())
         return favorites;
     for (const auto &v : *raw) {
@@ -1123,7 +1143,8 @@ bool validExpertSnapshot(const Json &snapshot)
 std::optional<Json> getExpertOverride(const QString &modelName, const std::optional<QString> &modelPath,
                                       const QString &performanceTarget)
 {
-    const Json settings = loadSettings();
+    const Snapshot held = snapshot();
+    const Json &settings = *held;
     const QString target = normalisePerformanceTarget(performanceTarget);
     const QString key = modelPath ? favoriteModelKey(*modelPath) : QString();
     auto valid = [](const Json &snap) { return validExpertSnapshot(snap) ? std::optional<Json>(snap) : std::nullopt; };
@@ -1339,7 +1360,8 @@ QString benchmarkStorageRuntimeKey(const QString &value)
 Json getSettingProfileBank(const QString &modelName, const QString &modelPath, const QString &performanceTarget)
 {
     Guard g(&lock());
-    const Json settings = readShared();
+    const Snapshot held = snapshot();
+    const Json settings = *held;
     const QString target = normalisePerformanceTarget(performanceTarget);
     if (target.isEmpty())
         return defaultProfileBank();
@@ -1501,7 +1523,8 @@ bool renameCustomSettingProfile(const QString &modelName, const QString &modelPa
 
 std::optional<QString> getModelPerformanceTarget(const QString &modelPath, const QString &benchmarkBackend)
 {
-    const Json settings = loadSettings();
+    const Snapshot held = snapshot();
+    const Json &settings = *held;
     const QString key = favoriteModelKey(modelPath);
     const QString portable = portableModelKey(modelPath);
     const QString backend = normalisePerformanceBackend(benchmarkBackend);
@@ -1584,7 +1607,8 @@ void setModelPerformanceTarget(const QString &modelPath, const QString &performa
 
 std::optional<QString> getPerformanceTarget()
 {
-    const Json *v = py::get(readShared(), "performance_target");
+    const Snapshot held = snapshot();
+    const Json *v = py::get(*held, "performance_target");
     if (v == nullptr || !py::truthy(*v))
         return std::nullopt;
     const QString t = qq(py::str(*v)).toLower().trimmed();
@@ -1600,7 +1624,8 @@ void setPerformanceTarget(const QString &name)
 
 std::optional<QString> getMode()
 {
-    const Json *v = py::get(readShared(), "mode");
+    const Snapshot held = snapshot();
+    const Json *v = py::get(*held, "mode");
     if (v == nullptr || !py::truthy(*v))
         return std::nullopt;
     const QString m = qq(py::str(*v)).toLower().trimmed();
@@ -1616,7 +1641,8 @@ void setMode(const QString &name)
 
 QString getModelViewMode()
 {
-    const Json *v = py::get(readShared(), "model_view_mode");
+    const Snapshot held = snapshot();
+    const Json *v = py::get(*held, "model_view_mode");
     const QString value = v == nullptr ? QStringLiteral("list") : qq(py::str(*v)).toLower().trimmed();
     return (value == QLatin1String("list") || value == QLatin1String("tree")) ? value : QStringLiteral("list");
 }
@@ -1640,7 +1666,8 @@ bool validTreePath(const Json &v)
 
 QSet<QString> getModelTreeCollapsedPaths()
 {
-    const Json s = loadSettings();
+    const Snapshot held = snapshot();
+    const Json &s = *held;
     const Json *raw = py::get(s, ss(osPathKey(QStringLiteral("model_tree_collapsed_paths"))));
     if (raw == nullptr || !raw->is_array())
         raw = py::get(s, "model_tree_collapsed_paths");
@@ -1699,7 +1726,8 @@ std::optional<QString> getSplitterState(const QString &name)
 {
     if (name.isEmpty())
         return std::nullopt;
-    const Json *bucket = py::get(readShared(), "splitter_states");
+    const Snapshot held = snapshot();
+    const Json *bucket = py::get(*held, "splitter_states");
     if (!isDict(bucket))
         return std::nullopt;
     const Json *v = py::get(*bucket, ss(name));
@@ -1758,7 +1786,8 @@ std::optional<QString> getReasoningEffort(const QString &modelName)
 {
     if (modelName.isEmpty())
         return std::nullopt;
-    const Json *bucket = py::get(readShared(), "reasoning_effort");
+    const Snapshot held = snapshot();
+    const Json *bucket = py::get(*held, "reasoning_effort");
     if (!isDict(bucket))
         return std::nullopt;
     const Json *v = py::get(*bucket, ss(modelName));
@@ -1822,7 +1851,8 @@ void setPromptCacheRamMib(long long value)
 
 bool getTurboKvWarningSuppressed()
 {
-    const Json *v = py::get(readShared(), "turbo_kv_warning_suppressed");
+    const Snapshot held = snapshot();
+    const Json *v = py::get(*held, "turbo_kv_warning_suppressed");
     return v != nullptr && v->is_boolean() && v->get<bool>();
 }
 
@@ -1843,7 +1873,8 @@ void setFontSize(long long size)
 
 QString getThemeId()
 {
-    const Json *v = py::get(readShared(), "theme_id");
+    const Snapshot held = snapshot();
+    const Json *v = py::get(*held, "theme_id");
     return (v != nullptr && v->is_string() && !v->get_ref<const std::string &>().empty()) ? qq(v->get<std::string>())
                                                                                          : QStringLiteral("builtin:system");
 }
@@ -1856,7 +1887,8 @@ void setThemeId(const QString &themeId)
 
 QString getLanguageId()
 {
-    const Json *v = py::get(readShared(), "language_id");
+    const Snapshot held = snapshot();
+    const Json *v = py::get(*held, "language_id");
     return (v != nullptr && v->is_string() && !v->get_ref<const std::string &>().empty()) ? qq(v->get<std::string>())
                                                                                          : QStringLiteral("builtin:en-GB");
 }
@@ -1869,7 +1901,8 @@ void setLanguageId(const QString &languageId)
 
 bool getMinimizeOnClose()
 {
-    const Json *v = py::get(readShared(), "minimize_on_close");
+    const Snapshot held = snapshot();
+    const Json *v = py::get(*held, "minimize_on_close");
     return v != nullptr && v->is_boolean() && v->get<bool>();
 }
 
@@ -1880,13 +1913,15 @@ void setMinimizeOnClose(bool enabled)
 
 bool startMinimizedAtLoginIsExplicit()
 {
-    const Json *v = py::get(readShared(), "start_minimized_at_login");
+    const Snapshot held = snapshot();
+    const Json *v = py::get(*held, "start_minimized_at_login");
     return v != nullptr && v->is_boolean();
 }
 
 bool getStartMinimizedAtLogin()
 {
-    const Json *v = py::get(readShared(), "start_minimized_at_login");
+    const Snapshot held = snapshot();
+    const Json *v = py::get(*held, "start_minimized_at_login");
     if (v != nullptr && v->is_boolean())
         return v->get<bool>();
     return getMinimizeOnClose();
@@ -1899,7 +1934,8 @@ void setStartMinimizedAtLogin(bool enabled)
 
 bool getDebugMode()
 {
-    const Json *v = py::get(readShared(), "debug_mode");
+    const Snapshot held = snapshot();
+    const Json *v = py::get(*held, "debug_mode");
     return v != nullptr && v->is_boolean() && v->get<bool>();
 }
 
@@ -1915,7 +1951,8 @@ bool getControlApiEnabled()
 {
     if (auto o = envBool("AUTOTUNER_CONTROL_API_ENABLED"))
         return *o;
-    const Json *v = py::get(readShared(), "control_api_enabled");
+    const Snapshot held = snapshot();
+    const Json *v = py::get(*held, "control_api_enabled");
     return v != nullptr && py::truthy(*v);
 }
 
@@ -1934,7 +1971,8 @@ int getControlApiPort()
     if (qEnvironmentVariableIsSet("AUTOTUNER_CONTROL_API_PORT")) {
         raw = ss(qEnvironmentVariable("AUTOTUNER_CONTROL_API_PORT"));
     } else {
-        const Json *v = py::get(readShared(), "control_api_port");
+        const Snapshot held = snapshot();
+        const Json *v = py::get(*held, "control_api_port");
         raw = v ? *v : Json(1233);
     }
     const auto n = py::toInt(raw);
@@ -1980,7 +2018,8 @@ QString getControlApiToken()
     const QString o = qEnvironmentVariable("AUTOTUNER_CONTROL_API_KEY").trimmed();
     if (!o.isEmpty())
         return o;
-    const Json *v = py::get(readShared(), "control_api_token");
+    const Snapshot held = snapshot();
+    const Json *v = py::get(*held, "control_api_token");
     if (v != nullptr && v->is_string()) {
         const QString t = qq(v->get<std::string>());
         if (t.size() >= 16)
@@ -2046,7 +2085,8 @@ QString regenerateControlApiToken()
 Json getGpuPriorities()
 {
     Json result = Json::object();
-    const Json *ov = py::get(readShared(), "gpu_overrides");
+    const Snapshot held = snapshot();
+    const Json *ov = py::get(*held, "gpu_overrides");
     if (!isDict(ov))
         return result;
     for (auto it = ov->begin(); it != ov->end(); ++it) {
@@ -2063,7 +2103,8 @@ int getGpuPriority(const QString &gpuName)
 {
     if (gpuName.isEmpty())
         return 1;
-    const Json *ov = py::get(readShared(), "gpu_overrides");
+    const Snapshot held = snapshot();
+    const Json *ov = py::get(*held, "gpu_overrides");
     const Json *entry = isDict(ov) ? py::get(*ov, ss(gpuName)) : nullptr;
     if (!isDict(entry))
         return 1;
@@ -2088,7 +2129,8 @@ void setGpuPriority(const QString &gpuName, long long priority)
 
 std::optional<QString> getForcedGpu()
 {
-    const Json *v = py::get(readShared(), "forced_gpu");
+    const Snapshot held = snapshot();
+    const Json *v = py::get(*held, "forced_gpu");
     if (v != nullptr && v->is_string()) {
         const QString t = qq(v->get<std::string>()).trimmed();
         if (!t.isEmpty())
@@ -2405,7 +2447,8 @@ const Json *child(const Json &map, const QString &key)
 
 ProfileTransferResult exportPerformanceProfiles(const QString &destination)
 {
-    const Json settings = loadSettings();
+    const Snapshot held = snapshot();
+    const Json &settings = *held;
     auto tmap = [&settings](const char *key) { return dictOrEmpty(settings, osPathKey(QString::fromLatin1(key))); };
     const Json expertsByPath = tmap("expert_overrides_by_performance");
     const Json resultsByPath = tmap("performance_tuning_results_by_performance");
@@ -2858,7 +2901,8 @@ std::optional<Json> getPerformanceTuningResult(const QString &modelPath, const Q
                                                const QString &benchmarkBackend)
 {
     Guard g(&lock());
-    const Json settings = readShared();
+    const Snapshot held = snapshot();
+    const Json settings = *held;
     const QString key = favoriteModelKey(modelPath);
     const QString target = normalisePerformanceTarget(performanceTarget);
     const QString testType = normaliseBenchmarkType(benchmarkType);
@@ -2976,7 +3020,8 @@ std::optional<Json> getPerformanceTuningResult(const QString &modelPath, const Q
 
 Json listPerformanceRunResults()
 {
-    const Json settings = loadSettings();
+    const Snapshot held = snapshot();
+    const Json &settings = *held;
     Json grouped = Json::object();
     grouped["fast"] = Json::array();
     grouped["quick"] = Json::array();

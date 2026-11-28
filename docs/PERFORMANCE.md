@@ -60,7 +60,18 @@ Measured on 2026-11-28, preset `ci` (Release), as a new process each, 5 runs aft
 | Load the settings + build the report + write it | 0.231 s ± 0.011 | 0.349 s ± 0.013 |
 | For comparison: only load the settings (`list_performance_run_results` / `autotuner-inspect settings`) | 0.236 s | 0.35–0.38 s |
 
-Interpretation: building the report itself is negligible on both sides. The native time is dominated by loading the 6 MB settings file (nlohmann `ordered_json`), which is slower than Python's C JSON parser. This affects every native settings read with a large file and is an open point (see `NEXT_SESSION.md`).
+Interpretation: building the report itself is negligible on both sides. The native time was dominated by loading the 6 MB settings file. Two causes, both fixed on 2026-11-28:
+
+* The legacy-migration check parsed the settings file a second time on the first access although it is only needed when a legacy file has to be merged (Python reads it twice as well). It is now read only then.
+* Read-only accessors (`listPerformanceRunResults`, `getOsPath`, `readPathList`, `getExpertOverride`, `getModelPerformanceTarget`, `getModelTreeCollapsedPaths`, `exportPerformanceProfiles`) copied the whole tree (≈ 10 ms each with this file); Python's accessors read its cache directly. The cache now hands out immutable snapshots (`shared_ptr<const Json>`), which also keeps readers on other threads safe while a save replaces it.
+
+| After the fix (same file) | Python | Native |
+|---|---:|---:|
+| First settings access (parse + migration check) | ≈ 45 ms (2 × `json.loads` à 21 ms) | 112 ms (before: 222 ms) |
+| `listPerformanceRunResults()` with a warm cache | – | 4.4 ms (before: 11.8 ms) |
+| Report as a new process (load + build + write), median of 7 | 0.225 s ± 0.006 | **0.178 s ± 0.005** (before: 0.349 s) |
+
+Remaining difference: nlohmann `ordered_json` parses this file in ≈ 99 ms (`nlohmann::json`: 55 ms), CPython's C parser in 21 ms. It is paid once per process start or external change of the file; the largest object has 118 keys, so the ordered map does not degrade quadratically.
 
 ## Measurement script (short version)
 ```python

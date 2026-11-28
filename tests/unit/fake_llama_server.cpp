@@ -4,9 +4,11 @@
 //   FAKE_EXIT=1        print a line and exit(3) right after start
 //   FAKE_DELAY_MS=n    delay every measured /completion by n ms
 //   FAKE_HEALTH_503=n  answer the first n /health probes with 503
+//   FAKE_LISTEN_DELAY_MS=n  open the port only after n ms (model loading)
 
 #include <QCoreApplication>
 #include <QHostAddress>
+#include <QThread>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -51,6 +53,8 @@ int main(int argc, char **argv)
     }
     const int delayMs = qEnvironmentVariableIntValue("FAKE_DELAY_MS");
     int unhealthy = qEnvironmentVariableIntValue("FAKE_HEALTH_503");
+    if (const int listenDelay = qEnvironmentVariableIntValue("FAKE_LISTEN_DELAY_MS"); listenDelay > 0)
+        QThread::msleep(ulong(listenDelay));
     QTcpServer server;
     if (!server.listen(QHostAddress::LocalHost, quint16(port))) {
         say("fake llama-server: cannot listen");

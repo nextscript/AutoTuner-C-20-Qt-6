@@ -283,6 +283,52 @@ private slots:
         QVERIFY(result.baseline().valid());
     }
 
+    // The first /health probe usually reaches the port before llama-server
+    // listens. Like Python's socket.create_connection, the connect must
+    // complete as soon as the server listens (on Windows the TCP stack retries
+    // the refused SYN after ~0.5 s); QTcpSocket never noticed that retry and
+    // spent the whole 2 s request timeout, on every benchmark candidate.
+    void connectCompletesWhenServerListensLate()
+    {
+        const int port = 40997;
+        auto process = makeServerProcess({QStringLiteral(AUTOTUNER_FAKE_SERVER), QStringLiteral("--port"),
+                                          QString::number(port), QStringLiteral("-a"), QStringLiteral("late")},
+                                         {{QStringLiteral("FAKE_LISTEN_DELAY_MS"), QStringLiteral("300")}});
+        process->start();
+        QElapsedTimer t;
+        t.start();
+        HttpReply reply;
+        try {
+            reply = httpRequest(port, QStringLiteral("GET"), QStringLiteral("/health"), nullptr, 2.0, {});
+        } catch (const std::exception &exc) {
+            process->stop();
+            QFAIL(exc.what());
+        }
+        const qint64 elapsed = t.elapsed();
+        process->stop();
+        qInfo("connected after %lld ms", elapsed);
+        QCOMPARE(reply.status, 200);
+        QVERIFY2(elapsed < 1500, qPrintable(QString::number(elapsed)));
+    }
+
+    void connectToClosedPortFailsWithOsError()
+    {
+        QElapsedTimer t;
+        t.start();
+        try {
+            httpRequest(40996, QStringLiteral("GET"), QStringLiteral("/health"), nullptr, 5.0, {});
+            QFAIL("expected an error");
+        } catch (const std::exception &exc) {
+            const QString text = QString::fromLocal8Bit(exc.what());
+#ifdef Q_OS_WIN
+            QVERIFY2(text.startsWith(QLatin1String("[WinError 10061]")), qPrintable(text));
+#else
+            QVERIFY2(text.startsWith(QLatin1String("[Errno ")), qPrintable(text));
+#endif
+        }
+        QVERIFY(t.elapsed() < 5000);
+    }
+
     void gracefulStopIsFast()
     {
         // A private benchmark server must stop on the graceful signal, not via

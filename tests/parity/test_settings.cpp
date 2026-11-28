@@ -13,7 +13,10 @@
 #include <QTest>
 
 #include <algorithm>
+#include <atomic>
 #include <functional>
+#include <thread>
+#include <vector>
 
 using namespace autotuner;
 using namespace autotuner::settings;
@@ -437,6 +440,48 @@ private slots:
         const Json &last = golden()["trace"].back()["file"];
         QCOMPARE(QString::fromStdString(last.dump(2, ' ', false)),
                  QString::fromStdString(golden()["layout_sample"].get<std::string>()));
+        resetForTests();
+    }
+
+    // The process cache hands out immutable snapshots: readers on other
+    // threads (benchmark worker, control API) keep theirs alive while a save
+    // replaces the cache. Before, readers held a reference into the cache.
+    void concurrentReadersDuringSaves()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QByteArray previous = qgetenv("AUTOTUNER_DATA_DIR");
+        qputenv("AUTOTUNER_DATA_DIR", QDir::toNativeSeparators(dir.path()).toUtf8());
+        resetForTests();
+        QSet<QString> filler;
+        for (int i = 0; i < 2000; ++i)
+            filler.insert(QStringLiteral("C:/models/folder-%1/%2").arg(i).arg(QString(64, QLatin1Char('x'))));
+        setModelTreeCollapsedPaths(filler);
+        std::atomic<bool> stop{false};
+        std::atomic<int> reads{0};
+        std::atomic<int> bad{0};
+        std::vector<std::thread> readers;
+        for (int t = 0; t < 4; ++t)
+            readers.emplace_back([&] {
+                while (!stop) {
+                    const QString theme = getThemeId();
+                    if (!theme.isEmpty() && !theme.startsWith(QLatin1String("theme-")))
+                        ++bad;
+                    const Json all = listPerformanceRunResults();
+                    if (!all.is_object())
+                        ++bad;
+                    ++reads;
+                }
+            });
+        for (int i = 0; i < 60; ++i)
+            setThemeId(QStringLiteral("theme-%1").arg(i));
+        stop = true;
+        for (auto &r : readers)
+            r.join();
+        QCOMPARE(bad.load(), 0);
+        QVERIFY(reads.load() > 0);
+        QCOMPARE(getThemeId(), QStringLiteral("theme-59"));
+        qputenv("AUTOTUNER_DATA_DIR", previous);
         resetForTests();
     }
 };

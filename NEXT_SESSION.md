@@ -34,9 +34,10 @@ Echt geprüft: Launch/Stop eines llama-server aus der GUI; Control-API Ende-zu-E
 
 Zeilennummern beziehen sich auf den aktuellen Python-Stand in `../Auto-Tuner`.
 
-1. **Zwei offene Messpunkte** (vor OCR angehen, beide betreffen den Alltag):
-   - Einstellungen laden ist nativ langsamer: Die echte `autotuner_settings.json` des Nutzers hat 6,1 MB. `autotuner-inspect settings` braucht 0,35–0,38 s, Python `list_performance_run_results` 0,24 s (Messung in `docs/PERFORMANCE.md`, Abschnitt 6i). Verdacht: `nlohmann::ordered_json` sucht Schlüssel linear (`ordered_map`), große Objekte werden beim Parsen quadratisch. Zuerst messen, ob die GUI die Datei öfter neu lädt (Cache über Signatur wie in Python?).
-   - Aus 6h: Ein Benchmark-Kandidat dauert nativ ca. 1,5 s länger als in Python (32,5 s gegen 20,7 s für 8 Starts). Kandidaten: HTTP-Warteschleifen in `httpRequest` (50-ms-Takte), Thread-Auf-/Abbau in `ThreadedServerProcess`. Messen mit `autotuner-inspect benchmark`.
+1. **Messpunkte** (erledigt am 2026-11-28, Zahlen in `docs/PERFORMANCE.md` und `docs/TEST_REPORT.md`):
+   - Einstellungen: Die Migrationsprüfung liest die Datei nur noch bei echten Altdateien. Lesende Getter nutzen unveränderliche Snapshots (`shared_ptr<const Json>`) statt Kopien. Bericht als Prozess 0,178 s statt 0,349 s (Python 0,225 s). Rest: `ordered_json` parst 6 MB in ≈ 99 ms, CPython in 21 ms. Nur bei Bedarf weiter optimieren (SAX-Parser direkt in `ordered_json`).
+   - Benchmark: Der Abstand von ≈ 1,5 s pro Kandidat lag am Verbindungsaufbau. `QTcpSocket::connectToHost` bekommt unter Windows die TCP-Wiederholung nach einem abgelehnten SYN nicht mit und lief jedes Mal in den 2-s-Timeout. `httpRequest` verbindet sich jetzt wie `socket.create_connection`. Echter Lauf: 58,8 s nativ gegen 58,1 s Python (vorher 67,0 s).
+   - Prüfen, ob andere Stellen `QTcpSocket::connectToHost` gegen einen gerade startenden Server nutzen. Der Control-API-Proxy verbindet sich nur zu laufenden Servern. `ServerProbe` nutzt 300 ms Timeout wie Python (dort greift die Wiederholung ebenfalls nicht), also kein Unterschied.
 2. **OCR**:
    - `ocr_workflow.py` (1386 Zeilen; die Presets sind schon in `src/ocr/OcrModels`).
    - Dialoge `_OcrSetupDialog` `:1419`, `_OcrProgressDialog` `:1609`, Worker `:1656`/`:1677`, Einstieg `_open_ocr_workflow` `:14061`.
@@ -80,6 +81,7 @@ Zeilennummern beziehen sich auf den aktuellen Python-Stand in `../Auto-Tuner`.
 - Qt startet Kindprozesse von Programmen ohne Konsole mit `CREATE_NO_WINDOW`. `GetConsoleWindow()` ist auch bei fensterlosen Konsolen (mintty) leer; ob eine Konsole existiert, prüft `GetConsoleCP() != 0`.
 - Golden-Generatoren mit Python-Repo-Import (`generate_report_golden.py`, `generate_gui_golden.py`) setzen `QT_QPA_PLATFORM=offscreen` selbst. Für JSON mit Umlauten `python -X utf8` verwenden (Konsolen-Codepage).
 - `scripts/generate_report_css.py` kopiert das CSS aus `performance_report.py` nach `src/report/PerformanceReportCss.inc` (MSVC: höchstens 16 KB pro String-Literal). `scripts/generate_casefold_table.py` erzeugt `src/core/CaseFoldTable.inc`. Beide `.inc` sind per `.gitattributes` auf LF festgelegt.
+- Unter Windows meldet `QTcpSocket` weder eine Ablehnung (geschlossener Port) noch eine spät erfolgreiche Verbindung. Für Verbindungen zu gerade startenden Servern `connectLoopback` in `Benchmark.cpp` nehmen.
 - `QString out(QChar(x));` ist eine Funktionsdeklaration (Most Vexing Parse). Geschweifte Klammern nehmen.
 - GUI-Abläufe mit modalen Dialogen lassen sich ohne Maus testen: `MainWindow(..., startBackground=false)`, Button per `click()`, den Dialog per Timer über `QApplication::activeModalWidget()` steuern (Muster: `tests/unit/test_settings_dialog.cpp`).
 

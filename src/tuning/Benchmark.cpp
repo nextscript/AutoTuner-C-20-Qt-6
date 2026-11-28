@@ -14,6 +14,24 @@
 #include <QTcpSocket>
 #include <QThread>
 
+#ifdef Q_OS_WIN
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
+#  include <winsock2.h>
+#  include <ws2tcpip.h>
+#else
+#  include <arpa/inet.h>
+#  include <cerrno>
+#  include <fcntl.h>
+#  include <netinet/in.h>
+#  include <poll.h>
+#  include <sys/socket.h>
+#  include <unistd.h>
+#endif
+
+#include <system_error>
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -851,6 +869,117 @@ std::unique_ptr<BenchmarkProcess> makeServerProcess(const QStringList &cmd, cons
 // Blocking HTTP/1.1 client (http.client semantics: the timeout applies to every
 // single blocking socket operation, not to the whole exchange).
 
+namespace {
+
+#ifdef Q_OS_WIN
+using NativeSocket = SOCKET;
+constexpr NativeSocket kInvalidSocket = INVALID_SOCKET;
+int lastSocketError() { return WSAGetLastError(); }
+void closeNative(NativeSocket s) { closesocket(s); }
+QString osErrorText(int code)
+{
+    return QStringLiteral("[WinError %1] %2").arg(code).arg(QString::fromLocal8Bit(std::system_category().message(code)).trimmed());
+}
+#else
+using NativeSocket = int;
+constexpr NativeSocket kInvalidSocket = -1;
+int lastSocketError() { return errno; }
+void closeNative(NativeSocket s) { ::close(s); }
+QString osErrorText(int code)
+{
+    return QStringLiteral("[Errno %1] %2").arg(code).arg(QString::fromLocal8Bit(std::generic_category().message(code)));
+}
+#endif
+
+// socket.create_connection(("127.0.0.1", port), timeout): a non-blocking
+// connect() whose completion is awaited with select()/poll(). QTcpSocket is
+// not used for this step: on Windows a SYN that is answered with RST is
+// retried by the TCP stack (~0.5 s later); a plain socket completes on that
+// retry once llama-server listens, QTcpSocket never noticed it and ran into
+// the full request timeout (+2 s on every benchmark candidate).
+NativeSocket connectLoopback(int port, qint64 timeoutMs, int sliceMs, const std::function<bool()> &aborted)
+{
+#ifdef Q_OS_WIN
+    static const bool wsaReady = [] {
+        WSADATA data;
+        return WSAStartup(MAKEWORD(2, 2), &data) == 0;
+    }();
+    if (!wsaReady)
+        throw std::runtime_error("WSAStartup failed");
+#endif
+    const NativeSocket s = ::socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    if (s == kInvalidSocket)
+        throw std::runtime_error(osErrorText(lastSocketError()).toStdString());
+    const auto fail = [&](const QString &message) {
+        closeNative(s);
+        throw std::runtime_error(message.toStdString());
+    };
+#ifdef Q_OS_WIN
+    u_long nonBlocking = 1;
+    if (ioctlsocket(s, FIONBIO, &nonBlocking) != 0)
+        fail(osErrorText(lastSocketError()));
+#else
+    if (::fcntl(s, F_SETFL, ::fcntl(s, F_GETFL, 0) | O_NONBLOCK) != 0)
+        fail(osErrorText(lastSocketError()));
+#endif
+    sockaddr_in addr{};
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(quint16(port));
+    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (::connect(s, reinterpret_cast<const sockaddr *>(&addr), sizeof addr) == 0)
+        return s;
+    const int pending = lastSocketError();
+#ifdef Q_OS_WIN
+    if (pending != WSAEWOULDBLOCK)
+#else
+    if (pending != EINPROGRESS)
+#endif
+        fail(osErrorText(pending));
+    QElapsedTimer idle;
+    idle.start();
+    while (true) {
+        if (aborted())
+            fail(QStringLiteral("request aborted"));
+        const qint64 left = timeoutMs - idle.elapsed();
+        if (left <= 0)
+            fail(QStringLiteral("timed out"));
+        const int waitMs = int(std::min<qint64>(sliceMs, left));
+#ifdef Q_OS_WIN
+        fd_set writable, failed;
+        FD_ZERO(&writable);
+        FD_ZERO(&failed);
+        FD_SET(s, &writable);
+        FD_SET(s, &failed);
+        timeval tv{waitMs / 1000, (waitMs % 1000) * 1000};
+        const int ready = ::select(0, nullptr, &writable, &failed, &tv);
+        if (ready == SOCKET_ERROR)
+            fail(osErrorText(lastSocketError()));
+        if (ready == 0)
+            continue;
+#else
+        pollfd pfd{s, POLLOUT, 0};
+        const int ready = ::poll(&pfd, 1, waitMs);
+        if (ready < 0 && errno != EINTR)
+            fail(osErrorText(lastSocketError()));
+        if (ready <= 0)
+            continue;
+#endif
+        int error = 0;
+#ifdef Q_OS_WIN
+        int len = sizeof error;
+        ::getsockopt(s, SOL_SOCKET, SO_ERROR, reinterpret_cast<char *>(&error), &len);
+#else
+        socklen_t len = sizeof error;
+        ::getsockopt(s, SOL_SOCKET, SO_ERROR, &error, &len);
+#endif
+        if (error != 0)
+            fail(osErrorText(error));
+        return s;
+    }
+}
+
+} // namespace
+
 HttpReply httpRequest(int port, const QString &method, const QString &path, const QByteArray *body, double timeoutS,
                       const std::function<bool()> &abort)
 {
@@ -871,9 +1000,11 @@ HttpReply httpRequest(int port, const QString &method, const QString &path, cons
         }
         return true;
     };
-    socket.connectToHost(QHostAddress::LocalHost, quint16(port));
-    if (!waitFor([&](int ms) { return socket.waitForConnected(ms); }))
+    const NativeSocket native = connectLoopback(port, timeoutMs, sliceMs, aborted);
+    if (!socket.setSocketDescriptor(qintptr(native), QAbstractSocket::ConnectedState)) {
+        closeNative(native);
         throw std::runtime_error(socket.errorString().toStdString());
+    }
     QByteArray request = method.toLatin1() + ' ' + path.toUtf8() + " HTTP/1.1\r\nHost: 127.0.0.1:" + QByteArray::number(port)
                          + "\r\nAccept-Encoding: identity\r\n";
     if (body != nullptr)

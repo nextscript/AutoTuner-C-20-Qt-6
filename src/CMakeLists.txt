@@ -56,6 +56,9 @@ autotuner_set_warnings(autotuner_core)
 # Benchmark engine (model_benchmark.py): core + loopback HTTP.
 add_library(autotuner_bench STATIC tuning/Benchmark.cpp)
 target_link_libraries(autotuner_bench PUBLIC autotuner_core Qt6::Network)
+if(WIN32)
+  target_link_libraries(autotuner_bench PRIVATE ws2_32)
+endif()
 autotuner_set_warnings(autotuner_bench)
 
 add_executable(autotuner-inspect cli/inspect_main.cpp)
