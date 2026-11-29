@@ -1,6 +1,8 @@
 #pragma once
 // Port of tuner.TunedConfig (field order and defaults identical, so toJson()
-// equals dataclasses.asdict() of the Python object).
+// equals dataclasses.asdict() of the Python object). The native-only MoE cache
+// fields at the end are written only when they differ from their defaults, so
+// the parity output is unchanged and older JSON loads without them.
 
 #include "core/PyCompat.h"
 
@@ -75,6 +77,23 @@ struct TunedConfig {
     bool metricsEnabled = true;
     bool slotsApiEnabled = false;
     std::optional<QString> warning;
+
+    // ---- MoE expert caches (native-only; not in the Python TunedConfig).
+    // moeCacheMode: "auto" | "manual" | "off" (one section for both tiers).
+    // requested*: the user's Manual values (nullopt = calculate).
+    // moe*CacheMib: the values used after the safety checks; they are
+    // re-planned right before every launch (RAM, storage and the selected
+    // binary change), so a saved value is a recommendation only.
+    QString moeCacheMode = QStringLiteral("auto");
+    std::optional<long long> requestedMoeDeviceCacheMib;
+    std::optional<long long> requestedMoeHostCacheMib;
+    long long moeDeviceCacheMib = 0;
+    long long moeHostCacheMib = 0;
+    bool moeDeviceCacheSupported = false;
+    bool moeHostCacheSupported = false;
+    bool diskMoeCacheEnabled = false;
+    QString moeCacheReason;
+    QString moeStorageType;
 
     void setEnv(const QString &key, const QString &value);
     Json toJson() const;

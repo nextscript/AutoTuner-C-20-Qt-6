@@ -876,6 +876,7 @@ void MainWindow::startPerformanceTuning()
                     ro.promptCacheRamMib = options.promptCacheRamMib;
                     ro.limits = benchmarkLimitsForWorkload(benchmarkType, promptContextFraction);
                     ro.candidatePlan = candidatePlan;
+                    ro.system = *lane.system; // launch-time KV / MoE cache preparation per candidate
                     const QString modelKey = settings::favoriteModelKey(candidate.path);
                     BenchmarkSuiteJob job;
                     job.key = QStringLiteral("%1::%2::%3::%4::%5").arg(modelKey, runtimeKey, lane.backend, targetName, drafterKey);

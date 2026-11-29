@@ -1,5 +1,7 @@
 #include "tuning/TunedConfig.h"
 
+#include <algorithm>
+
 namespace autotuner::tuning {
 
 namespace {
@@ -125,6 +127,26 @@ Json TunedConfig::toJson() const
     j["metrics_enabled"] = metricsEnabled;
     j["slots_api_enabled"] = slotsApiEnabled;
     j["warning"] = optS(warning);
+    if (moeCacheMode != QLatin1String("auto"))
+        j["moe_cache_mode"] = py::s(moeCacheMode);
+    if (requestedMoeDeviceCacheMib)
+        j["requested_moe_device_cache_mib"] = *requestedMoeDeviceCacheMib;
+    if (requestedMoeHostCacheMib)
+        j["requested_moe_host_cache_mib"] = *requestedMoeHostCacheMib;
+    if (moeDeviceCacheMib != 0)
+        j["moe_device_cache_mib"] = moeDeviceCacheMib;
+    if (moeHostCacheMib != 0)
+        j["moe_host_cache_mib"] = moeHostCacheMib;
+    if (moeDeviceCacheSupported)
+        j["moe_device_cache_supported"] = true;
+    if (moeHostCacheSupported)
+        j["moe_host_cache_supported"] = true;
+    if (diskMoeCacheEnabled)
+        j["disk_moe_cache_enabled"] = true;
+    if (!moeCacheReason.isEmpty())
+        j["moe_cache_reason"] = py::s(moeCacheReason);
+    if (!moeStorageType.isEmpty())
+        j["moe_storage_type"] = py::s(moeStorageType);
     return j;
 }
 
@@ -202,6 +224,18 @@ TunedConfig TunedConfig::fromJson(const Json &j)
     c.metricsEnabled = b("metrics_enabled", true);
     c.slotsApiEnabled = b("slots_api_enabled", false);
     c.warning = getOptS(j, "warning");
+    c.moeCacheMode = s("moe_cache_mode", QStringLiteral("auto")).trimmed().toLower();
+    if (c.moeCacheMode != QLatin1String("manual") && c.moeCacheMode != QLatin1String("off"))
+        c.moeCacheMode = QStringLiteral("auto");
+    c.requestedMoeDeviceCacheMib = getOptI(j, "requested_moe_device_cache_mib");
+    c.requestedMoeHostCacheMib = getOptI(j, "requested_moe_host_cache_mib");
+    c.moeDeviceCacheMib = std::max<long long>(0, i("moe_device_cache_mib", 0));
+    c.moeHostCacheMib = std::max<long long>(0, i("moe_host_cache_mib", 0));
+    c.moeDeviceCacheSupported = b("moe_device_cache_supported", false);
+    c.moeHostCacheSupported = b("moe_host_cache_supported", false);
+    c.diskMoeCacheEnabled = b("disk_moe_cache_enabled", false);
+    c.moeCacheReason = s("moe_cache_reason", {});
+    c.moeStorageType = s("moe_storage_type", {});
     return c;
 }
 

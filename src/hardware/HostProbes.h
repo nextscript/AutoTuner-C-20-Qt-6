@@ -23,4 +23,10 @@ int physicalCoreCount();                                    // psutil.cpu_count(
 int logicalCoreCount();                                     // psutil.cpu_count(logical=True)
 QString osName();                                           // f"{platform.system()} {platform.release()}"
 
+// Storage behind `path` (the GGUF): volume, bus/seek-penalty (Windows,
+// IOCTL_STORAGE_QUERY_PROPERTY without admin rights), sysfs rotational
+// (Linux), network filesystems (all). Best effort: type "unknown" when the
+// device cannot be resolved; never throws.
+StorageInfo probeStorageForPath(const QString &path);
+
 } // namespace autotuner::hardware

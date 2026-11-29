@@ -271,6 +271,15 @@ double kvQuantFactor(const QString &quant)
         return 0.40;
     if (q == QLatin1String("q4_0") || q == QLatin1String("q4_1") || q == QLatin1String("q4") || q == QLatin1String("iq4_nl"))
         return 0.32;
+    // Q2_1 (llama.cpp PR #33243, drafted as "Q2_0M"): blocks of 64 elements,
+    // fp16 d + fp16 m + 16 bytes of 2-bit codes = 20 bytes = 2.50 bpw, i.e.
+    // 0.156 of f16, plus the same allocator/alignment margin the other
+    // block formats carry here (q4_0: 4.5 bpw -> 0.32).
+    if (q == QLatin1String("q2_1") || q == QLatin1String("q2_0m"))
+        return 0.18;
+    // Q2_0: same 64-element blocks with only the fp16 d = 18 bytes = 2.25 bpw.
+    if (q == QLatin1String("q2_0"))
+        return 0.16;
     if (q == QLatin1String("turbo4"))
         return 0.27;
     if (q == QLatin1String("turbo3") || q == QLatin1String("tq3_0"))

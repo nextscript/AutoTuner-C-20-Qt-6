@@ -1705,6 +1705,19 @@ void MainWindow::renderCfgToPreview(const gguf::ModelEntry &entry, const profile
           << QStringLiteral("Flash attention : %1").arg(cfg.flashAttn ? QStringLiteral("on") : QStringLiteral("off"));
     if (const auto lm = tuning::effectiveLoadMode(cfg))
         lines << QStringLiteral("load mode       : %1").arg(*lm);
+    if (cfg.isMoe) {
+        const QString moeMode = cfg.moeCacheMode.isEmpty() ? QStringLiteral("auto") : cfg.moeCacheMode;
+        QString moeLine = QStringLiteral("MoE cache       : %1").arg(moeMode);
+        if (moeMode == QLatin1String("manual")) {
+            auto req = [](const std::optional<long long> &v) {
+                return v ? QStringLiteral("%1 MiB").arg(*v) : QStringLiteral("auto");
+            };
+            moeLine += QStringLiteral("  (device %1, host %2)").arg(req(cfg.requestedMoeDeviceCacheMib), req(cfg.requestedMoeHostCacheMib));
+        }
+        if (moeMode != QLatin1String("off"))
+            moeLine += QStringLiteral("  [device/host tiers planned at launch]");
+        lines << moeLine;
+    }
     if (cfg.noKvOffload)
         lines << QStringLiteral("KV in RAM       : on (--no-kv-offload)  [slower gen, max context]");
     if (cfg.ropeScaling)

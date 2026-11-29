@@ -17,6 +17,7 @@
 #include "gguf/ModelEntry.h"
 #include "profiles/ModelProfile.h"
 #include "tuning/Preflight.h"
+#include "hardware/HardwareTypes.h"
 #include "tuning/TunedConfig.h"
 
 #include <QHash>
@@ -107,6 +108,9 @@ struct CandidateResult {
     QList<BenchmarkSample> samples;
     QString error;
     QStringList logTail;
+    // Launch-time KV type checks and the MoE cache plan of this candidate
+    // ("[KV cache] ...", "[MoE Cache] ..."), as the normal launch logs them.
+    QStringList runtimeNotes;
     int confirmations = 0;
     QString confirmationError;
 
@@ -218,6 +222,11 @@ struct BenchmarkRunnerOptions {
     long long promptCacheRamMib = 0;
     BenchmarkLimits limits;
     QList<BenchmarkCandidate> candidatePlan;
+    // Set by the app: every candidate then gets the same launch-time
+    // preparation as a normal start (KV type revalidation, joint MoE device/
+    // host cache plan), so the measured command matches the real one.
+    // Unset (golden traces): commands exactly as before.
+    std::optional<hardware::SystemInfo> system;
 };
 
 class BenchmarkRunner {

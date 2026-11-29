@@ -14,6 +14,8 @@
 #include "llama/LlamaRuntime.h"
 #include "tuning/CommandAdapt.h"
 #include "tuning/CommandBuilder.h"
+#include "tuning/KvCacheTypes.h"
+#include "tuning/MoeDiskCache.h"
 #include "tuning/Placement.h"
 #include "tuning/Preflight.h"
 
@@ -472,6 +474,16 @@ std::shared_ptr<ServerRecord> MainWindow::launchServerImpl(bool interactive)
         if (m_system && tuning::vetoUnsafeMlock(cfg, *m_system, false, runtimeBinary))
             log(QStringLiteral("[Compat] Locking load mode disabled: the selected GPU build is older than b10151 or its "
                                "version could not be probed safely."));
+        {
+            const QStringList backends = m_system ? m_system->runtimeBackends() : QStringList{};
+            const auto help = llama::probeHelpText(runtimeBinary);
+            const auto kvCaps = help ? llama::parseKvCacheCapabilities(*help) : llama::KvCacheCapabilities{};
+            for (const QString &note : tuning::resolveKvCacheTypesForLaunch(cfg, kvCaps, backends))
+                log(QStringLiteral("[KV cache] Warning: %1").arg(note));
+            if (m_system)
+                for (const QString &line : tuning::resolveMoeCacheForLaunch(cfg, *m_system, entry.path, runtimeBinary))
+                    log(line);
+        }
         try {
             tuning::BuildCommandOptions o;
             if (useDraft && m_currentDraft)

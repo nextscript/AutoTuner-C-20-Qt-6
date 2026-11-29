@@ -1,5 +1,9 @@
 #include "tuning/Benchmark.h"
 
+#include "llama/LlamaRuntime.h"
+#include "tuning/KvCacheTypes.h"
+#include "tuning/MoeDiskCache.h"
+
 #include "llama/ServerProcess.h"
 #include "tuning/CommandAdapt.h"
 #include "tuning/CommandBuilder.h"
@@ -323,6 +327,12 @@ Json BenchmarkResult::toRecord(const QString &modelPath, long long modelSize, lo
         for (const QString &line : item.logTail.mid(std::max<qsizetype>(0, item.logTail.size() - 20)))
             tail.push_back(line.toStdString());
         c["log_tail"] = tail;
+        if (!item.runtimeNotes.isEmpty()) { // native-only, absent from the Python record
+            Json notes = Json::array();
+            for (const QString &line : item.runtimeNotes)
+                notes.push_back(line.toStdString());
+            c["runtime_notes"] = notes;
+        }
         list.push_back(c);
     }
     r["candidates"] = list;
@@ -1406,7 +1416,16 @@ CandidateResult BenchmarkRunner::benchmarkCandidate(const BenchmarkCandidate &ca
     if (m_hooks.benchmarkCandidate)
         return m_hooks.benchmarkCandidate(candidate);
     checkCancelled();
-    const TunedConfig cfg = candidate.apply(m_o.baseConfig);
+    TunedConfig cfg = candidate.apply(m_o.baseConfig);
+    QStringList runtimeNotes;
+    if (m_o.system) {
+        // Same order as the launch: KV types first, then the MoE caches.
+        const auto help = llama::probeHelpText(m_o.runtimeBinary);
+        const auto kvCaps = help ? llama::parseKvCacheCapabilities(*help) : llama::KvCacheCapabilities{};
+        for (const QString &note : resolveKvCacheTypesForLaunch(cfg, kvCaps, m_o.system->runtimeBackends()))
+            runtimeNotes << QStringLiteral("[KV cache] %1").arg(note);
+        runtimeNotes << resolveMoeCacheForLaunch(cfg, *m_o.system, m_o.model.path, m_o.runtimeBinary);
+    }
     const int port = m_hooks.freePort();
     const QString alias = QStringLiteral("autotuner-bench-%1-%2").arg(m_hooks.pid()).arg(port);
     const RuntimeProbe probe = m_hooks.runtimeProbe ? *m_hooks.runtimeProbe : RuntimeProbe::native();
@@ -1443,6 +1462,7 @@ CandidateResult BenchmarkRunner::benchmarkCandidate(const BenchmarkCandidate &ca
     std::unique_ptr<BenchmarkProcess> process = m_hooks.processFactory(cmd, cfg.envOverrides);
     CandidateResult result;
     result.candidate = candidate;
+    result.runtimeNotes = runtimeNotes;
     auto finish = [&] {
         try {
             const QStringList logs = process->takeLogs();

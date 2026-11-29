@@ -46,6 +46,41 @@ QString probeBuildInfo(const QString &binary); // "b<build>-<commit>" / "b<build
 DeviceProbe probeDevices(const QString &binary);
 QSet<QString> probeHelpFlags(const QString &binary);
 
+// Raw `<binary> --help` output (merged, success required, cached like the
+// flag probe); nullopt when the binary cannot be probed.
+std::optional<QString> probeHelpText(const QString &binary);
+
+// ---- Optional llama.cpp capabilities, detected from the binary's --help
+// (never gated by a build number: forks, renames and backports differ).
+
+// MoE expert caches: --moe-cache-mib (device/VRAM tier, merged upstream) and
+// --moe-cache-host-mib (disk-backed RAM tier, llama.cpp PR #33248, draft).
+// Upstream renames only need a new alias in the lists below.
+struct MoeCacheCapabilities {
+    bool deviceCache = false;
+    bool hostCache = false;
+    QString deviceCacheFlag;
+    QString hostCacheFlag;
+};
+const QStringList &moeDeviceCacheFlagAliases();
+const QStringList &moeHostCacheFlagAliases();
+MoeCacheCapabilities moeCacheCapabilitiesFromFlags(const QSet<QString> &flags);
+MoeCacheCapabilities detectMoeCacheCapabilities(const QString &binary);
+
+// KV cache types accepted by --cache-type-k / --cache-type-v ("allowed
+// values: ..." in the help text). known=false: the flag or its value list was
+// not found, so nothing can be concluded about individual types.
+struct KvCacheCapabilities {
+    bool known = false;
+    QSet<QString> keyTypes;
+    QSet<QString> valueTypes;
+    bool supportsKey(const QString &type) const { return keyTypes.contains(type.toLower()); }
+    bool supportsValue(const QString &type) const { return valueTypes.contains(type.toLower()); }
+    bool supports(const QString &type) const { return supportsKey(type) && supportsValue(type); }
+};
+KvCacheCapabilities parseKvCacheCapabilities(const QString &helpOutput);
+KvCacheCapabilities detectKvCacheCapabilities(const QString &binary);
+
 // Resolve a binary name via PATH (shutil.which equivalent) or keep a path.
 QString resolveBinary(const QString &nameOrPath);
 

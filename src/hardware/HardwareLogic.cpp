@@ -1033,4 +1033,46 @@ SystemInfo detectSystemWith(const HostProbes &probes, const QString &llamaBinary
     return info;
 }
 
+Json StorageInfo::toJson() const
+{
+    Json j = Json::object();
+    j["path"] = py::s(path);
+    j["mount_point"] = py::s(mountPoint);
+    j["type"] = py::s(type);
+    j["local"] = local;
+    j["rotational"] = rotational;
+    j["solid_state"] = solidState;
+    j["nvme"] = nvme;
+    j["total_bytes"] = totalBytes;
+    j["free_bytes"] = freeBytes;
+    return j;
+}
+
+StorageInfo classifyStorage(const QString &path, const QString &mountPoint, const StorageTraits &traits,
+                            quint64 totalBytes, quint64 freeBytes)
+{
+    StorageInfo s;
+    s.path = path;
+    s.mountPoint = mountPoint;
+    s.totalBytes = totalBytes;
+    s.freeBytes = freeBytes;
+    s.local = !traits.remote;
+    s.rotational = traits.rotational.value_or(false);
+    if (traits.remote)
+        s.type = QStringLiteral("network");
+    else if (traits.removable)
+        s.type = QStringLiteral("removable");
+    else if (traits.nvme && traits.rotational != std::optional<bool>(true))
+        s.type = QStringLiteral("nvme");
+    else if (traits.rotational == std::optional<bool>(true))
+        s.type = QStringLiteral("hdd");
+    else if (traits.rotational == std::optional<bool>(false))
+        s.type = QStringLiteral("ssd");
+    else
+        s.type = QStringLiteral("unknown");
+    s.nvme = s.type == QLatin1String("nvme");
+    s.solidState = s.nvme || s.type == QLatin1String("ssd");
+    return s;
+}
+
 } // namespace autotuner::hardware

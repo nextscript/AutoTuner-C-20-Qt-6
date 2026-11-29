@@ -1,0 +1,385 @@
+#include "tuning/MoeDiskCache.h"
+
+#include "hardware/HostProbes.h"
+#include "tuning/CommandFlags.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace autotuner::tuning {
+
+namespace {
+
+long long alignDownMib(double mib)
+{
+    if (!(mib > 0) || !std::isfinite(mib))
+        return 0;
+    const double capped = std::min(mib, double(kMaxMoeCacheMib));
+    return (static_cast<long long>(capped) / kMoeCacheAlignMib) * kMoeCacheAlignMib;
+}
+
+long long gbToMib(double gb)
+{
+    return alignDownMib(gb * 1024.0);
+}
+
+QString storageLabel(const QString &type)
+{
+    if (type == QLatin1String("nvme"))
+        return QStringLiteral("NVMe");
+    if (type == QLatin1String("ssd"))
+        return QStringLiteral("SSD");
+    if (type == QLatin1String("hdd"))
+        return QStringLiteral("HDD");
+    if (type == QLatin1String("network"))
+        return QStringLiteral("network");
+    if (type == QLatin1String("removable"))
+        return QStringLiteral("removable");
+    return QStringLiteral("unknown (local)");
+}
+
+QString mib(long long v)
+{
+    return QStringLiteral("%1 MiB").arg(v);
+}
+
+constexpr const char *kTag = "[MoE Cache] ";
+
+} // namespace
+
+MoeCacheMode moeCacheModeFromString(const QString &mode)
+{
+    const QString m = mode.trimmed().toLower();
+    if (m == QLatin1String("manual"))
+        return MoeCacheMode::Manual;
+    if (m == QLatin1String("off"))
+        return MoeCacheMode::Off;
+    return MoeCacheMode::Auto;
+}
+
+QString moeCacheModeName(MoeCacheMode mode)
+{
+    switch (mode) {
+    case MoeCacheMode::Manual:
+        return QStringLiteral("manual");
+    case MoeCacheMode::Off:
+        return QStringLiteral("off");
+    case MoeCacheMode::Auto:
+        break;
+    }
+    return QStringLiteral("auto");
+}
+
+double moeHostReserveGb(const hardware::SystemInfo &system)
+{
+    return std::max(4.0, system.totalRamGb * 0.10);
+}
+
+double moeDeviceReserveGb(const hardware::SystemInfo &system)
+{
+    return std::max(1.0, system.totalVramGb() * 0.10);
+}
+
+double moeRuntimeRamNeedGb(const TunedConfig &c)
+{
+    return c.mappedModelResidentGb + c.visionRamGb + c.kvRamGb + c.recurrentStateRamGb + c.runtimeRamOverheadGb
+           + c.computeRamGb + c.promptCacheRamGb;
+}
+
+double moeVramNeedGb(const TunedConfig &c)
+{
+    return c.estimatedModelVramGb + c.kvVramGb + c.visionVramGb + c.draftVramGb + c.runtimeVramOverheadGb
+           + c.computeVramGb + c.batchVramOverheadGb + c.recurrentStateVramGb;
+}
+
+long long safeMoeHostBudgetMib(const hardware::SystemInfo &system, const TunedConfig &config)
+{
+    const double available = system.freeRamGb - moeHostReserveGb(system) - moeRuntimeRamNeedGb(config);
+    return available < 0.5 ? 0 : gbToMib(available);
+}
+
+long long safeMoeDeviceBudgetMib(const hardware::SystemInfo &system, const TunedConfig &config)
+{
+    if (system.gpus.isEmpty())
+        return 0;
+    const double available = system.freeVramGb() - moeVramNeedGb(config) - moeDeviceReserveGb(system);
+    return available < 0.5 ? 0 : gbToMib(available);
+}
+
+long long calculateMoeHostCacheMib(const hardware::SystemInfo &system, const TunedConfig &config)
+{
+    const long long budget = safeMoeHostBudgetMib(system, config);
+    const long long cap = gbToMib(std::min(kMoeHostCacheHardCapGb, system.totalRamGb * kMoeHostCacheRamShare));
+    const long long size = std::min(budget, cap);
+    return size < kMinMoeHostCacheMib ? 0 : size;
+}
+
+long long calculateMoeDeviceCacheMib(const hardware::SystemInfo &system, const TunedConfig &config)
+{
+    const long long budget = safeMoeDeviceBudgetMib(system, config);
+    // More cache than there are host-resident experts would only waste VRAM.
+    const long long hostExperts = gbToMib(std::max(config.estimatedModelRamGb, config.mappedModelRamGb));
+    const long long size = hostExperts > 0 ? std::min(budget, hostExperts) : budget;
+    return size < kMinMoeDeviceCacheMib ? 0 : size;
+}
+
+bool moeExpertsOnHost(const TunedConfig &config)
+{
+    if (!config.isMoe || config.unifiedMemory || config.ngl <= 0)
+        return false;
+    return (config.nCpuMoe && *config.nCpuMoe > 0) || !config.fullOffload;
+}
+
+bool memoryPressureJustifiesDiskMoe(const hardware::SystemInfo &system, const TunedConfig &config)
+{
+    if (!moeExpertsOnHost(config))
+        return false;
+    const double safeFree = system.freeRamGb - moeHostReserveGb(system);
+    if (safeFree <= 0)
+        return true;
+    const double resident = std::max(config.estimatedModelRamGb, config.mappedModelRamGb);
+    return resident + moeRuntimeRamNeedGb(config) > kMoeRamPressureShare * safeFree
+           || config.mappedModelResidentGb > kMoeRamPressureShare * safeFree;
+}
+
+bool storageEligibleForDiskMoe(const hardware::StorageInfo &storage, QString *why)
+{
+    QString reason;
+    if (!storage.local || storage.type == QLatin1String("network"))
+        reason = QStringLiteral("the model is on network storage");
+    else if (storage.type == QLatin1String("hdd") || storage.rotational)
+        reason = QStringLiteral("the model is on a rotational disk (HDD)");
+    else if (storage.type == QLatin1String("removable"))
+        reason = QStringLiteral("the model is on removable storage");
+    if (why)
+        *why = reason;
+    return reason.isEmpty();
+}
+
+MoeCachePlan calculateMoeCachePlan(MoeCacheMode mode, const hardware::SystemInfo &system, const TunedConfig &config,
+                                   const hardware::StorageInfo &storage, const llama::MoeCacheCapabilities &caps)
+{
+    MoeCachePlan plan;
+    plan.mode = mode;
+    plan.deviceSupported = caps.deviceCache;
+    plan.hostSupported = caps.hostCache;
+    auto note = [&](const QString &line) { plan.log << QString::fromLatin1(kTag) + line; };
+
+    if (!config.isMoe) {
+        plan.reason = QStringLiteral("Dense model");
+        return plan;
+    }
+    note(QStringLiteral("Model type: MoE"));
+    note(QStringLiteral("llama.cpp device cache: %1").arg(caps.deviceCache ? QStringLiteral("supported")
+                                                                            : QStringLiteral("not supported")));
+    note(QStringLiteral("llama.cpp host cache: %1").arg(caps.hostCache ? QStringLiteral("supported")
+                                                                        : QStringLiteral("not supported")));
+    if (mode == MoeCacheMode::Off) {
+        plan.reason = QStringLiteral("MoE cache switched off");
+        note(QStringLiteral("Disabled (mode Off)"));
+        return plan;
+    }
+    if (!caps.deviceCache) {
+        plan.reason = QStringLiteral("Selected llama.cpp binary has no MoE cache support");
+        note(QStringLiteral("Unavailable: --moe-cache-mib not exposed by llama.cpp"));
+        return plan;
+    }
+
+    const bool manual = mode == MoeCacheMode::Manual;
+    const bool onHost = moeExpertsOnHost(config);
+
+    // ---- 1. Device tier (VRAM) first
+    const long long deviceBudget = safeMoeDeviceBudgetMib(system, config);
+    long long device = 0;
+    if (manual && config.requestedMoeDeviceCacheMib) {
+        const long long requested = std::clamp<long long>(*config.requestedMoeDeviceCacheMib, 0, kMaxMoeCacheMib);
+        if (requested > 0 && system.gpus.isEmpty()) {
+            plan.adjustments << QStringLiteral("Requested MoE device cache ignored: no GPU in use");
+        } else if (requested > deviceBudget) {
+            device = deviceBudget >= kMinMoeDeviceCacheMib ? deviceBudget : 0;
+            plan.adjustments << (device > 0 ? QStringLiteral("Requested MoE device cache reduced from %1 to %2 to preserve "
+                                                             "VRAM headroom")
+                                                  .arg(mib(requested), mib(device))
+                                            : QStringLiteral("Requested MoE device cache of %1 disabled: no safe VRAM "
+                                                             "headroom left")
+                                                  .arg(mib(requested)));
+        } else {
+            device = requested;
+        }
+    } else if (onHost) {
+        device = calculateMoeDeviceCacheMib(system, config);
+    }
+    plan.deviceCacheMib = device;
+    if (device <= 0) {
+        if (manual && config.requestedMoeDeviceCacheMib && *config.requestedMoeDeviceCacheMib <= 0)
+            plan.reason = QStringLiteral("Device MoE cache set to 0");
+        else if (system.gpus.isEmpty() || config.ngl <= 0)
+            plan.reason = QStringLiteral("CPU-only placement; no device MoE cache");
+        else if (config.unifiedMemory && !manual)
+            plan.reason = QStringLiteral("Unified memory; experts are already device-addressable");
+        else if (onHost || manual)
+            plan.reason = QStringLiteral("No safe VRAM headroom for a device MoE cache");
+        else
+            plan.reason = QStringLiteral("All experts are GPU-resident; no MoE cache needed");
+        note(QStringLiteral("Device cache disabled: %1").arg(plan.reason.toLower()));
+        plan.adjustments.removeDuplicates();
+        return plan;
+    }
+    plan.enabled = true;
+    note(QStringLiteral("Device cache selected: %1").arg(mib(device)));
+
+    // ---- 2. Host tier (RAM, disk-backed by the GGUF); needs the device tier
+    const bool hostRequested = manual && config.requestedMoeHostCacheMib && *config.requestedMoeHostCacheMib > 0;
+    if (!caps.hostCache) {
+        plan.reason = QStringLiteral("Device MoE cache only; the selected llama.cpp build has no disk-backed host cache");
+        note(QStringLiteral("Host cache unavailable: --moe-cache-host-mib not exposed by llama.cpp"));
+        if (hostRequested)
+            plan.adjustments << QStringLiteral("Requested MoE host cache omitted: not supported by the selected llama.cpp "
+                                               "build");
+        return plan;
+    }
+    if (manual && config.requestedMoeHostCacheMib && *config.requestedMoeHostCacheMib <= 0) {
+        plan.reason = QStringLiteral("Host MoE cache set to 0");
+        return plan;
+    }
+    plan.storageType = storage.type;
+    note(QStringLiteral("Model storage: %1").arg(storageLabel(storage.type)));
+    QString storageWhy;
+    if (!storageEligibleForDiskMoe(storage, &storageWhy)) {
+        plan.reason = QStringLiteral("Model storage is not suitable for disk-backed MoE (%1)").arg(storageWhy);
+        note(QStringLiteral("Host cache disabled: %1. Move the GGUF to an SSD/NVMe volume to allow it.").arg(storageWhy));
+        if (hostRequested)
+            plan.adjustments << QStringLiteral("Requested MoE host cache disabled: %1").arg(storageWhy);
+        return plan;
+    }
+    const long long hostBudget = safeMoeHostBudgetMib(system, config);
+    note(QStringLiteral("Safe RAM budget: %1").arg(mib(hostBudget)));
+    long long host = 0;
+    if (hostRequested) {
+        const long long requested = std::min<long long>(*config.requestedMoeHostCacheMib, kMaxMoeCacheMib);
+        if (requested > hostBudget) {
+            host = hostBudget >= kMinMoeHostCacheMib ? hostBudget : 0;
+            plan.adjustments << (host > 0 ? QStringLiteral("Requested MoE host cache reduced from %1 to %2 to preserve "
+                                                           "RAM headroom")
+                                                .arg(mib(requested), mib(host))
+                                          : QStringLiteral("Requested MoE host cache of %1 disabled: no safe RAM headroom "
+                                                           "left")
+                                                .arg(mib(requested)));
+        } else {
+            host = requested;
+        }
+    } else {
+        if (!memoryPressureJustifiesDiskMoe(system, config)) {
+            plan.reason = QStringLiteral("Model fits without disk-backed MoE");
+            note(QStringLiteral("Host cache disabled: model fits in preferred residency"));
+            return plan;
+        }
+        host = calculateMoeHostCacheMib(system, config);
+    }
+    if (host <= 0) {
+        plan.reason = QStringLiteral("Insufficient safe RAM for host MoE cache");
+        note(QStringLiteral("Host cache disabled: insufficient safe RAM"));
+        return plan;
+    }
+    plan.hostCacheMib = host;
+    plan.diskBacked = true;
+    plan.reason = hostRequested ? QStringLiteral("Manual MoE cache sizes within the safe VRAM/RAM budget")
+                                : QStringLiteral("MoE memory pressure; local SSD-backed host cache enabled");
+    note(QStringLiteral("Host cache selected: %1").arg(mib(host)));
+    return plan;
+}
+
+void applyMoeCachePlan(TunedConfig &config, const MoeCachePlan &plan)
+{
+    config.moeDeviceCacheSupported = plan.deviceSupported;
+    config.moeHostCacheSupported = plan.hostSupported;
+    config.moeDeviceCacheMib = plan.deviceCacheMib;
+    config.moeHostCacheMib = plan.hostCacheMib;
+    config.diskMoeCacheEnabled = plan.diskBacked;
+    config.moeCacheReason = plan.reason;
+    config.moeStorageType = plan.storageType;
+    for (const QString &adj : plan.adjustments)
+        if (!config.memoryAdjustments.contains(adj))
+            config.memoryAdjustments << adj;
+}
+
+MoeDiskCacheDecision decideMoeDiskCache(const QString &llamaBinary, const QString &modelPath,
+                                        const hardware::SystemInfo &system, const TunedConfig &config)
+{
+    const auto caps = llama::detectMoeCacheCapabilities(llamaBinary);
+    const hardware::StorageInfo storage =
+        config.isMoe && caps.hostCache ? hardware::probeStorageForPath(modelPath) : hardware::StorageInfo{};
+    const MoeCachePlan plan =
+        calculateMoeCachePlan(moeCacheModeFromString(config.moeCacheMode), system, config, storage, caps);
+    MoeDiskCacheDecision out;
+    out.supported = caps.hostCache;
+    out.enabled = plan.diskBacked;
+    out.hostCacheMib = plan.hostCacheMib;
+    out.storageType = plan.storageType;
+    out.reason = plan.reason;
+    return out;
+}
+
+MoeCacheEnvironment MoeCacheEnvironment::native()
+{
+    MoeCacheEnvironment env;
+    env.supportedFlags = [](const QString &binary) { return probeSupportedFlags(binary); };
+    env.storage = [](const QString &path) { return hardware::probeStorageForPath(path); };
+    env.freeRamGb = []() -> std::optional<double> {
+        const auto m = hardware::memoryStatus();
+        if (!m || m->availableBytes <= 0)
+            return std::nullopt;
+        return double(m->availableBytes) / (1024.0 * 1024.0 * 1024.0);
+    };
+    return env;
+}
+
+QStringList resolveMoeCacheForLaunch(TunedConfig &config, const hardware::SystemInfo &system, const QString &modelPath,
+                                     const QString &binary, const MoeCacheEnvironment &env)
+{
+    QStringList lines;
+    try {
+        const bool previouslyDiskBacked = config.diskMoeCacheEnabled || config.moeHostCacheMib > 0;
+        const long long previousHost = config.moeHostCacheMib;
+        hardware::SystemInfo fresh = system;
+        if (env.freeRamGb)
+            if (const auto freeGb = env.freeRamGb())
+                fresh.freeRamGb = *freeGb;
+        const auto flags = env.supportedFlags ? env.supportedFlags(binary) : std::nullopt;
+        const auto caps = llama::moeCacheCapabilitiesFromFlags(flags.value_or(QSet<QString>{}));
+        const MoeCacheMode mode = moeCacheModeFromString(config.moeCacheMode);
+        hardware::StorageInfo storage;
+        if (config.isMoe && caps.hostCache && caps.deviceCache && mode != MoeCacheMode::Off && env.storage)
+            storage = env.storage(modelPath);
+        const MoeCachePlan plan = calculateMoeCachePlan(mode, fresh, config, storage, caps);
+        if (!config.isMoe) {
+            applyMoeCachePlan(config, plan);
+            return lines;
+        }
+        lines << plan.log;
+        if (previouslyDiskBacked && !caps.hostCache)
+            lines << QStringLiteral("[MoE Cache] Warning: Disk-backed MoE host cache is not supported by the selected "
+                                    "llama.cpp binary. The host-cache option will be omitted.");
+        else if (previouslyDiskBacked && !plan.diskBacked && !plan.storageType.isEmpty()
+                 && !storageEligibleForDiskMoe(storage))
+            lines << QStringLiteral("[MoE Cache] Warning: Disk-backed MoE cache disabled because the model is not "
+                                    "located on eligible local solid-state storage.");
+        else if (previousHost > 0 && plan.hostCacheMib < previousHost && mode == MoeCacheMode::Auto)
+            lines << QStringLiteral("[MoE Cache] Warning: MoE host cache reduced or disabled to preserve system memory "
+                                    "headroom (%1 -> %2 MiB).")
+                         .arg(previousHost)
+                         .arg(plan.hostCacheMib);
+        for (const QString &adj : plan.adjustments)
+            lines << QStringLiteral("[MoE Cache] %1").arg(adj);
+        applyMoeCachePlan(config, plan);
+    } catch (const std::exception &exc) {
+        config.moeDeviceCacheMib = 0;
+        config.moeHostCacheMib = 0;
+        config.diskMoeCacheEnabled = false;
+        lines << QStringLiteral("[MoE Cache] Planning failed (%1); launching without MoE cache flags.")
+                     .arg(QString::fromUtf8(exc.what()));
+    }
+    return lines;
+}
+
+} // namespace autotuner::tuning

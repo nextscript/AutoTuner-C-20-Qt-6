@@ -54,7 +54,7 @@ hardware::SystemInfo system16()
 
 QSpinBox *spin(ExpertPanel &p, int index)
 {
-    return p.findChildren<QSpinBox *>().at(index); // creation order: ctx, ngl, n_cpu_moe, threads, ...
+    return p.findChildren<QSpinBox *>().at(index); // creation order: ctx, ngl, n_cpu_moe, moe device, moe host, threads, ...
 }
 
 } // namespace
@@ -71,6 +71,8 @@ private slots:
         const Json &v = snap["values"];
         QCOMPARE(v["ctx"].get<int>(), 32768);
         QCOMPARE(v["cache_k"].get<std::string>(), std::string("q8_0"));
+        QCOMPARE(v["moe_cache_mode"].get<std::string>(), std::string("auto"));
+        QCOMPARE(v["moe_host_cache_mib"].get<int>(), 0);
         QCOMPARE(v["ubatch"].get<int>(), 512);
         QCOMPARE(v["jinja"].get<bool>(), true);
         QCOMPARE(v["think_budget"].get<int>(), 2048);
@@ -144,7 +146,7 @@ private slots:
         QVERIFY(manual);
         manual->click();
         QCOMPARE(p.mode(), QStringLiteral("manual"));
-        spin(p, 3)->setValue(12); // threads
+        spin(p, 5)->setValue(12); // threads
         QCOMPARE(calls, 0);
         const auto cur = p.currentConfig();
         QVERIFY(cur.has_value());

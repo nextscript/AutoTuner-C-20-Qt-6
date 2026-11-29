@@ -6,6 +6,7 @@
 
 #include "core/PyCompat.h"
 #include "hardware/HardwareTypes.h"
+#include "llama/LlamaRuntime.h"
 #include "tuning/TunedConfig.h"
 
 #include <QWidget>
@@ -51,6 +52,11 @@ public:
     void stopPendingSave();
     void restoreFromSnapshot(const Json &snap);
     void resetToAuto();
+    // Capabilities of the selected llama.cpp binary/backend: MoE cache tiers
+    // and the KV types for the K/V selectors (base list + supported
+    // experimental types such as q2_1). known=false: not probed.
+    void setRuntimeCapabilities(bool known, const llama::MoeCacheCapabilities &moe,
+                                const llama::KvCacheCapabilities &kv, const QStringList &runtimeBackends);
 
 signals:
     void configChanged(const autotuner::tuning::TunedConfig &cfg);
@@ -72,6 +78,8 @@ private:
     Json widgetsToValues() const;
     void scheduleSave();
     void emitStateChanged();
+    void updateMoeCacheWidgets();
+    static void setComboItems(QComboBox *combo, const QStringList &items);
 
     RecomputeFn m_recompute;
     Json m_userPins = Json::object();
@@ -96,6 +104,12 @@ private:
     QComboBox *m_cbCacheV = nullptr;
     QSpinBox *m_spNgl = nullptr;
     QSpinBox *m_spNcpumoe = nullptr;
+    QComboBox *m_cbMoeCacheMode = nullptr;
+    QSpinBox *m_spMoeDeviceMib = nullptr;
+    QSpinBox *m_spMoeHostMib = nullptr;
+    QLabel *m_lblMoeStatus = nullptr;
+    bool m_capsKnown = false;
+    llama::MoeCacheCapabilities m_moeCaps;
     QSpinBox *m_spThreads = nullptr;
     QSpinBox *m_spBatchThreads = nullptr;
     QSpinBox *m_spBatch = nullptr;

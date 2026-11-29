@@ -336,6 +336,14 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
             << QString::number((long long)config.ropeScaleFactor);
     if (config.nCpuMoe && *config.nCpuMoe > 0)
         cmd << QStringLiteral("--n-cpu-moe") << QString::number(*config.nCpuMoe);
+    // MoE expert caches (native-only, planned by MoeDiskCache right before the
+    // launch): the host tier exists only on top of a device tier.
+    if (config.moeCacheMode.trimmed().toLower() != QLatin1String("off") && config.moeDeviceCacheSupported
+        && config.moeDeviceCacheMib > 0) {
+        cmd << QStringLiteral("--moe-cache-mib") << QString::number(config.moeDeviceCacheMib);
+        if (config.moeHostCacheSupported && config.moeHostCacheMib > 0)
+            cmd << QStringLiteral("--moe-cache-host-mib") << QString::number(config.moeHostCacheMib);
+    }
     if (config.tensorSplit && !config.tensorSplit->isEmpty())
         cmd << QStringLiteral("--tensor-split") << *config.tensorSplit;
     if (config.mainGpu)

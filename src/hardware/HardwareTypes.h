@@ -52,4 +52,34 @@ struct SystemInfo {
     Json toJson() const;
 };
 
+// Storage that backs one file (the GGUF), for the disk-backed MoE host cache.
+// Only what that decision needs; no device serials or other identifiers.
+struct StorageInfo {
+    QString path;
+    QString mountPoint;
+    QString type = QStringLiteral("unknown"); // nvme|ssd|hdd|network|removable|unknown
+
+    bool local = false;
+    bool rotational = false;
+    bool solidState = false;
+    bool nvme = false;
+
+    quint64 totalBytes = 0;
+    quint64 freeBytes = 0;
+
+    Json toJson() const;
+};
+
+// What a platform probe learned about the device behind a path.
+struct StorageTraits {
+    bool remote = false;               // network share / network filesystem
+    bool removable = false;            // USB, SD/MMC, removable media
+    std::optional<bool> rotational;    // seek penalty / sysfs rotational; nullopt = unknown
+    bool nvme = false;                 // NVMe bus or nvme* block device
+};
+
+// Pure classification of the probe result (unit tested).
+StorageInfo classifyStorage(const QString &path, const QString &mountPoint, const StorageTraits &traits,
+                            quint64 totalBytes = 0, quint64 freeBytes = 0);
+
 } // namespace autotuner::hardware

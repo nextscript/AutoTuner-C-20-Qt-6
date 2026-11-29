@@ -11,10 +11,12 @@
 #include <QProcessEnvironment>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <QStorageInfo>
 #include <QSysInfo>
 #include <QThread>
 #include <QVariant>
 
+#include <cstddef>
 #include <set>
 
 #ifdef Q_OS_WIN
@@ -25,6 +27,12 @@
 #include <windows.h>
 #include <comdef.h>
 #include <wbemidl.h>
+#include <winioctl.h>
+#endif
+
+#ifdef Q_OS_LINUX
+#include <sys/stat.h>
+#include <sys/sysmacros.h>
 #endif
 
 #ifdef Q_OS_MACOS
@@ -986,6 +994,146 @@ SystemInfo detectSystem(const QString &llamaBinary)
     static QMutex mutex;
     QMutexLocker lock(&mutex);
     return detectSystemWith(nativeHostProbes(), llamaBinary);
+}
+
+namespace {
+
+bool networkFileSystem(const QString &fsType)
+{
+    static const QSet<QString> remote{
+        QStringLiteral("nfs"),        QStringLiteral("nfs4"),        QStringLiteral("cifs"),
+        QStringLiteral("smb3"),       QStringLiteral("smbfs"),       QStringLiteral("smb2"),
+        QStringLiteral("sshfs"),      QStringLiteral("fuse.sshfs"),  QStringLiteral("9p"),
+        QStringLiteral("afs"),        QStringLiteral("afpfs"),       QStringLiteral("ceph"),
+        QStringLiteral("glusterfs"),  QStringLiteral("fuse.glusterfs"), QStringLiteral("davfs"),
+        QStringLiteral("fuse.davfs2"), QStringLiteral("webdav"),     QStringLiteral("lustre"),
+        QStringLiteral("gpfs"),       QStringLiteral("beegfs"),      QStringLiteral("fuse.rclone"),
+        QStringLiteral("fuse.s3fs"),  QStringLiteral("virtiofs"),    QStringLiteral("vboxsf"),
+        QStringLiteral("drvfs")};
+    return remote.contains(fsType.trimmed().toLower());
+}
+
+#if defined(Q_OS_WIN)
+StorageTraits windowsStorageTraits(const QString &nativePath, QString *mountPoint)
+{
+    StorageTraits t;
+    if (nativePath.startsWith(QLatin1String("\\\\")) && !nativePath.startsWith(QLatin1String("\\\\?\\"))) {
+        t.remote = true; // UNC share
+        return t;
+    }
+    const std::wstring wpath = nativePath.toStdWString();
+    wchar_t volumePath[MAX_PATH + 1] = {};
+    if (!GetVolumePathNameW(wpath.c_str(), volumePath, MAX_PATH))
+        return t;
+    *mountPoint = QString::fromWCharArray(volumePath);
+    const UINT driveType = GetDriveTypeW(volumePath);
+    if (driveType == DRIVE_REMOTE) {
+        t.remote = true;
+        return t;
+    }
+    if (driveType == DRIVE_REMOVABLE || driveType == DRIVE_CDROM)
+        t.removable = true;
+    wchar_t volumeName[MAX_PATH + 1] = {};
+    if (!GetVolumeNameForVolumeMountPointW(volumePath, volumeName, MAX_PATH))
+        return t;
+    std::wstring device(volumeName);
+    if (!device.empty() && device.back() == L'\\')
+        device.pop_back(); // \\?\Volume{...} opens the volume, with the slash it opens its root directory
+    // Access 0: property queries need no read rights and no elevation.
+    HANDLE h = CreateFileW(device.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (h == INVALID_HANDLE_VALUE)
+        return t;
+    STORAGE_PROPERTY_QUERY query{};
+    query.PropertyId = StorageDeviceProperty;
+    query.QueryType = PropertyStandardQuery;
+    alignas(8) BYTE buffer[1024] = {};
+    DWORD returned = 0;
+    if (DeviceIoControl(h, IOCTL_STORAGE_QUERY_PROPERTY, &query, sizeof(query), buffer, sizeof(buffer), &returned, nullptr)
+        && returned >= offsetof(STORAGE_DEVICE_DESCRIPTOR, BusType) + sizeof(STORAGE_BUS_TYPE)) {
+        const auto *desc = reinterpret_cast<const STORAGE_DEVICE_DESCRIPTOR *>(buffer);
+        if (desc->BusType == BusTypeNvme)
+            t.nvme = true;
+        if (desc->BusType == BusTypeUsb || desc->BusType == BusTypeSd || desc->BusType == BusTypeMmc
+            || desc->RemovableMedia)
+            t.removable = true;
+    }
+    query.PropertyId = StorageDeviceSeekPenaltyProperty;
+    DEVICE_SEEK_PENALTY_DESCRIPTOR seek{};
+    returned = 0;
+    if (DeviceIoControl(h, IOCTL_STORAGE_QUERY_PROPERTY, &query, sizeof(query), &seek, sizeof(seek), &returned, nullptr)
+        && returned >= sizeof(seek))
+        t.rotational = seek.IncursSeekPenalty != FALSE;
+    CloseHandle(h);
+    return t;
+}
+#elif defined(Q_OS_LINUX)
+QString readSysfs(const QString &path)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly))
+        return {};
+    return QString::fromUtf8(f.readAll()).trimmed();
+}
+
+// /sys/devices/.../block/<disk>[/<partition>] for the filesystem's st_dev;
+// device-mapper / md volumes follow their first backing device.
+QString linuxBlockDeviceDir(const QString &path)
+{
+    struct stat st {};
+    if (::stat(QFile::encodeName(path).constData(), &st) != 0)
+        return {};
+    QString dir = QFileInfo(QStringLiteral("/sys/dev/block/%1:%2").arg(major(st.st_dev)).arg(minor(st.st_dev)))
+                      .canonicalFilePath();
+    for (int depth = 0; depth < 4 && !dir.isEmpty(); ++depth) {
+        if (QFileInfo::exists(dir + QStringLiteral("/partition")))
+            dir = QFileInfo(dir).absolutePath();
+        const QStringList slaves = QDir(dir + QStringLiteral("/slaves")).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+        if (slaves.isEmpty())
+            return dir;
+        dir = QFileInfo(QStringLiteral("/sys/class/block/%1").arg(slaves.first())).canonicalFilePath();
+    }
+    return dir;
+}
+#endif
+
+} // namespace
+
+StorageInfo probeStorageForPath(const QString &path)
+{
+    const QFileInfo info(path);
+    const QString absolute = info.absoluteFilePath();
+    QStorageInfo volume(info.exists() ? absolute : info.absolutePath());
+    QString mountPoint = volume.isValid() ? volume.rootPath() : QString();
+    const quint64 total = volume.isValid() && volume.bytesTotal() > 0 ? quint64(volume.bytesTotal()) : 0;
+    const quint64 freeBytes = volume.isValid() && volume.bytesAvailable() > 0 ? quint64(volume.bytesAvailable()) : 0;
+    StorageTraits traits;
+    try {
+        if (volume.isValid() && networkFileSystem(QString::fromUtf8(volume.fileSystemType())))
+            traits.remote = true;
+#if defined(Q_OS_WIN)
+        if (!traits.remote) {
+            QString winMount;
+            traits = windowsStorageTraits(QDir::toNativeSeparators(absolute), &winMount);
+            if (!winMount.isEmpty())
+                mountPoint = winMount;
+        }
+#elif defined(Q_OS_LINUX)
+        if (!traits.remote) {
+            const QString dir = linuxBlockDeviceDir(info.exists() ? absolute : info.absolutePath());
+            if (!dir.isEmpty()) {
+                const QString rot = readSysfs(dir + QStringLiteral("/queue/rotational"));
+                if (rot == QLatin1String("0") || rot == QLatin1String("1"))
+                    traits.rotational = rot == QLatin1String("1");
+                traits.nvme = QFileInfo(dir).fileName().startsWith(QLatin1String("nvme"));
+                traits.removable = readSysfs(dir + QStringLiteral("/removable")) == QLatin1String("1")
+                                   || dir.contains(QLatin1String("/usb"));
+            }
+        }
+#endif
+    } catch (...) {
+        traits = StorageTraits{};
+    }
+    return classifyStorage(absolute, mountPoint, traits, total, freeBytes);
 }
 
 } // namespace autotuner::hardware

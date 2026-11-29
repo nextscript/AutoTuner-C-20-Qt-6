@@ -23,6 +23,8 @@
 #include "tuning/CommandAdapt.h"
 #include "tuning/CommandBuilder.h"
 #include "tuning/ComputeConfig.h"
+#include "tuning/KvCacheTypes.h"
+#include "tuning/MoeDiskCache.h"
 #include "tuning/PerformanceTarget.h"
 #include "tuning/Placement.h"
 #include "tuning/Preflight.h"
@@ -1470,6 +1472,21 @@ int runMain(const QStringList &rawArgv)
             bo.enablePromptCache = !args.noPromptCache;
             bo.enableMetrics = !args.noMetrics;
             bo.enableSlotsApi = args.slotsApi;
+            {
+                const auto help = llama::probeHelpText(server);
+                const auto kvCaps = help ? llama::parseKvCacheCapabilities(*help) : llama::KvCacheCapabilities{};
+                for (const QString &note : tuning::resolveKvCacheTypesForLaunch(cfg, kvCaps, system.runtimeBackends()))
+                    print(QStringLiteral("[AutoTuner] KV cache: %1").arg(note));
+                if (cfg.isMoe && help) {
+                    tuning::TunedConfig planned = cfg;
+                    const QStringList lines = tuning::resolveMoeCacheForLaunch(planned, system, model.path, server);
+                    if (planned.moeDeviceCacheMib > 0 || cfg.moeCacheMode != QLatin1String("auto")) {
+                        for (const QString &line : lines)
+                            print(line);
+                        cfg = planned;
+                    }
+                }
+            }
             try {
                 cmd = tuning::buildCommand(model, cfg, profile, bo);
             } catch (const std::invalid_argument &exc) {

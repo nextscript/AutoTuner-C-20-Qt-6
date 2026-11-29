@@ -329,6 +329,13 @@ QWidget *candidateTable(const Json &record)
         const QString logTail = strGetOr(*c, "log_tail").trimmed();
         if (!logTail.isEmpty())
             item->setToolTip(7, logTail);
+        if (const Json &notes = field(*c, "runtime_notes"); notes.is_array() && !notes.empty()) {
+            QStringList lines;
+            for (const auto &n : notes)
+                if (n.is_string())
+                    lines << QString::fromStdString(n.get<std::string>());
+            item->setToolTip(2, lines.join(QLatin1Char('\n'))); // KV / MoE cache decisions of this candidate
+        }
         tree->addTopLevelItem(item);
     }
     if (candidates.isEmpty())

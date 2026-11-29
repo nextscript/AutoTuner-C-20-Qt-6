@@ -26,6 +26,8 @@ add_library(autotuner_core STATIC
   tuning/Placement.cpp
   tuning/ComputeConfig.cpp
   tuning/CommandBuilder.cpp
+  tuning/KvCacheTypes.cpp
+  tuning/MoeDiskCache.cpp
   launcher/BinaryResolver.cpp
   tuning/ExpertValues.cpp
   launcher/Terminal.cpp

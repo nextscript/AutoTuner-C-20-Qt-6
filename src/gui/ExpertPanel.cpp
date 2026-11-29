@@ -3,6 +3,7 @@
 #include "gui/GuiCommon.h"
 #include "settings/AppSettings.h"
 #include "tuning/ExpertValues.h"
+#include "tuning/KvCacheTypes.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -17,6 +18,7 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QScrollArea>
+#include <QSignalBlocker>
 #include <QSpinBox>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -27,10 +29,12 @@ namespace autotuner::gui {
 
 namespace {
 
-const QStringList kKvQuantOptions{QStringLiteral("q8_0"),   QStringLiteral("q4_0"),   QStringLiteral("q4_1"),
-                                  QStringLiteral("iq4_nl"), QStringLiteral("q5_0"),   QStringLiteral("q5_1"),
-                                  QStringLiteral("f16"),    QStringLiteral("bf16"),   QStringLiteral("f8_e4m3"),
-                                  QStringLiteral("turbo4"),
+// The 2-bit types come first (smallest); they are experimental and checked
+// against the selected build at launch (see tuning/KvCacheTypes).
+const QStringList kKvQuantOptions{QStringLiteral("q2_0"),   QStringLiteral("q2_1"),   QStringLiteral("q8_0"),
+                                  QStringLiteral("q4_0"),   QStringLiteral("q4_1"),   QStringLiteral("iq4_nl"),
+                                  QStringLiteral("q5_0"),   QStringLiteral("q5_1"),   QStringLiteral("f16"),
+                                  QStringLiteral("bf16"),   QStringLiteral("f8_e4m3"), QStringLiteral("turbo4"),
                                   QStringLiteral("turbo3"), QStringLiteral("turbo2")};
 const QStringList kNumaOptions{QStringLiteral("off"), QStringLiteral("distribute"), QStringLiteral("isolate"),
                                QStringLiteral("numactl")};
@@ -248,7 +252,8 @@ void ExpertPanel::buildWidgets()
         tip("Chooses the quality and memory use of the model's attention-key memory. Higher precision is safer for recall; "
             "lower precision saves VRAM or RAM.",
             "This maps to --cache-type-k. f16 uses the most memory, q8_0 is a high-quality compromise, and q4/q5 or "
-            "TurboQuant formats compress more aggressively. Flash Attention is required for quantized KV types on supported "
+            "TurboQuant formats compress more aggressively. q2_0 / q2_1 (experimental 2-bit, llama.cpp PR #33243) need a build "
+            "that lists them and are implemented upstream for CPU and Vulkan; otherwise the launch falls back to q4_0. Flash Attention is required for quantized KV types on supported "
             "llama.cpp builds."));
     m_cbCacheV = new QComboBox;
     m_cbCacheV->addItems(kKvQuantOptions);
@@ -276,6 +281,53 @@ void ExpertPanel::buildWidgets()
             "save VRAM but are usually slower.",
             "Passed as --n-cpu-moe. It affects MoE expert tensors rather than the dense shared layers controlled by "
             "--n-gpu-layers. 0 keeps eligible experts GPU-resident; larger values progressively offload them."));
+
+    section(QStringLiteral("MoE cache"));
+    m_cbMoeCacheMode = new QComboBox;
+    m_cbMoeCacheMode->addItem(QStringLiteral("Auto"), QStringLiteral("auto"));
+    m_cbMoeCacheMode->addItem(QStringLiteral("Manual"), QStringLiteral("manual"));
+    m_cbMoeCacheMode->addItem(QStringLiteral("Off"), QStringLiteral("off"));
+    connect(m_cbMoeCacheMode, &QComboBox::currentIndexChanged, this, [this] {
+        updateMoeCacheWidgets();
+        onEdit(QStringLiteral("moe_cache"));
+        scheduleSave();
+    });
+    add(QStringLiteral("Mode"), m_cbMoeCacheMode,
+        tip("Controls the llama.cpp expert caches for Mixture-of-Experts models: a VRAM cache for experts kept in system "
+            "RAM and, on supporting builds, a RAM cache that reads experts from the GGUF on demand. Auto decides both "
+            "sizes; Off never adds them.",
+            "Maps to --moe-cache-mib (device tier) and --moe-cache-host-mib (disk-backed host tier, llama.cpp PR #33248; "
+            "requires the device tier). Both sizes are planned together right before each launch from free VRAM/RAM, the "
+            "existing CPU-MoE placement, the KV cache and the GGUF's storage (NVMe/SSD only). Support is detected from "
+            "the selected binary's --help; unsupported options are omitted."));
+    auto mibSpin = [&]() {
+        auto *sp = spin(0, 1 << 20, 256);
+        sp->setSpecialValueText(QStringLiteral("Auto"));
+        sp->setSuffix(QStringLiteral(" MiB"));
+        sp->setGroupSeparatorShown(true);
+        connect(sp, &QSpinBox::valueChanged, this, [this] {
+            onEdit(QStringLiteral("moe_cache"));
+            scheduleSave();
+        });
+        return sp;
+    };
+    m_spMoeDeviceMib = mibSpin();
+    add(QStringLiteral("Device cache (VRAM)"), m_spMoeDeviceMib,
+        tip("VRAM reserved for recently used experts that otherwise live in system RAM. Auto sizes it from the VRAM left "
+            "after the placement plan.",
+            "Passed as --moe-cache-mib. Editable in Manual mode; Auto (0) lets AutoTuner calculate it. A value above the "
+            "safe VRAM headroom is reduced before launch and the change is logged."));
+    m_spMoeHostMib = mibSpin();
+    add(QStringLiteral("Host cache (RAM)"), m_spMoeHostMib,
+        tip("RAM cache for experts read on demand from the GGUF file. Only used when RAM is tight, the model is on an "
+            "SSD/NVMe drive and enough safe RAM remains.",
+            "Passed as --moe-cache-host-mib on llama.cpp builds that expose it. Editable in Manual mode; Auto (0) lets "
+            "AutoTuner decide. Never used on HDD, network or removable storage; the OS keeps max(4 GiB, 10 %) of RAM."));
+    m_lblMoeStatus = new QLabel;
+    m_lblMoeStatus->setWordWrap(true);
+    m_lblMoeStatus->setProperty("themeRole", QStringLiteral("muted"));
+    add(QStringLiteral("Status"), m_lblMoeStatus, QString());
+    updateMoeCacheWidgets();
 
     section(QStringLiteral("Threads & batching"));
     m_spThreads = spin(1, 256);
@@ -545,6 +597,16 @@ void ExpertPanel::populateFromCfg(const tuning::TunedConfig &cfg)
     setCombo(m_cbCacheV, cfg.cacheV);
     m_spNgl->setValue(int(std::min<long long>(999, cfg.ngl)));
     m_spNcpumoe->setValue(int(cfg.nCpuMoe.value_or(0)));
+    {
+        const int idx = m_cbMoeCacheMode->findData(cfg.moeCacheMode);
+        m_cbMoeCacheMode->setCurrentIndex(idx >= 0 ? idx : 0);
+        auto clampMib = [](const std::optional<long long> &v) {
+            return int(std::clamp<long long>(v.value_or(0), 0, 1 << 20));
+        };
+        m_spMoeDeviceMib->setValue(clampMib(cfg.requestedMoeDeviceCacheMib));
+        m_spMoeHostMib->setValue(clampMib(cfg.requestedMoeHostCacheMib));
+        updateMoeCacheWidgets();
+    }
     m_spThreads->setValue(int(cfg.threads));
     m_spBatchThreads->setValue(int(cfg.batchThreads));
     m_spBatch->setValue(int(cfg.batch));
@@ -665,6 +727,9 @@ Json ExpertPanel::widgetsToValues() const
     v["cache_v"] = m_cbCacheV->currentText().toStdString();
     v["ngl"] = m_spNgl->value();
     v["n_cpu_moe"] = m_spNcpumoe->value();
+    v["moe_cache_mode"] = m_cbMoeCacheMode->currentData().toString().toStdString();
+    v["moe_device_cache_mib"] = m_spMoeDeviceMib->value();
+    v["moe_host_cache_mib"] = m_spMoeHostMib->value();
     v["threads"] = m_spThreads->value();
     v["batch_threads"] = m_spBatchThreads->value();
     v["batch"] = m_spBatch->value();
@@ -765,6 +830,62 @@ void ExpertPanel::restoreFromSnapshot(const Json &snap)
         if (!m_turboWarningShown && (tuning::isTurboKvType(m_lastCfg->cacheK) || tuning::isTurboKvType(m_lastCfg->cacheV)))
             m_turboWarningShown = showTurboKvForkWarning(this);
     }
+}
+
+void ExpertPanel::setComboItems(QComboBox *combo, const QStringList &items)
+{
+    const QString current = combo->currentText();
+    QStringList wanted = items;
+    if (!current.isEmpty() && !wanted.contains(current))
+        wanted << current; // a saved type stays visible; the launch revalidates it
+    QStringList have;
+    for (int i = 0; i < combo->count(); ++i)
+        have << combo->itemText(i);
+    if (have == wanted)
+        return;
+    const QSignalBlocker block(combo);
+    combo->clear();
+    combo->addItems(wanted);
+    combo->setCurrentIndex(std::max(0, int(combo->findText(current))));
+}
+
+void ExpertPanel::setRuntimeCapabilities(bool known, const llama::MoeCacheCapabilities &moe,
+                                         const llama::KvCacheCapabilities &kv, const QStringList &runtimeBackends)
+{
+    m_capsKnown = known;
+    m_moeCaps = moe;
+    const bool wasPopulating = m_populating;
+    m_populating = true;
+    setComboItems(m_cbCacheK, tuning::availableKvTypes(kKvQuantOptions, kv, runtimeBackends, true));
+    setComboItems(m_cbCacheV, tuning::availableKvTypes(kKvQuantOptions, kv, runtimeBackends, false));
+    m_populating = wasPopulating;
+    updateMoeCacheWidgets();
+}
+
+void ExpertPanel::updateMoeCacheWidgets()
+{
+    if (!m_cbMoeCacheMode || !m_lblMoeStatus)
+        return;
+    const QString mode = m_cbMoeCacheMode->currentData().toString();
+    const bool manual = mode == QLatin1String("manual");
+    const bool deviceOk = !m_capsKnown || m_moeCaps.deviceCache;
+    const bool hostOk = !m_capsKnown || m_moeCaps.hostCache;
+    m_spMoeDeviceMib->setEnabled(manual && deviceOk);
+    m_spMoeHostMib->setEnabled(manual && deviceOk && hostOk);
+    QString status;
+    if (m_lastCfg && !m_lastCfg->isMoe)
+        status = QStringLiteral("Dense model: no MoE cache");
+    else if (mode == QLatin1String("off"))
+        status = QStringLiteral("Off: no MoE cache flags are generated");
+    else if (!m_capsKnown)
+        status = QStringLiteral("Sizes and llama.cpp support are checked at launch");
+    else if (!m_moeCaps.deviceCache)
+        status = QStringLiteral("Unsupported by selected llama.cpp build");
+    else if (!m_moeCaps.hostCache)
+        status = QStringLiteral("Device cache: available. Host cache: unsupported by selected llama.cpp build");
+    else
+        status = QStringLiteral("Device + disk-backed host cache available; sizes are planned at launch");
+    m_lblMoeStatus->setText(status);
 }
 
 void ExpertPanel::resetToAuto()

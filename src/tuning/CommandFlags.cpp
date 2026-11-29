@@ -44,7 +44,7 @@ const QSet<QString> &argFlagsWithValues()
         "--dry-penalty-last-n", "--dry-sequence-breaker", "--fit", "--flash-attn", "--frequency-penalty",
         "--gpu-layers", "--host", "--image-max-tokens", "--image-min-tokens", "--load-mode", "--main-gpu",
         "--media-path", "--mcp-servers-config", "--mcp-servers-json", "--min-p", "--mmproj", "--mmproj-device",
-        "--models-dir", "--models-max", "--models-memory-margin", "--models-preset", "--moe-cache-cpu-share", "--moe-cache-mib",
+        "--models-dir", "--models-max", "--models-memory-margin", "--models-preset", "--moe-cache-cpu-share", "--moe-cache-mib", "--moe-cache-host-mib",
         "--mtmd-batch-max-tokens", "--model", "--model-draft", "--n-cpu-moe", "--n-gpu-layers", "--numa", "--parallel",
         "--ple", "--pooling", "--port", "--predict", "--presence-penalty", "--prompt", "--repeat-last-n", "--reasoning",
         "--reasoning-budget", "--reasoning-budget-message", "--reasoning-effort", "--repeat-penalty", "--rope-scale",

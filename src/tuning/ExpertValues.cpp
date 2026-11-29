@@ -150,6 +150,23 @@ Json expertCascadingPins(const Json &snapshot)
 TunedConfig &applyExpertValues(TunedConfig &cfg, const Json &vals)
 {
     const long long plannedParallel = cfg.nParallel;
+    // Native-only MoE cache section (absent from older snapshots: keep the
+    // config's values). Never throws, so it cannot cut the Python block short.
+    if (vals.is_object()) {
+        if (vals.contains("moe_cache_mode") && vals["moe_cache_mode"].is_string()) {
+            const QString mode = QString::fromStdString(vals["moe_cache_mode"].get<std::string>()).trimmed().toLower();
+            cfg.moeCacheMode = mode == QLatin1String("manual") || mode == QLatin1String("off") ? mode
+                                                                                                : QStringLiteral("auto");
+        }
+        auto requested = [&](const char *key, std::optional<long long> &out) {
+            if (!vals.contains(key))
+                return;
+            const auto v = vals[key].is_null() ? std::nullopt : py::toInt(vals[key]);
+            out = v && *v > 0 ? v : std::nullopt; // 0 = Auto
+        };
+        requested("moe_device_cache_mib", cfg.requestedMoeDeviceCacheMib);
+        requested("moe_host_cache_mib", cfg.requestedMoeHostCacheMib);
+    }
     // Python wraps the whole block in `try: ... except Exception: pass`; a bad
     // value stops the remaining assignments but keeps the earlier ones.
     try {
