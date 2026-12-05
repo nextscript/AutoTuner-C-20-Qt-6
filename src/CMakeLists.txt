@@ -6,6 +6,7 @@ add_library(autotuner_core STATIC
   gguf/GgufReader.cpp
   gguf/MetadataCache.cpp
   gguf/ModelMetadata.cpp
+  gguf/EngramScanner.cpp
   gguf/ModelEntry.cpp
   gguf/ModelScanner.cpp
   profiles/YamlJson.cpp
@@ -125,6 +126,7 @@ if(AUTOTUNER_BUILD_GUI)
     gui/MainWindow.cpp
     gui/MainWindowModels.cpp
     gui/MainWindowServers.cpp
+    gui/MainWindowEngram.cpp
     gui/MainWindowExpert.cpp
     gui/ExpertPanel.cpp
     gui/FlagsBrowserDialog.cpp

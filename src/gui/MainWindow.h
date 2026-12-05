@@ -6,6 +6,7 @@
 
 #include "control/ControlApi.h"
 #include "gui/BenchmarkPlan.h"
+#include "gguf/EngramScanner.h"
 #include "gguf/ModelEntry.h"
 #include "gui/ServerProbe.h"
 #include "ocr/OcrWorkflow.h"
@@ -32,6 +33,7 @@ class QCheckBox;
 class QComboBox;
 class QGroupBox;
 class QLabel;
+class QVBoxLayout;
 class QLineEdit;
 class QListWidget;
 class QMenu;
@@ -212,6 +214,13 @@ private:
     void recordOverride(const QString &key, bool checked);
     void onMmprojChanged(int index);
     void onDraftComboChanged(int index);
+    // ---- Engram / per-layer embeddings (MainWindowEngram.cpp)
+    void buildEngramRow(QVBoxLayout *layout);
+    void startEngramScan();
+    void populateEngramCombo(const gguf::EngramScan &scan, int runtimeSupport, const QString &runtimeNote);
+    void onEngramChanged(int index);
+    // Applies the saved Engram selection synchronously (benchmark candidates).
+    void applySavedEngram(gguf::ModelEntry &entry) const;
     void refreshConfigPreview();
     profiles::ModelProfile profileFor(const gguf::ModelEntry &entry) const;
     std::optional<tuning::TunedConfig> buildAutoConfig(const gguf::ModelEntry &entry,
@@ -527,6 +536,14 @@ private:
     QWidget *m_mmprojRow = nullptr;
     QComboBox *m_cbMmproj = nullptr;
     QWidget *m_draftRow = nullptr;
+    QWidget *m_engramRow = nullptr;
+    QComboBox *m_cbEngram = nullptr;
+    QPushButton *m_btnEngramRefresh = nullptr;
+    QLabel *m_engramStatus = nullptr;
+    quint64 m_engramGeneration = 0;
+    std::optional<gguf::EngramScan> m_engramScan;
+    int m_engramRuntimeSupport = -1;
+    QString m_engramRuntimeNote;
     QComboBox *m_cbDraft = nullptr;
     QCheckBox *m_chkMmprojCpu = nullptr;
     QCheckBox *m_chkNgram = nullptr;

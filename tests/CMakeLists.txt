@@ -15,6 +15,8 @@ endfunction()
 
 autotuner_add_test(test_pycompat unit/test_pycompat.cpp)
 autotuner_add_test(test_gguf unit/test_gguf.cpp unit/GgufWriter.cpp)
+autotuner_add_test(test_engram unit/test_engram.cpp unit/GgufWriter.cpp)
+set_target_properties(test_engram PROPERTIES AUTOMOC ON)
 autotuner_add_test(test_profiles unit/test_profiles.cpp)
 autotuner_add_test(test_localization unit/test_localization.cpp)
 autotuner_add_test(test_themes unit/test_themes.cpp)

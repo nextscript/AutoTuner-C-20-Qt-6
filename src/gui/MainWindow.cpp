@@ -508,6 +508,7 @@ void MainWindow::buildUi()
     connect(m_cbDraft, &QComboBox::currentIndexChanged, this, &MainWindow::onDraftComboChanged);
     dl->addWidget(m_cbDraft, 1);
     ol->addWidget(m_draftRow);
+    buildEngramRow(ol);
 
     m_chkMmprojCpu = new QCheckBox(QStringLiteral("Keep mmproj in RAM (--no-mmproj-offload)"));
     m_chkMmprojCpu->setToolTip(settingTooltip(

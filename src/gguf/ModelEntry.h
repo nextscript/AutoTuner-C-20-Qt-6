@@ -19,6 +19,9 @@ struct ModelEntry {
     std::optional<QString> mmproj;
     QStringList mmprojCandidates;
     std::optional<QString> draft;
+    // Native-only: external per-layer embedding file passed as --ple (see
+    // EngramScanner.h). Serialised only when set.
+    std::optional<QString> ple;
     QStringList folderMmprojs;
     QStringList folderDrafts;
     Json metadata = Json::object();

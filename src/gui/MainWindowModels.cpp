@@ -1274,6 +1274,7 @@ void MainWindow::showConfig(const gguf::ModelEntry &entryIn)
     m_currentDraft = findDraftModel(*m_currentEntry);
     m_btnDiagnose->setEnabled(true);
     updateCheckboxes(*m_currentEntry);
+    startEngramScan();
     refreshSettingProfileSelector();
     const auto profile = profileFor(*m_currentEntry);
     autoSelectFork(profile);
@@ -1668,6 +1669,14 @@ void MainWindow::renderCfgToPreview(const gguf::ModelEntry &entry, const profile
                           cfg.noMmprojOffload ? QStringLiteral("RAM") : QStringLiteral("VRAM"));
     if (m_currentDraft)
         lines << QStringLiteral("Draft   : %1  [%2]").arg(m_currentDraft->name, useDraft ? check : cross);
+    if (entry.ple) {
+        const Json *tableJson = py::get(entry.metadata, "__read_lazy_tensor_bytes__");
+        const qint64 table = tableJson ? py::toInt(*tableJson).value_or(0) : 0;
+        lines << (QFileInfo(*entry.ple).isFile()
+                      ? QStringLiteral("Engram  : %1  [--ple, table %2 read lazily (RAM use estimated); replaces the embedded table]")
+                            .arg(fileName(*entry.ple), gguf::formatGiB(table))
+                      : QStringLiteral("Engram  : %1  [%2 missing - start blocked]").arg(fileName(*entry.ple), cross));
+    }
     if (useNgram)
         lines << QStringLiteral("n-gram  : ngram-mod (self-speculative)  [%1]").arg(check);
     const QString cacheLabel = cfg.promptCacheRamMib == -1 ? QStringLiteral("unlimited")

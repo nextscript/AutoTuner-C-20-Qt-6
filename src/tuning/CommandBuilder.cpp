@@ -8,6 +8,7 @@
 #include "tuning/Placement.h"
 
 #include <QDir>
+#include <QFileInfo>
 #include <QSet>
 
 #include <algorithm>
@@ -93,6 +94,31 @@ QString mergeKey(const QString &flag)
         }
     }
     return flag;
+}
+
+bool samePath(const QString &a, const QString &b)
+{
+    const QString x = QDir::cleanPath(QDir::fromNativeSeparators(a.trimmed()));
+    const QString y = QDir::cleanPath(QDir::fromNativeSeparators(b.trimmed()));
+#ifdef Q_OS_WIN
+    return x.compare(y, Qt::CaseInsensitive) == 0;
+#else
+    return x == y;
+#endif
+}
+
+// Values of every --ple option in an argument list (also --ple=VALUE).
+QStringList pleValues(const QStringList &args)
+{
+    QStringList out;
+    for (qsizetype i = 0; i < args.size(); ++i) {
+        const QString &tok = args[i];
+        if (tok == QLatin1String("--ple") && i + 1 < args.size())
+            out << args[++i];
+        else if (tok.startsWith(QLatin1String("--ple=")))
+            out << tok.mid(6);
+    }
+    return out;
 }
 
 QStringList flagKeys(const QStringList &seq)
@@ -371,6 +397,36 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
         if (config.mmprojDevice && !config.mmprojDevice->isEmpty() && !config.noMmprojOffload)
             cmd << QStringLiteral("--mmproj-device") << *config.mmprojDevice;
     }
+    // ---- External per-layer embeddings (Engram selector, native-only)
+    if (model.ple) {
+        const QString &ple = *model.ple;
+        if (!QFileInfo(ple).isFile())
+            throw CommandBuildError(QStringLiteral("The selected Engram / per-layer embedding file no longer exists: %1. "
+                                                   "Choose another file or None in the Engram selector.")
+                                        .arg(pathArg(ple))
+                                        .toStdString());
+        if (!serverBinary.isEmpty()) {
+            const auto flags = probe.supportedFlags(serverBinary);
+            if (flags && !flags->contains(QStringLiteral("--ple")))
+                throw CommandBuildError("The selected llama-server does not support --ple (external per-layer "
+                                        "embeddings). Select None in the Engram selector or choose a build that "
+                                        "lists --ple in its --help.");
+        }
+        const QStringList *const sources[] = {&profile.extraArgs, &config.extraCliFlags,
+                                               options.extraArgs ? &*options.extraArgs : nullptr};
+        for (const QStringList *src : sources) {
+            if (src == nullptr)
+                continue;
+            for (const QString &v : pleValues(*src))
+                if (!samePath(v, ple))
+                    throw CommandBuildError(QStringLiteral("Two different per-layer embedding files are requested: the "
+                                                           "Engram selector chose %1, the Extra CLI flags or the profile "
+                                                           "pass --ple %2. Keep only one of them.")
+                                                .arg(pathArg(ple), v)
+                                                .toStdString());
+        }
+        cmd << QStringLiteral("--ple") << pathArg(ple);
+    }
     if (model.architecture().trimmed().toLower() == QLatin1String("kolibri1"))
         cmd << kolibriMainlineOverrides(model, serverBinary.isEmpty() ? std::nullopt : probe.buildNumber(serverBinary));
 
@@ -433,6 +489,8 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
                                             "Remove the conflicting lazy-mode override; eager loading requires a full "
                                             "memory replan.");
             }
+            if (model.ple && flag == QLatin1String("--ple") && samePath(valueOf(), *model.ple))
+                continue; // the same file as the Engram selector: already emitted
             if (seen.contains(key))
                 continue;
             seen.insert(key);

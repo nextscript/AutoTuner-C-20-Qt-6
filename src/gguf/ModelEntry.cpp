@@ -183,6 +183,8 @@ Json ModelEntry::toJson(const QString &relativeTo) const
     out["draft"] = draft ? Json(rel(*draft)) : Json(nullptr);
     out["folder_mmprojs"] = relList(folderMmprojs);
     out["folder_drafts"] = relList(folderDrafts);
+    if (ple)
+        out["ple"] = rel(*ple);
     out["part_paths"] = relList(partPaths);
     out["architecture"] = py::s(architecture());
     out["n_layers"] = nLayers();

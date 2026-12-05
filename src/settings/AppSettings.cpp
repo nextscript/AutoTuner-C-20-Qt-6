@@ -1772,6 +1772,57 @@ void setDraftSelection(const QString &modelName, const QString &filename)
     setPerModelString("draft_selection", modelName, filename);
 }
 
+std::optional<EngramSelection> getEngramSelection(const QString &modelName)
+{
+    if (modelName.isEmpty())
+        return std::nullopt;
+    const Snapshot held = snapshot();
+    const Json *bucket = py::get(*held, "engram_selection");
+    if (!isDict(bucket))
+        return std::nullopt;
+    const Json *v = py::get(*bucket, ss(modelName));
+    if (v == nullptr || !v->is_object())
+        return std::nullopt;
+    EngramSelection sel;
+    if (const Json *n = py::get(*v, "none"); n && n->is_boolean() && n->get<bool>()) {
+        sel.none = true;
+        return sel;
+    }
+    auto str = [&](const char *k) {
+        const Json *x = py::get(*v, k);
+        return x && x->is_string() ? qq(x->get<std::string>()) : QString();
+    };
+    sel.relativePath = str("file");
+    sel.absolutePath = str("path");
+    if (const Json *s = py::get(*v, "size"); s && s->is_number_integer())
+        sel.sizeBytes = s->get<qint64>();
+    if (sel.relativePath.isEmpty() && sel.absolutePath.isEmpty())
+        return std::nullopt;
+    return sel;
+}
+
+void setEngramSelection(const QString &modelName, const std::optional<EngramSelection> &selection)
+{
+    if (modelName.isEmpty())
+        return;
+    Guard g(&lock());
+    Json s = loadSettings();
+    Json bucket = dictOrEmpty(s, QStringLiteral("engram_selection"));
+    if (!selection) {
+        bucket.erase(ss(modelName));
+    } else if (selection->none) {
+        bucket[ss(modelName)] = Json{{"none", true}};
+    } else {
+        Json v = Json::object();
+        v["file"] = ss(selection->relativePath);
+        v["path"] = ss(selection->absolutePath);
+        v["size"] = selection->sizeBytes;
+        bucket[ss(modelName)] = v;
+    }
+    s["engram_selection"] = bucket;
+    saveSettings(s);
+}
+
 namespace {
 const QStringList &validReasoning()
 {

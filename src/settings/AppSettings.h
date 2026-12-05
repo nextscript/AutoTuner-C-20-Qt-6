@@ -182,6 +182,18 @@ std::optional<QString> getMmprojSelection(const QString &modelName);
 void setMmprojSelection(const QString &modelName, const QString &filename);
 std::optional<QString> getDraftSelection(const QString &modelName);
 void setDraftSelection(const QString &modelName, const QString &filename);
+// Engram / per-layer embedding file (native-only bucket "engram_selection",
+// keyed by the model's name like the other selections). `none` is a
+// deliberate "None"; otherwise the file is stored relative to the model
+// folder plus its absolute path and size as fallback / identity check.
+struct EngramSelection {
+    bool none = false;
+    QString relativePath;
+    QString absolutePath;
+    qint64 sizeBytes = 0;
+};
+std::optional<EngramSelection> getEngramSelection(const QString &modelName);
+void setEngramSelection(const QString &modelName, const std::optional<EngramSelection> &selection);
 std::optional<QString> getReasoningEffort(const QString &modelName);
 void setReasoningEffort(const QString &modelName, const QString &value);
 

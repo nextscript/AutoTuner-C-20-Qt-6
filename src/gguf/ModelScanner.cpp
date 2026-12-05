@@ -1,5 +1,6 @@
 #include "gguf/ModelScanner.h"
 
+#include "gguf/EngramScanner.h"
 #include "gguf/MetadataCache.h"
 #include "gguf/ModelMetadata.h"
 
@@ -485,7 +486,12 @@ QList<ModelEntry> scanModels(const QString &rootIn, const ScanOptions &options)
     const QString root = QDir::fromNativeSeparators(rootIn);
     auto cancelled = [&] { return options.cancel != nullptr && options.cancel->load(); };
 
-    const QStringList allGguf = globFiles(root, QStringLiteral("*.gguf"));
+    // External per-layer embedding files (<model>/engram/) are offered by the
+    // Engram selector only, never as models, drafters or projectors.
+    QStringList allGguf;
+    for (const QString &f : globFiles(root, QStringLiteral("*.gguf")))
+        if (!isInEngramFolder(f))
+            allGguf << f;
     const QStringList allMmprojExt = globFiles(root, QStringLiteral("*.mmproj"));
     QStringList mmprojs = allMmprojExt;
     QStringList drafts;

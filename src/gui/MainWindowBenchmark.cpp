@@ -278,6 +278,7 @@ MainWindow::BenchmarkModelOptions MainWindow::benchmarkModelOptions(const gguf::
 {
     BenchmarkModelOptions o;
     o.model = entry;
+    applySavedEngram(o.model);
     const Json overrides = settings::getModelOverrides(entry.name);
     auto override = [&overrides](const char *key) -> std::optional<bool> {
         const Json *v = py::get(overrides, key);

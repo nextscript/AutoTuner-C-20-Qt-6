@@ -6,6 +6,7 @@
 #include "core/AppPaths.h"
 #include "diagnostics/Diagnostics.h"
 #include "gguf/MetadataCache.h"
+#include "gguf/EngramScanner.h"
 #include "gguf/ModelScanner.h"
 #include "hardware/HardwareLogic.h"
 #include "hardware/HostProbes.h"
@@ -1240,6 +1241,21 @@ int runMain(const QStringList &rawArgv)
         const bool disableNgramFlag = args.noNgram || selectionFlags.contains(QStringLiteral("no-ngram"))
                                       || selectionFlags.contains(QStringLiteral("nongram"));
         ModelEntry model = *picked;
+        // Engram / per-layer embeddings: only a file the user saved in the GUI
+        // (never an automatic pick). A missing file stops at buildCommand.
+        if (const auto savedPle = settings::getEngramSelection(model.name); savedPle && !savedPle->none) {
+            const gguf::EngramScan pleScan = gguf::scanEngramFiles(model.path, model.metadata);
+            const auto choice = gguf::resolveEngramChoice(pleScan, false, savedPle->relativePath,
+                                                          savedPle->absolutePath, savedPle->sizeBytes);
+            if (choice.kind == gguf::EngramChoice::Candidate && pleScan.candidates[choice.index].selectable()) {
+                gguf::applyEngramSelection(model, &pleScan.candidates[choice.index]);
+                print(QStringLiteral("[AutoTuner] Engram: %1 (--ple)").arg(pleScan.candidates[choice.index].fileName));
+            } else {
+                model.ple = savedPle->absolutePath;
+                print(QStringLiteral("[AutoTuner] Engram: saved file %1 is missing or no longer usable")
+                          .arg(fileNameOf(savedPle->absolutePath)));
+            }
+        }
         if (useNovision && model.mmproj) {
             print(QStringLiteral("[AutoTuner] Vision disabled per --novision (ignoring %1)").arg(fileNameOf(*model.mmproj)));
             model.mmproj.reset();
