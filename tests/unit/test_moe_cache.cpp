@@ -538,7 +538,7 @@ private slots:
         QVERIFY(lines[0].contains(QStringLiteral("manual request: 6144 MiB")));
         QCOMPARE(c.nCpuMoe, std::optional<long long>(41));
         QVERIFY(safeMoeDeviceBudgetMib(sys, c) >= 6144);
-        // ... but not when the request already fits, or n-cpu-moe was set by hand.
+        // ... but not when the request already fits.
         c = base;
         c.moeCacheMode = QStringLiteral("manual");
         c.requestedMoeDeviceCacheMib = 512;
@@ -550,7 +550,12 @@ private slots:
         c.moeCacheMode = QStringLiteral("manual");
         c.requestedMoeDeviceCacheMib = 6144;
         c.nCpuMoeForced = true;
-        QVERIFY(consolidateExpertsForDeviceCache(c, sys, m, QString(), withCache).isEmpty());
+        // The manual cache request also wins over a pinned n-cpu-moe (both
+        // cannot fit; the pin is usually an auto value saved into a profile).
+        lines = consolidateExpertsForDeviceCache(c, sys, m, QString(), withCache);
+        QCOMPARE(lines.size(), 1);
+        QVERIFY(lines[0].contains(QStringLiteral("overrides the pinned n-cpu-moe")));
+        QCOMPARE(c.nCpuMoe, std::optional<long long>(41));
         gguf::ModelEntry other = m;
         other.metadata["general.architecture"] = "qwen35moe";
         other.metadata["qwen35moe.block_count"] = 41;

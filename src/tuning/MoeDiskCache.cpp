@@ -326,18 +326,20 @@ QStringList consolidateExpertsForDeviceCache(TunedConfig &config, const hardware
                                              const QString &binary, const std::optional<QSet<QString>> &flags)
 {
     QStringList lines;
-    if (!config.isMoe || config.unifiedMemory || config.ngl <= 0 || config.nCpuMoeForced)
+    if (!config.isMoe || config.unifiedMemory || config.ngl <= 0)
         return lines;
     // Auto cache mode, or a manual device cache request that does not fit next
     // to the GPU-resident experts (it would otherwise be dropped entirely and
-    // leave the slowest layout: experts split, no cache).
+    // leave the slowest layout: experts split, no cache). An explicit manual
+    // cache request wins over a pinned n-cpu-moe: both together cannot fit,
+    // and the pinned value is usually an auto value saved into a profile.
     const MoeCacheMode cacheMode = moeCacheModeFromString(config.moeCacheMode);
     const long long requestedMib =
         cacheMode == MoeCacheMode::Manual ? std::max<long long>(0, config.requestedMoeDeviceCacheMib.value_or(0)) : 0;
     if (cacheMode == MoeCacheMode::Manual) {
         if (requestedMib <= 0 || safeMoeDeviceBudgetMib(system, config) >= requestedMib)
             return lines;
-    } else if (cacheMode != MoeCacheMode::Auto) {
+    } else if (cacheMode != MoeCacheMode::Auto || config.nCpuMoeForced) {
         return lines;
     }
     if (model.architecture().trimmed().toLower() != QLatin1String("qwen4exp"))
@@ -385,7 +387,11 @@ QStringList consolidateExpertsForDeviceCache(TunedConfig &config, const hardware
                  .arg(nLayers)
                  .arg(onHost)
                  .arg(gpuExpertGb, 0, 'f', 1)
-             + (requestedMib > 0 ? QStringLiteral(" (manual request: %1 MiB)").arg(requestedMib) : QString());
+             + (requestedMib > 0 ? QStringLiteral(" (manual request: %1 MiB%2)")
+                                       .arg(requestedMib)
+                                       .arg(config.nCpuMoeForced ? QStringLiteral(", overrides the pinned n-cpu-moe")
+                                                                 : QString())
+                                 : QString());
     return lines;
 }
 

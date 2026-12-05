@@ -93,6 +93,10 @@ Thanks to **DaWasteh** and the contributors of the original Auto-Tuner, and to t
 
 New entries go on top, one `### <version> - <date>` heading per release. The release workflow publishes the entry of the tagged version as the release description (`scripts/release_notes.py`).
 
+### 5.7.5 - 2026-12-05
+
+- **A manual MoE cache now also wins over an `n-cpu-moe` value stored in a profile:** settings copied from another model, or saved while Auto was active, carry a fixed `n-cpu-moe` (for example 24). Together with *MoE cache: Manual* 6144 MiB both values cannot fit on a 16 GB GPU, and so far the cache was dropped. That left Qwen4-35B-A3B at about 12 tokens/s decoding (experts split, no cache). For Qwen4 the manual cache request now takes precedence: all experts go to the host, and the cache gets the VRAM. The `[MoE Cache]` log line says "overrides the pinned n-cpu-moe". Without a manual cache request, a set `n-cpu-moe` stays unchanged.
+
 ### 5.7.4 - 2026-12-05
 
 - **A manual MoE device cache no longer makes Qwen4 slower:** with *MoE cache: Manual* and a device cache size such as 6144 MiB, Auto placement kept part of the experts on the GPU (for example `--n-cpu-moe 24`). The requested cache then no longer fitted and was dropped ("no safe VRAM headroom"), which left the slowest layout: experts split, no cache (about 12-13 tokens/s decoding with Qwen4-35B-A3B on a 16 GB GPU). A manual device cache request that does not fit now moves the experts to the host instead, as Auto cache mode already did, so the requested cache gets its VRAM (36-38 tokens/s measured). A request that already fits, and a hand-set `n-cpu-moe`, stay unchanged. The decision is logged as a `[MoE Cache]` line with "manual request".
