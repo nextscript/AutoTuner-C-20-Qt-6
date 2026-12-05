@@ -556,6 +556,24 @@ private slots:
         QCOMPARE(lines.size(), 1);
         QVERIFY(lines[0].contains(QStringLiteral("overrides the pinned n-cpu-moe")));
         QCOMPARE(c.nCpuMoe, std::optional<long long>(41));
+        // A profile that already sets all 41 layers on the host: the planner
+        // estimates (computed for 26) are synced, so the cache fits.
+        c = base;
+        c.estimateNCpuMoe = 26;
+        c.nCpuMoe = 41;
+        c.nCpuMoeForced = true;
+        c.moeCacheMode = QStringLiteral("manual");
+        c.requestedMoeDeviceCacheMib = 6144;
+        QVERIFY(consolidateExpertsForDeviceCache(c, sys, m, QString(), withCache).isEmpty());
+        QCOMPARE(c.estimatedModelVramGb, 2.5);
+        QCOMPARE(c.estimatedModelRamGb, 41 * 0.5);
+        QCOMPARE(c.estimateNCpuMoe, 41LL);
+        QVERIFY(safeMoeDeviceBudgetMib(sys, c) >= 6144);
+        // Unknown estimate basis (-1): left alone.
+        c = base;
+        c.nCpuMoe = 41;
+        QVERIFY(!syncExpertEstimates(c, m));
+        QCOMPARE(c.estimatedModelVramGb, base.estimatedModelVramGb);
         gguf::ModelEntry other = m;
         other.metadata["general.architecture"] = "qwen35moe";
         other.metadata["qwen35moe.block_count"] = 41;

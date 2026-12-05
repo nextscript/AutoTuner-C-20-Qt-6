@@ -93,6 +93,10 @@ Thanks to **DaWasteh** and the contributors of the original Auto-Tuner, and to t
 
 New entries go on top, one `### <version> - <date>` heading per release. The release workflow publishes the entry of the tagged version as the release description (`scripts/release_notes.py`).
 
+### 5.7.6 - 2026-12-05
+
+- **A profile with all experts in RAM now gets its MoE cache:** when a profile or Expert values set `n-cpu-moe` (for example 41 for Qwen4-35B-A3B), the VRAM estimate still counted the experts at the layer count Auto had chosen (for example 24) as GPU-resident. The GPU therefore looked full, and the manual 6144 MiB device cache was dropped ("no safe VRAM headroom"). That gave about 11 tokens/s decoding instead of the 30-38 tokens/s possible with the cache. Before the cache decision, the expert bytes per layer are now moved between the VRAM and RAM estimates to match the `n-cpu-moe` that is actually used.
+
 ### 5.7.5 - 2026-12-05
 
 - **A manual MoE cache now also wins over an `n-cpu-moe` value stored in a profile:** settings copied from another model, or saved while Auto was active, carry a fixed `n-cpu-moe` (for example 24). Together with *MoE cache: Manual* 6144 MiB both values cannot fit on a 16 GB GPU, and so far the cache was dropped. That left Qwen4-35B-A3B at about 12 tokens/s decoding (experts split, no cache). For Qwen4 the manual cache request now takes precedence: all experts go to the host, and the cache gets the VRAM. The `[MoE Cache]` log line says "overrides the pinned n-cpu-moe". Without a manual cache request, a set `n-cpu-moe` stays unchanged.

@@ -122,6 +122,10 @@ QStringList resolveMoeCacheForLaunch(TunedConfig &config, const hardware::System
 // not pin n-cpu-moe, and only with exact per-layer expert sizes. Call it
 // right before resolveMoeCacheForLaunch. `flags` overrides the binary probe
 // (tests). Returns log lines.
+// Native-only: moves the per-layer expert bytes between the model VRAM and RAM
+// estimates when nCpuMoe differs from the value they were computed for.
+bool syncExpertEstimates(TunedConfig &config, const gguf::ModelEntry &model);
+
 QStringList consolidateExpertsForDeviceCache(TunedConfig &config, const hardware::SystemInfo &system,
                                              const gguf::ModelEntry &model,
                                              const QString &binary,

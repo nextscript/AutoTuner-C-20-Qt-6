@@ -321,6 +321,36 @@ MoeDiskCacheDecision decideMoeDiskCache(const QString &llamaBinary, const QStrin
     return out;
 }
 
+bool syncExpertEstimates(TunedConfig &config, const gguf::ModelEntry &model)
+{
+    const long long target = config.nCpuMoe.value_or(0);
+    if (!config.isMoe || config.estimateNCpuMoe < 0 || config.estimateNCpuMoe == target)
+        return false;
+    const long long nLayers = model.nLayers();
+    const Json *spans = py::get(model.metadata, "__moe_expert_bytes_by_layer__");
+    if (nLayers <= 0 || spans == nullptr || !spans->is_array() || (long long)spans->size() != nLayers)
+        return false;
+    const auto hostBytes = [&](long long n) -> std::optional<double> {
+        double sum = 0.0;
+        for (long long i = 0; i < std::min(n, nLayers); ++i) {
+            const auto v = py::toInt((*spans)[size_t(i)]);
+            if (!v || *v < 0)
+                return std::nullopt;
+            sum += double(*v);
+        }
+        return sum / (1024.0 * 1024.0 * 1024.0);
+    };
+    const auto now = hostBytes(target);
+    const auto before = hostBytes(config.estimateNCpuMoe);
+    if (!now || !before)
+        return false;
+    const double delta = *now - *before; // > 0: experts moved from the GPU to the host
+    config.estimatedModelVramGb = std::max(0.0, config.estimatedModelVramGb - delta);
+    config.estimatedModelRamGb = std::max(0.0, config.estimatedModelRamGb + delta);
+    config.estimateNCpuMoe = target;
+    return true;
+}
+
 QStringList consolidateExpertsForDeviceCache(TunedConfig &config, const hardware::SystemInfo &system,
                                              const gguf::ModelEntry &model,
                                              const QString &binary, const std::optional<QSet<QString>> &flags)
@@ -328,6 +358,10 @@ QStringList consolidateExpertsForDeviceCache(TunedConfig &config, const hardware
     QStringList lines;
     if (!config.isMoe || config.unifiedMemory || config.ngl <= 0)
         return lines;
+    // n-cpu-moe from Expert values / a profile: bring the VRAM/RAM estimates
+    // in line first, otherwise e.g. 41 host layers still count as GPU experts
+    // and a device cache looks impossible.
+    syncExpertEstimates(config, model);
     // Auto cache mode, or a manual device cache request that does not fit next
     // to the GPU-resident experts (it would otherwise be dropped entirely and
     // leave the slowest layout: experts split, no cache). An explicit manual
@@ -366,6 +400,7 @@ QStringList consolidateExpertsForDeviceCache(TunedConfig &config, const hardware
 
     TunedConfig moved = config;
     moved.nCpuMoe = nLayers;
+    moved.estimateNCpuMoe = nLayers;
     moved.fullOffload = false;
     moved.estimatedModelVramGb = std::max(0.0, config.estimatedModelVramGb - gpuExpertGb);
     moved.estimatedModelRamGb += gpuExpertGb;

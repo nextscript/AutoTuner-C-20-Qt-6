@@ -42,6 +42,11 @@ struct TunedConfig {
     // pinned by the user (Expert value or override), so launch-time placement
     // rewrites must keep it. Set again by computeConfig / applyExpertValues.
     bool nCpuMoeForced = false;
+    // Native-only, not serialised: the n-cpu-moe value the model VRAM/RAM
+    // estimates below were computed for (-1 = unknown). Expert values that
+    // change nCpuMoe leave the estimates alone; syncExpertEstimates() moves
+    // the expert bytes between them before launch-time cache decisions.
+    long long estimateNCpuMoe = -1;
     bool isMoe = false;
     long long expertCount = 0;
     double estimatedModelVramGb = 0.0;

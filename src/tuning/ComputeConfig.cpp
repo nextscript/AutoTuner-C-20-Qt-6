@@ -1270,6 +1270,7 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     cfg.draftDevice = draftDevice;
     cfg.nCpuMoe = nCpuMoe;
     cfg.nCpuMoeForced = a.forceNCpuMoe.has_value();
+    cfg.estimateNCpuMoe = nCpuMoe.value_or(0);
     cfg.isMoe = isMoe;
     cfg.expertCount = expertCount;
     cfg.estimatedModelVramGb = modelVram;
