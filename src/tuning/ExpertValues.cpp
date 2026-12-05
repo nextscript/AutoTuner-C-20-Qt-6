@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace autotuner::tuning {
 
@@ -74,7 +75,89 @@ Json expertSamplingFromValues(const Json &vals)
     return s;
 }
 
-QStringList reasoningFlagsFromValues(const Json &reasoning, const Json &thinkBudget)
+namespace {
+
+// Python shlex.split(text, posix=False): whitespace_split, no comments, no escapes. A quote that
+// opens a token closes it again at the matching quote; inside a word quotes are ordinary chars.
+std::optional<QStringList> shlexSplitNonPosix(const QString &text)
+{
+    auto isWs = [](QChar c) { return c == QLatin1Char(' ') || c == QLatin1Char('\t') || c == QLatin1Char('\r')
+                                     || c == QLatin1Char('\n'); };
+    auto isQuote = [](QChar c) { return c == QLatin1Char('"') || c == QLatin1Char('\''); };
+    QStringList out;
+    qsizetype i = 0;
+    const qsizetype n = text.size();
+    while (i < n) {
+        while (i < n && isWs(text[i]))
+            ++i;
+        if (i >= n)
+            break;
+        QString token;
+        if (isQuote(text[i])) {
+            const QChar q = text[i];
+            token += q;
+            ++i;
+            bool closed = false;
+            while (i < n) {
+                token += text[i];
+                if (text[i++] == q) {
+                    closed = true;
+                    break;
+                }
+            }
+            if (!closed)
+                return std::nullopt; // ValueError: No closing quotation
+        } else {
+            while (i < n && !isWs(text[i]))
+                token += text[i++];
+        }
+        out << token;
+    }
+    return out;
+}
+
+bool quotedToken(const QString &tok)
+{
+    return tok.size() >= 2 && tok.front() == tok.back()
+           && (tok.front() == QLatin1Char('\'') || tok.front() == QLatin1Char('"'));
+}
+
+} // namespace
+
+QStringList splitExtraCliFlags(const QString &raw)
+{
+    const QString text = raw.trimmed();
+    if (text.isEmpty())
+        return {};
+    const auto tokens = shlexSplitNonPosix(text);
+    if (!tokens)
+        return text.split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts);
+    QStringList cleaned;
+    for (const QString &tok : *tokens)
+        cleaned << (quotedToken(tok) ? tok.mid(1, tok.size() - 2) : tok);
+    return cleaned;
+}
+
+QString formatExtraCliFlags(const QStringList &flags)
+{
+    QStringList parts;
+    for (const QString &tok : flags) {
+        if (tok.isEmpty())
+            continue;
+        const bool hasSpace = std::any_of(tok.begin(), tok.end(), [](QChar c) { return c.isSpace(); });
+        if (hasSpace && !quotedToken(tok)) {
+            const QChar quote = (tok.contains(QLatin1Char('"')) && !tok.contains(QLatin1Char('\'')))
+                                    ? QLatin1Char('\'')
+                                    : QLatin1Char('"');
+            parts << quote + tok + quote;
+        } else {
+            parts << tok;
+        }
+    }
+    return parts.join(QLatin1Char(' '));
+}
+
+QStringList reasoningFlagsFromValues(const Json &reasoning, const Json &thinkBudget, const Json &reasoningFormat)
 {
     QStringList out;
     const QString choice =
@@ -92,6 +175,10 @@ QStringList reasoningFlagsFromValues(const Json &reasoning, const Json &thinkBud
     }
     if (budget >= 0)
         out << QStringLiteral("--reasoning-budget") << QString::number(budget);
+    const QString fmt =
+        (py::truthy(reasoningFormat) ? pyStrOf(reasoningFormat) : QStringLiteral("auto")).trimmed().toLower();
+    if (fmt == QLatin1String("none") || fmt == QLatin1String("deepseek") || fmt == QLatin1String("deepseek-legacy"))
+        out << QStringLiteral("--reasoning-format") << fmt;
     return out;
 }
 
@@ -102,7 +189,43 @@ QStringList expertExtrasFromValues(const Json &vals)
         extras << QStringLiteral("--jinja");
     if (py::truthy(getOr(vals, "verbose", kNull)))
         extras << QStringLiteral("--verbose");
-    extras << reasoningFlagsFromValues(getOr(vals, "reasoning", Json("auto")), getOr(vals, "think_budget", Json(-1)));
+    auto strOr = [&](const char *key, const char *fallback) {
+        const Json &v = getOr(vals, key, kNull);
+        return (py::truthy(v) ? pyStrOf(v) : QString::fromLatin1(fallback)).trimmed().toLower();
+    };
+    const QString chatAgent = strOr("chat_agent", "off");
+    if (chatAgent == QLatin1String("ui-agent"))
+        extras << QStringLiteral("--ui-agent");
+    else if (chatAgent == QLatin1String("agent"))
+        extras << QStringLiteral("--agent");
+    const QString kvUnified = strOr("kv_unified", "auto");
+    if (kvUnified == QLatin1String("on"))
+        extras << QStringLiteral("--kv-unified");
+    else if (kvUnified == QLatin1String("off"))
+        extras << QStringLiteral("--no-kv-unified");
+    if (py::truthy(getOr(vals, "backend_sampling", kNull)))
+        extras << QStringLiteral("--backend-sampling");
+    if (py::truthy(getOr(vals, "swa_full", kNull)))
+        extras << QStringLiteral("--swa-full");
+    if (py::truthy(getOr(vals, "no_warmup", kNull)))
+        extras << QStringLiteral("--no-warmup");
+    if (py::truthy(getOr(vals, "connect", kNull)))
+        extras << QStringLiteral("--connect");
+    long long sleepIdle = -1;
+    if (const Json &v = getOr(vals, "sleep_idle_seconds", kNull); !v.is_null())
+        sleepIdle = py::toInt(v).value_or(-1);
+    if (sleepIdle >= 0)
+        extras << QStringLiteral("--sleep-idle-seconds") << QString::number(sleepIdle);
+    const QString specSampling = strOr("spec_draft_sampling", "auto");
+    if (specSampling == QLatin1String("greedy") || specSampling == QLatin1String("probabilistic"))
+        extras << QStringLiteral("--spec-draft-sampling") << specSampling;
+    long long specUbatch = 0;
+    if (const Json &v = getOr(vals, "spec_draft_n_ubatch", kNull); py::truthy(v))
+        specUbatch = py::toInt(v).value_or(0);
+    if (specUbatch > 0)
+        extras << QStringLiteral("--spec-draft-n-ubatch") << QString::number(specUbatch);
+    extras << reasoningFlagsFromValues(getOr(vals, "reasoning", Json("auto")), getOr(vals, "think_budget", Json(-1)),
+                                       getOr(vals, "reasoning_format", Json("auto")));
     if (py::truthy(getOr(vals, "reasoning_preserve", kNull)))
         extras << QStringLiteral("--reasoning-preserve");
     const Json &freeJson = getOr(vals, "extras", kNull);
@@ -110,7 +233,7 @@ QStringList expertExtrasFromValues(const Json &vals)
         throw ExpertValueError("extras must be a string"); // Python: AttributeError on .strip()
     const QString free = py::truthy(freeJson) ? pyStrOf(freeJson).trimmed() : QString();
     if (!free.isEmpty())
-        extras << free.split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts);
+        extras << splitExtraCliFlags(free);
     return extras;
 }
 

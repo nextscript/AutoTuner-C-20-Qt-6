@@ -144,7 +144,11 @@ CommandChanges normalizeLegacyLoadFlags(const QStringList &args)
             notes << QStringLiteral("%1 -> --load-mode %2 (removed in b10875)").arg(flag, mode);
         } else {
             chunk = {token};
-            if (argFlagsWithValues().contains(flag) && !token.contains(QLatin1Char('=')) && i + 1 < args.size()) {
+            if (argFlagsWithTwoValues().contains(flag) && !token.contains(QLatin1Char('='))) {
+                for (int k = 0; k < 2; ++k)
+                    if (i + 1 < args.size())
+                        chunk << args[++i];
+            } else if (argFlagsWithValues().contains(flag) && !token.contains(QLatin1Char('=')) && i + 1 < args.size()) {
                 ++i;
                 chunk << args[i];
             }

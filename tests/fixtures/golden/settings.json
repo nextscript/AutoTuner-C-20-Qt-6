@@ -20019,7 +20019,1041 @@
      "Model": "<embedded-mtp>"
     },
     "reasoning_effort": {
-     "Model": "high"
+     "Model": "xhigh"
+    }
+   },
+   "call": [
+    "set_reasoning_effort",
+    "Model",
+    "xhigh"
+   ]
+  },
+  {
+   "result": "xhigh",
+   "file": {
+    "mode": "",
+    "font_size": 12,
+    "expert_overrides": {
+     "Old": {
+      "mode": "auto",
+      "values": {
+       "x": 1
+      }
+     },
+     "Legacy": {
+      "mode": "manual",
+      "values": {
+       "ctx": 4096
+      }
+     }
+    },
+    "splitter_states": {
+     "top": "QUJD",
+     "main": "QUJDRA=="
+    },
+    "base_port": 4321,
+    "gpu_overrides": {
+     "AMD Radeon RX 9070 XT": {
+      "enabled": true,
+      "priority": "3"
+     }
+    },
+    "models_path.windows": "{ROOT}/models/b",
+    "models_path": "{ROOT}/models/b",
+    "model_paths.windows": [
+     {
+      "path": "{ROOT}/models/a",
+      "enabled": false
+     },
+     {
+      "path": "{ROOT}/models/b",
+      "enabled": true
+     },
+     {
+      "path": "{ROOT}/missing/dir",
+      "enabled": true
+     }
+    ],
+    "model_paths": [
+     {
+      "path": "{ROOT}/models/a",
+      "enabled": false
+     },
+     {
+      "path": "{ROOT}/models/b",
+      "enabled": true
+     },
+     {
+      "path": "{ROOT}/missing/dir",
+      "enabled": true
+     }
+    ],
+    "fork_path.windows": "{ROOT}/fork/llama-b1",
+    "fork_path": "{ROOT}/fork/llama-b1",
+    "llama_build_paths.windows": [
+     {
+      "path": "{ROOT}/fork",
+      "enabled": true
+     }
+    ],
+    "llama_build_paths": [
+     {
+      "path": "{ROOT}/fork",
+      "enabled": true
+     }
+    ],
+    "model_overrides": {},
+    "favorite_models.windows": [
+     "{ROOT}/models/a/model-q4_k_m.gguf"
+    ],
+    "expert_overrides_by_path.windows": {},
+    "expert_overrides_by_performance.windows": {
+     "{ROOT}/models/a/model-q4_k_m.gguf": {
+      "balanced": null
+     },
+     "{ROOT}/models/b/other-f16.gguf": {
+      "throughput": {
+       "mode": "auto",
+       "values": {
+        "ctx": 4096
+       },
+       "source": "measured-fast"
+      }
+     }
+    },
+    "expert_overrides_portable_by_performance.windows": {
+     "model-q4_k_m.gguf|1234": {
+      "balanced": null
+     },
+     "other-f16.gguf|77": {
+      "throughput": {
+       "mode": "auto",
+       "values": {
+        "ctx": 4096
+       },
+       "source": "measured-fast"
+      }
+     }
+    },
+    "expert_overrides_by_name_by_performance": {
+     "Named": {
+      "safe": {
+       "mode": "manual",
+       "values": {
+        "ctx": 8192,
+        "cache_k": "q8_0"
+       },
+       "source": "user"
+      }
+     }
+    },
+    "setting_profile_banks.windows": {
+     "{ROOT}/models/b/other-f16.gguf": {
+      "throughput": {
+       "schema": 2,
+       "selected": "custom1",
+       "selected_by_drafter": {},
+       "names": {
+        "custom1": "Custom 1",
+        "custom2": "Custom 2",
+        "custom3": "Custom 3",
+        "custom4": "Custom 4"
+       },
+       "snapshots": {
+        "perform": {},
+        "custom1": {
+         "<default>": {
+          "mode": "auto",
+          "values": {
+           "ctx": 4096
+          },
+          "source": "measured-fast"
+         }
+        }
+       }
+      }
+     },
+     "{ROOT}/models/a/model-q4_k_m.gguf": {
+      "safe": {
+       "schema": 2,
+       "selected": "auto",
+       "selected_by_drafter": {
+        "<none>": "auto",
+        "<backend:cuda>|<embedded-mtp>": "perform:cuda"
+       },
+       "names": {
+        "custom1": "Custom 1",
+        "custom2": "My fast profile",
+        "custom3": "Custom 3",
+        "custom4": "Custom 4"
+       },
+       "snapshots": {
+        "perform": {},
+        "perform:cuda": {
+         "<embedded-mtp>": {
+          "mode": "auto",
+          "values": {
+           "ctx": 4096
+          },
+          "source": "measured-fast"
+         }
+        }
+       }
+      }
+     }
+    },
+    "setting_profile_banks_portable.windows": {
+     "other-f16.gguf|77": {
+      "throughput": {
+       "schema": 2,
+       "selected": "custom1",
+       "selected_by_drafter": {},
+       "names": {
+        "custom1": "Custom 1",
+        "custom2": "Custom 2",
+        "custom3": "Custom 3",
+        "custom4": "Custom 4"
+       },
+       "snapshots": {
+        "perform": {},
+        "custom1": {
+         "<default>": {
+          "mode": "auto",
+          "values": {
+           "ctx": 4096
+          },
+          "source": "measured-fast"
+         }
+        }
+       }
+      }
+     },
+     "model-q4_k_m.gguf|1234": {
+      "safe": {
+       "schema": 2,
+       "selected": "auto",
+       "selected_by_drafter": {
+        "<none>": "auto",
+        "<backend:cuda>|<embedded-mtp>": "perform:cuda"
+       },
+       "names": {
+        "custom1": "Custom 1",
+        "custom2": "My fast profile",
+        "custom3": "Custom 3",
+        "custom4": "Custom 4"
+       },
+       "snapshots": {
+        "perform": {},
+        "perform:cuda": {
+         "<embedded-mtp>": {
+          "mode": "auto",
+          "values": {
+           "ctx": 4096
+          },
+          "source": "measured-fast"
+         }
+        }
+       }
+      }
+     }
+    },
+    "model_performance_targets.windows": {
+     "{ROOT}/models/a/model-q4_k_m.gguf": "safe"
+    },
+    "model_performance_targets_portable.windows": {
+     "model-q4_k_m.gguf|1234": "safe"
+    },
+    "model_performance_targets_by_backend.windows": {},
+    "model_performance_targets_portable_by_backend.windows": {},
+    "performance_target": "throughput",
+    "model_view_mode": "tree",
+    "model_tree_collapsed_paths.windows": [
+     "favorites",
+     "folder:b"
+    ],
+    "window_geometry": "AAAA",
+    "window_state": "not base64!",
+    "mmproj_selection": {},
+    "draft_selection": {
+     "Model": "<embedded-mtp>"
+    },
+    "reasoning_effort": {
+     "Model": "xhigh"
+    }
+   },
+   "call": [
+    "get_reasoning_effort",
+    "Model"
+   ]
+  },
+  {
+   "result": null,
+   "file": {
+    "mode": "",
+    "font_size": 12,
+    "expert_overrides": {
+     "Old": {
+      "mode": "auto",
+      "values": {
+       "x": 1
+      }
+     },
+     "Legacy": {
+      "mode": "manual",
+      "values": {
+       "ctx": 4096
+      }
+     }
+    },
+    "splitter_states": {
+     "top": "QUJD",
+     "main": "QUJDRA=="
+    },
+    "base_port": 4321,
+    "gpu_overrides": {
+     "AMD Radeon RX 9070 XT": {
+      "enabled": true,
+      "priority": "3"
+     }
+    },
+    "models_path.windows": "{ROOT}/models/b",
+    "models_path": "{ROOT}/models/b",
+    "model_paths.windows": [
+     {
+      "path": "{ROOT}/models/a",
+      "enabled": false
+     },
+     {
+      "path": "{ROOT}/models/b",
+      "enabled": true
+     },
+     {
+      "path": "{ROOT}/missing/dir",
+      "enabled": true
+     }
+    ],
+    "model_paths": [
+     {
+      "path": "{ROOT}/models/a",
+      "enabled": false
+     },
+     {
+      "path": "{ROOT}/models/b",
+      "enabled": true
+     },
+     {
+      "path": "{ROOT}/missing/dir",
+      "enabled": true
+     }
+    ],
+    "fork_path.windows": "{ROOT}/fork/llama-b1",
+    "fork_path": "{ROOT}/fork/llama-b1",
+    "llama_build_paths.windows": [
+     {
+      "path": "{ROOT}/fork",
+      "enabled": true
+     }
+    ],
+    "llama_build_paths": [
+     {
+      "path": "{ROOT}/fork",
+      "enabled": true
+     }
+    ],
+    "model_overrides": {},
+    "favorite_models.windows": [
+     "{ROOT}/models/a/model-q4_k_m.gguf"
+    ],
+    "expert_overrides_by_path.windows": {},
+    "expert_overrides_by_performance.windows": {
+     "{ROOT}/models/a/model-q4_k_m.gguf": {
+      "balanced": null
+     },
+     "{ROOT}/models/b/other-f16.gguf": {
+      "throughput": {
+       "mode": "auto",
+       "values": {
+        "ctx": 4096
+       },
+       "source": "measured-fast"
+      }
+     }
+    },
+    "expert_overrides_portable_by_performance.windows": {
+     "model-q4_k_m.gguf|1234": {
+      "balanced": null
+     },
+     "other-f16.gguf|77": {
+      "throughput": {
+       "mode": "auto",
+       "values": {
+        "ctx": 4096
+       },
+       "source": "measured-fast"
+      }
+     }
+    },
+    "expert_overrides_by_name_by_performance": {
+     "Named": {
+      "safe": {
+       "mode": "manual",
+       "values": {
+        "ctx": 8192,
+        "cache_k": "q8_0"
+       },
+       "source": "user"
+      }
+     }
+    },
+    "setting_profile_banks.windows": {
+     "{ROOT}/models/b/other-f16.gguf": {
+      "throughput": {
+       "schema": 2,
+       "selected": "custom1",
+       "selected_by_drafter": {},
+       "names": {
+        "custom1": "Custom 1",
+        "custom2": "Custom 2",
+        "custom3": "Custom 3",
+        "custom4": "Custom 4"
+       },
+       "snapshots": {
+        "perform": {},
+        "custom1": {
+         "<default>": {
+          "mode": "auto",
+          "values": {
+           "ctx": 4096
+          },
+          "source": "measured-fast"
+         }
+        }
+       }
+      }
+     },
+     "{ROOT}/models/a/model-q4_k_m.gguf": {
+      "safe": {
+       "schema": 2,
+       "selected": "auto",
+       "selected_by_drafter": {
+        "<none>": "auto",
+        "<backend:cuda>|<embedded-mtp>": "perform:cuda"
+       },
+       "names": {
+        "custom1": "Custom 1",
+        "custom2": "My fast profile",
+        "custom3": "Custom 3",
+        "custom4": "Custom 4"
+       },
+       "snapshots": {
+        "perform": {},
+        "perform:cuda": {
+         "<embedded-mtp>": {
+          "mode": "auto",
+          "values": {
+           "ctx": 4096
+          },
+          "source": "measured-fast"
+         }
+        }
+       }
+      }
+     }
+    },
+    "setting_profile_banks_portable.windows": {
+     "other-f16.gguf|77": {
+      "throughput": {
+       "schema": 2,
+       "selected": "custom1",
+       "selected_by_drafter": {},
+       "names": {
+        "custom1": "Custom 1",
+        "custom2": "Custom 2",
+        "custom3": "Custom 3",
+        "custom4": "Custom 4"
+       },
+       "snapshots": {
+        "perform": {},
+        "custom1": {
+         "<default>": {
+          "mode": "auto",
+          "values": {
+           "ctx": 4096
+          },
+          "source": "measured-fast"
+         }
+        }
+       }
+      }
+     },
+     "model-q4_k_m.gguf|1234": {
+      "safe": {
+       "schema": 2,
+       "selected": "auto",
+       "selected_by_drafter": {
+        "<none>": "auto",
+        "<backend:cuda>|<embedded-mtp>": "perform:cuda"
+       },
+       "names": {
+        "custom1": "Custom 1",
+        "custom2": "My fast profile",
+        "custom3": "Custom 3",
+        "custom4": "Custom 4"
+       },
+       "snapshots": {
+        "perform": {},
+        "perform:cuda": {
+         "<embedded-mtp>": {
+          "mode": "auto",
+          "values": {
+           "ctx": 4096
+          },
+          "source": "measured-fast"
+         }
+        }
+       }
+      }
+     }
+    },
+    "model_performance_targets.windows": {
+     "{ROOT}/models/a/model-q4_k_m.gguf": "safe"
+    },
+    "model_performance_targets_portable.windows": {
+     "model-q4_k_m.gguf|1234": "safe"
+    },
+    "model_performance_targets_by_backend.windows": {},
+    "model_performance_targets_portable_by_backend.windows": {},
+    "performance_target": "throughput",
+    "model_view_mode": "tree",
+    "model_tree_collapsed_paths.windows": [
+     "favorites",
+     "folder:b"
+    ],
+    "window_geometry": "AAAA",
+    "window_state": "not base64!",
+    "mmproj_selection": {},
+    "draft_selection": {
+     "Model": "<embedded-mtp>"
+    },
+    "reasoning_effort": {
+     "Model": "max"
+    }
+   },
+   "call": [
+    "set_reasoning_effort",
+    "Model",
+    "MAX"
+   ]
+  },
+  {
+   "result": "max",
+   "file": {
+    "mode": "",
+    "font_size": 12,
+    "expert_overrides": {
+     "Old": {
+      "mode": "auto",
+      "values": {
+       "x": 1
+      }
+     },
+     "Legacy": {
+      "mode": "manual",
+      "values": {
+       "ctx": 4096
+      }
+     }
+    },
+    "splitter_states": {
+     "top": "QUJD",
+     "main": "QUJDRA=="
+    },
+    "base_port": 4321,
+    "gpu_overrides": {
+     "AMD Radeon RX 9070 XT": {
+      "enabled": true,
+      "priority": "3"
+     }
+    },
+    "models_path.windows": "{ROOT}/models/b",
+    "models_path": "{ROOT}/models/b",
+    "model_paths.windows": [
+     {
+      "path": "{ROOT}/models/a",
+      "enabled": false
+     },
+     {
+      "path": "{ROOT}/models/b",
+      "enabled": true
+     },
+     {
+      "path": "{ROOT}/missing/dir",
+      "enabled": true
+     }
+    ],
+    "model_paths": [
+     {
+      "path": "{ROOT}/models/a",
+      "enabled": false
+     },
+     {
+      "path": "{ROOT}/models/b",
+      "enabled": true
+     },
+     {
+      "path": "{ROOT}/missing/dir",
+      "enabled": true
+     }
+    ],
+    "fork_path.windows": "{ROOT}/fork/llama-b1",
+    "fork_path": "{ROOT}/fork/llama-b1",
+    "llama_build_paths.windows": [
+     {
+      "path": "{ROOT}/fork",
+      "enabled": true
+     }
+    ],
+    "llama_build_paths": [
+     {
+      "path": "{ROOT}/fork",
+      "enabled": true
+     }
+    ],
+    "model_overrides": {},
+    "favorite_models.windows": [
+     "{ROOT}/models/a/model-q4_k_m.gguf"
+    ],
+    "expert_overrides_by_path.windows": {},
+    "expert_overrides_by_performance.windows": {
+     "{ROOT}/models/a/model-q4_k_m.gguf": {
+      "balanced": null
+     },
+     "{ROOT}/models/b/other-f16.gguf": {
+      "throughput": {
+       "mode": "auto",
+       "values": {
+        "ctx": 4096
+       },
+       "source": "measured-fast"
+      }
+     }
+    },
+    "expert_overrides_portable_by_performance.windows": {
+     "model-q4_k_m.gguf|1234": {
+      "balanced": null
+     },
+     "other-f16.gguf|77": {
+      "throughput": {
+       "mode": "auto",
+       "values": {
+        "ctx": 4096
+       },
+       "source": "measured-fast"
+      }
+     }
+    },
+    "expert_overrides_by_name_by_performance": {
+     "Named": {
+      "safe": {
+       "mode": "manual",
+       "values": {
+        "ctx": 8192,
+        "cache_k": "q8_0"
+       },
+       "source": "user"
+      }
+     }
+    },
+    "setting_profile_banks.windows": {
+     "{ROOT}/models/b/other-f16.gguf": {
+      "throughput": {
+       "schema": 2,
+       "selected": "custom1",
+       "selected_by_drafter": {},
+       "names": {
+        "custom1": "Custom 1",
+        "custom2": "Custom 2",
+        "custom3": "Custom 3",
+        "custom4": "Custom 4"
+       },
+       "snapshots": {
+        "perform": {},
+        "custom1": {
+         "<default>": {
+          "mode": "auto",
+          "values": {
+           "ctx": 4096
+          },
+          "source": "measured-fast"
+         }
+        }
+       }
+      }
+     },
+     "{ROOT}/models/a/model-q4_k_m.gguf": {
+      "safe": {
+       "schema": 2,
+       "selected": "auto",
+       "selected_by_drafter": {
+        "<none>": "auto",
+        "<backend:cuda>|<embedded-mtp>": "perform:cuda"
+       },
+       "names": {
+        "custom1": "Custom 1",
+        "custom2": "My fast profile",
+        "custom3": "Custom 3",
+        "custom4": "Custom 4"
+       },
+       "snapshots": {
+        "perform": {},
+        "perform:cuda": {
+         "<embedded-mtp>": {
+          "mode": "auto",
+          "values": {
+           "ctx": 4096
+          },
+          "source": "measured-fast"
+         }
+        }
+       }
+      }
+     }
+    },
+    "setting_profile_banks_portable.windows": {
+     "other-f16.gguf|77": {
+      "throughput": {
+       "schema": 2,
+       "selected": "custom1",
+       "selected_by_drafter": {},
+       "names": {
+        "custom1": "Custom 1",
+        "custom2": "Custom 2",
+        "custom3": "Custom 3",
+        "custom4": "Custom 4"
+       },
+       "snapshots": {
+        "perform": {},
+        "custom1": {
+         "<default>": {
+          "mode": "auto",
+          "values": {
+           "ctx": 4096
+          },
+          "source": "measured-fast"
+         }
+        }
+       }
+      }
+     },
+     "model-q4_k_m.gguf|1234": {
+      "safe": {
+       "schema": 2,
+       "selected": "auto",
+       "selected_by_drafter": {
+        "<none>": "auto",
+        "<backend:cuda>|<embedded-mtp>": "perform:cuda"
+       },
+       "names": {
+        "custom1": "Custom 1",
+        "custom2": "My fast profile",
+        "custom3": "Custom 3",
+        "custom4": "Custom 4"
+       },
+       "snapshots": {
+        "perform": {},
+        "perform:cuda": {
+         "<embedded-mtp>": {
+          "mode": "auto",
+          "values": {
+           "ctx": 4096
+          },
+          "source": "measured-fast"
+         }
+        }
+       }
+      }
+     }
+    },
+    "model_performance_targets.windows": {
+     "{ROOT}/models/a/model-q4_k_m.gguf": "safe"
+    },
+    "model_performance_targets_portable.windows": {
+     "model-q4_k_m.gguf|1234": "safe"
+    },
+    "model_performance_targets_by_backend.windows": {},
+    "model_performance_targets_portable_by_backend.windows": {},
+    "performance_target": "throughput",
+    "model_view_mode": "tree",
+    "model_tree_collapsed_paths.windows": [
+     "favorites",
+     "folder:b"
+    ],
+    "window_geometry": "AAAA",
+    "window_state": "not base64!",
+    "mmproj_selection": {},
+    "draft_selection": {
+     "Model": "<embedded-mtp>"
+    },
+    "reasoning_effort": {
+     "Model": "max"
+    }
+   },
+   "call": [
+    "get_reasoning_effort",
+    "Model"
+   ]
+  },
+  {
+   "result": null,
+   "file": {
+    "mode": "",
+    "font_size": 12,
+    "expert_overrides": {
+     "Old": {
+      "mode": "auto",
+      "values": {
+       "x": 1
+      }
+     },
+     "Legacy": {
+      "mode": "manual",
+      "values": {
+       "ctx": 4096
+      }
+     }
+    },
+    "splitter_states": {
+     "top": "QUJD",
+     "main": "QUJDRA=="
+    },
+    "base_port": 4321,
+    "gpu_overrides": {
+     "AMD Radeon RX 9070 XT": {
+      "enabled": true,
+      "priority": "3"
+     }
+    },
+    "models_path.windows": "{ROOT}/models/b",
+    "models_path": "{ROOT}/models/b",
+    "model_paths.windows": [
+     {
+      "path": "{ROOT}/models/a",
+      "enabled": false
+     },
+     {
+      "path": "{ROOT}/models/b",
+      "enabled": true
+     },
+     {
+      "path": "{ROOT}/missing/dir",
+      "enabled": true
+     }
+    ],
+    "model_paths": [
+     {
+      "path": "{ROOT}/models/a",
+      "enabled": false
+     },
+     {
+      "path": "{ROOT}/models/b",
+      "enabled": true
+     },
+     {
+      "path": "{ROOT}/missing/dir",
+      "enabled": true
+     }
+    ],
+    "fork_path.windows": "{ROOT}/fork/llama-b1",
+    "fork_path": "{ROOT}/fork/llama-b1",
+    "llama_build_paths.windows": [
+     {
+      "path": "{ROOT}/fork",
+      "enabled": true
+     }
+    ],
+    "llama_build_paths": [
+     {
+      "path": "{ROOT}/fork",
+      "enabled": true
+     }
+    ],
+    "model_overrides": {},
+    "favorite_models.windows": [
+     "{ROOT}/models/a/model-q4_k_m.gguf"
+    ],
+    "expert_overrides_by_path.windows": {},
+    "expert_overrides_by_performance.windows": {
+     "{ROOT}/models/a/model-q4_k_m.gguf": {
+      "balanced": null
+     },
+     "{ROOT}/models/b/other-f16.gguf": {
+      "throughput": {
+       "mode": "auto",
+       "values": {
+        "ctx": 4096
+       },
+       "source": "measured-fast"
+      }
+     }
+    },
+    "expert_overrides_portable_by_performance.windows": {
+     "model-q4_k_m.gguf|1234": {
+      "balanced": null
+     },
+     "other-f16.gguf|77": {
+      "throughput": {
+       "mode": "auto",
+       "values": {
+        "ctx": 4096
+       },
+       "source": "measured-fast"
+      }
+     }
+    },
+    "expert_overrides_by_name_by_performance": {
+     "Named": {
+      "safe": {
+       "mode": "manual",
+       "values": {
+        "ctx": 8192,
+        "cache_k": "q8_0"
+       },
+       "source": "user"
+      }
+     }
+    },
+    "setting_profile_banks.windows": {
+     "{ROOT}/models/b/other-f16.gguf": {
+      "throughput": {
+       "schema": 2,
+       "selected": "custom1",
+       "selected_by_drafter": {},
+       "names": {
+        "custom1": "Custom 1",
+        "custom2": "Custom 2",
+        "custom3": "Custom 3",
+        "custom4": "Custom 4"
+       },
+       "snapshots": {
+        "perform": {},
+        "custom1": {
+         "<default>": {
+          "mode": "auto",
+          "values": {
+           "ctx": 4096
+          },
+          "source": "measured-fast"
+         }
+        }
+       }
+      }
+     },
+     "{ROOT}/models/a/model-q4_k_m.gguf": {
+      "safe": {
+       "schema": 2,
+       "selected": "auto",
+       "selected_by_drafter": {
+        "<none>": "auto",
+        "<backend:cuda>|<embedded-mtp>": "perform:cuda"
+       },
+       "names": {
+        "custom1": "Custom 1",
+        "custom2": "My fast profile",
+        "custom3": "Custom 3",
+        "custom4": "Custom 4"
+       },
+       "snapshots": {
+        "perform": {},
+        "perform:cuda": {
+         "<embedded-mtp>": {
+          "mode": "auto",
+          "values": {
+           "ctx": 4096
+          },
+          "source": "measured-fast"
+         }
+        }
+       }
+      }
+     }
+    },
+    "setting_profile_banks_portable.windows": {
+     "other-f16.gguf|77": {
+      "throughput": {
+       "schema": 2,
+       "selected": "custom1",
+       "selected_by_drafter": {},
+       "names": {
+        "custom1": "Custom 1",
+        "custom2": "Custom 2",
+        "custom3": "Custom 3",
+        "custom4": "Custom 4"
+       },
+       "snapshots": {
+        "perform": {},
+        "custom1": {
+         "<default>": {
+          "mode": "auto",
+          "values": {
+           "ctx": 4096
+          },
+          "source": "measured-fast"
+         }
+        }
+       }
+      }
+     },
+     "model-q4_k_m.gguf|1234": {
+      "safe": {
+       "schema": 2,
+       "selected": "auto",
+       "selected_by_drafter": {
+        "<none>": "auto",
+        "<backend:cuda>|<embedded-mtp>": "perform:cuda"
+       },
+       "names": {
+        "custom1": "Custom 1",
+        "custom2": "My fast profile",
+        "custom3": "Custom 3",
+        "custom4": "Custom 4"
+       },
+       "snapshots": {
+        "perform": {},
+        "perform:cuda": {
+         "<embedded-mtp>": {
+          "mode": "auto",
+          "values": {
+           "ctx": 4096
+          },
+          "source": "measured-fast"
+         }
+        }
+       }
+      }
+     }
+    },
+    "model_performance_targets.windows": {
+     "{ROOT}/models/a/model-q4_k_m.gguf": "safe"
+    },
+    "model_performance_targets_portable.windows": {
+     "model-q4_k_m.gguf|1234": "safe"
+    },
+    "model_performance_targets_by_backend.windows": {},
+    "model_performance_targets_portable_by_backend.windows": {},
+    "performance_target": "throughput",
+    "model_view_mode": "tree",
+    "model_tree_collapsed_paths.windows": [
+     "favorites",
+     "folder:b"
+    ],
+    "window_geometry": "AAAA",
+    "window_state": "not base64!",
+    "mmproj_selection": {},
+    "draft_selection": {
+     "Model": "<embedded-mtp>"
+    },
+    "reasoning_effort": {
+     "Model": "max"
     }
    },
    "call": [

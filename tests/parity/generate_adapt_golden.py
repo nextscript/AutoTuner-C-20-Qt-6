@@ -47,6 +47,10 @@ COMMANDS = [
     ["llama-server", "-m", "a.gguf", "--spec-type", "draft-mtp,ngram-map-k4v", "--direct-io", "-ndio",
      "--unknown-flag", "value", "--perf", "-ot", "exps=CPU", "--override-tensor", "x=CPU"],
     ["llama-server", "-m", "a.gguf", "--mmap", "--load-mode", "none", "--mlock", "-n", "-1", "--jinja"],
+    # 5.6.9: two-value flags, newly registered value flags and aliases (-kvu, -mm, --n-predict)
+    ["llama-server", "-m", "a.gguf", "--control-vector-layer-range", "2", "-5", "--rpc", "-host:1",
+     "-kvu", "--n-predict", "-1", "-mm", "p.gguf", "--port", "1"],
+    ["llama-server", "-m", "a.gguf", "--control-vector-layer-range=1", "3", "--control-vector-layer-range", "7"],
     ["llama-server"],
 ]
 

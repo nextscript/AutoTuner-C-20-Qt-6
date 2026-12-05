@@ -77,6 +77,18 @@ private slots:
             QCOMPARE(r.budget, c["budget"].get<int>());
             QCOMPARE(r.leftover, list(c["leftover"]));
         }
+        QVERIFY(golden()["modeled_extras"].size() >= 5);
+        for (const auto &c : golden()["modeled_extras"]) {
+            const ParsedReasoning r = parseReasoningFromExtras(list(c["in"]));
+            QCOMPARE(r.reasoning, q(c["reasoning"]));
+            QCOMPARE(r.budget, c["budget"].get<int>());
+            const ParsedModeledValues m = parseModeledValueExtras(r.leftover);
+            QCOMPARE(m.reasoningFormat, q(c["format"]));
+            QCOMPARE(m.sleepIdleSeconds, c["sleep"].get<int>());
+            QCOMPARE(m.specDraftSampling, q(c["sampling"]));
+            QCOMPARE(m.specDraftNUbatch, c["ubatch"].get<int>());
+            QCOMPARE(m.leftover, list(c["leftover"]));
+        }
     }
 
     void themeEditorHelpers()

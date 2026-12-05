@@ -38,6 +38,14 @@ constexpr int kQwen4expMtpHeadVerifiedBuild = 12977;
 // Official Qwen4 on the shared qwen4exp loader incl. dense FFN layers (n_expert == 0): b12969 (PR #33626).
 constexpr int kMinQwen4Build = 12969;
 constexpr int kMinMainlinePrismHadamardBuild = 11556;
+// b12884 (PR #33387) allows prism.hadamard on lfm3 (and its shortconv projections).
+constexpr int kMinLfm3PrismHadamardBuild = 12884;
+// GLM-5.3-Flash (glm5-next) embedded MTP: b11474 (PR #29928); text + glm5v vision: b11279 (PR #27773).
+constexpr int kMinGlm5NextMtpBuild = 11474;
+// Apertus v1.5 apertus.vocab_size_out: b12898 (PR #32880).
+constexpr int kMinApertusV15Build = 12898;
+// JetBrains Mellum 2.1 MTP (embedded or standalone head): b11695 (PR #30612).
+constexpr int kMinMellumMtpBuild = 11695;
 constexpr int kMinMainlineKolibriBuild = 11709;
 constexpr int kHobKolibriGatingFunc = 5;
 constexpr int kMinClefVisionBuild = 11418;
@@ -99,6 +107,7 @@ const QMap<QString, BuildFloor> &decisionTypeMinBuild()
         {QStringLiteral("openbmb-minicpm-ocr-jev"), {11928, "PR #30980"}},
         {QStringLiteral("lfm3-d1"), {11945, "PR #31275"}},
         {QStringLiteral("lfm3-d1-omni"), {11945, "PR #31275"}},
+        {QStringLiteral("cloudflare-clef-omni"), {12920, "PR #33354"}},
     };
     return m;
 }
@@ -114,6 +123,7 @@ const QMap<QString, QString> &forkOnlyDecisionTypes()
 const QMap<QString, BuildFloor> &mmprojProjectorMinBuild()
 {
     static const QMap<QString, BuildFloor> m = {
+        {QStringLiteral("glm5v"), {11279, "PR #27773"}},
         {QStringLiteral("minicpmv4_7"), {11551, "PR #29416"}},
         {QStringLiteral("nemotron_omni"), {11668, "PR #30520"}},
         {QStringLiteral("muse-spark-audio"), {11671, "PR #30616"}},
@@ -176,6 +186,10 @@ const QMap<QString, BuildFloor> &archMinBuild()
         {QStringLiteral("inkling2_loop"), {12600, "PR #32694"}},
         {QStringLiteral("moshi"), {12619, "PR #32491"}},
         {QStringLiteral("hy_v4_flash"), {12755, "PR #32960"}},
+        {QStringLiteral("minicpm5_moe"), {12847, "PR #32644"}},
+        {QStringLiteral("clef-omni"), {12920, "PR #33354"}},
+        {QStringLiteral("ergo"), {12938, "PR #33485"}},
+        {QStringLiteral("glm5-next"), {11279, "PR #27773"}},
     };
     return m;
 }
@@ -244,8 +258,19 @@ QString prismHadamardBlockReason(const ModelEntry &model, const QString &binary,
     QStringList markers{kPrismHadamardMarker};
     for (int id : forkTypes)
         markers << prismForkTensorTypes().value(id).second;
-    if (probe.hasMarkers(binary, markers))
+    if (probe.hasMarkers(binary, markers)) {
+        if (forkTypes.isEmpty() && s(py::get(md, "general.architecture")).trimmed().toLower() == QLatin1String("lfm3")) {
+            const auto detected = probe.buildNumber(binary);
+            if (detected && *detected < kMinLfm3PrismHadamardBuild)
+                return model.name
+                       + QStringLiteral(" uses Hadamard-folded LFM3 weights (prism.hadamard.* metadata). Mainline "
+                                        "llama.cpp allows prism.hadamard on lfm3 from b%1+ (PR #33387); the selected "
+                                        "binary reports b%2.")
+                             .arg(kMinLfm3PrismHadamardBuild)
+                             .arg(*detected);
+        }
         return {};
+    }
     if (forkTypes.isEmpty())
         return model.name
                + QStringLiteral(" carries PrismML Hadamard-folded weights (prism.hadamard.* metadata). Mainline llama.cpp "
@@ -442,6 +467,24 @@ QString metadataBuildFloorReason(const ModelEntry &model, const QString &binary,
         const auto f = archMinBuild().value(arch);
         floors.append({f.build, QString::fromLatin1(f.pr), QStringLiteral("architecture '%1'").arg(arch)});
     }
+    if (arch == QLatin1String("apertus")) {
+        const Json *v = py::get(md, "apertus.vocab_size_out");
+        const long long vocabOut = (v == nullptr || !py::truthy(*v)) ? 0 : py::toInt(*v).value_or(0);
+        if (vocabOut > 0)
+            floors.append({kMinApertusV15Build, QStringLiteral("PR #32880"),
+                           QStringLiteral("Apertus v1.5 output vocabulary (apertus.vocab_size_out)")});
+    }
+    if (arch == QLatin1String("glm5next") && !probe.hasMarkers(binary, {QStringLiteral("glm5next")}))
+        return model.name
+               + QStringLiteral(" uses the pre-mainline 'glm5next' architecture from unmerged PR #27752, which mainline "
+                                "llama.cpp does not load. Mainline b11279+ (PR #27773) loads GLM-5.3-Flash as "
+                                "architecture 'glm5-next' (with hyphen); use a mainline 'glm5-next' GGUF or a matching "
+                                "PR #27752 fork build.");
+    if (arch == QLatin1String("glm5-next") && model.hasEmbeddedMtp())
+        floors.append({kMinGlm5NextMtpBuild, QStringLiteral("PR #29928"),
+                       QStringLiteral("GLM-5.3-Flash (glm5-next) embedded MTP block")});
+    if (arch == QLatin1String("mellum") && model.hasEmbeddedMtp())
+        floors.append({kMinMellumMtpBuild, QStringLiteral("PR #30612"), QStringLiteral("Mellum 2.1 embedded MTP block")});
     const QString decision = decisionModelType(model);
     if (decisionTypeMinBuild().contains(decision)) {
         const auto f = decisionTypeMinBuild().value(decision);
@@ -709,7 +752,8 @@ int singleBatchPromptTokens(const gguf::ModelEntry &model)
         nonCausal = c != nullptr && c->is_boolean() && !c->get<bool>();
     }
     const QString d = decisionModelType(model);
-    if (nonCausal || d == QLatin1String("laya") || d == QLatin1String("clef") || d == QLatin1String("vllm-decision2"))
+    if (nonCausal || d == QLatin1String("laya") || d == QLatin1String("clef")
+        || d == QLatin1String("cloudflare-clef-omni") || d == QLatin1String("vllm-decision2"))
         return kSingleBatchPromptTokens;
     return 0;
 }
@@ -948,6 +992,15 @@ bool isGemmaBackboneDflash(const gguf::ModelEntry *draftModel)
     return act == QLatin1String("gelu") || act == QLatin1String("gelu_pytorch_tanh") || (scale && py::truthy(*scale));
 }
 
+bool isMellumMtpSidecar(const gguf::ModelEntry *draftModel)
+{
+    if (draftModel == nullptr || draftModel->architecture().trimmed().toLower() != QLatin1String("mellum")
+        || !isMtpStyleSidecar(*draftModel))
+        return false;
+    const Json *scan = py::get(draftModel->metadata, "__mtp_scan__");
+    return !(scan != nullptr && scan->is_string() && scan->get<std::string>() == "absent");
+}
+
 bool isMimo2MtpSidecar(const gguf::ModelEntry *draftModel)
 {
     if (draftModel == nullptr || draftModel->architecture().trimmed().toLower() != QLatin1String("mimo2")
@@ -1011,6 +1064,17 @@ PreflightResult checkDraftModelBuild(const gguf::ModelEntry *draftModel, const Q
                                "with a current converter or use n-gram speculation instead.")
                     .arg(draftFile, runtimeName, shown, draftModel->architecture()),
                 std::nullopt};
+    }
+    if (isMellumMtpSidecar(draftModel)) {
+        const auto detected = probe.buildNumber(binary);
+        if (detected && *detected < kMinMellumMtpBuild)
+            return {false,
+                    QStringLiteral("The Mellum 2.1 MTP head %1 needs llama.cpp b%2+ (PR #30612); b%3 has no Mellum MTP "
+                                   "graph. Update llama.cpp or use n-gram speculation instead.")
+                        .arg(draftFile)
+                        .arg(kMinMellumMtpBuild)
+                        .arg(*detected),
+                    detected};
     }
     const auto spec = draftModel->drafterSpecType();
     if (spec == QStringLiteral("mtp")) {

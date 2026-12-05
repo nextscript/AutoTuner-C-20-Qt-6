@@ -117,6 +117,13 @@ CONFIGS = {
     "extras-shard": dict(extra_cli_flags=["--shard", "a.gguf", "--ple", "b.gguf", "--shard", "a.gguf",
                                           "--tts-voice", "alba", "--tts-lang", "de", "--tts-voice", "bert",
                                           "--moe-cache-cpu-share", "0.5", "--moe-cache-cpu-share", "0.25"]),
+    # 5.6.9: two-value flags, merge-only aliases, new repeatable and value flags
+    "extras-two": dict(extra_cli_flags=["--control-vector-layer-range", "1", "4", "--control-vector-layer-range",
+                                        "2", "5", "--webui-config", "a.json", "--ui-config", "b.json", "-r", "x",
+                                        "--reverse-prompt", "y", "-r", "x", "--n-predict", "5", "-n", "6",
+                                        "--logit-bias", "1+2", "-l", "1+2", "--draft-p-min", "0.4",
+                                        "--spec-draft-p-min", "0.3", "-s", "-1", "--seed", "7"]),
+    "extras-two-short": dict(extra_cli_flags=["--draft-max", "3", "--control-vector-layer-range", "1"]),
     "no-sampling": dict(sampling={"temperature": 0.7}),
 }
 OPTIONS = {

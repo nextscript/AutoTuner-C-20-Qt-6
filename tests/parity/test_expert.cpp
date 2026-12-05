@@ -1,6 +1,7 @@
 // Parity of the Expert value helpers (tuning/ExpertValues) against
 // golden/expert.json produced from the unmodified qt_launcher.py.
 
+#include "tuning/CommandFlags.h"
 #include "tuning/ExpertValues.h"
 
 #include <QFile>
@@ -118,7 +119,38 @@ private slots:
         for (const auto &c : g["extras"])
             check(c, [&] { return qlist(expertExtrasFromValues(c["vals"])); });
         for (const auto &c : g["reasoning"])
-            check(c, [&] { return qlist(reasoningFlagsFromValues(c["r"], c["b"])); });
+            check(c, [&] {
+                return qlist(c.contains("f") ? reasoningFlagsFromValues(c["r"], c["b"], c["f"])
+                                             : reasoningFlagsFromValues(c["r"], c["b"]));
+            });
+        QVERIFY(g["split"].size() > 5);
+        for (const auto &c : g["split"])
+            check(c, [&] { return qlist(splitExtraCliFlags(QString::fromStdString(c["in"].get<std::string>()))); });
+        QVERIFY(g["format"].size() > 5);
+        for (const auto &c : g["format"])
+            check(c, [&] {
+                QStringList in;
+                for (const auto &t : c["in"])
+                    in << QString::fromStdString(t.get<std::string>());
+                return Json(formatExtraCliFlags(in).toStdString());
+            });
+        QVERIFY(g["help"].size() >= 3);
+        for (const auto &c : g["help"])
+            check(c, [&] {
+                Json out = Json::array();
+                for (const auto &o : parseServerHelpOptions(QString::fromStdString(c["in"].get<std::string>()))) {
+                    Json j = Json::object();
+                    j["section"] = o.section.toStdString();
+                    j["flags"] = qlist(o.flags);
+                    j["value_hint"] = o.valueHint.toStdString();
+                    j["description"] = o.description.toStdString();
+                    j["is_removed"] = o.isRemoved;
+                    j["primary"] = o.primaryFlag().toStdString();
+                    j["takes_value"] = o.takesValue();
+                    out.push_back(j);
+                }
+                return out;
+            });
         for (const auto &c : g["pins"])
             check(c, [&] { return expertCascadingPins(c["snap"]); });
         for (const auto &c : g["turbo"])

@@ -2041,6 +2041,210 @@
    "hybrid": true
   },
   {
+   "key": "minicpm5-moe",
+   "name": "Qwen3.6-35B-A3B-Q4_K_M",
+   "md": {
+    "general.architecture": "minicpm5_moe"
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": false
+  },
+  {
+   "key": "minicpm5-moe",
+   "name": "Llama-3.1-8B-Instruct",
+   "md": {
+    "general.architecture": "minicpm5_moe"
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": false
+  },
+  {
+   "key": "clef-omni",
+   "name": "Qwen3.6-35B-A3B-Q4_K_M",
+   "md": {
+    "general.architecture": "clef-omni"
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": false
+  },
+  {
+   "key": "clef-omni",
+   "name": "Llama-3.1-8B-Instruct",
+   "md": {
+    "general.architecture": "clef-omni"
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": false
+  },
+  {
+   "key": "olala",
+   "name": "Qwen3.6-35B-A3B-Q4_K_M",
+   "md": {
+    "general.architecture": "olala"
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": false
+  },
+  {
+   "key": "olala",
+   "name": "Llama-3.1-8B-Instruct",
+   "md": {
+    "general.architecture": "olala"
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": false
+  },
+  {
+   "key": "ergo",
+   "name": "Qwen3.6-35B-A3B-Q4_K_M",
+   "md": {
+    "general.architecture": "ergo",
+    "ergo.block_count": 64,
+    "ergo.attention.head_count": 64,
+    "ergo.attention.head_count_kv": 8,
+    "ergo.attention.key_length": 128,
+    "ergo.attention.value_length": 128,
+    "ergo.attention.sliding_window": 512
+   },
+   "total": 0.0625,
+   "parts": [
+    0.03125,
+    0.03125
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.0625,
+   "resolve_parts": [
+    0.03125,
+    0.03125
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": false
+  },
+  {
+   "key": "ergo",
+   "name": "Llama-3.1-8B-Instruct",
+   "md": {
+    "general.architecture": "ergo",
+    "ergo.block_count": 64,
+    "ergo.attention.head_count": 64,
+    "ergo.attention.head_count_kv": 8,
+    "ergo.attention.key_length": 128,
+    "ergo.attention.value_length": 128,
+    "ergo.attention.sliding_window": 512
+   },
+   "total": 0.0625,
+   "parts": [
+    0.03125,
+    0.03125
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.0625,
+   "resolve_parts": [
+    0.03125,
+    0.03125
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": false
+  },
+  {
    "key": "qwen4-dense",
    "name": "Qwen3.6-35B-A3B-Q4_K_M",
    "md": {

@@ -1777,7 +1777,7 @@ const QStringList &validReasoning()
 {
     static const QStringList v = {QStringLiteral("auto"), QStringLiteral("off"),  QStringLiteral("minimal"),
                                   QStringLiteral("low"),  QStringLiteral("medium"), QStringLiteral("high"),
-                                  QStringLiteral("extra_high")};
+                                  QStringLiteral("xhigh"), QStringLiteral("extra_high"), QStringLiteral("max")};
     return v;
 }
 } // namespace

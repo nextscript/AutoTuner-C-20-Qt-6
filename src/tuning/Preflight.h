@@ -56,6 +56,7 @@ QStringList kolibriMainlineOverrides(const gguf::ModelEntry &model, std::optiona
 QStringList mtpSidecarMissingRootTensors(const gguf::ModelEntry *target, const gguf::ModelEntry *draftModel,
                                          const RuntimeProbe &probe = RuntimeProbe::native());
 bool isGemmaBackboneDflash(const gguf::ModelEntry *draftModel);
+bool isMellumMtpSidecar(const gguf::ModelEntry *draftModel);
 bool isMimo2MtpSidecar(const gguf::ModelEntry *draftModel);
 bool isQwen4expMtpSidecar(const gguf::ModelEntry *draftModel);
 double profileDraftPMin(const profiles::ModelProfile &profile);

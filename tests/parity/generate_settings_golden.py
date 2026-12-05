@@ -157,6 +157,8 @@ SCRIPT = [
     ["set_mmproj_selection", "Model", ""], ["get_mmproj_selection", "Model"],
     ["set_draft_selection", "Model", "<embedded-mtp>"], ["get_draft_selection", "Model"],
     ["set_reasoning_effort", "Model", "HIGH"], ["get_reasoning_effort", "Model"],
+    ["set_reasoning_effort", "Model", "xhigh"], ["get_reasoning_effort", "Model"],
+    ["set_reasoning_effort", "Model", "MAX"], ["get_reasoning_effort", "Model"],
     ["set_reasoning_effort", "Model", "ultra"], ["set_reasoning_effort", "Model", ""], ["get_reasoning_effort", "Model"],
     ["set_base_port", 99999], ["get_base_port"], ["set_port_offset", -5], ["get_port_offset"],
     ["set_prompt_cache_ram_mib", -7], ["get_prompt_cache_ram_mib"],

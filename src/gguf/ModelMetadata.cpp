@@ -317,7 +317,7 @@ long long attentionLayerCount(const Json &md)
         long long period = 0;
         if (!py::isNone(pattern))
             period = py::toInt(*pattern).value_or(0);
-        if (period <= 0 && archL == "laguna")
+        if (period <= 0 && (archL == "laguna" || archL == "ergo"))
             period = 4;
         if (period > 1)
             return std::max<long long>(1, (total + period - 1) / period);

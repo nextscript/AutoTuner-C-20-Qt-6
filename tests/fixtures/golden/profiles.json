@@ -165,6 +165,60 @@
    "diffusion": {}
   },
   {
+   "display_name": "Apertus / Apertus v1.5 (Swiss AI)",
+   "patterns": [
+    "apertus"
+   ],
+   "arch_fallback": [
+    "apertus"
+   ],
+   "max_context": 262144,
+   "sampling": {
+    "chat": {
+     "temperature": 0.8,
+     "top_k": 0,
+     "top_p": 0.9,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0
+    },
+    "coding": {
+     "temperature": 0.8,
+     "top_k": 0,
+     "top_p": 0.9,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 0,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja"
+   ],
+   "notes": "Swiss AI Apertus and Apertus v1.5 (apertus architecture, 8B and 70B dense with xIELU activations). Apertus v1.5 text inference, tool-call/chat parsing, and trimmed output projections (apertus.vocab_size_out) require llama.cpp b12898+ (PR #32880); AutoTuner enforces that build floor when apertus.vocab_size_out is present in the GGUF. Native context is capped from the GGUF (65,536 on v1.0, up to 262,144 on v1.5). Sampling follows Swiss AI's recommendation (temperature 0.8, top_p 0.9) with --jinja enabled.\n",
+   "source_file": "apertus.yaml",
+   "server_binary": null,
+   "draft_max": 2,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
    "display_name": "Ling-2.6-flash (InclusionAI, BailingMoE2.5 - FORK)",
    "patterns": [
     "ling-2.6",
@@ -584,6 +638,63 @@
    "source_file": "bonsai.yaml",
    "server_binary": "1b_llama/llama-server",
    "draft_max": 16,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
+   "display_name": "Clef-Omni 30B-A3B (Cloudflare)",
+   "patterns": [
+    "clef-omni",
+    "clef_omni",
+    "cloudflare_clef-omni",
+    "cloudflare-clef-omni"
+   ],
+   "arch_fallback": [
+    "clef-omni"
+   ],
+   "max_context": 16384,
+   "sampling": {
+    "chat": {
+     "temperature": 0.0,
+     "top_k": 1,
+     "top_p": 1.0,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    },
+    "coding": {
+     "temperature": 0.0,
+     "top_k": 1,
+     "top_p": 1.0,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 12920,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": true,
+   "auto_draft": true,
+   "extra_args": [],
+   "notes": "Cloudflare Clef-Omni (30B-A3B MoE multimodal decision model on the Qwen3-Omni thinker backbone, architecture clef-omni, decision type cloudflare-clef-omni, llama.cpp b12920+, PR #33354). Serves only POST /v1/systemone; text generation is unavailable, so chat, sampling, reasoning and speculation settings have no effect. All questions of a request are read in one prompt and decided jointly inside a single physical batch (AutoTuner sizes ubatch for 8192 tokens). Supports text, JSON, image and audio inputs via the Clef-Omni mmproj (video input is disabled in llama.cpp clef-omni because mtmd uses the Qwen3-VL video layout).\n",
+   "source_file": "clef-omni.yaml",
+   "server_binary": null,
+   "draft_max": 0,
    "draft_p_min": 0.75,
    "ngram_method": "ngram-mod",
    "ngram_n_match": 24,
@@ -1520,6 +1631,73 @@
    "diffusion": {}
   },
   {
+   "display_name": "Amazon Ergo (1.1T-A55B MoE, 1M)",
+   "patterns": [
+    "amazon-fmr_ergo",
+    "amazon-fmr-ergo",
+    "amazon-ergo",
+    "amazon_ergo",
+    "ergo-bf16",
+    "ergo-mxfp4",
+    "ergo-ud-",
+    "ergo-q",
+    "ergo-iq",
+    "ergo-f16",
+    "ergo-1.1t",
+    "ergo-55b"
+   ],
+   "arch_fallback": [
+    "ergo"
+   ],
+   "max_context": 1048576,
+   "sampling": {
+    "chat": {
+     "temperature": 1.0,
+     "top_k": 0,
+     "top_p": 0.99,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    },
+    "coding": {
+     "temperature": 1.0,
+     "top_k": 0,
+     "top_p": 0.99,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 12938,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": true,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja"
+   ],
+   "notes": "Amazon Ergo (Amazon-FMR/Ergo, architecture ergo, llama.cpp b12938+, PR #33485): frontier open-weights coding and agentic MoE (1.1T total / 55B active parameters, 64 layers with 1 leading dense block + 63 MoE layers, 256 routed experts / 8 active + 1 shared expert, 1,048,576-token context). Hybrid attention uses 512-token RoPE sliding windows on 3 of every 4 layers and NoPE global attention on every 4th layer (16 full-attention layers), which keeps long-context KV cache much smaller than a dense-attention model. Sampling follows Amazon's official generation_config.json (temperature 1.0, top_p 0.99) with --jinja enabled for Ergo's reasoning and tool-calling format. Datacenter-scale checkpoint (MXFP4/BF16, ~622 GB in MXFP4 GGUF); local runs require large RAM/multi-GPU setups or heavy quantization with CPU expert offload.\n",
+   "source_file": "ergo.yaml",
+   "server_binary": null,
+   "draft_max": 2,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "throughput",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
    "display_name": "ERNIE 4.5 MoE (Baidu)",
    "patterns": [
     "ernie-4.5",
@@ -2202,10 +2380,10 @@
     "glm53-flash"
    ],
    "arch_fallback": [
-    "glm5next",
-    "glm5-next"
+    "glm5-next",
+    "glm5next"
    ],
-   "max_context": 262140,
+   "max_context": 1048576,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -2226,10 +2404,8 @@
    },
    "recommended_kv_quant": "q8_0",
    "flash_attn": null,
-   "min_llama_build": 0,
-   "required_runtime_markers": [
-    "glm5next"
-   ],
+   "min_llama_build": 11279,
+   "required_runtime_markers": [],
    "runtime_block_reason": "",
    "arch_authoritative": false,
    "auto_draft": true,
@@ -2237,7 +2413,7 @@
     "--jinja",
     "--reasoning-preserve"
    ],
-   "notes": "Z.ai GLM-5.3-Flash is a natively multimodal 320B-A18B MoE with 45 layers: 34 KDA linear-attention layers plus 11 pooled DSA/MLA layers, mHC residual streams, 288 routed experts (top-8) + 1 shared expert, one NextN/MTP layer, and native 1M context. Official sampling is temp=1.0 / top_p=0.95; the embedded template supports low/high/max reasoning effort and defaults to max. IMPORTANT: as of 2026-08-30, glm5next support is still in open upstream llama.cpp PRs #27752 (text + experimental MTP) and #27773 (text + vision); stock mainline does not load the architecture yet. Use a matching patched build and GGUF conversion. The implementations have different current trade-offs: one omits vision, the other keeps MTP for a separate PR, and multiple sequences require unified KV handling. Published Unsloth GGUFs use general.architecture=glm5next and offer separate mmproj files. Prefer IQ3 or higher: real Metal/CPU testing reported repeated-token failure for UD-IQ1_M while IQ3_XXS and IQ4_XS remained coherent. Current development CUDA also has a reported DSA-pool ceiling near 262k context, so AutoTuner caps this preview profile at 262,140 despite the model's native 1M metadata. Raise that cap only after the selected runtime fixes and validates the full window.\n",
+   "notes": "Z.ai GLM-5.3-Flash is a natively multimodal 320B-A18B MoE with 45 layers: 34 KDA linear-attention layers plus 11 pooled DSA/MLA layers, mHC residual streams, 288 routed experts (top-8) + 1 shared expert, one NextN/MTP layer, and native 1M context. Official sampling is temp=1.0 / top_p=0.95; the embedded template supports low/high/max reasoning effort and defaults to max. Mainline llama.cpp loads GLM-5.3-Flash text and glm5v vision as architecture \"glm5-next\" since b11279 (PR #27773) and embedded MTP since b11474 (PR #29928), with full 1M DSA/QSA context unlocked by PR #31009. Legacy pre-mainline \"glm5next\" conversions (without hyphen) still require a matching PR #27752 fork build or re-conversion to mainline \"glm5-next\". Prefer IQ3 or higher: testing reported repeated-token failure on UD-IQ1_M while IQ3_XXS and IQ4_XS remained coherent.\n",
    "source_file": "glm-5_3_flash.yaml",
    "server_binary": null,
    "draft_max": 3,
@@ -4045,13 +4221,18 @@
    "diffusion": {}
   },
   {
-   "display_name": "Mellum 2 (JetBrains)",
+   "display_name": "Mellum 2 / 2.1 (JetBrains)",
    "patterns": [
+    "mellum2.1",
+    "mellum-2.1",
+    "mellum2_1",
     "mellum2",
     "mellum-2",
     "mellum"
    ],
-   "arch_fallback": [],
+   "arch_fallback": [
+    "mellum"
+   ],
    "max_context": 131072,
    "sampling": {
     "chat": {
@@ -4076,8 +4257,10 @@
    "runtime_block_reason": "",
    "arch_authoritative": false,
    "auto_draft": true,
-   "extra_args": [],
-   "notes": "JetBrains Mellum2-12B-A2.5B: sparse MoE (64 experts, 8 active), 12B total / 2.5B active, 128k context via layer-selective YaRN, Apache 2.0. No multimodality. Inference cost/speed behaves like a dense 2.5B despite the 12B total size. Three variants: Base (completion), Instruct (direct), Thinking (<think> CoT). For the Thinking variant set `--jinja` as an extra arg so that <think> blocks are cleanly separated into the reasoning_content field: -- --jinja. ngram_method is DELIBERATELY set to ngram-map-k4v here (not the global default ngram-mod): it is MTP-compatible and survives both cases, whether or not llama.cpp recognises/executes the MTP head JetBrains describes. On crashes with speculation: disable draft/n-gram in the GUI and compare tok/s (a MoE A2.5B does not benefit from speculation for certain).\n",
+   "extra_args": [
+    "--jinja"
+   ],
+   "notes": "JetBrains Mellum 2 / 2.1-12B-A2.5B: sparse MoE (64 experts, 8 active), 12B total / 2.5B active, 128k context via layer-selective YaRN with 1024-token sliding-window attention (3:1 SWA:global), Apache 2.0. Inference cost/speed behaves like a dense 2.5B despite 12B total weights. Supports Base, Instruct, and Mellum 2.1 Thinking (<think> CoT, --jinja enabled by default). Mainline llama.cpp supports Mellum 2.1 MTP heads (embedded or standalone mtp-*.gguf) from b11695+ (PR #30612); ngram_method is deliberately set to ngram-map-k4v so it combines cleanly with draft-mtp without triggering the #23154 conflict.\n",
    "source_file": "mellum.yaml",
    "server_binary": null,
    "draft_max": 2,
@@ -4432,6 +4615,66 @@
    "rope_scale_max_ctx": 1048576,
    "rope_scale_factor": 4.0,
    "performance_target": "",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
+   "display_name": "MiniCPM5 MoE (OpenBMB)",
+   "patterns": [
+    "minicpm5-moe",
+    "minicpm5_moe",
+    "minicpm-5-moe",
+    "minicpm5 moe",
+    "minicpm5-15b",
+    "minicpm5_15b",
+    "minicpm5-a"
+   ],
+   "arch_fallback": [
+    "minicpm5_moe"
+   ],
+   "max_context": 131072,
+   "sampling": {
+    "chat": {
+     "temperature": 0.7,
+     "top_k": 0,
+     "top_p": 0.95,
+     "min_p": 0.0,
+     "repeat_penalty": 1.05
+    },
+    "coding": {
+     "temperature": 1.0,
+     "top_k": 0,
+     "top_p": 0.95,
+     "min_p": 0.0,
+     "repeat_penalty": 1.05
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 12847,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": true,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja"
+   ],
+   "notes": "OpenBMB MiniCPM5 MoE (minicpm5_moe architecture, llama.cpp b12847+, PR #32644): gated-attention sparse MoE with leading dense layers, shared experts, and 131,072-token native context. Supports Think/No-Think via the chat template (--jinja is enabled by default) and optional DSpark drafters. Sampling follows OpenBMB's MiniCPM5 defaults (chat 0.7 / coding Think 1.0, top_p 0.95) with repeat_penalty 1.05 to curb loops on quantized GGUFs. arch_authoritative keeps MiniCPM5 MoE isolated from the dense MiniCPM5-1B and MiniCPM5-2B profiles.\n",
+   "source_file": "minicpm5-moe.yaml",
+   "server_binary": null,
+   "draft_max": 2,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "throughput",
    "runner": "",
    "diffusion": {}
   },
@@ -5539,6 +5782,72 @@
    "rope_scale_max_ctx": 1048576,
    "rope_scale_factor": 4.0,
    "performance_target": "throughput",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
+   "display_name": "Olala v1.0 Mini 7A1B (OVHaiLLM)",
+   "patterns": [
+    "olala-v1.0",
+    "olala-v1_0",
+    "olala-1.0",
+    "olala-7a1b",
+    "olala_7a1b",
+    "ovhaillm-olala",
+    "ovhaillm_olala",
+    "olala-mini",
+    "olala_mini"
+   ],
+   "arch_fallback": [
+    "olala"
+   ],
+   "max_context": 32768,
+   "sampling": {
+    "chat": {
+     "temperature": 0.8,
+     "top_k": 40,
+     "top_p": 0.9,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    },
+    "coding": {
+     "temperature": 0.8,
+     "top_k": 40,
+     "top_p": 0.9,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 0,
+   "required_runtime_markers": [
+    "attention.tpa_rank"
+   ],
+   "runtime_block_reason": "",
+   "arch_authoritative": true,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja"
+   ],
+   "notes": "OVHaiLLM Olala v1.0 mini 7A1B (olala architecture, 6.8B total / ~1B active latent MoE with 256 routed experts / 6 active + 1 shared expert, 36 layers: 29 Mamba-3 MIMO + 7 differential TPA attention layers, geodesic residuals, 32,768-token trained context). The native Olala chat and tool-call parser landed in llama.cpp b12935 (PR #33514), while the model loader (PR #33432) is still open as of b12977 (v1.1.1). AutoTuner gates on the architecture's attention.tpa_rank runtime marker so a PR/fork build or future mainline merge runs automatically while current mainline is refused pre-launch. Sampling follows OVHaiLLM's model card (temperature 0.8, top_p 0.9, top_k 40) with --jinja enabled and reasoning effort (disabled/low/medium/high) selectable via chat template kwargs.\n",
+   "source_file": "olala.yaml",
+   "server_binary": null,
+   "draft_max": 16,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
    "runner": "",
    "diffusion": {}
   },
@@ -7058,6 +7367,31 @@
    "match": "agnes-3_0-flash.yaml"
   },
   {
+   "name": "Some-apertus-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "apertus.yaml"
+  },
+  {
+   "name": "Some-apertus-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "apertus.yaml"
+  },
+  {
+   "name": "Some-apertus-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-apertus-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "apertus.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "apertus",
+   "match": "apertus.yaml"
+  },
+  {
    "name": "Some-ling-2.6-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "bailingmoe2-5.yaml"
@@ -7371,6 +7705,71 @@
    "name": "Some-bonsai-Model-Q4_K_M.gguf",
    "arch": "llama",
    "match": "bonsai.yaml"
+  },
+  {
+   "name": "Some-clef-omni-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "clef-omni.yaml"
+  },
+  {
+   "name": "Some-clef-omni-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "clef-omni.yaml"
+  },
+  {
+   "name": "Some-clef-omni-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-clef-omni-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "clef-omni.yaml"
+  },
+  {
+   "name": "Some-clef_omni-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "clef-omni.yaml"
+  },
+  {
+   "name": "Some-clef_omni-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "clef-omni.yaml"
+  },
+  {
+   "name": "Some-clef_omni-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-clef_omni-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "clef-omni.yaml"
+  },
+  {
+   "name": "Some-cloudflare_clef-omni-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "clef-omni.yaml"
+  },
+  {
+   "name": "Some-cloudflare_clef-omni-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "clef-omni.yaml"
+  },
+  {
+   "name": "Some-cloudflare_clef-omni-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-cloudflare_clef-omni-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "clef-omni.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "clef-omni",
+   "match": "clef-omni.yaml"
   },
   {
    "name": "Some-clef-flash-Model-Q4_K_M.gguf",
@@ -8263,6 +8662,71 @@
    "match": "embeddinggemma-2.yaml"
   },
   {
+   "name": "Some-amazon-fmr_ergo-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "ergo.yaml"
+  },
+  {
+   "name": "Some-amazon-fmr_ergo-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "ergo.yaml"
+  },
+  {
+   "name": "Some-amazon-fmr_ergo-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-amazon-fmr_ergo-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "ergo.yaml"
+  },
+  {
+   "name": "Some-amazon-fmr-ergo-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "ergo.yaml"
+  },
+  {
+   "name": "Some-amazon-fmr-ergo-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "ergo.yaml"
+  },
+  {
+   "name": "Some-amazon-fmr-ergo-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-amazon-fmr-ergo-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "ergo.yaml"
+  },
+  {
+   "name": "Some-amazon-ergo-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "ergo.yaml"
+  },
+  {
+   "name": "Some-amazon-ergo-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "ergo.yaml"
+  },
+  {
+   "name": "Some-amazon-ergo-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-amazon-ergo-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "ergo.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "ergo",
+   "match": "ergo.yaml"
+  },
+  {
    "name": "Some-ernie-4.5-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "ernie-4_5.yaml"
@@ -8945,7 +9409,7 @@
   {
    "name": "Some-glm-5.3-flash-Model-Q4_K_M.gguf",
    "arch": "qwen35",
-   "match": "qwen3_5-3_6.yaml"
+   "match": "glm-5_3_flash.yaml"
   },
   {
    "name": "Some-glm-5.3-flash-Model-Q4_K_M.gguf",
@@ -8965,7 +9429,7 @@
   {
    "name": "Some-glm5.3-flash-Model-Q4_K_M.gguf",
    "arch": "qwen35",
-   "match": "qwen3_5-3_6.yaml"
+   "match": "glm-5_3_flash.yaml"
   },
   {
    "name": "Some-glm5.3-flash-Model-Q4_K_M.gguf",
@@ -8985,7 +9449,7 @@
   {
    "name": "Some-glm-5_3-flash-Model-Q4_K_M.gguf",
    "arch": "qwen35",
-   "match": "qwen3_5-3_6.yaml"
+   "match": "glm-5_3_flash.yaml"
   },
   {
    "name": "Some-glm-5_3-flash-Model-Q4_K_M.gguf",
@@ -8995,16 +9459,16 @@
   {
    "name": "Some-glm-5_3-flash-Model-Q4_K_M.gguf",
    "arch": "llama",
-   "match": "glm-5_3_flash.yaml"
-  },
-  {
-   "name": "totally-unknown-model.gguf",
-   "arch": "glm5next",
    "match": "glm-5_3_flash.yaml"
   },
   {
    "name": "totally-unknown-model.gguf",
    "arch": "glm5-next",
+   "match": "glm-5_3_flash.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "glm5next",
    "match": "glm-5_3_flash.yaml"
   },
   {
@@ -10933,63 +11397,68 @@
    "match": "maple.yaml"
   },
   {
-   "name": "Some-mellum2-Model-Q4_K_M.gguf",
+   "name": "Some-mellum2.1-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "mellum.yaml"
   },
   {
-   "name": "Some-mellum2-Model-Q4_K_M.gguf",
+   "name": "Some-mellum2.1-Model-Q4_K_M.gguf",
    "arch": "qwen35",
    "match": "mellum.yaml"
   },
   {
-   "name": "Some-mellum2-Model-Q4_K_M.gguf",
+   "name": "Some-mellum2.1-Model-Q4_K_M.gguf",
    "arch": "deepseek41",
    "match": "deepseek-v4_1.yaml"
   },
   {
-   "name": "Some-mellum2-Model-Q4_K_M.gguf",
+   "name": "Some-mellum2.1-Model-Q4_K_M.gguf",
    "arch": "llama",
    "match": "mellum.yaml"
   },
   {
-   "name": "Some-mellum-2-Model-Q4_K_M.gguf",
+   "name": "Some-mellum-2.1-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "mellum.yaml"
   },
   {
-   "name": "Some-mellum-2-Model-Q4_K_M.gguf",
+   "name": "Some-mellum-2.1-Model-Q4_K_M.gguf",
    "arch": "qwen35",
    "match": "mellum.yaml"
   },
   {
-   "name": "Some-mellum-2-Model-Q4_K_M.gguf",
+   "name": "Some-mellum-2.1-Model-Q4_K_M.gguf",
    "arch": "deepseek41",
    "match": "deepseek-v4_1.yaml"
   },
   {
-   "name": "Some-mellum-2-Model-Q4_K_M.gguf",
+   "name": "Some-mellum-2.1-Model-Q4_K_M.gguf",
    "arch": "llama",
    "match": "mellum.yaml"
   },
   {
-   "name": "Some-mellum-Model-Q4_K_M.gguf",
+   "name": "Some-mellum2_1-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "mellum.yaml"
   },
   {
-   "name": "Some-mellum-Model-Q4_K_M.gguf",
+   "name": "Some-mellum2_1-Model-Q4_K_M.gguf",
    "arch": "qwen35",
    "match": "mellum.yaml"
   },
   {
-   "name": "Some-mellum-Model-Q4_K_M.gguf",
+   "name": "Some-mellum2_1-Model-Q4_K_M.gguf",
    "arch": "deepseek41",
    "match": "deepseek-v4_1.yaml"
   },
   {
-   "name": "Some-mellum-Model-Q4_K_M.gguf",
+   "name": "Some-mellum2_1-Model-Q4_K_M.gguf",
    "arch": "llama",
+   "match": "mellum.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "mellum",
    "match": "mellum.yaml"
   },
   {
@@ -11331,6 +11800,71 @@
    "name": "Some-minicpm5-2.6b-Model-Q4_K_M.gguf",
    "arch": "llama",
    "match": "minicpm5-2b.yaml"
+  },
+  {
+   "name": "Some-minicpm5-moe-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "minicpm5-moe.yaml"
+  },
+  {
+   "name": "Some-minicpm5-moe-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "minicpm5-moe.yaml"
+  },
+  {
+   "name": "Some-minicpm5-moe-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-minicpm5-moe-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "minicpm5-moe.yaml"
+  },
+  {
+   "name": "Some-minicpm5_moe-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "minicpm5-moe.yaml"
+  },
+  {
+   "name": "Some-minicpm5_moe-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "minicpm5-moe.yaml"
+  },
+  {
+   "name": "Some-minicpm5_moe-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-minicpm5_moe-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "minicpm5-moe.yaml"
+  },
+  {
+   "name": "Some-minicpm-5-moe-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "minicpm5-moe.yaml"
+  },
+  {
+   "name": "Some-minicpm-5-moe-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "minicpm5-moe.yaml"
+  },
+  {
+   "name": "Some-minicpm-5-moe-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-minicpm-5-moe-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "minicpm5-moe.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "minicpm5_moe",
+   "match": "minicpm5-moe.yaml"
   },
   {
    "name": "Some-minicpm5-Model-Q4_K_M.gguf",
@@ -12426,6 +12960,71 @@
    "name": "Some-nex-n2_5-mini-Model-Q4_K_M.gguf",
    "arch": "llama",
    "match": "nex-n2_5-mini.yaml"
+  },
+  {
+   "name": "Some-olala-v1.0-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "olala.yaml"
+  },
+  {
+   "name": "Some-olala-v1.0-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "qwen3_5-3_6.yaml"
+  },
+  {
+   "name": "Some-olala-v1.0-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-olala-v1.0-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "olala.yaml"
+  },
+  {
+   "name": "Some-olala-v1_0-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "olala.yaml"
+  },
+  {
+   "name": "Some-olala-v1_0-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "qwen3_5-3_6.yaml"
+  },
+  {
+   "name": "Some-olala-v1_0-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-olala-v1_0-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "olala.yaml"
+  },
+  {
+   "name": "Some-olala-1.0-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "olala.yaml"
+  },
+  {
+   "name": "Some-olala-1.0-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "qwen3_5-3_6.yaml"
+  },
+  {
+   "name": "Some-olala-1.0-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-olala-1.0-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "olala.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "olala",
+   "match": "olala.yaml"
   },
   {
    "name": "Some-ornith-1.5-Model-Q4_K_M.gguf",

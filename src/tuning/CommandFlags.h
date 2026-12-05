@@ -1,6 +1,7 @@
 #pragma once
 // Port of tuner.py's llama.cpp CLI compatibility helpers:
-// _ARG_FLAGS_WITH_VALUES, _REPEATABLE_VALUE_FLAGS, _FLAG_ALIAS_GROUPS,
+// _ARG_FLAGS_WITH_VALUES, _ARG_FLAGS_WITH_TWO_VALUES, _REPEATABLE_VALUE_FLAGS, _FLAG_ALIAS_GROUPS,
+// _MERGE_ALIAS_GROUPS, ServerHelpOption / parse_server_help_options,
 // _FLAG_RE, _expand_supported_flag_aliases, _flag_name,
 // _filter_command_for_supported_flags, _probe_supported_flags.
 
@@ -16,6 +17,9 @@ namespace autotuner::tuning {
 const QSet<QString> &argFlagsWithValues();
 const QSet<QString> &repeatableValueFlags();
 const QList<QSet<QString>> &flagAliasGroups();
+// _ARG_FLAGS_WITH_TWO_VALUES (START END) and _MERGE_ALIAS_GROUPS (only for merging).
+const QSet<QString> &argFlagsWithTwoValues();
+const QList<QSet<QString>> &mergeAliasGroups();
 
 // re.findall(_FLAG_RE, text)
 QSet<QString> findFlags(const QString &text);
@@ -30,6 +34,21 @@ std::pair<QStringList, QStringList> filterCommandForSupportedFlags(const QString
 // _probe_supported_flags: `<binary> --help` (merged output, 6 s timeout,
 // exit code 0 required), cached by (path, mtime, size). nullopt = unknown.
 std::optional<QSet<QString>> probeSupportedFlags(const QString &binary);
+
+// ServerHelpOption: one option of a `llama-server --help` dump (live flag browser).
+struct ServerHelpOption {
+    QString section;
+    QStringList flags;
+    QString valueHint;
+    QString description;
+    bool isRemoved = false;
+    // Canonical long --flag (not --no-...), else any --flag, else the first spelling.
+    QString primaryFlag() const;
+    bool takesValue() const { return !valueHint.trimmed().isEmpty(); }
+};
+QList<ServerHelpOption> parseServerHelpOptions(const QString &helpText);
+// probe_server_help_options: parsed `<binary> --help` (cached by path, mtime and size).
+QList<ServerHelpOption> probeServerHelpOptions(const QString &binary);
 
 // qwen4exp QSA graph buffers (VRAM GB, RAM GB) and per-tier ubatch.
 int qwen4expUbatchForTarget(const QString &targetName);

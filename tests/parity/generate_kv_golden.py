@@ -85,6 +85,13 @@ CASES = [
     ("sensenova-loop", {"general.architecture": "sensenova_loop"}),
     ("zonos3", {"general.architecture": "zonos3"}),
     ("hy4-flash", {"general.architecture": "hy_v4_flash"}),
+    # 5.6.9 / 5.7.0 MoE architectures and Ergo's 1-in-4 attention layout
+    ("minicpm5-moe", {"general.architecture": "minicpm5_moe"}),
+    ("clef-omni", {"general.architecture": "clef-omni"}),
+    ("olala", {"general.architecture": "olala"}),
+    ("ergo", {"general.architecture": "ergo", "ergo.block_count": 64, "ergo.attention.head_count": 64,
+              "ergo.attention.head_count_kv": 8, "ergo.attention.key_length": 128,
+              "ergo.attention.value_length": 128, "ergo.attention.sliding_window": 512}),
     # 5.7.1: dense qwen4exp (n_expert == 0) is not MoE; stubs keep the MoE fallback
     ("qwen4-dense", {"general.architecture": "qwen4exp", "qwen4exp.expert_count": 0}),
     ("qwen4-dense-ffn", {"general.architecture": " qwen4exp ", " qwen4exp .feed_forward_length": 1,

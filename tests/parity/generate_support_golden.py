@@ -138,6 +138,7 @@ LOG = "\n".join([
     "Authorization: Bearer sk-abc.DEF_123/xyz=",
     "curl -H 'Bearer  tok~en+1' --api-key s3cret --hf-token=hf_ABC --connect-code \"quoted\"",
     "args: --API-KEY <redacted> --connect-code=abc123",
+    "hf: -hft hf_SHORT -HFT=x --hft y -hftz q",
     "api_key = sk-live-123, password: hunter2; secret=xyz",
     "ACCESS-TOKEN:abc\r\nAPI_KEY=1\rnext\x0bvt\x0cff\x1cfs\x85nel ls",
     "not_a_secret=fine, bearer",

@@ -3,11 +3,15 @@
 // snapshot restore and Reset.
 
 #include "gui/ExpertPanel.h"
+#include "gui/FlagsBrowserDialog.h"
+#include "tuning/CommandFlags.h"
+#include "tuning/ExpertValues.h"
 
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QPushButton>
 #include <QSignalSpy>
 #include <QSpinBox>
@@ -81,6 +85,74 @@ private slots:
         QCOMPARE(v["parallel_count"].get<int>(), 2); // suggestion: < 24 GB free
         QCOMPARE(v["top_k"].get<int>(), 20);
         QVERIFY(snap["pins"].empty());
+    }
+
+    void modeledExtrasRoundTrip()
+    {
+        tuning::TunedConfig cfg = baseCfg();
+        cfg.extraCliFlags = {QStringLiteral("--agent"),
+                             QStringLiteral("-kvu"),
+                             QStringLiteral("--swa-full"),
+                             QStringLiteral("--sleep-idle-seconds"),
+                             QStringLiteral("300"),
+                             QStringLiteral("--reasoning-format"),
+                             QStringLiteral("deepseek"),
+                             QStringLiteral("--spec-draft-n-ubatch"),
+                             QStringLiteral("128"),
+                             QStringLiteral("--reasoning-effort"),
+                             QStringLiteral("xhigh"),
+                             QStringLiteral("--model-path"),
+                             QStringLiteral("C:\\a b\\m.gguf")};
+        ExpertPanel p;
+        p.configureForModel(cfg, system16(), 262144, 131072, [cfg](const Json &) { return cfg; });
+        const Json v = p.makeSnapshot()["values"];
+        QCOMPARE(v["chat_agent"].get<std::string>(), std::string("agent"));
+        QCOMPARE(v["kv_unified"].get<std::string>(), std::string("on"));
+        QCOMPARE(v["swa_full"].get<bool>(), true);
+        QCOMPARE(v["no_warmup"].get<bool>(), false);
+        QCOMPARE(v["sleep_idle_seconds"].get<int>(), 300);
+        QCOMPARE(v["reasoning_format"].get<std::string>(), std::string("deepseek"));
+        QCOMPARE(v["spec_draft_n_ubatch"].get<int>(), 128);
+        QCOMPARE(v["spec_draft_sampling"].get<std::string>(), std::string("auto"));
+        QCOMPARE(v["reasoning"].get<std::string>(), std::string("xhigh"));
+        // Only the free flag is left, with the quoted path kept as one token.
+        QCOMPARE(tuning::splitExtraCliFlags(QString::fromStdString(v["extras"].get<std::string>())),
+                 QStringList({QStringLiteral("--model-path"), QStringLiteral("C:\\a b\\m.gguf")}));
+        const QStringList out = tuning::expertExtrasFromValues(v);
+        for (const char *flag : {"--agent", "--kv-unified", "--swa-full", "--sleep-idle-seconds", "--spec-draft-n-ubatch",
+                                 "--reasoning-format", "--model-path"})
+            QVERIFY2(out.contains(QString::fromLatin1(flag)), flag);
+        QVERIFY(out.contains(QStringLiteral("C:\\a b\\m.gguf")));
+    }
+
+    void flagsBrowserInsertsFlag()
+    {
+        const QString help = QStringLiteral("----- common params -----\n\n"
+                                            "-t,    --threads N        number of threads\n"
+                                            "--mlock                   the argument has been removed; use --load-mode\n"
+                                            "--no-warmup               skip warmup\n"
+                                            "----- server params -----\n"
+                                            "--control-vector-layer-range START END   layer range\n");
+        const auto options = tuning::parseServerHelpOptions(help);
+        QCOMPARE(options.size(), 4);
+        FlagsBrowserDialog dlg(options, QStringLiteral("test"));
+        auto *list = dlg.findChild<QListWidget *>();
+        QVERIFY(list);
+        QCOMPARE(list->count(), 3); // removed --mlock hidden by default
+        const auto edits = dlg.findChildren<QLineEdit *>();
+        QCOMPARE(edits.size(), 2); // search, value
+        edits[0]->setText(QStringLiteral("layer range"));
+        QCOMPARE(list->count(), 1);
+        edits[1]->setText(QStringLiteral(" 2   7 9"));
+        QPushButton *insert = nullptr;
+        for (QPushButton *b : dlg.findChildren<QPushButton *>())
+            if (b->text() == QLatin1String("Insert flag"))
+                insert = b;
+        QVERIFY(insert && insert->isEnabled());
+        insert->click();
+        QCOMPARE(dlg.result(), int(QDialog::Accepted));
+        QCOMPARE(dlg.selectedTokens(), QStringList({QStringLiteral("--control-vector-layer-range"), QStringLiteral("2"),
+                                                    QStringLiteral("7")}));
     }
 
     void autoModePinsAndCascades()

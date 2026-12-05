@@ -1,7 +1,8 @@
 #pragma once
 // Port of the qt_launcher.py module-level Expert helpers that turn a saved
 // Expert snapshot ("values" / "pins") into a TunedConfig:
-// _expert_sampling_from_values, _reasoning_flags_from_values,
+// _expert_sampling_from_values, _reasoning_flags_from_values, _split_extra_cli_flags,
+// _format_extra_cli_flags,
 // _expert_extras_from_values, _expert_load_mode_from_values,
 // _expert_cascading_pins, apply_expert_values, expert_cfg_from_values,
 // _is_turbo_kv_type. No widgets involved, so they live in the core library.
@@ -22,7 +23,13 @@ struct ExpertValueError : std::invalid_argument {
 };
 
 Json expertSamplingFromValues(const Json &vals);                       // may throw ExpertValueError
-QStringList reasoningFlagsFromValues(const Json &reasoning, const Json &thinkBudget);
+QStringList reasoningFlagsFromValues(const Json &reasoning, const Json &thinkBudget,
+                                     const Json &reasoningFormat = Json("auto"));
+// _split_extra_cli_flags: shlex.split(posix=False) with the outer quotes of a token removed;
+// an unclosed quote falls back to a plain whitespace split.
+QStringList splitExtraCliFlags(const QString &raw);
+// _format_extra_cli_flags: quote tokens that contain whitespace.
+QString formatExtraCliFlags(const QStringList &flags);
 QStringList expertExtrasFromValues(const Json &vals);
 QString expertLoadModeFromValues(const TunedConfig &cfg, const Json &vals);
 Json expertCascadingPins(const Json &snapshot);

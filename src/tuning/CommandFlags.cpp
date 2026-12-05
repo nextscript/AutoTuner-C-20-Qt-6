@@ -60,7 +60,40 @@ const QSet<QString> &argFlagsWithValues()
         "--override-tensor-draft", "--spec-draft-override-tensor", "--override-kv", "--lora", "--lora-scaled",
         "--control-vector", "--control-vector-scaled", "--api-key", "--api-key-file", "-ncmoed", "--n-cpu-moe-draft",
         "--spec-draft-n-cpu-moe", "--spec-draft-ncmoe",
+        // llama.cpp b12900: every remaining value-taking llama-server flag (upstream 5.6.9).
+        "-C", "--cpu-mask", "-Cr", "--cpu-range", "--cpu-strict", "--prio", "--poll", "-Cb", "--cpu-mask-batch",
+        "-Crb", "--cpu-range-batch", "--cpu-strict-batch", "--prio-batch", "--poll-batch", "--n-predict", "--keep",
+        "--rope-freq-base", "--rope-freq-scale", "--yarn-orig-ctx", "--yarn-ext-factor", "--yarn-attn-factor",
+        "--yarn-beta-slow", "--yarn-beta-fast", "--rpc", "-ncffn", "--n-cpu-ffn", "-fitt", "--fit-target", "-fitc",
+        "--fit-ctx", "-mu", "--model-url", "-dr", "--docker-repo", "-hf", "-hfr", "--hf-repo", "-hff", "--hf-file",
+        "-hft", "--hf-token", "--log-file", "--log-colors", "-lv", "--verbosity", "--log-verbosity", "-s", "--seed",
+        "--sampler-seq", "--sampling-seq", "--temperature", "--top-nsigma", "--top-n-sigma", "--xtc-probability",
+        "--xtc-threshold", "--typical", "--typical-p", "--adaptive-target", "--adaptive-decay", "--dynatemp-range",
+        "--dynatemp-exp", "--mirostat", "--mirostat-lr", "--mirostat-ent", "-l", "--logit-bias", "--grammar",
+        "--grammar-file", "-j", "--json-schema", "-jf", "--json-schema-file", "--spec-draft-hf", "-hfd", "-hfrd",
+        "--hf-repo-draft", "--spec-draft-threads", "-td", "--threads-draft", "--spec-draft-threads-batch", "-tbd",
+        "--threads-batch-draft", "--spec-draft-cpu-mask", "-Cd", "--cpu-mask-draft", "--spec-draft-cpu-range",
+        "-Crd", "--cpu-range-draft", "--spec-draft-cpu-strict", "--cpu-strict-draft", "--spec-draft-prio",
+        "--prio-draft", "--spec-draft-poll", "--poll-draft", "--spec-draft-cpu-mask-batch", "-Cbd",
+        "--cpu-mask-batch-draft", "--spec-draft-cpu-strict-batch", "--cpu-strict-batch-draft",
+        "--spec-draft-prio-batch", "--prio-batch-draft", "--spec-draft-poll-batch", "--poll-batch-draft",
+        "--spec-synth-len", "--spec-synth-rates", "--draft-p-split", "--draft-p-min", "-ngld", "--gpu-layers-draft",
+        "--n-gpu-layers-draft", "--draft", "--draft-n", "--draft-max", "--draft-min", "--draft-n-min",
+        "--spec-ngram-size-n", "--spec-ngram-size-m", "--spec-ngram-min-hits", "-lcs", "--lookup-cache-static",
+        "-lcd", "--lookup-cache-dynamic", "--kv-unified-per-slot", "-ctxcp", "--ctx-checkpoints",
+        "--swa-checkpoints", "-cms", "--checkpoint-min-step", "-r", "--reverse-prompt", "-mm", "-mmu",
+        "--mmproj-url", "--video-fps", "--video-timestamp-interval", "--video-ffmpeg-dir", "--tags",
+        "--embd-normalize", "--path", "--cors-origins", "--cors-methods", "--cors-headers", "--api-prefix",
+        "--ui-config", "--webui-config", "--ui-config-file", "--webui-config-file", "--ssl-key-file",
+        "--ssl-cert-file", "-to", "--timeout", "--sse-ping-interval", "--threads-http", "--slot-save-path",
+        "--reasoning-format", "-sps", "--sleep-idle-seconds", "--log-prompts-dir",
     });
+    return s;
+}
+
+const QSet<QString> &argFlagsWithTwoValues()
+{
+    static const QSet<QString> s = setOf({"--control-vector-layer-range"});
     return s;
 }
 
@@ -69,7 +102,8 @@ const QSet<QString> &repeatableValueFlags()
     static const QSet<QString> s = setOf({"-ot", "--override-tensor", "-otd", "--override-tensor-draft",
                                           "--spec-draft-override-tensor", "--override-kv", "--lora", "--lora-scaled",
                                           "--control-vector", "--control-vector-scaled", "--api-key", "--ple",
-                                          "--shard"});
+                                          "--shard", "-l", "--logit-bias", "--dry-sequence-breaker", "-r",
+                                          "--reverse-prompt"});
     return s;
 }
 
@@ -81,9 +115,9 @@ const QList<QSet<QString>> &flagAliasGroups()
         setOf({"-ctv", "--cache-type-v"}),  setOf({"-dev", "--device"}),
         setOf({"-fa", "--flash-attn"}),     setOf({"-m", "--model"}),
         setOf({"-md", "--model-draft", "--spec-draft-model"}),
-        setOf({"-mmdev", "--mmproj-device"}), setOf({"-lm", "--load-mode"}),
+        setOf({"-mm", "--mmproj"}), setOf({"-mmdev", "--mmproj-device"}), setOf({"-lm", "--load-mode"}),
         setOf({"-lzm", "--lazy-mode"}),     setOf({"-devd", "--device-draft", "--spec-draft-device"}),
-        setOf({"-n", "--predict"}),         setOf({"-ngl", "--gpu-layers", "--n-gpu-layers"}),
+        setOf({"-n", "--predict", "--n-predict"}), setOf({"-ngl", "--gpu-layers", "--n-gpu-layers"}),
         setOf({"-np", "--parallel"}),       setOf({"-p", "--prompt"}),
         setOf({"--ple", "--shard"}),
         setOf({"-sm", "--split-mode"}),     setOf({"-t", "--threads"}),
@@ -91,7 +125,61 @@ const QList<QSet<QString>> &flagAliasGroups()
         setOf({"-cram", "--cache-ram"}),    setOf({"-rea", "--reasoning"}),
         setOf({"-ts", "--tensor-split"}),   setOf({"-mg", "--main-gpu"}),
         setOf({"-ncmoe", "--n-cpu-moe"}),   setOf({"-fit", "--fit"}),
+        setOf({"-fitt", "--fit-target"}),   setOf({"-fitc", "--fit-ctx"}),
+        setOf({"-cmoe", "--cpu-moe"}),      setOf({"-ncffn", "--n-cpu-ffn"}),
+        setOf({"-ctxcp", "--ctx-checkpoints", "--swa-checkpoints"}),
+        setOf({"-cms", "--checkpoint-min-step"}), setOf({"-sps", "--slot-prompt-similarity"}),
+        setOf({"-to", "--timeout"}),        setOf({"-bs", "--backend-sampling"}),
+        setOf({"-kvu", "--kv-unified"}),    setOf({"-no-kvu", "--no-kv-unified"}),
+        setOf({"-kvo", "--kv-offload"}),    setOf({"-nkvo", "--no-kv-offload"}),
+        setOf({"-nr", "--no-repack"}),      setOf({"-cb", "--cont-batching"}),
+        setOf({"-nocb", "--no-cont-batching"}), setOf({"-ag", "--agent"}),
+        setOf({"-no-ag", "--no-agent"}),    setOf({"-C", "--cpu-mask"}),
+        setOf({"-Cr", "--cpu-range"}),      setOf({"-Cb", "--cpu-mask-batch"}),
+        setOf({"-Crb", "--cpu-range-batch"}), setOf({"-ot", "--override-tensor"}),
+        setOf({"-s", "--seed"}),            setOf({"--temp", "--temperature"}),
+        setOf({"--top-nsigma", "--top-n-sigma"}), setOf({"--typical", "--typical-p"}),
+        setOf({"--sampler-seq", "--sampling-seq"}), setOf({"-l", "--logit-bias"}),
+        setOf({"-j", "--json-schema"}),     setOf({"-jf", "--json-schema-file"}),
+        setOf({"-lcs", "--lookup-cache-static"}), setOf({"-lcd", "--lookup-cache-dynamic"}),
+        setOf({"-mmu", "--mmproj-url"}),    setOf({"--no-mmproj", "--no-mmproj-auto"}),
+        setOf({"-mu", "--model-url"}),      setOf({"-dr", "--docker-repo"}),
+        setOf({"-hf", "-hfr", "--hf-repo"}), setOf({"-hff", "--hf-file"}),
+        setOf({"-hft", "--hf-token"}),      setOf({"-v", "--verbose", "--log-verbose"}),
+        setOf({"-lv", "--verbosity", "--log-verbosity"}), setOf({"--embedding", "--embeddings"}),
+        setOf({"--rerank", "--reranking"}),
     };
+    return g;
+}
+
+const QList<QSet<QString>> &mergeAliasGroups()
+{
+    // Legacy-to-modern synonyms used only to de-duplicate merged command lines, never to expand a
+    // --help capability set (an older binary advertising only --webui-config stays as it is).
+    static const QList<QSet<QString>> g = [] {
+        QList<QSet<QString>> out = flagAliasGroups();
+        out << setOf({"--ui", "--webui"}) << setOf({"--no-ui", "--no-webui"})
+            << setOf({"--ui-config", "--webui-config"}) << setOf({"--ui-config-file", "--webui-config-file"})
+            << setOf({"--ui-mcp-proxy", "--webui-mcp-proxy"}) << setOf({"--no-ui-mcp-proxy", "--no-webui-mcp-proxy"})
+            << setOf({"--spec-draft-hf", "-hfd", "-hfrd", "--hf-repo-draft"})
+            << setOf({"--spec-draft-threads", "-td", "--threads-draft"})
+            << setOf({"--spec-draft-threads-batch", "-tbd", "--threads-batch-draft"})
+            << setOf({"--spec-draft-cpu-mask", "-Cd", "--cpu-mask-draft"})
+            << setOf({"--spec-draft-cpu-range", "-Crd", "--cpu-range-draft"})
+            << setOf({"--spec-draft-cpu-strict", "--cpu-strict-draft"})
+            << setOf({"--spec-draft-prio", "--prio-draft"}) << setOf({"--spec-draft-poll", "--poll-draft"})
+            << setOf({"--spec-draft-cpu-mask-batch", "-Cbd", "--cpu-mask-batch-draft"})
+            << setOf({"--spec-draft-cpu-strict-batch", "--cpu-strict-batch-draft"})
+            << setOf({"--spec-draft-prio-batch", "--prio-batch-draft"})
+            << setOf({"--spec-draft-poll-batch", "--poll-batch-draft"})
+            << setOf({"--spec-draft-override-tensor", "-otd", "--override-tensor-draft"})
+            << setOf({"--spec-draft-cpu-moe", "-cmoed", "--cpu-moe-draft"})
+            << setOf({"--spec-draft-n-cpu-moe", "--spec-draft-ncmoe", "-ncmoed", "--n-cpu-moe-draft"})
+            << setOf({"--spec-draft-p-split", "--draft-p-split"}) << setOf({"--spec-draft-p-min", "--draft-p-min"})
+            << setOf({"--spec-draft-ngl", "-ngld", "--gpu-layers-draft", "--n-gpu-layers-draft"})
+            << setOf({"--draft", "--draft-n", "--draft-max"}) << setOf({"--draft-min", "--draft-n-min"});
+        return out;
+    }();
     return g;
 }
 
@@ -152,11 +240,16 @@ std::pair<QStringList, QStringList> filterCommandForSupportedFlags(const QString
         const QString tok = cmd[i];
         if (isFlagToken(tok)) {
             const QString flag = flagName(tok);
+            const bool takesTwo = !tok.contains(QLatin1Char('=')) && argFlagsWithTwoValues().contains(flag);
             const bool takesValue = !tok.contains(QLatin1Char('=')) && argFlagsWithValues().contains(flag);
             if (!supported.contains(flag) && !requiredMemoryFlags.contains(flag)) {
                 QStringList chunk{tok};
                 ++i;
-                if (!tok.contains(QLatin1Char('=')) && i < cmd.size() && (takesValue || !isFlagToken(cmd[i]))) {
+                if (takesTwo) {
+                    for (int k = 0; k < 2 && i < cmd.size(); ++k)
+                        chunk << cmd[i++];
+                } else if (!tok.contains(QLatin1Char('=')) && i < cmd.size()
+                           && (takesValue || !isFlagToken(cmd[i]))) {
                     chunk << cmd[i];
                     ++i;
                 }
@@ -165,7 +258,10 @@ std::pair<QStringList, QStringList> filterCommandForSupportedFlags(const QString
             }
             filtered << tok;
             ++i;
-            if (takesValue && i < cmd.size()) {
+            if (takesTwo) {
+                for (int k = 0; k < 2 && i < cmd.size(); ++k)
+                    filtered << cmd[i++];
+            } else if (takesValue && i < cmd.size()) {
                 filtered << cmd[i];
                 ++i;
             }
@@ -175,6 +271,136 @@ std::pair<QStringList, QStringList> filterCommandForSupportedFlags(const QString
         ++i;
     }
     return {filtered, removed};
+}
+
+namespace {
+
+QString rstripSpace(QString s)
+{
+    while (!s.isEmpty() && s.back().isSpace())
+        s.chop(1);
+    return s;
+}
+
+QString rstripCommas(QString s)
+{
+    while (s.endsWith(QLatin1Char(',')))
+        s.chop(1);
+    return s;
+}
+
+QString resolveProbeBinary(const QString &binary)
+{
+    if (binary.isEmpty())
+        return {};
+    const QFileInfo fi(QDir::fromNativeSeparators(binary));
+    if (fi.isFile()) {
+#ifndef Q_OS_WIN
+        if (!fi.isExecutable())
+            return {};
+#endif
+        return fi.filePath();
+    }
+    return QStandardPaths::findExecutable(binary);
+}
+
+} // namespace
+
+QString ServerHelpOption::primaryFlag() const
+{
+    for (const QString &f : flags)
+        if (f.startsWith(QLatin1String("--")) && !f.startsWith(QLatin1String("--no-")))
+            return f;
+    for (const QString &f : flags)
+        if (f.startsWith(QLatin1String("--")))
+            return f;
+    return flags.isEmpty() ? QString() : flags.first();
+}
+
+QList<ServerHelpOption> parseServerHelpOptions(const QString &helpText)
+{
+    QList<ServerHelpOption> options;
+    if (helpText.isEmpty())
+        return options;
+    static const QRegularExpression lineBreaks(
+        QStringLiteral(R"(\r\n|[\n\r\x{0b}\x{0c}\x{1c}\x{1d}\x{1e}\x{85}\x{2028}\x{2029}])"));
+    static const QRegularExpression sectionRe(QStringLiteral(R"(^-{3,}\s*(.+?)\s*-{3,}$)"),
+                                              QRegularExpression::UseUnicodePropertiesOption);
+    static const QRegularExpression commaSpace(QStringLiteral(R"(,\s+)"), QRegularExpression::UseUnicodePropertiesOption);
+    static const QRegularExpression wideGap(QStringLiteral(R"(\s{2,})"), QRegularExpression::UseUnicodePropertiesOption);
+    static const QRegularExpression ws(QStringLiteral(R"(\s+)"), QRegularExpression::UseUnicodePropertiesOption);
+    QString section = QStringLiteral("common params");
+    QStringList curFlags;
+    QString curVal;
+    QStringList curDesc;
+    auto flush = [&] {
+        if (curFlags.isEmpty())
+            return;
+        QStringList parts;
+        for (const QString &p : curDesc)
+            if (!p.trimmed().isEmpty())
+                parts << p.trimmed();
+        const QString desc = parts.join(QLatin1Char(' '));
+        options.append({section, curFlags, curVal, desc,
+                        desc.toLower().contains(QLatin1String("the argument has been removed"))});
+        curFlags.clear();
+        curVal.clear();
+        curDesc.clear();
+    };
+    QStringList lines = helpText.split(lineBreaks);
+    if (!lines.isEmpty() && lines.last().isEmpty())
+        lines.removeLast();
+    for (const QString &raw : lines) {
+        const QString line = rstripSpace(raw);
+        if (line.isEmpty())
+            continue;
+        if (const auto m = sectionRe.match(line.trimmed()); m.hasMatch()) {
+            flush();
+            section = m.captured(1).trimmed();
+            continue;
+        }
+        if (line.front().isSpace()) {
+            if (!curFlags.isEmpty())
+                curDesc << line.trimmed();
+            continue;
+        }
+        if (!line.startsWith(QLatin1Char('-')))
+            continue;
+        flush();
+        QString norm = line;
+        norm.replace(commaSpace, QStringLiteral(", "));
+        QString spec = norm;
+        QString descFirst;
+        if (const auto m = wideGap.match(norm); m.hasMatch()) {
+            spec = norm.left(m.capturedStart());
+            descFirst = norm.mid(m.capturedEnd()).trimmed();
+        }
+        QStringList flags;
+        QStringList nonFlags;
+        for (const QString &t0 : spec.trimmed().split(ws, Qt::SkipEmptyParts)) {
+            const QString t = rstripCommas(t0);
+            if (t.startsWith(QLatin1Char('-')))
+                flags << t;
+            else
+                nonFlags << t;
+        }
+        if (flags.isEmpty())
+            continue;
+        curFlags = flags;
+        curVal = nonFlags.join(QLatin1Char(' '));
+        curDesc = descFirst.isEmpty() ? QStringList{} : QStringList{descFirst};
+    }
+    flush();
+    return options;
+}
+
+QList<ServerHelpOption> probeServerHelpOptions(const QString &binary)
+{
+    const QString resolved = resolveProbeBinary(binary);
+    if (resolved.isEmpty())
+        return {};
+    const auto help = llama::probeHelpText(resolved);
+    return help ? parseServerHelpOptions(*help) : QList<ServerHelpOption>{};
 }
 
 std::optional<QSet<QString>> probeSupportedFlags(const QString &binary)

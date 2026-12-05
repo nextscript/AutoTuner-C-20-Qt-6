@@ -83,7 +83,7 @@ QString mergeKey(const QString &flag)
     if (flag == QLatin1String("--tensor-read-lazy") || flag == QLatin1String("-lzm")
         || flag == QLatin1String("--lazy-mode"))
         return QStringLiteral("--lazy-mode");
-    for (const auto &group : flagAliasGroups()) {
+    for (const auto &group : mergeAliasGroups()) {
         if (group.contains(flag)) {
             QString best;
             for (const QString &g : group)
@@ -104,10 +104,14 @@ QStringList flagKeys(const QStringList &seq)
     while (j < n) {
         const QString &tok = seq[j];
         const QString flag = flagName(tok);
+        const bool takesTwo = argFlagsWithTwoValues().contains(flag);
         const bool takesValue = withValues.contains(flag);
         if (tok.contains(QLatin1Char('='))) {
             keys << flag;
             j += 1;
+        } else if (takesTwo && j + 2 < n) {
+            keys << flag;
+            j += 3;
         } else if (takesValue && j + 1 < n) {
             keys << flag;
             j += 2;
@@ -388,6 +392,7 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
             const QString tok = src[j];
             const QString flag = flagName(tok);
             const bool inlineValue = tok.contains(QLatin1Char('='));
+            const bool takesTwo = argFlagsWithTwoValues().contains(flag);
             const bool takesValue = withValues.contains(flag);
             QString key;
             QStringList chunk;
@@ -395,6 +400,10 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
                 key = flag;
                 chunk = {tok};
                 j += 1;
+            } else if (takesTwo && j + 2 < n) {
+                key = flag;
+                chunk = {tok, src[j + 1], src[j + 2]};
+                j += 3;
             } else if (takesValue && j + 1 < n) {
                 key = flag;
                 chunk = {tok, src[j + 1]};

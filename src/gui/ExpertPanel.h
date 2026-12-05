@@ -36,6 +36,16 @@ struct ParsedReasoning {
 // ExpertPanel._parse_reasoning_from_extras
 ParsedReasoning parseReasoningFromExtras(const QStringList &extras);
 
+struct ParsedModeledValues {
+    QString reasoningFormat = QStringLiteral("auto");
+    int sleepIdleSeconds = -1;
+    QString specDraftSampling = QStringLiteral("auto");
+    int specDraftNUbatch = 0;
+    QStringList leftover;
+};
+// ExpertPanel._parse_modeled_value_extras
+ParsedModeledValues parseModeledValueExtras(const QStringList &extras);
+
 class ExpertPanel : public QWidget {
     Q_OBJECT
 public:
@@ -57,6 +67,8 @@ public:
     // experimental types such as q2_1). known=false: not probed.
     void setRuntimeCapabilities(bool known, const llama::MoeCacheCapabilities &moe,
                                 const llama::KvCacheCapabilities &kv, const QStringList &runtimeBackends);
+    // llama-server used by "Browse flags…" (empty: none selected).
+    void setServerBinary(const QString &binary, std::optional<int> buildNumber);
 
 signals:
     void configChanged(const autotuner::tuning::TunedConfig &cfg);
@@ -80,6 +92,7 @@ private:
     void emitStateChanged();
     void updateMoeCacheWidgets();
     static void setComboItems(QComboBox *combo, const QStringList &items);
+    void browseServerFlags();
 
     RecomputeFn m_recompute;
     Json m_userPins = Json::object();
@@ -122,6 +135,13 @@ private:
     QCheckBox *m_chkVerbose = nullptr;
     QCheckBox *m_chkMetrics = nullptr;
     QCheckBox *m_chkSlotsApi = nullptr;
+    QComboBox *m_cbChatAgent = nullptr;
+    QComboBox *m_cbKvUnified = nullptr;
+    QCheckBox *m_chkBackendSampling = nullptr;
+    QCheckBox *m_chkSwaFull = nullptr;
+    QCheckBox *m_chkNoWarmup = nullptr;
+    QCheckBox *m_chkConnect = nullptr;
+    QSpinBox *m_spSleepIdle = nullptr;
     QComboBox *m_cbNuma = nullptr;
     QCheckBox *m_chkRope = nullptr;
     QDoubleSpinBox *m_spRopeFactor = nullptr;
@@ -132,10 +152,16 @@ private:
     QDoubleSpinBox *m_spRep = nullptr;
     QDoubleSpinBox *m_spPresence = nullptr;
     QSpinBox *m_spDraftNMax = nullptr;
+    QComboBox *m_cbSpecDraftSampling = nullptr;
+    QSpinBox *m_spSpecDraftUbatch = nullptr;
     QComboBox *m_cbReasoning = nullptr;
+    QComboBox *m_cbReasoningFormat = nullptr;
     QSpinBox *m_spThinkBudget = nullptr;
     QCheckBox *m_chkReasoningPreserve = nullptr;
     QLineEdit *m_leExtra = nullptr;
+    QPushButton *m_btnBrowseFlags = nullptr;
+    QString m_serverBinary;
+    std::optional<int> m_serverBuild;
 };
 
 } // namespace autotuner::gui

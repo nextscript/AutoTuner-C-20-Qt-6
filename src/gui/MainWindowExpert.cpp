@@ -42,6 +42,7 @@ void MainWindow::loadExpertPanel(const gguf::ModelEntry &entry, const profiles::
     try {
         const QString binary = resolveBinary(profile, draftEnabled(), entry.name);
         const auto help = binary.isEmpty() ? std::nullopt : llama::probeHelpText(binary);
+        m_expertPanel->setServerBinary(binary, binary.isEmpty() ? std::nullopt : llama::probeBuildNumber(binary));
         m_expertPanel->setRuntimeCapabilities(
             help.has_value(), help ? llama::moeCacheCapabilitiesFromFlags(llama::parseHelpFlags(*help)) : llama::MoeCacheCapabilities{},
             help ? llama::parseKvCacheCapabilities(*help) : llama::KvCacheCapabilities{}, m_system->runtimeBackends());

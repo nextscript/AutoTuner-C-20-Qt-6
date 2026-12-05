@@ -187,6 +187,23 @@ def benchmark_plan_golden():
             "fingerprints": fingerprints, "limits": limits, "snapshots": snapshots}
 
 
+def modeled_golden():
+    extras_lists = [[], ["--reasoning-format", "deepseek", "--sleep-idle-seconds", "90000", "--spec-draft-sampling",
+                         "GREEDY", "--spec-draft-n-ubatch", "99999", "--x"],
+                    ["--reasoning-format", "bogus", "--sleep-idle-seconds", "x", "--spec-draft-sampling", "fast",
+                     "--spec-draft-n-ubatch", "1.5", "--sleep-idle-seconds"],
+                    ["--Sleep-Idle-Seconds", " -7 ", "--spec-draft-n-ubatch", "-4", "--reasoning-format"],
+                    ["--reasoning-effort", "default", "--reasoning-effort", "None", "--reasoning-effort", "xhigh",
+                     "--reasoning-effort", "bogus", "--chat-template-kwargs", '{"reasoning_effort": "max"}']]
+    modeled = []
+    for ex in extras_lists:
+        r, b, left = ql.ExpertPanel._parse_reasoning_from_extras(list(ex))
+        fmt, sleep, samp, ub, left2 = ql.ExpertPanel._parse_modeled_value_extras(list(left))
+        modeled.append({"in": ex, "reasoning": r, "budget": b, "format": fmt, "sleep": sleep,
+                               "sampling": samp, "ubatch": ub, "leftover": left2})
+    return modeled
+
+
 def main():
     out = {
         "user": "parity-user",
@@ -198,6 +215,7 @@ def main():
             dict(zip(("reasoning", "budget", "leftover"), ql.ExpertPanel._parse_reasoning_from_extras(e)), extras=e)
             for e in EXTRAS
         ],
+        "modeled_extras": modeled_golden(),
         "control": control_golden(),
         "theme": theme_golden(),
         "gpu_labels": [{"name": n, "out": ql.MainWindow._gpu_short_label(n)} for n in GPUS],

@@ -95,14 +95,21 @@ New entries go on top, one `### <version> - <date>` heading per release. The rel
 
 ### 5.7.1 - 2026-12-05
 
-Brings the changes of the original Auto-Tuner **5.7.1** (llama.cpp v1.1.1 / b12977 audit) to the native edition.
+Brings the changes of the original Auto-Tuner **5.6.9**, **5.7.0** and **5.7.1** (llama.cpp b12900, b12942 and v1.1.1 / b12977 audits) to the native edition.
 
 - **New model profile Qwen4 (Alibaba):** official profile for Qwen4 checkpoints, starting with Qwen4-35B-A3B (1M native context, Q8_0 KV, Safe target with ubatch 64, official thinking sampling, `--jinja` and `--reasoning-preserve`, embedded MTP with draft max 2 / p-min 0.75 and `ngram-map-k4v`). Needs llama.cpp b12969+ (stable v1.1.1 / b12977). The Qwen3.8 Flash Next profile keeps the opaque `qwen4exp` preview GGUFs; `qwen4moe` names now go to Qwen4.
 - **Qwen4 launch checks:** GGUFs with the `qwen4` pre-tokenizer (`tokenizer.ggml.pre`) and dense Qwen4 models (`qwen4exp` with `n_expert = 0`) are refused before launch on builds older than b12969, also when the file was renamed. Dense Qwen4 models are no longer treated as MoE.
 - **Embedded MTP for official Qwen4:** `draft-mtp` is enabled for Qwen4 GGUFs (`tokenizer.ggml.pre = qwen4`). The older Qwen3.8 Flash Next MTP head and its `mtp-*.gguf` sidecar stay disabled (still crashing on b12977); the multi-stream DFlash refusal was re-checked on b12977 as well.
 - **Vision projectors with generic names:** unrenamed Hugging Face / Unsloth projectors such as `mmproj-F32.gguf`, `mmproj-BF16.gguf` or `mmproj-F16.gguf` are paired automatically through their GGUF `general.name` (a different size such as 9B vs. 35B-A3B never pairs). Projectors named after the model keep priority; the mmproj list no longer marks a matching generic projector as incompatible.
-- Updated translations for all languages (Qwen4 profile notes).
-- Verified against the Python reference 5.6.6 with the 5.7.1 changes applied: golden traces regenerated, plus new cases for every change above.
+- **New model profiles:** Amazon Ergo (1.1T-A55B MoE, 1M context, b12938+), Cloudflare Clef-Omni (30B-A3B multimodal decision model, b12920+, single-batch prompts for `/v1/systemone`), OVHaiLLM Olala v1.0 mini (Mamba-3 + differential TPA MoE; mainline llama.cpp cannot load it yet, so only a build that contains PR #33432 is accepted), OpenBMB MiniCPM5 MoE (b12847+) and Swiss AI Apertus / Apertus v1.5 (Apertus v1.5 output vocabulary needs b12898+). The Mellum profile now covers Mellum 2 / 2.1; Mellum 2.1 MTP (embedded or as a separate `-md` head) needs b11695+.
+- **GLM-5.3-Flash unblocked:** the old gate that refused mainline llama.cpp is gone. `glm5-next` needs b11279+ (also for the `glm5v` vision projector), embedded MTP b11474+. GGUFs from the never-merged `glm5next` pull request (no hyphen) are refused with a clear message.
+- **LFM3 with PrismML Hadamard weights** (`prism.hadamard.*`) needs b12884+.
+- **Expert panel – new controls:** Llama Chat agent mode (`--ui-agent` / `--agent`), unified KV cache (`--kv-unified` / `--no-kv-unified`), backend sampling, full SWA cache, skip warmup, P2P tunnel (`--connect`), idle sleep (`--sleep-idle-seconds`), draft sampling and draft ubatch for speculative decoding, reasoning format (`--reasoning-format`) and the effort levels `xhigh` and `max`. Saved Extra CLI flags that set one of these options now show up in the matching control.
+- **Browse flags…:** a new button next to *Extra CLI flags* lists every option the selected `llama-server` reports in its `--help`, with search, section filter and description, and inserts the chosen flag with its value.
+- **Extra CLI flags keep quoted values together** (for example paths with spaces or JSON); all 158 remaining value-taking flags of llama.cpp b12900 and two-value flags such as `--control-vector-layer-range START END` are recognized, so merging and pruning for older builds never separates a flag from its values. Repeated `-r`, `-l` and `--dry-sequence-breaker` options are all kept.
+- Support reports now also hide short `-hft` Hugging Face tokens.
+- Updated translations for all languages (new profile notes and texts).
+- Verified against the Python reference 5.6.6 with the 5.6.9, 5.7.0 and 5.7.1 changes applied: golden traces regenerated, plus new cases for every change above.
 
 ### 5.6.8 - 2026-11-29
 

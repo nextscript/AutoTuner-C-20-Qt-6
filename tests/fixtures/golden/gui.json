@@ -310,6 +310,112 @@
    ]
   }
  ],
+ "modeled_extras": [
+  {
+   "in": [],
+   "reasoning": "auto",
+   "budget": -1,
+   "format": "auto",
+   "sleep": -1,
+   "sampling": "auto",
+   "ubatch": 0,
+   "leftover": []
+  },
+  {
+   "in": [
+    "--reasoning-format",
+    "deepseek",
+    "--sleep-idle-seconds",
+    "90000",
+    "--spec-draft-sampling",
+    "GREEDY",
+    "--spec-draft-n-ubatch",
+    "99999",
+    "--x"
+   ],
+   "reasoning": "auto",
+   "budget": -1,
+   "format": "deepseek",
+   "sleep": 86400,
+   "sampling": "greedy",
+   "ubatch": 16384,
+   "leftover": [
+    "--x"
+   ]
+  },
+  {
+   "in": [
+    "--reasoning-format",
+    "bogus",
+    "--sleep-idle-seconds",
+    "x",
+    "--spec-draft-sampling",
+    "fast",
+    "--spec-draft-n-ubatch",
+    "1.5",
+    "--sleep-idle-seconds"
+   ],
+   "reasoning": "auto",
+   "budget": -1,
+   "format": "auto",
+   "sleep": -1,
+   "sampling": "auto",
+   "ubatch": 0,
+   "leftover": [
+    "--reasoning-format",
+    "bogus",
+    "--sleep-idle-seconds",
+    "x",
+    "--spec-draft-sampling",
+    "fast",
+    "--spec-draft-n-ubatch",
+    "1.5",
+    "--sleep-idle-seconds"
+   ]
+  },
+  {
+   "in": [
+    "--Sleep-Idle-Seconds",
+    " -7 ",
+    "--spec-draft-n-ubatch",
+    "-4",
+    "--reasoning-format"
+   ],
+   "reasoning": "auto",
+   "budget": -1,
+   "format": "auto",
+   "sleep": -1,
+   "sampling": "auto",
+   "ubatch": 0,
+   "leftover": [
+    "--reasoning-format"
+   ]
+  },
+  {
+   "in": [
+    "--reasoning-effort",
+    "default",
+    "--reasoning-effort",
+    "None",
+    "--reasoning-effort",
+    "xhigh",
+    "--reasoning-effort",
+    "bogus",
+    "--chat-template-kwargs",
+    "{\"reasoning_effort\": \"max\"}"
+   ],
+   "reasoning": "max",
+   "budget": -1,
+   "format": "auto",
+   "sleep": -1,
+   "sampling": "auto",
+   "ubatch": 0,
+   "leftover": [
+    "--reasoning-effort",
+    "bogus"
+   ]
+  }
+ ],
  "control": {
   "model_ids": [
    {
@@ -1888,7 +1994,7 @@
      "runtime_path": "{REPO}/readme.md",
      "runtime_build": null,
      "runtime_size": 80191,
-     "runtime_mtime_ns": 1795780382000000000,
+     "runtime_mtime_ns": 1796462983296227300,
      "backend": "cpu",
      "os": "Windows 10",
      "cpu": "AMD Ryzen 7 5800X3D",
@@ -1928,7 +2034,7 @@
      "runtime_path": "{REPO}/readme.md",
      "runtime_build": null,
      "runtime_size": 80191,
-     "runtime_mtime_ns": 1795780382000000000,
+     "runtime_mtime_ns": 1796462983296227300,
      "backend": "cpu",
      "os": "Windows 10",
      "cpu": "AMD Ryzen 7 5800X3D",
@@ -1968,7 +2074,7 @@
      "runtime_path": "{REPO}/readme.md",
      "runtime_build": null,
      "runtime_size": 80191,
-     "runtime_mtime_ns": 1795780382000000000,
+     "runtime_mtime_ns": 1796462983296227300,
      "backend": "cpu",
      "os": "Windows 10",
      "cpu": "AMD Ryzen 7 5800X3D",
@@ -2008,7 +2114,7 @@
      "runtime_path": "{REPO}/readme.md",
      "runtime_build": null,
      "runtime_size": 80191,
-     "runtime_mtime_ns": 1795780382000000000,
+     "runtime_mtime_ns": 1796462983296227300,
      "backend": "hip",
      "os": "Windows 10",
      "cpu": "AMD Ryzen 7 5800X3D",
@@ -2061,7 +2167,7 @@
      "runtime_path": "{REPO}/readme.md",
      "runtime_build": null,
      "runtime_size": 80191,
-     "runtime_mtime_ns": 1795780382000000000,
+     "runtime_mtime_ns": 1796462983296227300,
      "backend": "hip",
      "os": "Windows 10",
      "cpu": "AMD Ryzen 7 5800X3D",
@@ -2114,7 +2220,7 @@
      "runtime_path": "{REPO}/readme.md",
      "runtime_build": null,
      "runtime_size": 80191,
-     "runtime_mtime_ns": 1795780382000000000,
+     "runtime_mtime_ns": 1796462983296227300,
      "backend": "hip",
      "os": "Windows 10",
      "cpu": "AMD Ryzen 7 5800X3D",
@@ -2167,7 +2273,7 @@
      "runtime_path": "{REPO}/readme.md",
      "runtime_build": 12623,
      "runtime_size": 80191,
-     "runtime_mtime_ns": 1795780382000000000,
+     "runtime_mtime_ns": 1796462983296227300,
      "backend": "cpu",
      "os": "Windows 10",
      "cpu": "AMD Ryzen 7 5800X3D",
@@ -2207,7 +2313,7 @@
      "runtime_path": "{REPO}/readme.md",
      "runtime_build": 12623,
      "runtime_size": 80191,
-     "runtime_mtime_ns": 1795780382000000000,
+     "runtime_mtime_ns": 1796462983296227300,
      "backend": "cpu",
      "os": "Windows 10",
      "cpu": "AMD Ryzen 7 5800X3D",
@@ -2247,7 +2353,7 @@
      "runtime_path": "{REPO}/readme.md",
      "runtime_build": 12623,
      "runtime_size": 80191,
-     "runtime_mtime_ns": 1795780382000000000,
+     "runtime_mtime_ns": 1796462983296227300,
      "backend": "cpu",
      "os": "Windows 10",
      "cpu": "AMD Ryzen 7 5800X3D",
@@ -2287,7 +2393,7 @@
      "runtime_path": "{REPO}/readme.md",
      "runtime_build": 12623,
      "runtime_size": 80191,
-     "runtime_mtime_ns": 1795780382000000000,
+     "runtime_mtime_ns": 1796462983296227300,
      "backend": "hip",
      "os": "Windows 10",
      "cpu": "AMD Ryzen 7 5800X3D",
@@ -2340,7 +2446,7 @@
      "runtime_path": "{REPO}/readme.md",
      "runtime_build": 12623,
      "runtime_size": 80191,
-     "runtime_mtime_ns": 1795780382000000000,
+     "runtime_mtime_ns": 1796462983296227300,
      "backend": "hip",
      "os": "Windows 10",
      "cpu": "AMD Ryzen 7 5800X3D",
@@ -2393,7 +2499,7 @@
      "runtime_path": "{REPO}/readme.md",
      "runtime_build": 12623,
      "runtime_size": 80191,
-     "runtime_mtime_ns": 1795780382000000000,
+     "runtime_mtime_ns": 1796462983296227300,
      "backend": "hip",
      "os": "Windows 10",
      "cpu": "AMD Ryzen 7 5800X3D",

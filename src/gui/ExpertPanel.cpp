@@ -1,5 +1,6 @@
 #include "gui/ExpertPanel.h"
 
+#include "gui/FlagsBrowserDialog.h"
 #include "gui/GuiCommon.h"
 #include "settings/AppSettings.h"
 #include "tuning/ExpertValues.h"
@@ -9,6 +10,7 @@
 #include <QComboBox>
 #include <QDateTime>
 #include <QDoubleSpinBox>
+#include <QFileInfo>
 #include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -26,6 +28,23 @@
 #include <algorithm>
 
 namespace autotuner::gui {
+namespace {
+QComboBox *dataCombo(std::initializer_list<std::pair<const char *, const char *>> items)
+{
+    auto *cb = new QComboBox;
+    for (const auto &[label, data] : items)
+        cb->addItem(QString::fromUtf8(label), QString::fromLatin1(data));
+    return cb;
+}
+
+void setComboData(QComboBox *combo, const QString &data)
+{
+    const int idx = combo->findData(data);
+    if (idx >= 0)
+        combo->setCurrentIndex(idx);
+}
+} // namespace
+
 
 namespace {
 
@@ -78,7 +97,7 @@ ParsedReasoning parseReasoningFromExtras(const QStringList &extras)
     static const QRegularExpression effortRe(QStringLiteral("\"reasoning_effort\"\\s*:\\s*\"([^\"]+)\""));
     static const QStringList valid{QStringLiteral("off"),    QStringLiteral("none"), QStringLiteral("minimal"),
                                    QStringLiteral("low"),    QStringLiteral("medium"), QStringLiteral("high"),
-                                   QStringLiteral("extra_high")};
+                                   QStringLiteral("xhigh"),  QStringLiteral("extra_high"), QStringLiteral("max")};
     const qsizetype n = extras.size();
     qsizetype i = 0;
     while (i < n) {
@@ -110,6 +129,19 @@ ParsedReasoning parseReasoningFromExtras(const QStringList &extras)
             i += 2;
             continue;
         }
+        if (low == QLatin1String("--reasoning-effort") && i + 1 < n) {
+            const QString candidate = extras[i + 1].trimmed().toLower();
+            if (candidate == QLatin1String("default"))
+                r.reasoning = QStringLiteral("auto");
+            else if (candidate == QLatin1String("none"))
+                r.reasoning = QStringLiteral("off");
+            else if (valid.contains(candidate))
+                r.reasoning = candidate;
+            else
+                r.leftover << arg << extras[i + 1];
+            i += 2;
+            continue;
+        }
         if (low == QLatin1String("--chat-template-kwargs") && i + 1 < n) {
             const QString payload = extras[i + 1];
             const auto m = effortRe.match(payload);
@@ -123,6 +155,62 @@ ParsedReasoning parseReasoningFromExtras(const QStringList &extras)
             r.leftover << arg << payload;
             i += 2;
             continue;
+        }
+        r.leftover << arg;
+        ++i;
+    }
+    return r;
+}
+
+ParsedModeledValues parseModeledValueExtras(const QStringList &extras)
+{
+    static const QStringList formats{QStringLiteral("auto"), QStringLiteral("none"), QStringLiteral("deepseek"),
+                                     QStringLiteral("deepseek-legacy")};
+    static const QStringList samplings{QStringLiteral("auto"), QStringLiteral("greedy"), QStringLiteral("probabilistic")};
+    ParsedModeledValues r;
+    // Python int(): optional sign, digits, surrounding whitespace and '_' separators.
+    auto pyInt = [](const QString &text) { return py::toInt(Json(text.toStdString())); };
+    const qsizetype n = extras.size();
+    qsizetype i = 0;
+    while (i < n) {
+        const QString &arg = extras[i];
+        const QString low = arg.toLower();
+        if (i + 1 < n) {
+            const QString next = extras[i + 1];
+            if (low == QLatin1String("--reasoning-format")) {
+                const QString cand = next.trimmed().toLower();
+                if (formats.contains(cand))
+                    r.reasoningFormat = cand;
+                else
+                    r.leftover << arg << next;
+                i += 2;
+                continue;
+            }
+            if (low == QLatin1String("--sleep-idle-seconds")) {
+                if (const auto v = pyInt(next))
+                    r.sleepIdleSeconds = int(std::clamp<long long>(*v, -1, 86400));
+                else
+                    r.leftover << arg << next;
+                i += 2;
+                continue;
+            }
+            if (low == QLatin1String("--spec-draft-sampling")) {
+                const QString cand = next.trimmed().toLower();
+                if (samplings.contains(cand))
+                    r.specDraftSampling = cand;
+                else
+                    r.leftover << arg << next;
+                i += 2;
+                continue;
+            }
+            if (low == QLatin1String("--spec-draft-n-ubatch")) {
+                if (const auto v = pyInt(next))
+                    r.specDraftNUbatch = int(std::clamp<long long>(*v, 0, 16384));
+                else
+                    r.leftover << arg << next;
+                i += 2;
+                continue;
+            }
         }
         r.leftover << arg;
         ++i;
@@ -417,6 +505,48 @@ void ExpertPanel::buildWidgets()
             "clients.",
             "Passed as --slots and enables llama-server's GET /slots endpoint. AutoTuner polls compatible builds for "
             "busy/total state. The endpoint can reveal runtime details, so avoid exposing it on an untrusted network."));
+    m_cbChatAgent = dataCombo({{"off (default)", "off"},
+                               {"browser tools only (--ui-agent)", "ui-agent"},
+                               {"server tools + MCP proxy (--agent)", "agent"}});
+    add(QStringLiteral("Llama Chat agent"), m_cbChatAgent,
+        tip("Enables agent mode in Llama Chat. Browser-only mode keeps tools inside the browser; full server agent mode "
+            "grants local tool and MCP proxy access.",
+            "Maps to --ui-agent (llama.cpp b12724+, browser tools only) or --agent (CORS proxy + all built-in server "
+            "tools). Do not enable server tools on untrusted networks; older builds prune unsupported flags automatically."));
+    m_cbKvUnified = dataCombo({{"auto (llama.cpp default)", "auto"}, {"on (--kv-unified)", "on"},
+                               {"off (--no-kv-unified)", "off"}});
+    add(QStringLiteral("Unified KV cache"), m_cbKvUnified,
+        tip("Controls whether parallel slots share one unified KV-cache pool or keep separate per-slot allocations.",
+            "Passed as --kv-unified or --no-kv-unified. Auto omits the flag and follows llama-server's built-in default."));
+    m_chkBackendSampling = new QCheckBox(QStringLiteral("Backend sampling (-bs, experimental)"));
+    add(QString(), m_chkBackendSampling,
+        tip("Offloads token sampling onto the GPU backend instead of copying logits back to the CPU each step.",
+            "Passed as --backend-sampling (experimental). Can reduce decode latency on supported backends, especially for "
+            "large vocabularies."));
+    m_chkSwaFull = new QCheckBox(QStringLiteral("Full SWA cache (--swa-full)"));
+    add(QString(), m_chkSwaFull,
+        tip("Keeps full-size KV cache for sliding-window attention models instead of compacting older tokens.",
+            "Passed as --swa-full. Increases KV memory usage on SWA models (e.g. Gemma, Mellum) in exchange for reusing "
+            "prompt prefixes across long sessions without re-evaluating evicted windows."));
+    m_chkNoWarmup = new QCheckBox(QStringLiteral("Skip warmup (--no-warmup)"));
+    add(QString(), m_chkNoWarmup,
+        tip("Skips llama-server's empty startup warmup pass so the server becomes ready faster.",
+            "Passed as --no-warmup. Reduces model startup time, though the first real prompt may take slightly longer while "
+            "shaders or buffers initialize."));
+    m_chkConnect = new QCheckBox(QStringLiteral("P2P tunnel (--connect)"));
+    add(QString(), m_chkConnect,
+        tip("Opens a peer-to-peer llama-connect tunnel so remote clients can reach this server without manual port "
+            "forwarding.",
+            "Passed as --connect (llama.cpp b12187+, requires llama-connect). Use --connect-code in Extra CLI flags only if "
+            "you want a fixed 40-character tunnel code; AutoTuner redacts tunnel codes in logs."));
+    m_spSleepIdle = spin(-1, 86400, 60);
+    m_spSleepIdle->setValue(-1);
+    m_spSleepIdle->setSpecialValueText(QStringLiteral("Disabled (-1)"));
+    add(QStringLiteral("Idle sleep (s)"), m_spSleepIdle,
+        tip("Puts the server to sleep after this many idle seconds to release resources until the next request arrives. "
+            "-1 disables sleeping.",
+            "Passed as --sleep-idle-seconds N when N >= 0. Setting -1 omits the flag and keeps the server permanently "
+            "awake."));
     m_cbNuma = new QComboBox;
     m_cbNuma->addItems(kNumaOptions);
     add(QStringLiteral("NUMA"), m_cbNuma,
@@ -488,16 +618,39 @@ void ExpertPanel::buildWidgets()
             "Passed as --spec-draft-n-max N when an external -md drafter or embedded MTP head is active. 0 uses draft_max "
             "from the matched YAML profile (fallback 2). The main model must verify every proposal, and on AMD/Vulkan "
             "values above roughly 2–3 often add overhead."));
+    m_cbSpecDraftSampling =
+        dataCombo({{"auto (llama.cpp default)", "auto"}, {"greedy", "greedy"}, {"probabilistic", "probabilistic"}});
+    add(QStringLiteral("draft sampling"), m_cbSpecDraftSampling,
+        tip("Chooses whether speculative drafts use greedy argmax or probabilistic rejection sampling.",
+            "Passed as --spec-draft-sampling {greedy,probabilistic} on llama.cpp b11371+. Auto omits the flag and uses "
+            "llama.cpp's default (greedy)."));
+    m_spSpecDraftUbatch = spin(0, 16384, 64);
+    m_spSpecDraftUbatch->setSpecialValueText(QStringLiteral("Auto (0)"));
+    add(QStringLiteral("draft ubatch"), m_spSpecDraftUbatch,
+        tip("Caps the physical micro-batch size of the speculative draft context to save VRAM. 0 leaves AutoTuner or "
+            "llama.cpp in charge.",
+            "Passed as --spec-draft-n-ubatch N on llama.cpp b11629+ when N > 0. Smaller values reduce draft compute-buffer "
+            "VRAM on external DFlash/MTP/sibling drafters."));
 
     section(QStringLiteral("Reasoning / thinking"));
     m_cbReasoning = new QComboBox;
     m_cbReasoning->addItems({QStringLiteral("auto"), QStringLiteral("off"), QStringLiteral("minimal"), QStringLiteral("low"),
-                             QStringLiteral("medium"), QStringLiteral("high"), QStringLiteral("extra_high")});
+                             QStringLiteral("medium"), QStringLiteral("high"), QStringLiteral("xhigh"),
+                             QStringLiteral("extra_high"), QStringLiteral("max")});
     add(QStringLiteral("Effort"), m_cbReasoning,
         tip("Chooses how much internal reasoning a compatible model should use. Auto leaves the decision to the model; Off "
             "requests no reasoning.",
             "Minimal through extra_high are sent as reasoning_effort via --chat-template-kwargs. Off emits --reasoning off; "
             "Auto emits no override. Support and accepted names depend on the model's Jinja template and llama.cpp build."));
+    m_cbReasoningFormat = dataCombo({{"auto (llama.cpp default)", "auto"},
+                                     {"none (raw in content)", "none"},
+                                     {"deepseek (separate reasoning_content)", "deepseek"},
+                                     {"deepseek-legacy (keep tags + reasoning_content)", "deepseek-legacy"}});
+    add(QStringLiteral("Reasoning format"), m_cbReasoningFormat,
+        tip("Controls whether thought tags stay inside the answer or are extracted into the separate reasoning_content "
+            "field.",
+            "Passed as --reasoning-format {none,deepseek,deepseek-legacy}. Auto omits the flag and uses llama-server's "
+            "template-driven default."));
     m_spThinkBudget = spin(-1, 1048576, 256);
     m_spThinkBudget->setValue(-1);
     m_spThinkBudget->setGroupSeparatorShown(true);
@@ -518,24 +671,42 @@ void ExpertPanel::buildWidgets()
     section(QStringLiteral("Extra CLI flags"));
     m_leExtra = new QLineEdit;
     m_leExtra->setPlaceholderText(QStringLiteral("e.g.  --chat-template-kwargs '{\"reasoning_effort\":\"high\"}'"));
-    add(QStringLiteral("extras"), m_leExtra,
-        tip("Adds advanced llama-server options that AutoTuner does not expose elsewhere. Use this only when you know the "
-            "exact flag syntax.",
-            "The text is parsed into arguments and appended to the generated command after modeled settings. Unsupported, "
-            "duplicated, or unsafe flags can override assumptions or make startup fail; normal shell expansion is not "
-            "used."));
+    {
+        auto *extraWrap = new QWidget;
+        auto *extraRow = new QHBoxLayout(extraWrap);
+        extraRow->setContentsMargins(0, 0, 0, 0);
+        extraRow->setSpacing(4);
+        extraRow->addWidget(m_leExtra, 1);
+        m_btnBrowseFlags = new QPushButton(QString::fromUtf8("Browse flags…"));
+        m_btnBrowseFlags->setToolTip(
+            tip("Opens a searchable list of every CLI flag supported by the currently selected llama-server build so you "
+                "can inspect and insert any option without memorizing its syntax.",
+                "Reads live option definitions from the selected llama-server binary's --help output (grouped by common, "
+                "sampling, speculative, and server options) and appends the chosen flag to Extra CLI flags."));
+        connect(m_btnBrowseFlags, &QPushButton::clicked, this, &ExpertPanel::browseServerFlags);
+        extraRow->addWidget(m_btnBrowseFlags);
+        const QString extraTip =
+            tip("Adds advanced llama-server options that AutoTuner does not expose elsewhere. Use this only when you know "
+                "the exact flag syntax.",
+                "The text is parsed into arguments and appended to the generated command after modeled settings. "
+                "Unsupported, duplicated, or unsafe flags can override assumptions or make startup fail; normal shell "
+                "expansion is not used.");
+        m_leExtra->setToolTip(extraTip);
+        add(QStringLiteral("extras"), extraWrap, extraTip);
+    }
     grid->setRowStretch(row, 1);
 
     for (QSpinBox *sp : {m_spCtx, m_spNgl, m_spNcpumoe, m_spThreads, m_spBatchThreads, m_spBatch, m_spUbatch, m_spTopK,
-                         m_spThinkBudget, m_spParallel, m_spDraftNMax})
+                         m_spThinkBudget, m_spParallel, m_spDraftNMax, m_spSleepIdle, m_spSpecDraftUbatch})
         connect(sp, &QSpinBox::valueChanged, this, &ExpertPanel::scheduleSave);
     for (QDoubleSpinBox *sp : {m_spRopeFactor, m_spTemp, m_spTopP, m_spMinP, m_spRep, m_spPresence})
         connect(sp, &QDoubleSpinBox::valueChanged, this, &ExpertPanel::scheduleSave);
-    for (QComboBox *cb : {m_cbCacheK, m_cbCacheV, m_cbLoadMode, m_cbNuma, m_cbReasoning})
+    for (QComboBox *cb : {m_cbCacheK, m_cbCacheV, m_cbLoadMode, m_cbChatAgent, m_cbKvUnified, m_cbNuma,
+                          m_cbSpecDraftSampling, m_cbReasoning, m_cbReasoningFormat})
         connect(cb, &QComboBox::currentTextChanged, this, &ExpertPanel::scheduleSave);
     connect(m_chkFa, &QCheckBox::toggled, this, [this] { onEdit(QStringLiteral("force_flash_attn")); });
-    for (QCheckBox *chk : {m_chkFa, m_chkJinja, m_chkVerbose, m_chkMetrics, m_chkSlotsApi, m_chkReasoningPreserve, m_chkRope,
-                           m_chkParallel})
+    for (QCheckBox *chk : {m_chkFa, m_chkJinja, m_chkVerbose, m_chkMetrics, m_chkSlotsApi, m_chkBackendSampling,
+                           m_chkSwaFull, m_chkNoWarmup, m_chkConnect, m_chkReasoningPreserve, m_chkRope, m_chkParallel})
         connect(chk, &QCheckBox::toggled, this, &ExpertPanel::scheduleSave);
     connect(m_leExtra, &QLineEdit::textChanged, this, &ExpertPanel::scheduleSave);
     connect(m_btnAuto, &QPushButton::clicked, this, &ExpertPanel::scheduleSave);
@@ -622,10 +793,29 @@ void ExpertPanel::populateFromCfg(const tuning::TunedConfig &cfg)
         m_cbLoadMode->setCurrentIndex(lmIdx);
     const QStringList extrasIn = cfg.extraCliFlags;
     m_chkJinja->setChecked(extrasIn.contains(QStringLiteral("--jinja")));
-    m_chkVerbose->setChecked(extrasIn.contains(QStringLiteral("--verbose")));
+    m_chkVerbose->setChecked(extrasIn.contains(QStringLiteral("--verbose")) || extrasIn.contains(QStringLiteral("-v")));
     m_chkMetrics->setChecked(cfg.metricsEnabled || extrasIn.contains(QStringLiteral("--metrics")));
     m_chkSlotsApi->setChecked(cfg.slotsApiEnabled || extrasIn.contains(QStringLiteral("--slots")));
     m_chkReasoningPreserve->setChecked(extrasIn.contains(QStringLiteral("--reasoning-preserve")));
+    {
+        QString agent = QStringLiteral("off");
+        if (extrasIn.contains(QStringLiteral("--agent")) || extrasIn.contains(QStringLiteral("-ag")))
+            agent = QStringLiteral("agent");
+        else if (extrasIn.contains(QStringLiteral("--ui-agent")))
+            agent = QStringLiteral("ui-agent");
+        setComboData(m_cbChatAgent, agent);
+        QString kvu = QStringLiteral("auto");
+        if (extrasIn.contains(QStringLiteral("--kv-unified")) || extrasIn.contains(QStringLiteral("-kvu")))
+            kvu = QStringLiteral("on");
+        else if (extrasIn.contains(QStringLiteral("--no-kv-unified")) || extrasIn.contains(QStringLiteral("-no-kvu")))
+            kvu = QStringLiteral("off");
+        setComboData(m_cbKvUnified, kvu);
+        m_chkBackendSampling->setChecked(extrasIn.contains(QStringLiteral("--backend-sampling"))
+                                         || extrasIn.contains(QStringLiteral("-bs")));
+        m_chkSwaFull->setChecked(extrasIn.contains(QStringLiteral("--swa-full")));
+        m_chkNoWarmup->setChecked(extrasIn.contains(QStringLiteral("--no-warmup")));
+        m_chkConnect->setChecked(extrasIn.contains(QStringLiteral("--connect")));
+    }
     setCombo(m_cbNuma, cfg.numa && !cfg.numa->isEmpty() ? *cfg.numa : QStringLiteral("off"));
     m_chkRope->setChecked(cfg.ropeScaling);
     m_spRopeFactor->setValue(cfg.ropeScaleFactor > 0 ? cfg.ropeScaleFactor : 1.0);
@@ -638,15 +828,25 @@ void ExpertPanel::populateFromCfg(const tuning::TunedConfig &cfg)
     m_spPresence->setValue(sampleOr(s, "presence_penalty", 0.0));
     m_spDraftNMax->setValue(int(cfg.draftNMax));
     const ParsedReasoning parsed = parseReasoningFromExtras(extrasIn);
+    const ParsedModeledValues values = parseModeledValueExtras(parsed.leftover);
     setCombo(m_cbReasoning, parsed.reasoning);
     m_spThinkBudget->setValue(parsed.budget);
-    static const QSet<QString> modeled{QStringLiteral("--jinja"), QStringLiteral("--verbose"), QStringLiteral("--metrics"),
-                                       QStringLiteral("--slots"), QStringLiteral("--reasoning-preserve")};
+    setComboData(m_cbReasoningFormat, values.reasoningFormat);
+    m_spSleepIdle->setValue(values.sleepIdleSeconds);
+    setComboData(m_cbSpecDraftSampling, values.specDraftSampling);
+    m_spSpecDraftUbatch->setValue(values.specDraftNUbatch);
+    static const QSet<QString> modeled{
+        QStringLiteral("--jinja"),        QStringLiteral("--verbose"),       QStringLiteral("-v"),
+        QStringLiteral("--metrics"),      QStringLiteral("--slots"),         QStringLiteral("--reasoning-preserve"),
+        QStringLiteral("--ui-agent"),     QStringLiteral("--agent"),         QStringLiteral("-ag"),
+        QStringLiteral("--kv-unified"),   QStringLiteral("-kvu"),            QStringLiteral("--no-kv-unified"),
+        QStringLiteral("-no-kvu"),        QStringLiteral("--backend-sampling"), QStringLiteral("-bs"),
+        QStringLiteral("--swa-full"),     QStringLiteral("--no-warmup"),     QStringLiteral("--connect")};
     QStringList freeFlags;
-    for (const QString &f : parsed.leftover)
+    for (const QString &f : values.leftover)
         if (!modeled.contains(f))
             freeFlags << f;
-    m_leExtra->setText(freeFlags.join(QLatin1Char(' ')));
+    m_leExtra->setText(tuning::formatExtraCliFlags(freeFlags));
     m_populating = wasPopulating;
 }
 
@@ -741,6 +941,13 @@ Json ExpertPanel::widgetsToValues() const
     v["verbose"] = m_chkVerbose->isChecked();
     v["metrics_enabled"] = m_chkMetrics->isChecked();
     v["slots_api_enabled"] = m_chkSlotsApi->isChecked();
+    v["chat_agent"] = m_cbChatAgent->currentData().toString().toStdString();
+    v["kv_unified"] = m_cbKvUnified->currentData().toString().toStdString();
+    v["backend_sampling"] = m_chkBackendSampling->isChecked();
+    v["swa_full"] = m_chkSwaFull->isChecked();
+    v["no_warmup"] = m_chkNoWarmup->isChecked();
+    v["connect"] = m_chkConnect->isChecked();
+    v["sleep_idle_seconds"] = m_spSleepIdle->value();
     v["numa"] = m_cbNuma->currentText().toStdString();
     v["rope_scaling"] = m_chkRope->isChecked();
     v["rope_factor"] = m_spRopeFactor->value();
@@ -751,11 +958,14 @@ Json ExpertPanel::widgetsToValues() const
     v["repeat_penalty"] = m_spRep->value();
     v["presence_penalty"] = m_spPresence->value();
     v["reasoning"] = m_cbReasoning->currentText().toStdString();
+    v["reasoning_format"] = m_cbReasoningFormat->currentData().toString().toStdString();
     v["think_budget"] = m_spThinkBudget->value();
     v["reasoning_preserve"] = m_chkReasoningPreserve->isChecked();
     v["parallel_enabled"] = m_chkParallel->isChecked();
     v["parallel_count"] = m_spParallel->value();
     v["draft_n_max"] = m_spDraftNMax->value();
+    v["spec_draft_sampling"] = m_cbSpecDraftSampling->currentData().toString().toStdString();
+    v["spec_draft_n_ubatch"] = m_spSpecDraftUbatch->value();
     v["extras"] = m_leExtra->text().trimmed().toStdString();
     return v;
 }
@@ -886,6 +1096,35 @@ void ExpertPanel::updateMoeCacheWidgets()
     else
         status = QStringLiteral("Device + disk-backed host cache available; sizes are planned at launch");
     m_lblMoeStatus->setText(status);
+}
+
+void ExpertPanel::setServerBinary(const QString &binary, std::optional<int> buildNumber)
+{
+    m_serverBinary = binary;
+    m_serverBuild = buildNumber;
+}
+
+void ExpertPanel::browseServerFlags()
+{
+    const QList<tuning::ServerHelpOption> options =
+        m_serverBinary.isEmpty() ? QList<tuning::ServerHelpOption>{} : tuning::probeServerHelpOptions(m_serverBinary);
+    if (options.isEmpty()) {
+        QMessageBox::information(this, QStringLiteral("Browse llama-server flags"),
+                                 QStringLiteral("Select a working llama-server binary first so AutoTuner can read its "
+                                                "supported CLI flags from --help."));
+        return;
+    }
+    const QString buildTag = m_serverBuild && *m_serverBuild ? QStringLiteral(" (b%1)").arg(*m_serverBuild) : QString();
+    const QString label = QString::fromUtf8("%1%2 — %3 option groups")
+                              .arg(QFileInfo(m_serverBinary).fileName(), buildTag)
+                              .arg(options.size());
+    FlagsBrowserDialog dlg(options, label, this);
+    if (dlg.exec() != QDialog::Accepted)
+        return;
+    const QStringList chosen = dlg.selectedTokens();
+    if (chosen.isEmpty())
+        return;
+    m_leExtra->setText(tuning::formatExtraCliFlags(tuning::splitExtraCliFlags(m_leExtra->text()) + chosen));
 }
 
 void ExpertPanel::resetToAuto()

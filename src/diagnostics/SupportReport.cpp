@@ -141,7 +141,7 @@ QString redactSupportText(const QString &text, const QStringList &roots, const Q
     using RE = QRegularExpression;
     const auto opts = RE::UseUnicodePropertiesOption | RE::CaseInsensitiveOption;
     static const RE bearer(QStringLiteral(R"(\bBearer\s+[A-Za-z0-9._~+/=-]+)"), opts);
-    static const RE flags(QStringLiteral(R"((--(?:api-key|connect-code|hf-token))(?:\s+|=)(?!<redacted>)[^\s"']+)"), opts);
+    static const RE flags(QStringLiteral(R"((--(?:api-key|connect-code|hf-token)|-hft)(?:\s+|=)(?!<redacted>)[^\s"']+)"), opts);
     static const RE pairs(
         QStringLiteral(R"(\b(api[_-]?key|access[_-]?token|authorization|password|secret)\s*[:=]\s*[^\r\n,;]+)"), opts);
     out.replace(bearer, QStringLiteral("Bearer <redacted>"));
