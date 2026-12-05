@@ -1,5 +1,6 @@
 #include "tuning/MoeDiskCache.h"
 
+#include "core/PyCompat.h"
 #include "hardware/HostProbes.h"
 #include "tuning/CommandFlags.h"
 
@@ -318,6 +319,56 @@ MoeDiskCacheDecision decideMoeDiskCache(const QString &llamaBinary, const QStrin
     out.storageType = plan.storageType;
     out.reason = plan.reason;
     return out;
+}
+
+QStringList consolidateExpertsForDeviceCache(TunedConfig &config, const hardware::SystemInfo &system,
+                                             const gguf::ModelEntry &model,
+                                             const QString &binary, const std::optional<QSet<QString>> &flags)
+{
+    QStringList lines;
+    if (!config.isMoe || config.unifiedMemory || config.ngl <= 0 || config.nCpuMoeForced)
+        return lines;
+    if (moeCacheModeFromString(config.moeCacheMode) != MoeCacheMode::Auto)
+        return lines;
+    if (model.architecture().trimmed().toLower() != QLatin1String("qwen4exp"))
+        return lines;
+    const long long nLayers = model.nLayers();
+    const long long onHost = config.nCpuMoe.value_or(0);
+    if (nLayers <= 0 || onHost >= nLayers || !moeExpertsOnHost(config))
+        return lines;
+    const Json *spans = py::get(model.metadata, "__moe_expert_bytes_by_layer__");
+    if (spans == nullptr || !spans->is_array() || (long long)spans->size() != nLayers)
+        return lines;
+    double gpuExpertGb = 0.0;
+    for (long long i = onHost; i < nLayers; ++i) {
+        const auto v = py::toInt((*spans)[size_t(i)]);
+        if (!v || *v < 0)
+            return lines;
+        gpuExpertGb += double(*v) / (1024.0 * 1024.0 * 1024.0);
+    }
+    if (gpuExpertGb <= 0.0 || gpuExpertGb > config.estimatedModelVramGb)
+        return lines;
+    const auto supported = flags ? flags : probeSupportedFlags(binary);
+    if (!llama::moeCacheCapabilitiesFromFlags(supported.value_or(QSet<QString>{})).deviceCache)
+        return lines;
+
+    TunedConfig moved = config;
+    moved.nCpuMoe = nLayers;
+    moved.fullOffload = false;
+    moved.estimatedModelVramGb = std::max(0.0, config.estimatedModelVramGb - gpuExpertGb);
+    moved.estimatedModelRamGb += gpuExpertGb;
+    // Only worth it when the cache actually receives (most of) the freed VRAM.
+    const long long cacheMib = calculateMoeDeviceCacheMib(system, moved);
+    if (double(cacheMib) < 0.75 * gpuExpertGb * 1024.0)
+        return lines;
+    config = moved;
+    lines << QStringLiteral("%1qwen4exp: all %2 expert layers kept on the host (was %3); %4 GiB of VRAM goes to the "
+                            "device MoE cache instead")
+                 .arg(QString::fromLatin1(kTag))
+                 .arg(nLayers)
+                 .arg(onHost)
+                 .arg(gpuExpertGb, 0, 'f', 1);
+    return lines;
 }
 
 MoeCacheEnvironment MoeCacheEnvironment::native()

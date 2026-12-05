@@ -52,6 +52,9 @@ QList<ServerHelpOption> probeServerHelpOptions(const QString &binary);
 
 // qwen4exp QSA graph buffers (VRAM GB, RAM GB) and per-tier ubatch.
 int qwen4expUbatchForTarget(const QString &targetName);
-std::pair<double, double> qwen4expComputeBuffersGb(long long ctx, long long ubatch = 256, long long nParallel = 1);
+std::pair<double, double> qwen4expComputeBuffersGb(long long ctx, long long ubatch = 512, long long nParallel = 1);
+// The context-independent part and the per-context-token slope of the above.
+std::pair<double, double> qwen4expComputeBuffersBaseGb();
+std::pair<double, double> qwen4expComputeBuffersPerCtxGb(long long ubatch, long long nParallel = 1);
 
 } // namespace autotuner::tuning

@@ -1479,7 +1479,8 @@ int runMain(const QStringList &rawArgv)
                     print(QStringLiteral("[AutoTuner] KV cache: %1").arg(note));
                 if (cfg.isMoe && help) {
                     tuning::TunedConfig planned = cfg;
-                    const QStringList lines = tuning::resolveMoeCacheForLaunch(planned, system, model.path, server);
+                    QStringList lines = tuning::consolidateExpertsForDeviceCache(planned, system, model, server);
+                    lines << tuning::resolveMoeCacheForLaunch(planned, system, model.path, server);
                     if (planned.moeDeviceCacheMib > 0 || cfg.moeCacheMode != QLatin1String("auto")) {
                         for (const QString &line : lines)
                             print(line);

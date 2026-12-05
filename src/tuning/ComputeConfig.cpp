@@ -741,22 +741,23 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     if (isQwen4exp) {
         const double baseRuntimeVramGb = isDiffusionGemma ? kDiffusionGemmaRuntimeVramOverheadGb : 0.0;
         const double kvPerCtxGb = actualPerTok * double(nParallel) / 1024.0;
-        const double qwenGpuPerCtxGb = 72.0 * double(qwen4expUbatch) * double(nParallel) / kGiB;
-        const double qwenHostPerCtxGb = 215.0 * double(qwen4expUbatch) * double(nParallel) / kGiB;
+        const auto [qwenGpuPerCtxGb, qwenHostPerCtxGb] = qwen4expComputeBuffersPerCtxGb(qwen4expUbatch, nParallel);
+        const auto [qwenGpuBaseGb, qwenHostBaseGb] = qwen4expComputeBuffersBaseGb();
         long long qwenPhysicalMaxCtx = 0;
         double sharedFixedGb = 0, sharedCapGb = 0, gpuFixedGb = 0, hostFixedGb = 0;
         if (unifiedMemory) {
             sharedFixedGb = modelVram + modelRam + mappedModelResidentGb + visionVramGb + visionRamGb + draftVramGb
-                            + baseRuntimeVramGb + kQwen4expFixedHostRuntimeGb + promptCacheRamGb + moeBatchVramReserveGb
+                            + baseRuntimeVramGb + qwenGpuBaseGb + qwenHostBaseGb + kQwen4expFixedHostRuntimeGb + promptCacheRamGb
+                            + moeBatchVramReserveGb
                             + recurrentStateTotalGb + std::max(effectiveVramSafety, ramSafetyGb);
             const double sharedDynamic = qwenGpuPerCtxGb + qwenHostPerCtxGb + kvPerCtxGb;
             sharedCapGb = std::min(freeVram, std::max(0.0, system.freeRamGb));
             qwenPhysicalMaxCtx = (long long)(std::max(0.0, sharedCapGb - sharedFixedGb) / std::max(sharedDynamic, 1e-12));
         } else {
-            gpuFixedGb = modelVram + visionVramGb + draftVramGb + baseRuntimeVramGb + moeBatchVramReserveGb
+            gpuFixedGb = modelVram + visionVramGb + draftVramGb + baseRuntimeVramGb + qwenGpuBaseGb + moeBatchVramReserveGb
                          + recurrentStateVramGb + effectiveVramSafety;
             hostFixedGb = modelRam + mappedModelResidentGb + visionRamGb + promptCacheRamGb + recurrentStateRamGb
-                          + kQwen4expFixedHostRuntimeGb + ramSafetyGb;
+                          + kQwen4expFixedHostRuntimeGb + qwenHostBaseGb + ramSafetyGb;
             const double gpuDynamic = qwenGpuPerCtxGb + (noKvOffload ? 0.0 : kvPerCtxGb);
             const double hostDynamic = qwenHostPerCtxGb + (noKvOffload ? kvPerCtxGb : 0.0);
             const long long gpuMax = (long long)(std::max(0.0, gpuBudgetFreeVram - gpuFixedGb) / std::max(gpuDynamic, 1e-12));
@@ -882,7 +883,7 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     if (singleBatchPromptTokens(model) > 0) {
         batch = ubatch = std::max<long long>(512, std::min<long long>(ctx, singleBatchPromptTokens(model)));
     } else if (isQwen4exp) {
-        batch = 1024;
+        batch = 2048;
         ubatch = qwen4expUbatch;
     } else if (nCpuMoe && *nCpuMoe > 0) {
         batch = perfTarget.moeHybridBatch;
@@ -1268,6 +1269,7 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     cfg.mmprojDevice = mmprojDevice;
     cfg.draftDevice = draftDevice;
     cfg.nCpuMoe = nCpuMoe;
+    cfg.nCpuMoeForced = a.forceNCpuMoe.has_value();
     cfg.isMoe = isMoe;
     cfg.expertCount = expertCount;
     cfg.estimatedModelVramGb = modelVram;

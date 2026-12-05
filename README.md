@@ -93,6 +93,13 @@ Thanks to **DaWasteh** and the contributors of the original Auto-Tuner, and to t
 
 New entries go on top, one `### <version> - <date>` heading per release. The release workflow publishes the entry of the tagged version as the release description (`scripts/release_notes.py`).
 
+### 5.7.2 - 2026-12-05
+
+Auto mode for Qwen4 (`qwen4exp`) now picks settings that match hand-tuned launches. Measured on an RTX 5060 Ti 16 GB with Qwen4-35B-A3B IQ4_XS, llama.cpp b13011 CUDA: prompt processing went from about 89 to about 300 tokens/s at the same 250k context.
+
+- **Correct compute-buffer estimate for Qwen4:** the old estimate assumed about 9 GB VRAM and 27 GB RAM for the QSA graph at 256k context and ubatch 512. llama.cpp actually needs about 1.7 GB VRAM and under 0.2 GB RAM (main and MTP context, measured). Because of the old figure, Auto fell back to ubatch 64, which made prompt processing 3-4x slower when the experts are in RAM. Qwen4 now uses `-b 2048 -ub 512` (Low VRAM: ubatch 256). The context still fits the memory, with about 35 % headroom over the measured buffers.
+- **All Qwen4 experts in RAM plus a large GPU MoE cache:** when the selected llama.cpp supports `--moe-cache-mib` and the MoE cache is on *Auto*, the VRAM of the GPU-resident expert layers goes to the MoE cache instead. AutoTuner then keeps all experts on the host, like `-cmoe`. A static split such as `--n-cpu-moe 26` without a cache measured 48-234 t/s prompt and 10-27 t/s decode; all experts in RAM with a 6 GiB cache measured 240-320 and 30-34 t/s. AutoTuner only switches when the cache receives most of the freed VRAM. A *Manual* `n-cpu-moe`, a manual or disabled MoE cache, and every other architecture stay unchanged. The decision is logged as a `[MoE Cache]` line.
+
 ### 5.7.1 - 2026-12-05
 
 Brings the changes of the original Auto-Tuner **5.6.9**, **5.7.0** and **5.7.1** (llama.cpp b12900, b12942 and v1.1.1 / b12977 audits) to the native edition.

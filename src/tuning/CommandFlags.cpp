@@ -440,22 +440,52 @@ std::optional<QSet<QString>> probeSupportedFlags(const QString &binary)
     return result;
 }
 
+// qwen4exp compute buffers, calibrated on llama.cpp b13011 CUDA (RTX 5060 Ti,
+// Qwen4-35B-A3B, q4_0 KV, FA on, embedded MTP context included). Measured
+// device compute buffers (main + MTP context):
+//   ctx  65536: ub 64 -> 612 MiB, ub 512 -> 712 MiB
+//   ctx 262144: ub 64 -> 870 MiB, ub 256 -> 1195 MiB, ub 512 -> 1729 MiB
+// Host compute buffers stay below 180 MiB. The former 72 / 215 bytes per
+// ctx x ubatch overestimated this ~6x (VRAM) and ~150x (RAM), which forced
+// ubatch 64 and starved prompt processing on CPU-MoE setups by 3-4x.
+// The coefficients below keep ~35% headroom over the measurements.
+namespace {
+constexpr double kQwen4expGpuBaseGb = 0.6;
+constexpr double kQwen4expGpuBytesPerCtx = 1024.0;
+constexpr double kQwen4expGpuBytesPerCtxUbatch = 12.0;
+constexpr double kQwen4expHostBaseGb = 0.1;
+constexpr double kQwen4expHostBytesPerCtxUbatch = 2.0;
+} // namespace
+
 int qwen4expUbatchForTarget(const QString &targetName)
 {
+    // ubatch 512 costs ~0.5 GiB more than 256 at 256k context but prompt
+    // processing with CPU-resident experts scales almost linearly with it.
     const QString n = targetName.trimmed().toLower();
-    if (n == QLatin1String("safe") || n == QLatin1String("low_vram"))
-        return 64;
-    if (n == QLatin1String("balanced"))
-        return 128;
-    return 256;
+    if (n == QLatin1String("low_vram"))
+        return 256;
+    return 512;
+}
+
+std::pair<double, double> qwen4expComputeBuffersPerCtxGb(long long ubatch, long long nParallel)
+{
+    const double ub = double(std::max<long long>(1, ubatch));
+    const double par = double(std::max<long long>(1, nParallel));
+    const double gib = 1024.0 * 1024.0 * 1024.0;
+    return {(kQwen4expGpuBytesPerCtx + kQwen4expGpuBytesPerCtxUbatch * ub) * par / gib,
+            kQwen4expHostBytesPerCtxUbatch * ub * par / gib};
+}
+
+std::pair<double, double> qwen4expComputeBuffersBaseGb()
+{
+    return {kQwen4expGpuBaseGb, kQwen4expHostBaseGb};
 }
 
 std::pair<double, double> qwen4expComputeBuffersGb(long long ctx, long long ubatch, long long nParallel)
 {
-    const double elements = double(std::max<long long>(0, ctx)) * double(std::max<long long>(1, ubatch))
-                            * double(std::max<long long>(1, nParallel));
-    const double gib = 1024.0 * 1024.0 * 1024.0;
-    return {elements * 72.0 / gib, elements * 215.0 / gib};
+    const auto [gpuPerCtx, hostPerCtx] = qwen4expComputeBuffersPerCtxGb(ubatch, nParallel);
+    const double c = double(std::max<long long>(0, ctx));
+    return {kQwen4expGpuBaseGb + gpuPerCtx * c, kQwen4expHostBaseGb + hostPerCtx * c};
 }
 
 } // namespace autotuner::tuning

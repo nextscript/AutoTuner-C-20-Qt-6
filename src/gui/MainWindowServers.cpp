@@ -480,9 +480,12 @@ std::shared_ptr<ServerRecord> MainWindow::launchServerImpl(bool interactive)
             const auto kvCaps = help ? llama::parseKvCacheCapabilities(*help) : llama::KvCacheCapabilities{};
             for (const QString &note : tuning::resolveKvCacheTypesForLaunch(cfg, kvCaps, backends))
                 log(QStringLiteral("[KV cache] Warning: %1").arg(note));
-            if (m_system)
+            if (m_system) {
+                for (const QString &line : tuning::consolidateExpertsForDeviceCache(cfg, *m_system, entry, runtimeBinary))
+                    log(line);
                 for (const QString &line : tuning::resolveMoeCacheForLaunch(cfg, *m_system, entry.path, runtimeBinary))
                     log(line);
+            }
         }
         try {
             tuning::BuildCommandOptions o;

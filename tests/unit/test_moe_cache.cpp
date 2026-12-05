@@ -476,6 +476,65 @@ private slots:
         // 20-byte blocks of 64 elements = 2.5 bpw, never below the raw density.
         QVERIFY(kvQuantFactor(QStringLiteral("q2_1")) >= 2.5 / 16.0);
     }
+
+    // qwen4exp: GPU-resident expert layers move to the host so the device MoE
+    // cache gets their VRAM (measured faster than a static layer split).
+    void qwen4expConsolidation()
+    {
+        const QSet<QString> withCache{QStringLiteral("--n-cpu-moe"), QStringLiteral("--moe-cache-mib")};
+        gguf::ModelEntry m;
+        m.path = QStringLiteral("Qwen4-35B-A3B-IQ4_XS.gguf");
+        m.metadata = Json::object();
+        m.metadata["general.architecture"] = "qwen4exp";
+        m.metadata["qwen4exp.block_count"] = 41;
+        Json spans = Json::array();
+        for (int i = 0; i < 41; ++i)
+            spans.push_back(512LL * 1024 * 1024); // 0.5 GiB of experts per layer
+        m.metadata["__moe_expert_bytes_by_layer__"] = spans;
+
+        // Planner result: 26 layers of experts on the host, 15 on the GPU.
+        TunedConfig base = moeConfig();
+        base.nCpuMoe = 26;
+        base.estimatedModelVramGb = 2.5 + 15 * 0.5;
+        base.estimatedModelRamGb = 26 * 0.5;
+        base.kvVramGb = 1.8;
+        base.runtimeVramOverheadGb = 2.3;
+        base.computeVramGb = 0.0;
+        const auto sys = system64(56.0, 15 * 1024);
+
+        TunedConfig c = base;
+        QStringList lines = consolidateExpertsForDeviceCache(c, sys, m, QStringLiteral("llama-server"), withCache);
+        QCOMPARE(lines.size(), 1);
+        QVERIFY(lines[0].contains(QStringLiteral("all 41 expert layers")));
+        QCOMPARE(c.nCpuMoe, std::optional<long long>(41));
+        QCOMPARE(c.estimatedModelVramGb, 2.5);
+        QCOMPARE(c.estimatedModelRamGb, 41 * 0.5);
+        // The freed VRAM ends up in the device cache.
+        QVERIFY(calculateMoeDeviceCacheMib(sys, c) >= 6 * 1024);
+
+        // Not without device-cache support, a pinned n-cpu-moe, a non-Auto
+        // cache mode or another architecture.
+        c = base;
+        QVERIFY(consolidateExpertsForDeviceCache(c, sys, m, QString(), QSet<QString>{QStringLiteral("--n-cpu-moe")})
+                    .isEmpty());
+        QCOMPARE(c.nCpuMoe, std::optional<long long>(26));
+        c = base;
+        c.nCpuMoeForced = true;
+        QVERIFY(consolidateExpertsForDeviceCache(c, sys, m, QString(), withCache).isEmpty());
+        c = base;
+        c.moeCacheMode = QStringLiteral("manual");
+        QVERIFY(consolidateExpertsForDeviceCache(c, sys, m, QString(), withCache).isEmpty());
+        gguf::ModelEntry other = m;
+        other.metadata["general.architecture"] = "qwen35moe";
+        other.metadata["qwen35moe.block_count"] = 41;
+        other.metadata.erase("qwen4exp.block_count");
+        c = base;
+        QVERIFY(consolidateExpertsForDeviceCache(c, sys, other, QString(), withCache).isEmpty());
+        // Not when the freed VRAM cannot become cache (e.g. VRAM already full).
+        c = base;
+        QVERIFY(consolidateExpertsForDeviceCache(c, system64(56.0, 9 * 1024), m, QString(), withCache).isEmpty());
+        QCOMPARE(c.nCpuMoe, std::optional<long long>(26));
+    }
 };
 
 QTEST_GUILESS_MAIN(MoeCacheTest)

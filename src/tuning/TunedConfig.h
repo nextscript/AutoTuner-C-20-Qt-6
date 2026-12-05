@@ -38,6 +38,10 @@ struct TunedConfig {
     std::optional<QString> mmprojDevice;
     std::optional<QString> draftDevice;
     std::optional<long long> nCpuMoe;
+    // Native-only, not serialised (JSON parity with Python): n-cpu-moe was
+    // pinned by the user (Expert value or override), so launch-time placement
+    // rewrites must keep it. Set again by computeConfig / applyExpertValues.
+    bool nCpuMoeForced = false;
     bool isMoe = false;
     long long expertCount = 0;
     double estimatedModelVramGb = 0.0;

@@ -34,9 +34,11 @@ rope_scale:
   max_context: 1048576
   scale_factor: 1.0
 
-# The hybrid Gated DeltaNet + QSA graph scales with context x ubatch; default
-# to Safe (ubatch 64) so long-context capacity wins automatically, while
-# Balanced (128) and Throughput (256) remain selectable in the launcher.
+# The hybrid Gated DeltaNet + QSA graph scales with context x ubatch, but far
+# less than first assumed: measured on b13011 CUDA at 256k context the compute
+# buffers are ~1.7 GiB at ubatch 512 (main + MTP context). All targets except
+# Low VRAM (256) therefore use ubatch 512 / batch 2048; ubatch 64 made prompt
+# processing with CPU-resident experts 3-4x slower.
 performance_target: safe
 
 # Official Alibaba / Unsloth thinking-mode defaults (also embedded in GGUF
@@ -82,8 +84,8 @@ notes: >
   and HIP with draft_max=2: 88-95% draft acceptance, up to +47% faster decode).
   AutoTuner keeps the giant PLE
   table on-demand via --lazy-mode on, reserves active-row RAM separately from
-  resident weights, and defaults to Safe (ubatch 64) because the QSA graph
-  scales with context x ubatch. Uses official thinking defaults (temp 1.0,
+  resident weights, and uses ubatch 512, as measured QSA buffers
+  grow only mildly with context x ubatch. Uses official thinking defaults (temp 1.0,
   top_p 0.95, top_k 20, presence 0.0) with --jinja and --reasoning-preserve;
   supported reasoning_effort values are xhigh, high (default), low and off (no
   medium). For non-thinking chat use --reasoning off with temp 0.7, top_p 0.8,

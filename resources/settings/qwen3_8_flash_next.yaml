@@ -28,8 +28,9 @@ rope_scale:
   max_context: 262144
   scale_factor: 1.0
 
-# The PLE/QSA model is already decode-efficient; default to the 64-token
-# ubatch tier so long-context capacity wins over a marginal batch increase.
+# qwen4exp uses ubatch 512 on every target except Low VRAM (256): the QSA
+# compute buffers measured on b13011 grow only mildly with context x ubatch,
+# while ubatch 64 slowed prompt processing 3-4x (see CommandFlags.cpp).
 performance_target: safe
 
 # Metadata-embedded generation defaults.
@@ -71,7 +72,7 @@ notes: >
   layers), an additional QSA indexer cache, and 262,144 native context. Its PLE
   per-layer n-gram embedding table is a giant read-lazy host mapping rather than
   splittable layer weight; AutoTuner sizes the full file mapping separately
-  from its active-row residency and defaults this profile to Safe/ubatch 64.
-  Balanced/Throughput remain available at ubatch 128/256 because the QSA graph
-  grows with context x ubatch. PLE is not advertised as
+  from its active-row residency and uses ubatch 512 (Low VRAM: 256).
+  The measured QSA compute buffers grow only mildly with context x ubatch.
+  PLE is not advertised as
   generic draft-mtp.

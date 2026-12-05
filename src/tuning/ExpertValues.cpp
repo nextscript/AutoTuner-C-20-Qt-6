@@ -375,6 +375,7 @@ TunedConfig expertCfgFromValues(const TunedConfig &base, const Json &vals)
         nCpu = n.value_or(0);
     }
     cfg.nCpuMoe = nCpu > 0 ? std::optional<long long>(nCpu) : std::nullopt;
+    cfg.nCpuMoeForced = base.nCpuMoeForced || (has(vals, "n_cpu_moe") && nCpu != base.nCpuMoe.value_or(0));
     cfg.ropeScaling = has(vals, "rope_scaling") ? py::truthy(vals["rope_scaling"]) : base.ropeScaling;
     {
         const Json v = getOr(vals, "rope_factor", Json(base.ropeScaleFactor));

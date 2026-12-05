@@ -15,6 +15,7 @@
 // Capabilities come from the selected binary's --help, never from a build
 // number. The plan is recalculated right before every launch.
 
+#include "gguf/ModelEntry.h"
 #include "hardware/HardwareTypes.h"
 #include "llama/LlamaRuntime.h"
 #include "tuning/TunedConfig.h"
@@ -111,5 +112,19 @@ struct MoeCacheEnvironment {
 // lines (diagnostics, warnings, adjustments). Never throws.
 QStringList resolveMoeCacheForLaunch(TunedConfig &config, const hardware::SystemInfo &system, const QString &modelPath,
                                      const QString &binary, const MoeCacheEnvironment &env = MoeCacheEnvironment::native());
+
+// qwen4exp (Qwen4 / Qwen3.8-Flash-Next) with a device MoE cache available:
+// keep ALL routed experts on the host (like -cmoe) and hand the VRAM of the
+// GPU-resident expert layers to --moe-cache-mib instead. Measured on b13011
+// CUDA (RTX 5060 Ti 16 GB, Qwen4-35B-A3B IQ4_XS, 252k ctx): -cmoe + 6 GiB
+// cache 240-313 t/s prompt / 30-34 t/s decode versus --n-cpu-moe 26 without
+// cache 48-234 / 10-27 t/s. Only in Auto cache mode, only when the user did
+// not pin n-cpu-moe, and only with exact per-layer expert sizes. Call it
+// right before resolveMoeCacheForLaunch. `flags` overrides the binary probe
+// (tests). Returns log lines.
+QStringList consolidateExpertsForDeviceCache(TunedConfig &config, const hardware::SystemInfo &system,
+                                             const gguf::ModelEntry &model,
+                                             const QString &binary,
+                                             const std::optional<QSet<QString>> &flags = std::nullopt);
 
 } // namespace autotuner::tuning

@@ -1424,6 +1424,7 @@ CandidateResult BenchmarkRunner::benchmarkCandidate(const BenchmarkCandidate &ca
         const auto kvCaps = help ? llama::parseKvCacheCapabilities(*help) : llama::KvCacheCapabilities{};
         for (const QString &note : resolveKvCacheTypesForLaunch(cfg, kvCaps, m_o.system->runtimeBackends()))
             runtimeNotes << QStringLiteral("[KV cache] %1").arg(note);
+        runtimeNotes << consolidateExpertsForDeviceCache(cfg, *m_o.system, m_o.model, m_o.runtimeBinary);
         runtimeNotes << resolveMoeCacheForLaunch(cfg, *m_o.system, m_o.model.path, m_o.runtimeBinary);
     }
     const int port = m_hooks.freePort();
