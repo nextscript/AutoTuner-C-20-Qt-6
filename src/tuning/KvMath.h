@@ -4,7 +4,7 @@
 // _metadata_is_mla, kv_per_token_parts_mb_from_metadata,
 // kv_per_token_mb_from_metadata, recurrent_state_gb_from_metadata,
 // _resolve_kv_per_token_mb, _resolve_kv_per_token_parts_mb, kv_quant_factor,
-// _moe_expert_count.
+// _moe_expert_count, _is_dense_qwen4exp.
 
 #include "gguf/ModelEntry.h"
 
@@ -26,6 +26,8 @@ double resolveKvPerTokenMb(const gguf::ModelEntry &model, double paramsBillion);
 std::pair<double, double> resolveKvPerTokenPartsMb(const gguf::ModelEntry &model, double paramsBillion);
 double kvQuantFactor(const QString &quant);
 long long moeExpertCount(const gguf::ModelEntry &model);
+// _is_dense_qwen4exp: qwen4exp metadata declaring a dense FFN (n_expert == 0, Qwen4ForCausalLM).
+bool isDenseQwen4exp(const Json &md);
 // Tables shared with diagnostics.py: _KV_HEAD_COUNT_SUFFIXES, _MOE_ALT_KEY_SUFFIXES,
 // _KNOWN_MOE_ARCHS, _MOE_FILENAME_RE.
 const QStringList &kvHeadCountSuffixes();

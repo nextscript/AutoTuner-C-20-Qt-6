@@ -31,15 +31,20 @@ QString normalizeModel(const QString &filename);
 bool isMmprojFilename(const QString &name);
 QString normalizeMmproj(const QString &filename);
 int mmprojPrecisionScore(const QString &name);
-QStringList findMmprojCandidates(const QString &modelPath, const QStringList &candidates);
-std::optional<QString> findMmproj(const QString &modelPath, const QStringList &candidates);
+// Generic precision-only projectors (mmproj-F32.gguf) pair through their GGUF general.name
+// (read through the metadata cache) against the model filename and modelMetadata's general.name.
+int genericMmprojOverlap(const QString &modelPath, const QString &mmprojPath, const Json *modelMetadata = nullptr);
+QStringList findMmprojCandidates(const QString &modelPath, const QStringList &candidates,
+                                 const Json *modelMetadata = nullptr);
+std::optional<QString> findMmproj(const QString &modelPath, const QStringList &candidates,
+                                  const Json *modelMetadata = nullptr);
 QString stripQuantKeepVariant(const QString &filename);
 QString draftMatchBase(const QString &filename);
 QSet<QString> sizeLabels(const QString &text);
 bool sizeLabelsConflict(const QString &modelName, const QString &draftName);
 bool isDraftFilename(const QString &name, std::optional<qint64> sizeBytes = std::nullopt);
 std::optional<QString> findDraft(const QString &modelPath, const QStringList &candidates);
-bool isMmprojCompatible(const QString &modelPath, const QString &mmprojPath);
+bool isMmprojCompatible(const QString &modelPath, const QString &mmprojPath, const Json *modelMetadata = nullptr);
 bool isDraftCompatible(const QString &modelPath, const QString &draftPath, const Json *draftMetadata = nullptr);
 // "-NNNNN-of-NNNNN.gguf" -> (base, part, total)
 struct SplitKey {

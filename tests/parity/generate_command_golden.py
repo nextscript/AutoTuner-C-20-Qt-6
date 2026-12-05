@@ -49,6 +49,10 @@ MODELS = {
     "qwen35-vision": dict(name="Qwen3.8-27B-Q4_K_M", mmproj="mmproj-qwen.gguf", md=dict(QWEN35)),
     "qwen4exp": dict(name="Qwen4exp-30B-Q4_K_M", md={"general.architecture": "qwen4exp", "qwen4exp.block_count": 48,
                                                      "qwen4exp.nextn_predict_layers": 1}),
+    # 5.7.1: official Qwen4 (pre-tokenizer qwen4) keeps embedded draft-mtp
+    "qwen4": dict(name="Qwen4-35B-A3B-UD-Q6_K_XL", md={"general.architecture": "qwen4exp", "qwen4exp.block_count": 41,
+                                                       "qwen4exp.nextn_predict_layers": 1,
+                                                       "tokenizer.ggml.pre": "qwen4"}),
     "lazy": dict(name="gemma-3n-E4B-it-Q8_0", md={"general.architecture": "gemma3n", "gemma3n.block_count": 35,
                                                    "__read_lazy_tensor_bytes__": int(4.2 * GB)}),
     "kolibri": dict(name="Kolibri-1-7B-Q8_0", md={"general.architecture": "kolibri1", "kolibri1.block_count": 28}),
@@ -153,7 +157,7 @@ def main():
                                ("plain", "k4v"))
     for m, rt, d, c, o, p in combos:
         rows.append(dict(model=m, runtime=rt, draft=d, config=c, options=o, profile=p))
-    for m, c, o, p in itertools.product(("dense", "vision", "lazy", "mtp", "qwen4exp"), CONFIGS, OPTIONS,
+    for m, c, o, p in itertools.product(("dense", "vision", "lazy", "mtp", "qwen4exp", "qwen4"), CONFIGS, OPTIONS,
                                         ("plain", "cache", "blocked")):
         rows.append(dict(model=m, runtime="srv-new", draft="none", config=c, options=o, profile=p))
     for m, d in itertools.product(MODELS, DRAFTS):

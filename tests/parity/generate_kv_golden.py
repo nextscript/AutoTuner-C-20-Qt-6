@@ -85,6 +85,15 @@ CASES = [
     ("sensenova-loop", {"general.architecture": "sensenova_loop"}),
     ("zonos3", {"general.architecture": "zonos3"}),
     ("hy4-flash", {"general.architecture": "hy_v4_flash"}),
+    # 5.7.1: dense qwen4exp (n_expert == 0) is not MoE; stubs keep the MoE fallback
+    ("qwen4-dense", {"general.architecture": "qwen4exp", "qwen4exp.expert_count": 0}),
+    ("qwen4-dense-ffn", {"general.architecture": " qwen4exp ", " qwen4exp .feed_forward_length": 1,
+                         "qwen4exp.feed_forward_length": 12288}),
+    ("qwen4-moe-ffn", {"general.architecture": "qwen4exp", "qwen4exp.feed_forward_length": 12288,
+                       "qwen4exp.expert_feed_forward_length": 768}),
+    ("qwen4-stub", {"general.architecture": "qwen4exp"}),
+    ("qwen4-bad", {"general.architecture": "qwen4exp", "qwen4exp.expert_count": "many",
+                   "qwen4exp.feed_forward_length": 12288}),
 ]
 NAMES = ["Qwen3.6-35B-A3B-Q4_K_M", "Llama-3.1-8B-Instruct", "gemma-4-26B-A4B-it", "Model-7B", "Thing-30B_a3b"]
 QUANTS = ["f16", "BF16", "q8_0", "q8", "q5_1", "q4_0", "iq4_nl", "turbo4", "turbo3", "tq3_0", "turbo3_tcq", "turbo2",

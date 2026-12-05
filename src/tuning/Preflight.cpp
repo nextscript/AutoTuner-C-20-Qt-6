@@ -4,6 +4,7 @@
 #include "gguf/ModelMetadata.h"
 #include "llama/LlamaRuntime.h"
 #include "tuning/CommandFlags.h"
+#include "tuning/KvMath.h"
 
 #include <QDir>
 #include <QFile>
@@ -30,7 +31,12 @@ constexpr int kBrokenNextnBuildStart = 10741;
 constexpr int kFixedNextnBuild = 10749;
 constexpr int kNemotronLatentMtpBuild = 11025;
 constexpr int kMinQwen4expMtpBuild = 11330;
-constexpr int kQwen4expMtpHeadVerifiedBuild = 12811;
+// Legacy qwen4exp preview MTP (Qwen3.8-Flash-Next, tokenizer.ggml.pre != "qwen4") still aborts with
+// GGML_ASSERT(buffer) at draft context init through b12977 (v1.1.1). Official Qwen4 GGUFs
+// (tokenizer.ggml.pre == "qwen4") were live-verified on b12977 and keep embedded draft-mtp.
+constexpr int kQwen4expMtpHeadVerifiedBuild = 12977;
+// Official Qwen4 on the shared qwen4exp loader incl. dense FFN layers (n_expert == 0): b12969 (PR #33626).
+constexpr int kMinQwen4Build = 12969;
 constexpr int kMinMainlinePrismHadamardBuild = 11556;
 constexpr int kMinMainlineKolibriBuild = 11709;
 constexpr int kHobKolibriGatingFunc = 5;
@@ -41,8 +47,8 @@ constexpr int kMinInkling2DsparkBuild = 12720;
 // Inkling 2 Mini DFlash2 drafters with dflash.selector_softcap_after_correction: b12785 (PR #33073).
 constexpr int kMinInkling2Dflash2Build = 12785;
 // Multi-stream DFlash drafters (dflash.target_hidden_size != embedding_length): mainline dflash.cpp
-// ignores target_hidden_size and aborts on fc.weight (reproduced through b12811).
-constexpr int kDflashTargetHiddenSizeVerifiedBuild = 12811;
+// ignores target_hidden_size and aborts on fc.weight (reproduced through b12977 / v1.1.1).
+constexpr int kDflashTargetHiddenSizeVerifiedBuild = 12977;
 constexpr int kMinGemmaDflashBuild = 11132;
 constexpr int kMinMimo2MtpSidecarBuild = 11195;
 constexpr int kMinLing3VlBuild = 11156;
@@ -177,6 +183,14 @@ const QMap<QString, BuildFloor> &archMinBuild()
 const QMap<QString, BuildFloor> &tokenizerModelMinBuild()
 {
     static const QMap<QString, BuildFloor> m = {{QStringLiteral("plamo3"), {11455, "PR #30045"}}};
+    return m;
+}
+
+// tokenizer.ggml.pre names a build must know before it can load the vocabulary (b12969 / PR #33626
+// added the tiktoken-style qwen4 pre-tokenizer with ignore_merges for Qwen4 on qwen4exp).
+const QMap<QString, BuildFloor> &tokenizerPreMinBuild()
+{
+    static const QMap<QString, BuildFloor> m = {{QStringLiteral("qwen4"), {12969, "PR #33626"}}};
     return m;
 }
 
@@ -438,6 +452,15 @@ QString metadataBuildFloorReason(const ModelEntry &model, const QString &binary,
         const auto f = tokenizerModelMinBuild().value(tokenizer);
         floors.append({f.build, QString::fromLatin1(f.pr), QStringLiteral("tokenizer '%1'").arg(tokenizer)});
     }
+    const QString tokenizerPre = s(py::get(md, "tokenizer.ggml.pre")).trimmed().toLower();
+    if (tokenizerPreMinBuild().contains(tokenizerPre)) {
+        const auto f = tokenizerPreMinBuild().value(tokenizerPre);
+        floors.append(
+            {f.build, QString::fromLatin1(f.pr), QStringLiteral("pre-tokenizer '%1'").arg(tokenizerPre)});
+    }
+    if (isDenseQwen4exp(md))
+        floors.append({kMinQwen4Build, QStringLiteral("PR #33626"),
+                       QStringLiteral("dense Qwen4 (qwen4exp, n_expert=0) FFN loader")});
     const QString projector = mmprojProjectorType(model, probe);
     if (mmprojProjectorMinBuild().contains(projector)) {
         const auto f = mmprojProjectorMinBuild().value(projector);
@@ -708,7 +731,12 @@ bool isEschaModel(const gguf::ModelEntry *model)
 
 bool qwen4expMtpDraftUnusable(const gguf::ModelEntry &model)
 {
-    return model.architecture().trimmed().toLower() == QLatin1String("qwen4exp") && model.hasEmbeddedMtp();
+    // Official Qwen4 checkpoints (tokenizer.ggml.pre == "qwen4") keep embedded draft-mtp.
+    if (model.architecture().trimmed().toLower() != QLatin1String("qwen4exp"))
+        return false;
+    if (!model.hasEmbeddedMtp())
+        return false;
+    return s(py::get(model.metadata, "tokenizer.ggml.pre")).trimmed().toLower() != QLatin1String("qwen4");
 }
 
 QString modelRuntimeBlockReason(const gguf::ModelEntry &model)

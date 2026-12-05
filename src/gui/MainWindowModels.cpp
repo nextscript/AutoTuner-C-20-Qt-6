@@ -1342,7 +1342,7 @@ void MainWindow::populateMmprojCombo(gguf::ModelEntry &entry, const Json &ov)
     const bool deliberateNone = remembered == settings::kMmprojNoneSentinel
                                 || (!remembered && ov.contains("vision") && ov["vision"].is_boolean() && !ov["vision"].get<bool>());
     for (const QString &c : entry.folderMmprojs) {
-        const bool compatible = gguf::naming::isMmprojCompatible(entry.path, c);
+        const bool compatible = gguf::naming::isMmprojCompatible(entry.path, c, &entry.metadata);
         const QFileInfo fi(c);
         const QString size = fi.exists() ? f1(double(fi.size()) / (1024.0 * 1024.0 * 1024.0)) + QStringLiteral(" GB")
                                          : QStringLiteral("size unavailable");

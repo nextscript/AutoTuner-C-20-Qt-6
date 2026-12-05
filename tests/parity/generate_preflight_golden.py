@@ -84,6 +84,20 @@ MODELS = {
     "zaya1": {"name": "Zaya1-Q4", "md": {"general.architecture": "zaya1"}},
     "hy4-flash": {"name": "HY4-Flash", "md": {"general.architecture": "hy_v4_flash"}, "mmproj": "mmproj-hy4.gguf",
                   "mmproj_md": {"clip.projector_type": "hy_v4_flash"}},
+    # 5.7.1: qwen4 pre-tokenizer and dense qwen4exp floors (b12969), official Qwen4 embedded MTP
+    "qwen4-mtp": {"name": "Qwen4-35B-A3B-MTP", "md": {"general.architecture": "qwen4exp",
+                                                     "tokenizer.ggml.pre": " Qwen4 ",
+                                                     "qwen4exp.expert_count": 256,
+                                                     "qwen4exp.nextn_predict_layers": 1, **COMPLETE}},
+    "qwen4-renamed": {"name": "opaque-model", "md": {"general.architecture": "llama", "tokenizer.ggml.pre": "qwen4"}},
+    "qwen4-dense": {"name": "Qwen4-9B", "md": {"general.architecture": "qwen4exp", "qwen4exp.expert_count": 0}},
+    "qwen4-dense-str": {"name": "Qwen4-9B", "md": {"general.architecture": "qwen4exp", "qwen4exp.expert_count": "0"}},
+    "qwen4-dense-ffn": {"name": "Qwen4-9B", "md": {"general.architecture": "qwen4exp",
+                                                   "qwen4exp.feed_forward_length": 12288}},
+    "qwen4exp-moe-ffn": {"name": "Qwen4exp-30B", "md": {"general.architecture": "qwen4exp",
+                                                        "qwen4exp.feed_forward_length": 12288,
+                                                        "qwen4exp.expert_used_count": 8}},
+    "qwen4exp-stub": {"name": "Qwen4exp-30B", "md": {"general.architecture": "qwen4exp"}},
     "moshi": {"name": "Moshi", "md": {"general.architecture": "moshi"}, "mmproj": "mmproj-moshi.gguf",
               "mmproj_md": {"clip.projector_type": "moshi_gen"}},
 }
@@ -136,6 +150,8 @@ RUNTIMES = [
     {"build": 12719, "markers": False, "version": "version: 12719 (aaaaaaa)"},
     {"build": 12784, "markers": False, "version": "version: 12784 (bbbbbbb)"},
     {"build": 12811, "markers": False, "version": "version: 12811 (ccccccc)"},
+    {"build": 12968, "markers": False, "version": "version: 12968 (ddddddd)"},
+    {"build": 12977, "markers": False, "version": "version: 1.1.1 (build 12977, commit 1579b0254)"},
 ]
 
 PROFILES = [

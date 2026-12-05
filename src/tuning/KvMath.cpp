@@ -332,6 +332,26 @@ const QStringList &moeAltKeySuffixes()
     return suffixes;
 }
 
+bool isDenseQwen4exp(const Json &md)
+{
+    // Stripped stubs without expert keys and feed_forward_length keep the MoE fallback of
+    // legacy qwen4exp fixtures; dense Qwen4 checkpoints stay out of MoE placement.
+    if (!py::truthy(md))
+        return false;
+    const Json *archV = py::get(md, "general.architecture");
+    const QString arch = archV == nullptr ? QString() : py::q(py::strOrEmpty(*archV)).trimmed();
+    if (arch.toLower() != QLatin1String("qwen4exp"))
+        return false;
+    for (const QString &suffix : moeAltKeySuffixes())
+        if (const Json *v = py::get(md, py::s(arch + suffix)))
+            if (auto n = py::toInt(*v))
+                return *n <= 0;
+    if (metadataArchInt(md, arch, {QStringLiteral("expert_feed_forward_length")}) > 0
+        || metadataArchInt(md, arch, {QStringLiteral("expert_used_count")}) > 0)
+        return false;
+    return metadataArchInt(md, arch, {QStringLiteral("feed_forward_length")}) > 0;
+}
+
 long long moeExpertCount(const gguf::ModelEntry &model)
 {
     const QStringList &suffixes = moeAltKeySuffixes();
@@ -357,6 +377,8 @@ long long moeExpertCount(const gguf::ModelEntry &model)
                     return *n;
         }
     }
+    if (isDenseQwen4exp(md))
+        return 0;
     const Json *archV = py::get(md, "general.architecture");
     const QString arch = archV == nullptr ? QString() : py::q(py::strOrEmpty(*archV)).toLower();
     if (knownMoe.contains(arch))

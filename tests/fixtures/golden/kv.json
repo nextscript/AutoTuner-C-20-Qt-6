@@ -2039,6 +2039,260 @@
    "experts": 2,
    "mla": false,
    "hybrid": true
+  },
+  {
+   "key": "qwen4-dense",
+   "name": "Qwen3.6-35B-A3B-Q4_K_M",
+   "md": {
+    "general.architecture": "qwen4exp",
+    "qwen4exp.expert_count": 0
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 0,
+   "mla": false,
+   "hybrid": true
+  },
+  {
+   "key": "qwen4-dense",
+   "name": "Llama-3.1-8B-Instruct",
+   "md": {
+    "general.architecture": "qwen4exp",
+    "qwen4exp.expert_count": 0
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 0,
+   "mla": false,
+   "hybrid": true
+  },
+  {
+   "key": "qwen4-dense-ffn",
+   "name": "Qwen3.6-35B-A3B-Q4_K_M",
+   "md": {
+    "general.architecture": " qwen4exp ",
+    " qwen4exp .feed_forward_length": 1,
+    "qwen4exp.feed_forward_length": 12288
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 0,
+   "mla": false,
+   "hybrid": false
+  },
+  {
+   "key": "qwen4-dense-ffn",
+   "name": "Llama-3.1-8B-Instruct",
+   "md": {
+    "general.architecture": " qwen4exp ",
+    " qwen4exp .feed_forward_length": 1,
+    "qwen4exp.feed_forward_length": 12288
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 0,
+   "mla": false,
+   "hybrid": false
+  },
+  {
+   "key": "qwen4-moe-ffn",
+   "name": "Qwen3.6-35B-A3B-Q4_K_M",
+   "md": {
+    "general.architecture": "qwen4exp",
+    "qwen4exp.feed_forward_length": 12288,
+    "qwen4exp.expert_feed_forward_length": 768
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": true
+  },
+  {
+   "key": "qwen4-moe-ffn",
+   "name": "Llama-3.1-8B-Instruct",
+   "md": {
+    "general.architecture": "qwen4exp",
+    "qwen4exp.feed_forward_length": 12288,
+    "qwen4exp.expert_feed_forward_length": 768
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": true
+  },
+  {
+   "key": "qwen4-stub",
+   "name": "Qwen3.6-35B-A3B-Q4_K_M",
+   "md": {
+    "general.architecture": "qwen4exp"
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": true
+  },
+  {
+   "key": "qwen4-stub",
+   "name": "Llama-3.1-8B-Instruct",
+   "md": {
+    "general.architecture": "qwen4exp"
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": true
+  },
+  {
+   "key": "qwen4-bad",
+   "name": "Qwen3.6-35B-A3B-Q4_K_M",
+   "md": {
+    "general.architecture": "qwen4exp",
+    "qwen4exp.expert_count": "many",
+    "qwen4exp.feed_forward_length": 12288
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 0,
+   "mla": false,
+   "hybrid": true
+  },
+  {
+   "key": "qwen4-bad",
+   "name": "Llama-3.1-8B-Instruct",
+   "md": {
+    "general.architecture": "qwen4exp",
+    "qwen4exp.expert_count": "many",
+    "qwen4exp.feed_forward_length": 12288
+   },
+   "total": 0.0,
+   "parts": [
+    0.0,
+    0.0
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.18,
+   "resolve_parts": [
+    0.25,
+    0.25
+   ],
+   "experts": 0,
+   "mla": false,
+   "hybrid": true
   }
  ],
  "quants": [

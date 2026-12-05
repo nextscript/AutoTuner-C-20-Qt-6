@@ -272,6 +272,59 @@
     "clip.projector_type": "hy_v4_flash"
    }
   },
+  "qwen4-mtp": {
+   "name": "Qwen4-35B-A3B-MTP",
+   "md": {
+    "general.architecture": "qwen4exp",
+    "tokenizer.ggml.pre": " Qwen4 ",
+    "qwen4exp.expert_count": 256,
+    "qwen4exp.nextn_predict_layers": 1,
+    "__tensor_scan_complete__": true,
+    "__mtp_scan__": "found"
+   }
+  },
+  "qwen4-renamed": {
+   "name": "opaque-model",
+   "md": {
+    "general.architecture": "llama",
+    "tokenizer.ggml.pre": "qwen4"
+   }
+  },
+  "qwen4-dense": {
+   "name": "Qwen4-9B",
+   "md": {
+    "general.architecture": "qwen4exp",
+    "qwen4exp.expert_count": 0
+   }
+  },
+  "qwen4-dense-str": {
+   "name": "Qwen4-9B",
+   "md": {
+    "general.architecture": "qwen4exp",
+    "qwen4exp.expert_count": "0"
+   }
+  },
+  "qwen4-dense-ffn": {
+   "name": "Qwen4-9B",
+   "md": {
+    "general.architecture": "qwen4exp",
+    "qwen4exp.feed_forward_length": 12288
+   }
+  },
+  "qwen4exp-moe-ffn": {
+   "name": "Qwen4exp-30B",
+   "md": {
+    "general.architecture": "qwen4exp",
+    "qwen4exp.feed_forward_length": 12288,
+    "qwen4exp.expert_used_count": 8
+   }
+  },
+  "qwen4exp-stub": {
+   "name": "Qwen4exp-30B",
+   "md": {
+    "general.architecture": "qwen4exp"
+   }
+  },
   "moshi": {
    "name": "Moshi",
    "md": {
@@ -452,6 +505,16 @@
    "build": 12811,
    "markers": false,
    "version": "version: 12811 (ccccccc)"
+  },
+  {
+   "build": 12968,
+   "markers": false,
+   "version": "version: 12968 (ddddddd)"
+  },
+  {
+   "build": 12977,
+   "markers": false,
+   "version": "version: 1.1.1 (build 12977, commit 1579b0254)"
   }
  ],
  "profiles": [
@@ -689,7 +752,7 @@
    "runtime": 0,
    "result": [
     true,
-    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12811 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
+    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
     null
    ]
   },
@@ -785,6 +848,69 @@
   },
   {
    "model": "hy4-flash",
+   "runtime": 0,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "qwen4-mtp",
+   "runtime": 0,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "qwen4-renamed",
+   "runtime": 0,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "qwen4-dense",
+   "runtime": 0,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "qwen4-dense-str",
+   "runtime": 0,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "qwen4-dense-ffn",
+   "runtime": 0,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "qwen4exp-moe-ffn",
+   "runtime": 0,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "qwen4exp-stub",
    "runtime": 0,
    "result": [
     true,
@@ -1099,6 +1225,69 @@
    ]
   },
   {
+   "model": "qwen4-mtp",
+   "runtime": 1,
+   "result": [
+    false,
+    "Qwen4-35B-A3B-MTP needs llama.cpp b12969+ for its pre-tokenizer 'qwen4' (PR #33626); the selected binary reports b10745.",
+    10745
+   ]
+  },
+  {
+   "model": "qwen4-renamed",
+   "runtime": 1,
+   "result": [
+    false,
+    "opaque-model needs llama.cpp b12969+ for its pre-tokenizer 'qwen4' (PR #33626); the selected binary reports b10745.",
+    10745
+   ]
+  },
+  {
+   "model": "qwen4-dense",
+   "runtime": 1,
+   "result": [
+    false,
+    "Qwen4-9B needs llama.cpp b12969+ for its dense Qwen4 (qwen4exp, n_expert=0) FFN loader (PR #33626); the selected binary reports b10745.",
+    10745
+   ]
+  },
+  {
+   "model": "qwen4-dense-str",
+   "runtime": 1,
+   "result": [
+    false,
+    "Qwen4-9B needs llama.cpp b12969+ for its dense Qwen4 (qwen4exp, n_expert=0) FFN loader (PR #33626); the selected binary reports b10745.",
+    10745
+   ]
+  },
+  {
+   "model": "qwen4-dense-ffn",
+   "runtime": 1,
+   "result": [
+    false,
+    "Qwen4-9B needs llama.cpp b12969+ for its dense Qwen4 (qwen4exp, n_expert=0) FFN loader (PR #33626); the selected binary reports b10745.",
+    10745
+   ]
+  },
+  {
+   "model": "qwen4exp-moe-ffn",
+   "runtime": 1,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "qwen4exp-stub",
+   "runtime": 1,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
    "model": "moshi",
    "runtime": 1,
    "result": [
@@ -1405,6 +1594,69 @@
    ]
   },
   {
+   "model": "qwen4-mtp",
+   "runtime": 2,
+   "result": [
+    false,
+    "Qwen4-35B-A3B-MTP needs llama.cpp b12969+ for its pre-tokenizer 'qwen4' (PR #33626); the selected binary reports b11000.",
+    11000
+   ]
+  },
+  {
+   "model": "qwen4-renamed",
+   "runtime": 2,
+   "result": [
+    false,
+    "opaque-model needs llama.cpp b12969+ for its pre-tokenizer 'qwen4' (PR #33626); the selected binary reports b11000.",
+    11000
+   ]
+  },
+  {
+   "model": "qwen4-dense",
+   "runtime": 2,
+   "result": [
+    false,
+    "Qwen4-9B needs llama.cpp b12969+ for its dense Qwen4 (qwen4exp, n_expert=0) FFN loader (PR #33626); the selected binary reports b11000.",
+    11000
+   ]
+  },
+  {
+   "model": "qwen4-dense-str",
+   "runtime": 2,
+   "result": [
+    false,
+    "Qwen4-9B needs llama.cpp b12969+ for its dense Qwen4 (qwen4exp, n_expert=0) FFN loader (PR #33626); the selected binary reports b11000.",
+    11000
+   ]
+  },
+  {
+   "model": "qwen4-dense-ffn",
+   "runtime": 2,
+   "result": [
+    false,
+    "Qwen4-9B needs llama.cpp b12969+ for its dense Qwen4 (qwen4exp, n_expert=0) FFN loader (PR #33626); the selected binary reports b11000.",
+    11000
+   ]
+  },
+  {
+   "model": "qwen4exp-moe-ffn",
+   "runtime": 2,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "qwen4exp-stub",
+   "runtime": 2,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
    "model": "moshi",
    "runtime": 2,
    "result": [
@@ -1607,7 +1859,7 @@
    "runtime": 3,
    "result": [
     true,
-    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12811 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
+    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
     11400
    ]
   },
@@ -1708,6 +1960,69 @@
     false,
     "HY4-Flash needs llama.cpp b12755+ for its architecture 'hy_v4_flash' (PR #32960); the selected binary reports b11400.",
     11400
+   ]
+  },
+  {
+   "model": "qwen4-mtp",
+   "runtime": 3,
+   "result": [
+    false,
+    "Qwen4-35B-A3B-MTP needs llama.cpp b12969+ for its pre-tokenizer 'qwen4' (PR #33626); the selected binary reports b11400.",
+    11400
+   ]
+  },
+  {
+   "model": "qwen4-renamed",
+   "runtime": 3,
+   "result": [
+    false,
+    "opaque-model needs llama.cpp b12969+ for its pre-tokenizer 'qwen4' (PR #33626); the selected binary reports b11400.",
+    11400
+   ]
+  },
+  {
+   "model": "qwen4-dense",
+   "runtime": 3,
+   "result": [
+    false,
+    "Qwen4-9B needs llama.cpp b12969+ for its dense Qwen4 (qwen4exp, n_expert=0) FFN loader (PR #33626); the selected binary reports b11400.",
+    11400
+   ]
+  },
+  {
+   "model": "qwen4-dense-str",
+   "runtime": 3,
+   "result": [
+    false,
+    "Qwen4-9B needs llama.cpp b12969+ for its dense Qwen4 (qwen4exp, n_expert=0) FFN loader (PR #33626); the selected binary reports b11400.",
+    11400
+   ]
+  },
+  {
+   "model": "qwen4-dense-ffn",
+   "runtime": 3,
+   "result": [
+    false,
+    "Qwen4-9B needs llama.cpp b12969+ for its dense Qwen4 (qwen4exp, n_expert=0) FFN loader (PR #33626); the selected binary reports b11400.",
+    11400
+   ]
+  },
+  {
+   "model": "qwen4exp-moe-ffn",
+   "runtime": 3,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "qwen4exp-stub",
+   "runtime": 3,
+   "result": [
+    true,
+    "",
+    null
    ]
   },
   {
@@ -1913,7 +2228,7 @@
    "runtime": 4,
    "result": [
     true,
-    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12811 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
+    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
     12187
    ]
   },
@@ -2014,6 +2329,69 @@
     false,
     "HY4-Flash needs llama.cpp b12755+ for its architecture 'hy_v4_flash' (PR #32960); the selected binary reports b12187.",
     12187
+   ]
+  },
+  {
+   "model": "qwen4-mtp",
+   "runtime": 4,
+   "result": [
+    false,
+    "Qwen4-35B-A3B-MTP needs llama.cpp b12969+ for its pre-tokenizer 'qwen4' (PR #33626); the selected binary reports b12187.",
+    12187
+   ]
+  },
+  {
+   "model": "qwen4-renamed",
+   "runtime": 4,
+   "result": [
+    false,
+    "opaque-model needs llama.cpp b12969+ for its pre-tokenizer 'qwen4' (PR #33626); the selected binary reports b12187.",
+    12187
+   ]
+  },
+  {
+   "model": "qwen4-dense",
+   "runtime": 4,
+   "result": [
+    false,
+    "Qwen4-9B needs llama.cpp b12969+ for its dense Qwen4 (qwen4exp, n_expert=0) FFN loader (PR #33626); the selected binary reports b12187.",
+    12187
+   ]
+  },
+  {
+   "model": "qwen4-dense-str",
+   "runtime": 4,
+   "result": [
+    false,
+    "Qwen4-9B needs llama.cpp b12969+ for its dense Qwen4 (qwen4exp, n_expert=0) FFN loader (PR #33626); the selected binary reports b12187.",
+    12187
+   ]
+  },
+  {
+   "model": "qwen4-dense-ffn",
+   "runtime": 4,
+   "result": [
+    false,
+    "Qwen4-9B needs llama.cpp b12969+ for its dense Qwen4 (qwen4exp, n_expert=0) FFN loader (PR #33626); the selected binary reports b12187.",
+    12187
+   ]
+  },
+  {
+   "model": "qwen4exp-moe-ffn",
+   "runtime": 4,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "qwen4exp-stub",
+   "runtime": 4,
+   "result": [
+    true,
+    "",
+    null
    ]
   },
   {
@@ -2219,7 +2597,7 @@
    "runtime": 5,
    "result": [
     true,
-    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12811 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
+    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
     12719
    ]
   },
@@ -2323,6 +2701,69 @@
    ]
   },
   {
+   "model": "qwen4-mtp",
+   "runtime": 5,
+   "result": [
+    false,
+    "Qwen4-35B-A3B-MTP needs llama.cpp b12969+ for its pre-tokenizer 'qwen4' (PR #33626); the selected binary reports b12719.",
+    12719
+   ]
+  },
+  {
+   "model": "qwen4-renamed",
+   "runtime": 5,
+   "result": [
+    false,
+    "opaque-model needs llama.cpp b12969+ for its pre-tokenizer 'qwen4' (PR #33626); the selected binary reports b12719.",
+    12719
+   ]
+  },
+  {
+   "model": "qwen4-dense",
+   "runtime": 5,
+   "result": [
+    false,
+    "Qwen4-9B needs llama.cpp b12969+ for its dense Qwen4 (qwen4exp, n_expert=0) FFN loader (PR #33626); the selected binary reports b12719.",
+    12719
+   ]
+  },
+  {
+   "model": "qwen4-dense-str",
+   "runtime": 5,
+   "result": [
+    false,
+    "Qwen4-9B needs llama.cpp b12969+ for its dense Qwen4 (qwen4exp, n_expert=0) FFN loader (PR #33626); the selected binary reports b12719.",
+    12719
+   ]
+  },
+  {
+   "model": "qwen4-dense-ffn",
+   "runtime": 5,
+   "result": [
+    false,
+    "Qwen4-9B needs llama.cpp b12969+ for its dense Qwen4 (qwen4exp, n_expert=0) FFN loader (PR #33626); the selected binary reports b12719.",
+    12719
+   ]
+  },
+  {
+   "model": "qwen4exp-moe-ffn",
+   "runtime": 5,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "qwen4exp-stub",
+   "runtime": 5,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
    "model": "moshi",
    "runtime": 5,
    "result": [
@@ -2525,7 +2966,7 @@
    "runtime": 6,
    "result": [
     true,
-    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12811 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
+    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
     12784
    ]
   },
@@ -2621,6 +3062,69 @@
   },
   {
    "model": "hy4-flash",
+   "runtime": 6,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "qwen4-mtp",
+   "runtime": 6,
+   "result": [
+    false,
+    "Qwen4-35B-A3B-MTP needs llama.cpp b12969+ for its pre-tokenizer 'qwen4' (PR #33626); the selected binary reports b12784.",
+    12784
+   ]
+  },
+  {
+   "model": "qwen4-renamed",
+   "runtime": 6,
+   "result": [
+    false,
+    "opaque-model needs llama.cpp b12969+ for its pre-tokenizer 'qwen4' (PR #33626); the selected binary reports b12784.",
+    12784
+   ]
+  },
+  {
+   "model": "qwen4-dense",
+   "runtime": 6,
+   "result": [
+    false,
+    "Qwen4-9B needs llama.cpp b12969+ for its dense Qwen4 (qwen4exp, n_expert=0) FFN loader (PR #33626); the selected binary reports b12784.",
+    12784
+   ]
+  },
+  {
+   "model": "qwen4-dense-str",
+   "runtime": 6,
+   "result": [
+    false,
+    "Qwen4-9B needs llama.cpp b12969+ for its dense Qwen4 (qwen4exp, n_expert=0) FFN loader (PR #33626); the selected binary reports b12784.",
+    12784
+   ]
+  },
+  {
+   "model": "qwen4-dense-ffn",
+   "runtime": 6,
+   "result": [
+    false,
+    "Qwen4-9B needs llama.cpp b12969+ for its dense Qwen4 (qwen4exp, n_expert=0) FFN loader (PR #33626); the selected binary reports b12784.",
+    12784
+   ]
+  },
+  {
+   "model": "qwen4exp-moe-ffn",
+   "runtime": 6,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "qwen4exp-stub",
    "runtime": 6,
    "result": [
     true,
@@ -2831,7 +3335,7 @@
    "runtime": 7,
    "result": [
     true,
-    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12811 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
+    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
     12811
    ]
   },
@@ -2935,8 +3439,809 @@
    ]
   },
   {
+   "model": "qwen4-mtp",
+   "runtime": 7,
+   "result": [
+    false,
+    "Qwen4-35B-A3B-MTP needs llama.cpp b12969+ for its pre-tokenizer 'qwen4' (PR #33626); the selected binary reports b12811.",
+    12811
+   ]
+  },
+  {
+   "model": "qwen4-renamed",
+   "runtime": 7,
+   "result": [
+    false,
+    "opaque-model needs llama.cpp b12969+ for its pre-tokenizer 'qwen4' (PR #33626); the selected binary reports b12811.",
+    12811
+   ]
+  },
+  {
+   "model": "qwen4-dense",
+   "runtime": 7,
+   "result": [
+    false,
+    "Qwen4-9B needs llama.cpp b12969+ for its dense Qwen4 (qwen4exp, n_expert=0) FFN loader (PR #33626); the selected binary reports b12811.",
+    12811
+   ]
+  },
+  {
+   "model": "qwen4-dense-str",
+   "runtime": 7,
+   "result": [
+    false,
+    "Qwen4-9B needs llama.cpp b12969+ for its dense Qwen4 (qwen4exp, n_expert=0) FFN loader (PR #33626); the selected binary reports b12811.",
+    12811
+   ]
+  },
+  {
+   "model": "qwen4-dense-ffn",
+   "runtime": 7,
+   "result": [
+    false,
+    "Qwen4-9B needs llama.cpp b12969+ for its dense Qwen4 (qwen4exp, n_expert=0) FFN loader (PR #33626); the selected binary reports b12811.",
+    12811
+   ]
+  },
+  {
+   "model": "qwen4exp-moe-ffn",
+   "runtime": 7,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "qwen4exp-stub",
+   "runtime": 7,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
    "model": "moshi",
    "runtime": 7,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "plain",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "voxcpm",
+   "runtime": 8,
+   "result": [
+    false,
+    "VoxCPM2-BaseLM is a Voice Lab TTS component, not a standalone llama-server chat model. Use voxcpm2-cli or llama-tts-server with the complete VoxCPM2 assets.",
+    null
+   ]
+  },
+  {
+   "model": "v41-old",
+   "runtime": 8,
+   "result": [
+    false,
+    "This DeepSeek-V4.1-Flash GGUF predates mainline support: it uses the 'deepseek4' layout of the conversion-only PR #28696, which no released llama.cpp loads. llama.cpp b11870+ (PR #31086) reads V4.1 as architecture 'deepseek41'; download or convert a current GGUF.",
+    null
+   ]
+  },
+  {
+   "model": "v41-engram",
+   "runtime": 8,
+   "result": [
+    false,
+    "This DeepSeek-V4.1-Flash GGUF predates mainline support: it uses the 'deepseek4' layout of the conversion-only PR #28696, which no released llama.cpp loads. llama.cpp b11870+ (PR #31086) reads V4.1 as architecture 'deepseek41'; download or convert a current GGUF.",
+    null
+   ]
+  },
+  {
+   "model": "v41-new",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "prism",
+   "runtime": 8,
+   "result": [
+    false,
+    "Bonsai-2-PTQ1 uses the Prism-private tensor type PTQ1_0 (ggml type 143) with Hadamard-folded weights. Only the PrismML prism fork of llama.cpp loads it (Ternary/Bonsai recipes, 2b_ builds, prism-b10687 or newer). Mainline llama.cpp rejects these types as unknown (upstream issue #29058); its prism.hadamard loader (b11556+, PR #29600) covers only GGUFs converted to the mainline Q1_0/Q2_0 types.",
+    null
+   ]
+  },
+  {
+   "model": "prism-ft",
+   "runtime": 8,
+   "result": [
+    false,
+    "Bonsai-2-PQ2 uses the Prism-private tensor type PQ2_0 (ggml type 142) with Hadamard-folded weights. Only the PrismML prism fork of llama.cpp loads it (Ternary/Bonsai recipes, 2b_ builds, prism-b10687 or newer). Mainline llama.cpp rejects these types as unknown (upstream issue #29058); its prism.hadamard loader (b11556+, PR #29600) covers only GGUFs converted to the mainline Q1_0/Q2_0 types.",
+    null
+   ]
+  },
+  {
+   "model": "prism-mainline",
+   "runtime": 8,
+   "result": [
+    false,
+    "Bonsai-2-Q1_0 carries PrismML Hadamard-folded weights (prism.hadamard.* metadata). Mainline llama.cpp loads them from b11556 on (PR #29600), the PrismML prism fork (Ternary/Bonsai recipes, 2b_ builds) as well; the selected binary and its llama library have no prism.hadamard loader.",
+    null
+   ]
+  },
+  {
+   "model": "rocmfpx",
+   "runtime": 8,
+   "result": [
+    false,
+    "Agnes-ROCmFP4 is quantized with ROCmFPX tensor types (Q4_0_ROCMFP4 (ggml type 100), Q4_0_ROCMFP4_FAST (ggml type 101), tier 'ROCmFP4 Strix Lean') that only the ROCmFPX fork of llama.cpp loads (github.com/ROCmFPX/ROCmFPX, legacy charlie12345/ROCmFPX). The selected binary and its llama library carry no ROCmFP loader: mainline llama.cpp rejects the file as 'invalid ggml type 100/101. should be in [0, 43)' (upstream PR #24185 is still open). Select a ROCmFPX llama-server build, or use a standard quantization of the same model (Q4_K_M / Q8_0 and similar) on mainline.",
+    null
+   ]
+  },
+  {
+   "model": "rocmfpx-ft",
+   "runtime": 8,
+   "result": [
+    false,
+    "Agnes-ROCmFP8 is quantized with ROCmFPX tensor types (file_type 111, tier 'ROCmFP8') that only the ROCmFPX fork of llama.cpp loads (github.com/ROCmFPX/ROCmFPX, legacy charlie12345/ROCmFPX). The selected binary and its llama library carry no ROCmFP loader: mainline llama.cpp rejects the file as 'invalid ggml type 111. should be in [0, 43)' (upstream PR #24185 is still open). Select a ROCmFPX llama-server build, or use a standard quantization of the same model (Q4_K_M / Q8_0 and similar) on mainline.",
+    null
+   ]
+  },
+  {
+   "model": "escha-dense",
+   "runtime": 8,
+   "result": [
+    false,
+    "Qwen3.8-27B-Escha-W2 is an EschaLabs W2 checkpoint: its native 2/3-bit Escha code (escha_lut codec table, escha_code weight tensors, qwen35.escha.version) loads only on the Escha fork of llama.cpp (github.com/Ajay9o9/llama.cpp-escha, branch escha-w2-dense). The selected binary and its llama library carry no Escha loader; mainline llama.cpp stops at the first Escha-coded projection (b11538: \"check_tensor_dims: tensor 'blk.0.ssm_out.weight' not found\"). Select an Escha llama-server build; the fork ships CUDA GPU kernels and a CPU reference path.",
+    null
+   ]
+  },
+  {
+   "model": "escha-moe",
+   "runtime": 8,
+   "result": [
+    false,
+    "Qwen3.6-35B-Escha-W2 is an EschaLabs W2 checkpoint: its native 2/3-bit Escha code (escha_lut codec table, escha_code weight tensors, qwen35moe.escha.version) loads only on the Escha fork of llama.cpp (github.com/Ajay9o9/llama.cpp-escha, branch escha-w2). The selected binary and its llama library carry no Escha loader; mainline llama.cpp stops at the first Escha-coded projection (b11538: \"check_tensor_dims: tensor 'blk.0.ssm_out.weight' not found\"). Select an Escha llama-server build; the fork ships CUDA GPU kernels and a CPU reference path.",
+    null
+   ]
+  },
+  {
+   "model": "ling3vl",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "arch-floor",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "decision",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "fork-decision",
+   "runtime": 8,
+   "result": [
+    true,
+    "Decision-2.0 uses the fork-only decision type 'decision2'; mainline llama.cpp answers 'unsupported decision model type'. It needs the converter's fork, github.com/Xunzhuo/llama.cpp (branch decision2-gguf). The mainline format is 'vllm-decision2' (b11571+, PR #30378).",
+    12968
+   ]
+  },
+  {
+   "model": "tokenizer",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "projector",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "clef-old",
+   "runtime": 8,
+   "result": [
+    true,
+    "Clef-Flash: this Clef GGUF predates image input; its systemone template has no image slot, so image requests fail with HTTP 500 ('unexpected layout of the decision prompt'). Text questions work. Download the current conversion (ggml-org/Clef-Flash-GGUF, 2026-10-05 or later) for images.",
+    12968
+   ]
+  },
+  {
+   "model": "clef-new",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "nemotron-latent",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    12968
+   ]
+  },
+  {
+   "model": "qwen4exp-mtp",
+   "runtime": 8,
+   "result": [
+    true,
+    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
+    12968
+   ]
+  },
+  {
+   "model": "nextn-arrays",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    12968
+   ]
+  },
+  {
+   "model": "nextn-scalar",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    12968
+   ]
+  },
+  {
+   "model": "kolibri",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "kimi-k3",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "laya",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "inkling2-loops",
+   "runtime": 8,
+   "result": [
+    false,
+    "This Inkling 2 Mini GGUF predates mainline support: it uses the early 'inkling2' + 'inkling2.num_loops' layout, which llama.cpp aborts on ('tensor blk.24.attn_q.weight not found'). llama.cpp b12600+ (PR #32694) reads Inkling 2 Mini as architecture 'inkling2_loop'; download or convert a current GGUF.",
+    null
+   ]
+  },
+  {
+   "model": "inkling2-core",
+   "runtime": 8,
+   "result": [
+    false,
+    "This Inkling 2 Mini GGUF predates mainline support: it uses the early 'inkling2' + 'inkling2.num_loops' layout, which llama.cpp aborts on ('tensor blk.24.attn_q.weight not found'). llama.cpp b12600+ (PR #32694) reads Inkling 2 Mini as architecture 'inkling2_loop'; download or convert a current GGUF.",
+    null
+   ]
+  },
+  {
+   "model": "inkling2",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "inkling2-loop",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "zaya1",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "hy4-flash",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "qwen4-mtp",
+   "runtime": 8,
+   "result": [
+    false,
+    "Qwen4-35B-A3B-MTP needs llama.cpp b12969+ for its pre-tokenizer 'qwen4' (PR #33626); the selected binary reports b12968.",
+    12968
+   ]
+  },
+  {
+   "model": "qwen4-renamed",
+   "runtime": 8,
+   "result": [
+    false,
+    "opaque-model needs llama.cpp b12969+ for its pre-tokenizer 'qwen4' (PR #33626); the selected binary reports b12968.",
+    12968
+   ]
+  },
+  {
+   "model": "qwen4-dense",
+   "runtime": 8,
+   "result": [
+    false,
+    "Qwen4-9B needs llama.cpp b12969+ for its dense Qwen4 (qwen4exp, n_expert=0) FFN loader (PR #33626); the selected binary reports b12968.",
+    12968
+   ]
+  },
+  {
+   "model": "qwen4-dense-str",
+   "runtime": 8,
+   "result": [
+    false,
+    "Qwen4-9B needs llama.cpp b12969+ for its dense Qwen4 (qwen4exp, n_expert=0) FFN loader (PR #33626); the selected binary reports b12968.",
+    12968
+   ]
+  },
+  {
+   "model": "qwen4-dense-ffn",
+   "runtime": 8,
+   "result": [
+    false,
+    "Qwen4-9B needs llama.cpp b12969+ for its dense Qwen4 (qwen4exp, n_expert=0) FFN loader (PR #33626); the selected binary reports b12968.",
+    12968
+   ]
+  },
+  {
+   "model": "qwen4exp-moe-ffn",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "qwen4exp-stub",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "moshi",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "plain",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "voxcpm",
+   "runtime": 9,
+   "result": [
+    false,
+    "VoxCPM2-BaseLM is a Voice Lab TTS component, not a standalone llama-server chat model. Use voxcpm2-cli or llama-tts-server with the complete VoxCPM2 assets.",
+    null
+   ]
+  },
+  {
+   "model": "v41-old",
+   "runtime": 9,
+   "result": [
+    false,
+    "This DeepSeek-V4.1-Flash GGUF predates mainline support: it uses the 'deepseek4' layout of the conversion-only PR #28696, which no released llama.cpp loads. llama.cpp b11870+ (PR #31086) reads V4.1 as architecture 'deepseek41'; download or convert a current GGUF.",
+    null
+   ]
+  },
+  {
+   "model": "v41-engram",
+   "runtime": 9,
+   "result": [
+    false,
+    "This DeepSeek-V4.1-Flash GGUF predates mainline support: it uses the 'deepseek4' layout of the conversion-only PR #28696, which no released llama.cpp loads. llama.cpp b11870+ (PR #31086) reads V4.1 as architecture 'deepseek41'; download or convert a current GGUF.",
+    null
+   ]
+  },
+  {
+   "model": "v41-new",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "prism",
+   "runtime": 9,
+   "result": [
+    false,
+    "Bonsai-2-PTQ1 uses the Prism-private tensor type PTQ1_0 (ggml type 143) with Hadamard-folded weights. Only the PrismML prism fork of llama.cpp loads it (Ternary/Bonsai recipes, 2b_ builds, prism-b10687 or newer). Mainline llama.cpp rejects these types as unknown (upstream issue #29058); its prism.hadamard loader (b11556+, PR #29600) covers only GGUFs converted to the mainline Q1_0/Q2_0 types.",
+    null
+   ]
+  },
+  {
+   "model": "prism-ft",
+   "runtime": 9,
+   "result": [
+    false,
+    "Bonsai-2-PQ2 uses the Prism-private tensor type PQ2_0 (ggml type 142) with Hadamard-folded weights. Only the PrismML prism fork of llama.cpp loads it (Ternary/Bonsai recipes, 2b_ builds, prism-b10687 or newer). Mainline llama.cpp rejects these types as unknown (upstream issue #29058); its prism.hadamard loader (b11556+, PR #29600) covers only GGUFs converted to the mainline Q1_0/Q2_0 types.",
+    null
+   ]
+  },
+  {
+   "model": "prism-mainline",
+   "runtime": 9,
+   "result": [
+    false,
+    "Bonsai-2-Q1_0 carries PrismML Hadamard-folded weights (prism.hadamard.* metadata). Mainline llama.cpp loads them from b11556 on (PR #29600), the PrismML prism fork (Ternary/Bonsai recipes, 2b_ builds) as well; the selected binary and its llama library have no prism.hadamard loader.",
+    null
+   ]
+  },
+  {
+   "model": "rocmfpx",
+   "runtime": 9,
+   "result": [
+    false,
+    "Agnes-ROCmFP4 is quantized with ROCmFPX tensor types (Q4_0_ROCMFP4 (ggml type 100), Q4_0_ROCMFP4_FAST (ggml type 101), tier 'ROCmFP4 Strix Lean') that only the ROCmFPX fork of llama.cpp loads (github.com/ROCmFPX/ROCmFPX, legacy charlie12345/ROCmFPX). The selected binary and its llama library carry no ROCmFP loader: mainline llama.cpp rejects the file as 'invalid ggml type 100/101. should be in [0, 43)' (upstream PR #24185 is still open). Select a ROCmFPX llama-server build, or use a standard quantization of the same model (Q4_K_M / Q8_0 and similar) on mainline.",
+    null
+   ]
+  },
+  {
+   "model": "rocmfpx-ft",
+   "runtime": 9,
+   "result": [
+    false,
+    "Agnes-ROCmFP8 is quantized with ROCmFPX tensor types (file_type 111, tier 'ROCmFP8') that only the ROCmFPX fork of llama.cpp loads (github.com/ROCmFPX/ROCmFPX, legacy charlie12345/ROCmFPX). The selected binary and its llama library carry no ROCmFP loader: mainline llama.cpp rejects the file as 'invalid ggml type 111. should be in [0, 43)' (upstream PR #24185 is still open). Select a ROCmFPX llama-server build, or use a standard quantization of the same model (Q4_K_M / Q8_0 and similar) on mainline.",
+    null
+   ]
+  },
+  {
+   "model": "escha-dense",
+   "runtime": 9,
+   "result": [
+    false,
+    "Qwen3.8-27B-Escha-W2 is an EschaLabs W2 checkpoint: its native 2/3-bit Escha code (escha_lut codec table, escha_code weight tensors, qwen35.escha.version) loads only on the Escha fork of llama.cpp (github.com/Ajay9o9/llama.cpp-escha, branch escha-w2-dense). The selected binary and its llama library carry no Escha loader; mainline llama.cpp stops at the first Escha-coded projection (b11538: \"check_tensor_dims: tensor 'blk.0.ssm_out.weight' not found\"). Select an Escha llama-server build; the fork ships CUDA GPU kernels and a CPU reference path.",
+    null
+   ]
+  },
+  {
+   "model": "escha-moe",
+   "runtime": 9,
+   "result": [
+    false,
+    "Qwen3.6-35B-Escha-W2 is an EschaLabs W2 checkpoint: its native 2/3-bit Escha code (escha_lut codec table, escha_code weight tensors, qwen35moe.escha.version) loads only on the Escha fork of llama.cpp (github.com/Ajay9o9/llama.cpp-escha, branch escha-w2). The selected binary and its llama library carry no Escha loader; mainline llama.cpp stops at the first Escha-coded projection (b11538: \"check_tensor_dims: tensor 'blk.0.ssm_out.weight' not found\"). Select an Escha llama-server build; the fork ships CUDA GPU kernels and a CPU reference path.",
+    null
+   ]
+  },
+  {
+   "model": "ling3vl",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "arch-floor",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "decision",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "fork-decision",
+   "runtime": 9,
+   "result": [
+    true,
+    "Decision-2.0 uses the fork-only decision type 'decision2'; mainline llama.cpp answers 'unsupported decision model type'. It needs the converter's fork, github.com/Xunzhuo/llama.cpp (branch decision2-gguf). The mainline format is 'vllm-decision2' (b11571+, PR #30378).",
+    12977
+   ]
+  },
+  {
+   "model": "tokenizer",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "projector",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "clef-old",
+   "runtime": 9,
+   "result": [
+    true,
+    "Clef-Flash: this Clef GGUF predates image input; its systemone template has no image slot, so image requests fail with HTTP 500 ('unexpected layout of the decision prompt'). Text questions work. Download the current conversion (ggml-org/Clef-Flash-GGUF, 2026-10-05 or later) for images.",
+    12977
+   ]
+  },
+  {
+   "model": "clef-new",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "nemotron-latent",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    12977
+   ]
+  },
+  {
+   "model": "qwen4exp-mtp",
+   "runtime": 9,
+   "result": [
+    true,
+    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
+    12977
+   ]
+  },
+  {
+   "model": "nextn-arrays",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    12977
+   ]
+  },
+  {
+   "model": "nextn-scalar",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    12977
+   ]
+  },
+  {
+   "model": "kolibri",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "kimi-k3",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "laya",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "inkling2-loops",
+   "runtime": 9,
+   "result": [
+    false,
+    "This Inkling 2 Mini GGUF predates mainline support: it uses the early 'inkling2' + 'inkling2.num_loops' layout, which llama.cpp aborts on ('tensor blk.24.attn_q.weight not found'). llama.cpp b12600+ (PR #32694) reads Inkling 2 Mini as architecture 'inkling2_loop'; download or convert a current GGUF.",
+    null
+   ]
+  },
+  {
+   "model": "inkling2-core",
+   "runtime": 9,
+   "result": [
+    false,
+    "This Inkling 2 Mini GGUF predates mainline support: it uses the early 'inkling2' + 'inkling2.num_loops' layout, which llama.cpp aborts on ('tensor blk.24.attn_q.weight not found'). llama.cpp b12600+ (PR #32694) reads Inkling 2 Mini as architecture 'inkling2_loop'; download or convert a current GGUF.",
+    null
+   ]
+  },
+  {
+   "model": "inkling2",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "inkling2-loop",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "zaya1",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "hy4-flash",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "qwen4-mtp",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    12977
+   ]
+  },
+  {
+   "model": "qwen4-renamed",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "qwen4-dense",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "qwen4-dense-str",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "qwen4-dense-ffn",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "qwen4exp-moe-ffn",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "qwen4exp-stub",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "model": "moshi",
+   "runtime": 9,
    "result": [
     true,
     "",
@@ -3991,7 +5296,7 @@
    "runtime": 1,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     10745
    ]
   },
@@ -4001,7 +5306,7 @@
    "runtime": 1,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     10745
    ]
   },
@@ -4011,7 +5316,7 @@
    "runtime": 1,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     10745
    ]
   },
@@ -4111,7 +5416,7 @@
    "runtime": 1,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     10745
    ]
   },
@@ -4121,7 +5426,7 @@
    "runtime": 1,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     10745
    ]
   },
@@ -4131,7 +5436,7 @@
    "runtime": 1,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     10745
    ]
   },
@@ -4591,7 +5896,7 @@
    "runtime": 2,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11000
    ]
   },
@@ -4601,7 +5906,7 @@
    "runtime": 2,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11000
    ]
   },
@@ -4611,7 +5916,7 @@
    "runtime": 2,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11000
    ]
   },
@@ -4711,7 +6016,7 @@
    "runtime": 2,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11000
    ]
   },
@@ -4721,7 +6026,7 @@
    "runtime": 2,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11000
    ]
   },
@@ -4731,7 +6036,7 @@
    "runtime": 2,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11000
    ]
   },
@@ -4951,7 +6256,7 @@
    "runtime": 3,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b11400 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12811 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b11400 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     11400
    ]
   },
@@ -4961,7 +6266,7 @@
    "runtime": 3,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b11400 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12811 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b11400 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     11400
    ]
   },
@@ -4971,7 +6276,7 @@
    "runtime": 3,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b11400 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12811 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b11400 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     11400
    ]
   },
@@ -4981,7 +6286,7 @@
    "runtime": 3,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b11400 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12811 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b11400 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     11400
    ]
   },
@@ -5191,7 +6496,7 @@
    "runtime": 3,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11400
    ]
   },
@@ -5201,7 +6506,7 @@
    "runtime": 3,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11400
    ]
   },
@@ -5211,7 +6516,7 @@
    "runtime": 3,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11400
    ]
   },
@@ -5221,7 +6526,7 @@
    "runtime": 3,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11400
    ]
   },
@@ -5311,7 +6616,7 @@
    "runtime": 3,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11400
    ]
   },
@@ -5321,7 +6626,7 @@
    "runtime": 3,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11400
    ]
   },
@@ -5331,7 +6636,7 @@
    "runtime": 3,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11400
    ]
   },
@@ -5341,7 +6646,7 @@
    "runtime": 3,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11400
    ]
   },
@@ -5551,7 +6856,7 @@
    "runtime": 4,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12187 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12811 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12187 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12187
    ]
   },
@@ -5561,7 +6866,7 @@
    "runtime": 4,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12187 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12811 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12187 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12187
    ]
   },
@@ -5571,7 +6876,7 @@
    "runtime": 4,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12187 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12811 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12187 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12187
    ]
   },
@@ -5791,7 +7096,7 @@
    "runtime": 4,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12187
    ]
   },
@@ -5801,7 +7106,7 @@
    "runtime": 4,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12187
    ]
   },
@@ -5811,7 +7116,7 @@
    "runtime": 4,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12187
    ]
   },
@@ -5911,7 +7216,7 @@
    "runtime": 4,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12187
    ]
   },
@@ -5921,7 +7226,7 @@
    "runtime": 4,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12187
    ]
   },
@@ -5931,7 +7236,7 @@
    "runtime": 4,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12187
    ]
   },
@@ -6151,7 +7456,7 @@
    "runtime": 5,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12719 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12811 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12719 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12719
    ]
   },
@@ -6161,7 +7466,7 @@
    "runtime": 5,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12719 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12811 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12719 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12719
    ]
   },
@@ -6171,7 +7476,7 @@
    "runtime": 5,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12719 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12811 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12719 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12719
    ]
   },
@@ -6391,7 +7696,7 @@
    "runtime": 5,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12719
    ]
   },
@@ -6401,7 +7706,7 @@
    "runtime": 5,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12719
    ]
   },
@@ -6411,7 +7716,7 @@
    "runtime": 5,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12719
    ]
   },
@@ -6511,7 +7816,7 @@
    "runtime": 5,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12719
    ]
   },
@@ -6521,7 +7826,7 @@
    "runtime": 5,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12719
    ]
   },
@@ -6531,7 +7836,7 @@
    "runtime": 5,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12719
    ]
   },
@@ -6751,7 +8056,7 @@
    "runtime": 6,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12784 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12811 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12784 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12784
    ]
   },
@@ -6761,7 +8066,7 @@
    "runtime": 6,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12784 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12811 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12784 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12784
    ]
   },
@@ -6771,7 +8076,7 @@
    "runtime": 6,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12784 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12811 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12784 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12784
    ]
   },
@@ -6991,7 +8296,7 @@
    "runtime": 6,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12784
    ]
   },
@@ -7001,7 +8306,7 @@
    "runtime": 6,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12784
    ]
   },
@@ -7011,7 +8316,7 @@
    "runtime": 6,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12784
    ]
   },
@@ -7111,7 +8416,7 @@
    "runtime": 6,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12784
    ]
   },
@@ -7121,7 +8426,7 @@
    "runtime": 6,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12784
    ]
   },
@@ -7131,7 +8436,7 @@
    "runtime": 6,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12784
    ]
   },
@@ -7351,7 +8656,7 @@
    "runtime": 7,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12811 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12811 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12811 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12811
    ]
   },
@@ -7361,7 +8666,7 @@
    "runtime": 7,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12811 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12811 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12811 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12811
    ]
   },
@@ -7371,7 +8676,7 @@
    "runtime": 7,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12811 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12811 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12811 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12811
    ]
   },
@@ -7591,7 +8896,7 @@
    "runtime": 7,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12811
    ]
   },
@@ -7601,7 +8906,7 @@
    "runtime": 7,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12811
    ]
   },
@@ -7611,7 +8916,7 @@
    "runtime": 7,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12811
    ]
   },
@@ -7711,7 +9016,7 @@
    "runtime": 7,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12811
    ]
   },
@@ -7721,7 +9026,7 @@
    "runtime": 7,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12811
    ]
   },
@@ -7731,7 +9036,7 @@
    "runtime": 7,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12811 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12811
    ]
   },
@@ -7739,6 +9044,1206 @@
    "draft": "multistream-float",
    "target": "escha",
    "runtime": 7,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "none",
+   "target": "none",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "none",
+   "target": "qwen35",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "none",
+   "target": "kimi",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "none",
+   "target": "escha",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "mtp-head",
+   "target": "none",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "mtp-head",
+   "target": "qwen35",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "mtp-head",
+   "target": "kimi",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "mtp-head",
+   "target": "escha",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "lilicorr",
+   "target": "none",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "lilicorr",
+   "target": "qwen35",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "lilicorr",
+   "target": "kimi",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "lilicorr",
+   "target": "escha",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "gemma-dflash",
+   "target": "none",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "gemma-dflash",
+   "target": "qwen35",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "gemma-dflash",
+   "target": "kimi",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "gemma-dflash",
+   "target": "escha",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "mimo2",
+   "target": "none",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "mimo2",
+   "target": "qwen35",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "mimo2",
+   "target": "kimi",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "mimo2",
+   "target": "escha",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "qwen4exp-head",
+   "target": "none",
+   "runtime": 8,
+   "result": [
+    false,
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12968 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    12968
+   ]
+  },
+  {
+   "draft": "qwen4exp-head",
+   "target": "qwen35",
+   "runtime": 8,
+   "result": [
+    false,
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12968 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    12968
+   ]
+  },
+  {
+   "draft": "qwen4exp-head",
+   "target": "kimi",
+   "runtime": 8,
+   "result": [
+    false,
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12968 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    12968
+   ]
+  },
+  {
+   "draft": "qwen4exp-head",
+   "target": "escha",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "dflash-embd",
+   "target": "none",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "dflash-embd",
+   "target": "qwen35",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "dflash-embd",
+   "target": "kimi",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "dflash-embd",
+   "target": "escha",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "dflash2",
+   "target": "none",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    12968
+   ]
+  },
+  {
+   "draft": "dflash2",
+   "target": "qwen35",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    12968
+   ]
+  },
+  {
+   "draft": "dflash2",
+   "target": "kimi",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    12968
+   ]
+  },
+  {
+   "draft": "dflash2",
+   "target": "escha",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "sidecar-missing",
+   "target": "none",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "sidecar-missing",
+   "target": "qwen35",
+   "runtime": 8,
+   "result": [
+    false,
+    "The MTP sidecar mtp-qwen35.gguf cannot load on mainline llama.cpp: it lacks token_embd.weight. llama-server loads a standalone MTP head with the full qwen35 loader, so the sidecar must carry the same root tensors as the target model (only output.weight may be omitted). Re-convert the head with a current converter or use n-gram speculation instead.",
+    null
+   ]
+  },
+  {
+   "draft": "sidecar-missing",
+   "target": "kimi",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "sidecar-missing",
+   "target": "escha",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "inkling-dspark",
+   "target": "none",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "inkling-dspark",
+   "target": "qwen35",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "inkling-dspark",
+   "target": "kimi",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "inkling-dspark",
+   "target": "escha",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "inkling-dflash2",
+   "target": "none",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "inkling-dflash2",
+   "target": "qwen35",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "inkling-dflash2",
+   "target": "kimi",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "inkling-dflash2",
+   "target": "escha",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "multistream",
+   "target": "none",
+   "runtime": 8,
+   "result": [
+    false,
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    12968
+   ]
+  },
+  {
+   "draft": "multistream",
+   "target": "qwen35",
+   "runtime": 8,
+   "result": [
+    false,
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    12968
+   ]
+  },
+  {
+   "draft": "multistream",
+   "target": "kimi",
+   "runtime": 8,
+   "result": [
+    false,
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    12968
+   ]
+  },
+  {
+   "draft": "multistream",
+   "target": "escha",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "multistream-equal",
+   "target": "none",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "multistream-equal",
+   "target": "qwen35",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "multistream-equal",
+   "target": "kimi",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "multistream-equal",
+   "target": "escha",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "multistream-bad",
+   "target": "none",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "multistream-bad",
+   "target": "qwen35",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "multistream-bad",
+   "target": "kimi",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "multistream-bad",
+   "target": "escha",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "multistream-float",
+   "target": "none",
+   "runtime": 8,
+   "result": [
+    false,
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    12968
+   ]
+  },
+  {
+   "draft": "multistream-float",
+   "target": "qwen35",
+   "runtime": 8,
+   "result": [
+    false,
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    12968
+   ]
+  },
+  {
+   "draft": "multistream-float",
+   "target": "kimi",
+   "runtime": 8,
+   "result": [
+    false,
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    12968
+   ]
+  },
+  {
+   "draft": "multistream-float",
+   "target": "escha",
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "none",
+   "target": "none",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "none",
+   "target": "qwen35",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "none",
+   "target": "kimi",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "none",
+   "target": "escha",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "mtp-head",
+   "target": "none",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "mtp-head",
+   "target": "qwen35",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "mtp-head",
+   "target": "kimi",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "mtp-head",
+   "target": "escha",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "lilicorr",
+   "target": "none",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "lilicorr",
+   "target": "qwen35",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "lilicorr",
+   "target": "kimi",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "lilicorr",
+   "target": "escha",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "gemma-dflash",
+   "target": "none",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "gemma-dflash",
+   "target": "qwen35",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "gemma-dflash",
+   "target": "kimi",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "gemma-dflash",
+   "target": "escha",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "mimo2",
+   "target": "none",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "mimo2",
+   "target": "qwen35",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "mimo2",
+   "target": "kimi",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "mimo2",
+   "target": "escha",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "qwen4exp-head",
+   "target": "none",
+   "runtime": 9,
+   "result": [
+    false,
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12977 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    12977
+   ]
+  },
+  {
+   "draft": "qwen4exp-head",
+   "target": "qwen35",
+   "runtime": 9,
+   "result": [
+    false,
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12977 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    12977
+   ]
+  },
+  {
+   "draft": "qwen4exp-head",
+   "target": "kimi",
+   "runtime": 9,
+   "result": [
+    false,
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12977 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    12977
+   ]
+  },
+  {
+   "draft": "qwen4exp-head",
+   "target": "escha",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "dflash-embd",
+   "target": "none",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "dflash-embd",
+   "target": "qwen35",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "dflash-embd",
+   "target": "kimi",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "dflash-embd",
+   "target": "escha",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "dflash2",
+   "target": "none",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    12977
+   ]
+  },
+  {
+   "draft": "dflash2",
+   "target": "qwen35",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    12977
+   ]
+  },
+  {
+   "draft": "dflash2",
+   "target": "kimi",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    12977
+   ]
+  },
+  {
+   "draft": "dflash2",
+   "target": "escha",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "sidecar-missing",
+   "target": "none",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "sidecar-missing",
+   "target": "qwen35",
+   "runtime": 9,
+   "result": [
+    false,
+    "The MTP sidecar mtp-qwen35.gguf cannot load on mainline llama.cpp: it lacks token_embd.weight. llama-server loads a standalone MTP head with the full qwen35 loader, so the sidecar must carry the same root tensors as the target model (only output.weight may be omitted). Re-convert the head with a current converter or use n-gram speculation instead.",
+    null
+   ]
+  },
+  {
+   "draft": "sidecar-missing",
+   "target": "kimi",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "sidecar-missing",
+   "target": "escha",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "inkling-dspark",
+   "target": "none",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "inkling-dspark",
+   "target": "qwen35",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "inkling-dspark",
+   "target": "kimi",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "inkling-dspark",
+   "target": "escha",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "inkling-dflash2",
+   "target": "none",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "inkling-dflash2",
+   "target": "qwen35",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "inkling-dflash2",
+   "target": "kimi",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "inkling-dflash2",
+   "target": "escha",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "multistream",
+   "target": "none",
+   "runtime": 9,
+   "result": [
+    false,
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    12977
+   ]
+  },
+  {
+   "draft": "multistream",
+   "target": "qwen35",
+   "runtime": 9,
+   "result": [
+    false,
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    12977
+   ]
+  },
+  {
+   "draft": "multistream",
+   "target": "kimi",
+   "runtime": 9,
+   "result": [
+    false,
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    12977
+   ]
+  },
+  {
+   "draft": "multistream",
+   "target": "escha",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "multistream-equal",
+   "target": "none",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "multistream-equal",
+   "target": "qwen35",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "multistream-equal",
+   "target": "kimi",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "multistream-equal",
+   "target": "escha",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "multistream-bad",
+   "target": "none",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "multistream-bad",
+   "target": "qwen35",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "multistream-bad",
+   "target": "kimi",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "multistream-bad",
+   "target": "escha",
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "draft": "multistream-float",
+   "target": "none",
+   "runtime": 9,
+   "result": [
+    false,
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    12977
+   ]
+  },
+  {
+   "draft": "multistream-float",
+   "target": "qwen35",
+   "runtime": 9,
+   "result": [
+    false,
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    12977
+   ]
+  },
+  {
+   "draft": "multistream-float",
+   "target": "kimi",
+   "runtime": 9,
+   "result": [
+    false,
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    12977
+   ]
+  },
+  {
+   "draft": "multistream-float",
+   "target": "escha",
+   "runtime": 9,
    "result": [
     true,
     "",
@@ -8029,6 +10534,78 @@
   {
    "profile": 3,
    "runtime": 7,
+   "result": [
+    false,
+    "Blocked: not validated yet",
+    null
+   ]
+  },
+  {
+   "profile": 0,
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "profile": 1,
+   "runtime": 8,
+   "result": [
+    true,
+    "",
+    12968
+   ]
+  },
+  {
+   "profile": 2,
+   "runtime": 8,
+   "result": [
+    false,
+    "Fork requires a patched llama runtime with capability marker(s): kolibri1. The selected binary and its sibling llama library do not contain them.",
+    null
+   ]
+  },
+  {
+   "profile": 3,
+   "runtime": 8,
+   "result": [
+    false,
+    "Blocked: not validated yet",
+    null
+   ]
+  },
+  {
+   "profile": 0,
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    null
+   ]
+  },
+  {
+   "profile": 1,
+   "runtime": 9,
+   "result": [
+    true,
+    "",
+    12977
+   ]
+  },
+  {
+   "profile": 2,
+   "runtime": 9,
+   "result": [
+    false,
+    "Fork requires a patched llama runtime with capability marker(s): kolibri1. The selected binary and its sibling llama library do not contain them.",
+    null
+   ]
+  },
+  {
+   "profile": 3,
+   "runtime": 9,
    "result": [
     false,
     "Blocked: not validated yet",
@@ -8335,6 +10912,69 @@
    "block_reason": ""
   },
   {
+   "model": "qwen4-mtp",
+   "runtime": 0,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-renamed",
+   "runtime": 0,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense",
+   "runtime": 0,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense-str",
+   "runtime": 0,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense-ffn",
+   "runtime": 0,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4exp-moe-ffn",
+   "runtime": 0,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4exp-stub",
+   "runtime": 0,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
    "model": "moshi",
    "runtime": 0,
    "kolibri": [],
@@ -8641,6 +11281,69 @@
    "block_reason": ""
   },
   {
+   "model": "qwen4-mtp",
+   "runtime": 1,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-renamed",
+   "runtime": 1,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense",
+   "runtime": 1,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense-str",
+   "runtime": 1,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense-ffn",
+   "runtime": 1,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4exp-moe-ffn",
+   "runtime": 1,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4exp-stub",
+   "runtime": 1,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
    "model": "moshi",
    "runtime": 1,
    "kolibri": [],
@@ -8947,6 +11650,69 @@
    "block_reason": ""
   },
   {
+   "model": "qwen4-mtp",
+   "runtime": 2,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-renamed",
+   "runtime": 2,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense",
+   "runtime": 2,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense-str",
+   "runtime": 2,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense-ffn",
+   "runtime": 2,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4exp-moe-ffn",
+   "runtime": 2,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4exp-stub",
+   "runtime": 2,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
    "model": "moshi",
    "runtime": 2,
    "kolibri": [],
@@ -9253,6 +12019,69 @@
    "block_reason": ""
   },
   {
+   "model": "qwen4-mtp",
+   "runtime": 3,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-renamed",
+   "runtime": 3,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense",
+   "runtime": 3,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense-str",
+   "runtime": 3,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense-ffn",
+   "runtime": 3,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4exp-moe-ffn",
+   "runtime": 3,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4exp-stub",
+   "runtime": 3,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
    "model": "moshi",
    "runtime": 3,
    "kolibri": [],
@@ -9562,6 +12391,69 @@
    "block_reason": ""
   },
   {
+   "model": "qwen4-mtp",
+   "runtime": 4,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-renamed",
+   "runtime": 4,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense",
+   "runtime": 4,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense-str",
+   "runtime": 4,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense-ffn",
+   "runtime": 4,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4exp-moe-ffn",
+   "runtime": 4,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4exp-stub",
+   "runtime": 4,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
    "model": "moshi",
    "runtime": 4,
    "kolibri": [],
@@ -9871,6 +12763,69 @@
    "block_reason": ""
   },
   {
+   "model": "qwen4-mtp",
+   "runtime": 5,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-renamed",
+   "runtime": 5,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense",
+   "runtime": 5,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense-str",
+   "runtime": 5,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense-ffn",
+   "runtime": 5,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4exp-moe-ffn",
+   "runtime": 5,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4exp-stub",
+   "runtime": 5,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
    "model": "moshi",
    "runtime": 5,
    "kolibri": [],
@@ -10180,6 +13135,69 @@
    "block_reason": ""
   },
   {
+   "model": "qwen4-mtp",
+   "runtime": 6,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-renamed",
+   "runtime": 6,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense",
+   "runtime": 6,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense-str",
+   "runtime": 6,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense-ffn",
+   "runtime": 6,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4exp-moe-ffn",
+   "runtime": 6,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4exp-stub",
+   "runtime": 6,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
    "model": "moshi",
    "runtime": 6,
    "kolibri": [],
@@ -10489,8 +13507,815 @@
    "block_reason": ""
   },
   {
+   "model": "qwen4-mtp",
+   "runtime": 7,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-renamed",
+   "runtime": 7,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense",
+   "runtime": 7,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense-str",
+   "runtime": 7,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense-ffn",
+   "runtime": 7,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4exp-moe-ffn",
+   "runtime": 7,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4exp-stub",
+   "runtime": 7,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
    "model": "moshi",
    "runtime": 7,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "plain",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "voxcpm",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": "VoxCPM2-BaseLM is a Voice Lab TTS component, not a standalone llama-server chat model. Use voxcpm2-cli or llama-tts-server with the complete VoxCPM2 assets."
+  },
+  {
+   "model": "v41-old",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": "This DeepSeek-V4.1-Flash GGUF predates mainline support: it uses the 'deepseek4' layout of the conversion-only PR #28696, which no released llama.cpp loads. llama.cpp b11870+ (PR #31086) reads V4.1 as architecture 'deepseek41'; download or convert a current GGUF."
+  },
+  {
+   "model": "v41-engram",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": "This DeepSeek-V4.1-Flash GGUF predates mainline support: it uses the 'deepseek4' layout of the conversion-only PR #28696, which no released llama.cpp loads. llama.cpp b11870+ (PR #31086) reads V4.1 as architecture 'deepseek41'; download or convert a current GGUF."
+  },
+  {
+   "model": "v41-new",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "prism",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "prism-ft",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "prism-mainline",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "rocmfpx",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "rocmfpx-ft",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "escha-dense",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": true,
+   "block_reason": ""
+  },
+  {
+   "model": "escha-moe",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": true,
+   "block_reason": ""
+  },
+  {
+   "model": "ling3vl",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "arch-floor",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "decision",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "nimble",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "fork-decision",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "decision2",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "tokenizer",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "projector",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "clef-old",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "clef-new",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "nemotron-latent",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4exp-mtp",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "nextn-arrays",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "nextn-scalar",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "kolibri",
+   "runtime": 8,
+   "kolibri": [
+    "--override-kv",
+    "tokenizer.ggml.pre=str:qwen2,kolibri1.expert_gating_func=int:2"
+   ],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "kimi-k3",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "laya",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 8192,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "inkling2-loops",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": "This Inkling 2 Mini GGUF predates mainline support: it uses the early 'inkling2' + 'inkling2.num_loops' layout, which llama.cpp aborts on ('tensor blk.24.attn_q.weight not found'). llama.cpp b12600+ (PR #32694) reads Inkling 2 Mini as architecture 'inkling2_loop'; download or convert a current GGUF."
+  },
+  {
+   "model": "inkling2-core",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": "This Inkling 2 Mini GGUF predates mainline support: it uses the early 'inkling2' + 'inkling2.num_loops' layout, which llama.cpp aborts on ('tensor blk.24.attn_q.weight not found'). llama.cpp b12600+ (PR #32694) reads Inkling 2 Mini as architecture 'inkling2_loop'; download or convert a current GGUF."
+  },
+  {
+   "model": "inkling2",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "inkling2-loop",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "zaya1",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "hy4-flash",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-mtp",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-renamed",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense-str",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense-ffn",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4exp-moe-ffn",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4exp-stub",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "moshi",
+   "runtime": 8,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "plain",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "voxcpm",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": "VoxCPM2-BaseLM is a Voice Lab TTS component, not a standalone llama-server chat model. Use voxcpm2-cli or llama-tts-server with the complete VoxCPM2 assets."
+  },
+  {
+   "model": "v41-old",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": "This DeepSeek-V4.1-Flash GGUF predates mainline support: it uses the 'deepseek4' layout of the conversion-only PR #28696, which no released llama.cpp loads. llama.cpp b11870+ (PR #31086) reads V4.1 as architecture 'deepseek41'; download or convert a current GGUF."
+  },
+  {
+   "model": "v41-engram",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": "This DeepSeek-V4.1-Flash GGUF predates mainline support: it uses the 'deepseek4' layout of the conversion-only PR #28696, which no released llama.cpp loads. llama.cpp b11870+ (PR #31086) reads V4.1 as architecture 'deepseek41'; download or convert a current GGUF."
+  },
+  {
+   "model": "v41-new",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "prism",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "prism-ft",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "prism-mainline",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "rocmfpx",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "rocmfpx-ft",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "escha-dense",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": true,
+   "block_reason": ""
+  },
+  {
+   "model": "escha-moe",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": true,
+   "block_reason": ""
+  },
+  {
+   "model": "ling3vl",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "arch-floor",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "decision",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "nimble",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "fork-decision",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "decision2",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "tokenizer",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "projector",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "clef-old",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "clef-new",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "nemotron-latent",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4exp-mtp",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "nextn-arrays",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "nextn-scalar",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "kolibri",
+   "runtime": 9,
+   "kolibri": [
+    "--override-kv",
+    "tokenizer.ggml.pre=str:qwen2,kolibri1.expert_gating_func=int:2"
+   ],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "kimi-k3",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "laya",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 8192,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "inkling2-loops",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": "This Inkling 2 Mini GGUF predates mainline support: it uses the early 'inkling2' + 'inkling2.num_loops' layout, which llama.cpp aborts on ('tensor blk.24.attn_q.weight not found'). llama.cpp b12600+ (PR #32694) reads Inkling 2 Mini as architecture 'inkling2_loop'; download or convert a current GGUF."
+  },
+  {
+   "model": "inkling2-core",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": "This Inkling 2 Mini GGUF predates mainline support: it uses the early 'inkling2' + 'inkling2.num_loops' layout, which llama.cpp aborts on ('tensor blk.24.attn_q.weight not found'). llama.cpp b12600+ (PR #32694) reads Inkling 2 Mini as architecture 'inkling2_loop'; download or convert a current GGUF."
+  },
+  {
+   "model": "inkling2",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "inkling2-loop",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "zaya1",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "hy4-flash",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-mtp",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-renamed",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense-str",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4-dense-ffn",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4exp-moe-ffn",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "qwen4exp-stub",
+   "runtime": 9,
+   "kolibri": [],
+   "decision": "",
+   "single_batch": 0,
+   "escha": false,
+   "block_reason": ""
+  },
+  {
+   "model": "moshi",
+   "runtime": 9,
    "kolibri": [],
    "decision": "",
    "single_batch": 0,

@@ -124,6 +124,22 @@ def build_fixtures():
     # MXFP4 pair (projector base longer than model base).
     write_gguf(m / "mxfp4" / "qwen3.6-35b-a3b-mxfp4_moe.gguf", arch_kv("qwen35moe", 4), blk_tensors(4))
     write_gguf(m / "mxfp4" / "qwen3.6-35b-a3b-mxfp4-moe-mmproj-f16.gguf", [("general.architecture", STR, "clip")])
+    # 5.7.1: unrenamed Unsloth projectors pair through general.name; size labels must agree.
+    write_gguf(m / "qwen4" / "Qwen4-35B-A3B-UD-Q6_K_XL.gguf",
+               arch_kv("qwen4exp", 4, 1048576, [("general.name", STR, "Qwen4-35B-A3B")]), blk_tensors(4))
+    write_gguf(m / "qwen4" / "Qwen4-9B-Q4_K_M.gguf", arch_kv("qwen4exp", 4), blk_tensors(4))
+    write_gguf(m / "qwen4" / "mmproj-F32.gguf", [("general.architecture", STR, "clip"),
+                                                ("general.name", STR, "Qwen4-35B-A3B")])
+    write_gguf(m / "qwen4" / "mmproj-BF16.gguf", [("general.architecture", STR, "clip"),
+                                                 ("general.name", STR, "Qwen4")])
+    write_gguf(m / "qwen4" / "mmproj-F16.gguf", [("general.architecture", STR, "clip"),
+                                                ("general.name", STR, "Qwen4-35B")])
+    write_gguf(m / "qwen4" / "mmproj-Q8_0.gguf", [("general.architecture", STR, "clip")])
+    write_gguf(m / "qwen4" / "mmproj-Qwen4-9B-F16.gguf", [("general.architecture", STR, "clip")])
+    write_gguf(m / "renamed" / "my-model-Q4_K_M.gguf",
+               arch_kv("qwen4exp", 4, 0, [("general.name", STR, "Qwen4-35B-A3B-Instruct")]), blk_tensors(4))
+    write_gguf(m / "renamed" / "mmproj-f32.gguf", [("general.architecture", STR, "clip"),
+                                                  ("general.name", STR, "Qwen4-35B-A3B")])
     # .mmproj extension projector.
     write_gguf(m / "audio" / "LFM2.5-Audio-1.5B-Q8_0.gguf", arch_kv("lfm2", 6), blk_tensors(6))
     write_gguf(m / "audio" / "LFM2.5-Audio-1.5B-f32.mmproj", [("general.architecture", STR, "clip")])
@@ -232,6 +248,8 @@ def entry_json(e: "scanner.ModelEntry") -> dict:
         "read_lazy_size_bytes": e.read_lazy_size_bytes,
         "recommended_sampling": dict(sorted(e.recommended_sampling.items())),
         "metadata": e.metadata,
+        "mmproj_compatible": {rel(c): scanner.is_mmproj_compatible(e.path, c, model_md=e.metadata)
+                              for c in e.folder_mmprojs},
     }
 
 
@@ -253,7 +271,8 @@ def golden_naming():
         "Model-UD-i1-IQ2_XXS.gguf", "Thing-Q6_K_XL-4.5bpw.gguf", "x-NVFP4.gguf", "y.F8_E4M3.gguf",
         "Model-BF16-f16.gguf", "mmproj_model.gguf", "a-mmproj.gguf", "MMPROJ-UPPER-F32.GGUF",
         "Qwen3.5-122B-A10B-UD-Q3_K_XL-00002-of-00003.gguf", "qwen3.5-30b-a3b-assistant-q4_k_m.gguf",
-        "30b_a3b-thing.gguf", "model-0.8b-v2.gguf"})
+        "30b_a3b-thing.gguf", "model-0.8b-v2.gguf", "mmproj-F32.gguf", "MMPROJ.BF16.gguf", "mmproj_f16.gguf",
+        "mmproj.gguf"})
     out = {}
     for n in names:
         split = scanner._split_gguf_key(n)

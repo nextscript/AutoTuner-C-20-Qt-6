@@ -93,6 +93,17 @@ Thanks to **DaWasteh** and the contributors of the original Auto-Tuner, and to t
 
 New entries go on top, one `### <version> - <date>` heading per release. The release workflow publishes the entry of the tagged version as the release description (`scripts/release_notes.py`).
 
+### 5.7.1 - 2026-12-05
+
+Brings the changes of the original Auto-Tuner **5.7.1** (llama.cpp v1.1.1 / b12977 audit) to the native edition.
+
+- **New model profile Qwen4 (Alibaba):** official profile for Qwen4 checkpoints, starting with Qwen4-35B-A3B (1M native context, Q8_0 KV, Safe target with ubatch 64, official thinking sampling, `--jinja` and `--reasoning-preserve`, embedded MTP with draft max 2 / p-min 0.75 and `ngram-map-k4v`). Needs llama.cpp b12969+ (stable v1.1.1 / b12977). The Qwen3.8 Flash Next profile keeps the opaque `qwen4exp` preview GGUFs; `qwen4moe` names now go to Qwen4.
+- **Qwen4 launch checks:** GGUFs with the `qwen4` pre-tokenizer (`tokenizer.ggml.pre`) and dense Qwen4 models (`qwen4exp` with `n_expert = 0`) are refused before launch on builds older than b12969, also when the file was renamed. Dense Qwen4 models are no longer treated as MoE.
+- **Embedded MTP for official Qwen4:** `draft-mtp` is enabled for Qwen4 GGUFs (`tokenizer.ggml.pre = qwen4`). The older Qwen3.8 Flash Next MTP head and its `mtp-*.gguf` sidecar stay disabled (still crashing on b12977); the multi-stream DFlash refusal was re-checked on b12977 as well.
+- **Vision projectors with generic names:** unrenamed Hugging Face / Unsloth projectors such as `mmproj-F32.gguf`, `mmproj-BF16.gguf` or `mmproj-F16.gguf` are paired automatically through their GGUF `general.name` (a different size such as 9B vs. 35B-A3B never pairs). Projectors named after the model keep priority; the mmproj list no longer marks a matching generic projector as incompatible.
+- Updated translations for all languages (Qwen4 profile notes).
+- Verified against the Python reference 5.6.6 with the 5.7.1 changes applied: golden traces regenerated, plus new cases for every change above.
+
 ### 5.6.8 - 2026-11-29
 
 - **MoE cache section (Expert panel):** `--moe-cache-mib` (VRAM device cache) and llama.cpp's new disk-backed `--moe-cache-host-mib` (RAM host cache that reads experts from the GGUF on demand, llama.cpp PR #33248) are planned together under one **MoE cache** section with *Auto*, *Manual* and *Off*. Auto sizes the device cache from the VRAM left after the normal placement and adds the host cache only when the experts kept in RAM put real pressure on memory, the GGUF is on local NVMe/SSD storage (never HDD, network or removable drives) and enough safe RAM remains (the OS keeps max(4 GiB, 10 %), automatic host cache at most 16 GiB / 25 % of RAM). Manual values are checked against the same VRAM/RAM limits and reduced with a log entry instead of failing. The existing GPU layers, `--n-cpu-moe`, tensor overrides and load mode stay unchanged.

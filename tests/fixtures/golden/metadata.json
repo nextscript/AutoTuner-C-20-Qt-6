@@ -410,6 +410,114 @@
    1
   ]
  },
+ "qwen4/mmproj-BF16.gguf": {
+  "general.architecture": "clip",
+  "general.name": "Qwen4",
+  "__mtp_scan__": "inconclusive",
+  "__tensor_scan_complete__": true,
+  "__max_block_index__": -1,
+  "__min_block_index__": -1,
+  "__root_tensors__": [],
+  "__ggml_types__": []
+ },
+ "qwen4/mmproj-F16.gguf": {
+  "general.architecture": "clip",
+  "general.name": "Qwen4-35B",
+  "__mtp_scan__": "inconclusive",
+  "__tensor_scan_complete__": true,
+  "__max_block_index__": -1,
+  "__min_block_index__": -1,
+  "__root_tensors__": [],
+  "__ggml_types__": []
+ },
+ "qwen4/mmproj-F32.gguf": {
+  "general.architecture": "clip",
+  "general.name": "Qwen4-35B-A3B",
+  "__mtp_scan__": "inconclusive",
+  "__tensor_scan_complete__": true,
+  "__max_block_index__": -1,
+  "__min_block_index__": -1,
+  "__root_tensors__": [],
+  "__ggml_types__": []
+ },
+ "qwen4/mmproj-Q8_0.gguf": {
+  "general.architecture": "clip",
+  "__mtp_scan__": "inconclusive",
+  "__tensor_scan_complete__": true,
+  "__max_block_index__": -1,
+  "__min_block_index__": -1,
+  "__root_tensors__": [],
+  "__ggml_types__": []
+ },
+ "qwen4/mmproj-Qwen4-9B-F16.gguf": {
+  "general.architecture": "clip",
+  "__mtp_scan__": "inconclusive",
+  "__tensor_scan_complete__": true,
+  "__max_block_index__": -1,
+  "__min_block_index__": -1,
+  "__root_tensors__": [],
+  "__ggml_types__": []
+ },
+ "qwen4/Qwen4-35B-A3B-UD-Q6_K_XL.gguf": {
+  "general.architecture": "qwen4exp",
+  "qwen4exp.block_count": 4,
+  "qwen4exp.context_length": 1048576,
+  "general.name": "Qwen4-35B-A3B",
+  "__mtp_scan__": "absent",
+  "__tensor_scan_complete__": true,
+  "__max_block_index__": 3,
+  "__min_block_index__": 0,
+  "__root_tensors__": [
+   "token_embd.weight",
+   "output.weight"
+  ],
+  "__ggml_types__": [
+   1
+  ]
+ },
+ "qwen4/Qwen4-9B-Q4_K_M.gguf": {
+  "general.architecture": "qwen4exp",
+  "qwen4exp.block_count": 4,
+  "qwen4exp.context_length": 4096,
+  "__mtp_scan__": "absent",
+  "__tensor_scan_complete__": true,
+  "__max_block_index__": 3,
+  "__min_block_index__": 0,
+  "__root_tensors__": [
+   "token_embd.weight",
+   "output.weight"
+  ],
+  "__ggml_types__": [
+   1
+  ]
+ },
+ "renamed/mmproj-f32.gguf": {
+  "general.architecture": "clip",
+  "general.name": "Qwen4-35B-A3B",
+  "__mtp_scan__": "inconclusive",
+  "__tensor_scan_complete__": true,
+  "__max_block_index__": -1,
+  "__min_block_index__": -1,
+  "__root_tensors__": [],
+  "__ggml_types__": []
+ },
+ "renamed/my-model-Q4_K_M.gguf": {
+  "general.architecture": "qwen4exp",
+  "qwen4exp.block_count": 4,
+  "qwen4exp.context_length": 0,
+  "general.name": "Qwen4-35B-A3B-Instruct",
+  "__mtp_scan__": "absent",
+  "__tensor_scan_complete__": true,
+  "__max_block_index__": 3,
+  "__min_block_index__": 0,
+  "__root_tensors__": [
+   "token_embd.weight",
+   "output.weight"
+  ],
+  "__ggml_types__": [
+   1
+  ]
+ },
  "split/Big-Model-Q4_K_M-00001-of-00002.gguf": {
   "general.architecture": "qwen35moe",
   "qwen35moe.block_count": 4,

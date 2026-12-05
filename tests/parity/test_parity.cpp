@@ -9,6 +9,7 @@
 #include "profiles/ModelProfile.h"
 #include "themes/Theme.h"
 
+#include <QDir>
 #include <QFile>
 #include <QTest>
 
@@ -99,6 +100,11 @@ private slots:
         for (qsizetype i = 0; i < entries.size(); ++i) {
             Json actual = entries[i].toJson(root);
             actual["metadata"] = entries[i].metadata;
+            Json compat = Json::object();
+            for (const QString &c : entries[i].folderMmprojs)
+                compat[py::s(QDir(root).relativeFilePath(c))] =
+                    gguf::naming::isMmprojCompatible(entries[i].path, c, &entries[i].metadata);
+            actual["mmproj_compatible"] = compat;
 #ifdef Q_OS_WIN
             // The golden file was produced on Windows, where Python's Path
             // ordering is case-insensitive: compare positionally there.

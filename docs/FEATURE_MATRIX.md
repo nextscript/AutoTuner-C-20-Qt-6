@@ -1,6 +1,6 @@
 # Feature matrix: Python → C++20 / Qt 6
 
-Python reference: Auto-Tuner **5.6.6** (`d1490ca`; golden traces regenerated from it, see TEST_REPORT.md).
+Python reference: Auto-Tuner **5.6.6** (`d1490ca`) plus the changes of upstream **5.7.1** (`73961b8`: Qwen4 profile and launch checks, generic mmproj metadata pairing); golden traces regenerated from it, see TEST_REPORT.md.
 
 Status: 2026-11-28 · stage 6k (`tuner.py`, terminal launcher `autotuner-cli` incl. OCR, GUI `AutoTuner.exe` with expert panel, tray, control API, settings, performance test and report, OCR, support report and metadata inventory, `--gui` log viewer; open: updates)
 

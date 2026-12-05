@@ -174,6 +174,10 @@ QString normalizeMmproj(const QString &filename)
     QString base = stripQuant(filename);
     base.replace(prefix, QString());
     base.replace(embedded, QString());
+    // Unrenamed Hugging Face / Unsloth projectors (mmproj-F32.gguf, mmproj-BF16.gguf) collapse to a bare
+    // "mmproj"; treat them as generic so metadata matching can pair them.
+    if (base.compare(QLatin1String("mmproj"), Qt::CaseInsensitive) == 0)
+        base.clear();
     return rstripChars(base.toLower(), QStringLiteral(".-_"));
 }
 
@@ -192,11 +196,43 @@ int mmprojPrecisionScore(const QString &name)
     return 0;
 }
 
-QStringList findMmprojCandidates(const QString &modelPath, const QStringList &candidates)
+int genericMmprojOverlap(const QString &modelPath, const QString &mmprojPath, const Json *modelMetadata)
+{
+    const Json mmMd = MetadataCache::instance().read(mmprojPath);
+    const Json *mmName = py::get(mmMd, "general.name");
+    const QString rawMmName = mmName == nullptr ? QString() : py::q(py::strOrEmpty(*mmName)).trimmed();
+    if (rawMmName.isEmpty())
+        return 0;
+    const QString mmCanon = canonicalSep(normalizeModel(rawMmName + QStringLiteral(".gguf")));
+    if (mmCanon.isEmpty())
+        return 0;
+    const QString modelName = fileName(modelPath);
+    QList<std::pair<QString, QString>> targets = {{modelName, canonicalSep(normalizeModel(modelName))}};
+    const Json *modelGeneralName = modelMetadata == nullptr ? nullptr : py::get(*modelMetadata, "general.name");
+    const QString rawModelName =
+        modelGeneralName == nullptr ? QString() : py::q(py::strOrEmpty(*modelGeneralName)).trimmed();
+    if (!rawModelName.isEmpty()) {
+        const QString raw = rawModelName + QStringLiteral(".gguf");
+        targets.append({raw, canonicalSep(normalizeModel(raw))});
+    }
+    int best = 0;
+    for (const auto &[targetRaw, targetCanon] : targets) {
+        if (targetCanon.isEmpty())
+            continue;
+        if (sizeLabelsConflict(targetRaw, rawMmName + QStringLiteral(".gguf")))
+            continue;
+        if (targetCanon.startsWith(mmCanon) || mmCanon.startsWith(targetCanon))
+            best = std::max(best, int(std::min(targetCanon.size(), mmCanon.size())));
+    }
+    return best;
+}
+
+QStringList findMmprojCandidates(const QString &modelPath, const QStringList &candidates, const Json *modelMetadata)
 {
     const QString modelCanon = canonicalSep(normalizeModel(fileName(modelPath)));
     const QString modelParent = parentKey(modelPath);
     struct Scored {
+        int explicitMatch;
         int overlap;
         int precision;
         QString lowerName;
@@ -207,15 +243,21 @@ QStringList findMmprojCandidates(const QString &modelPath, const QStringList &ca
         if (parentKey(c) != modelParent)
             continue;
         const QString cNorm = normalizeMmproj(fileName(c));
-        if (cNorm.isEmpty())
+        if (cNorm.isEmpty()) {
+            if (const int overlap = genericMmprojOverlap(modelPath, c, modelMetadata); overlap > 0)
+                scored.push_back({0, overlap, mmprojPrecisionScore(fileName(c)), fileName(c).toLower(), c});
             continue;
+        }
         const QString cCanon = canonicalSep(cNorm);
         if (modelCanon.startsWith(cCanon) || cCanon.startsWith(modelCanon)) {
             const int overlap = int(std::min(modelCanon.size(), cCanon.size()));
-            scored.push_back({overlap, mmprojPrecisionScore(fileName(c)), fileName(c).toLower(), c});
+            scored.push_back({1, overlap, mmprojPrecisionScore(fileName(c)), fileName(c).toLower(), c});
         }
     }
+    // Explicit filename match, longest prefix, highest precision, name.
     std::stable_sort(scored.begin(), scored.end(), [](const Scored &a, const Scored &b) {
+        if (a.explicitMatch != b.explicitMatch)
+            return a.explicitMatch > b.explicitMatch;
         if (a.overlap != b.overlap)
             return a.overlap > b.overlap;
         if (a.precision != b.precision)
@@ -228,9 +270,9 @@ QStringList findMmprojCandidates(const QString &modelPath, const QStringList &ca
     return out;
 }
 
-std::optional<QString> findMmproj(const QString &modelPath, const QStringList &candidates)
+std::optional<QString> findMmproj(const QString &modelPath, const QStringList &candidates, const Json *modelMetadata)
 {
-    const QStringList ranked = findMmprojCandidates(modelPath, candidates);
+    const QStringList ranked = findMmprojCandidates(modelPath, candidates, modelMetadata);
     if (ranked.isEmpty())
         return std::nullopt;
     return ranked.first();
@@ -341,11 +383,13 @@ std::optional<QString> findDraft(const QString &modelPath, const QStringList &ca
     return best;
 }
 
-bool isMmprojCompatible(const QString &modelPath, const QString &mmprojPath)
+bool isMmprojCompatible(const QString &modelPath, const QString &mmprojPath, const Json *modelMetadata)
 {
     const QString modelCanon = canonicalSep(normalizeModel(fileName(modelPath)));
     const QString cCanon = canonicalSep(normalizeMmproj(fileName(mmprojPath)));
-    if (cCanon.isEmpty() || modelCanon.isEmpty())
+    if (cCanon.isEmpty())
+        return genericMmprojOverlap(modelPath, mmprojPath, modelMetadata) > 0;
+    if (modelCanon.isEmpty())
         return false;
     return modelCanon.startsWith(cCanon) || cCanon.startsWith(modelCanon);
 }
@@ -547,8 +591,8 @@ QList<ModelEntry> scanModels(const QString &rootIn, const ScanOptions &options)
         e.name = QFileInfo(sm.path).completeBaseName();
         e.group = groupFor(root, sm.path);
         e.sizeBytes = sm.size;
-        e.mmproj = naming::findMmproj(sm.path, localMmprojs);
-        e.mmprojCandidates = naming::findMmprojCandidates(sm.path, localMmprojs);
+        e.mmproj = naming::findMmproj(sm.path, localMmprojs, &sm.md);
+        e.mmprojCandidates = naming::findMmprojCandidates(sm.path, localMmprojs, &sm.md);
         e.draft = naming::findDraft(sm.path, localDrafts);
         e.folderMmprojs = localMmprojs;
         e.folderDrafts = localDrafts;
@@ -647,8 +691,8 @@ QList<ModelEntry> scanModels(const QString &rootIn, const ScanOptions &options)
         e.name = g.base;
         e.group = groupFor(root, part1);
         e.sizeBytes = totalSize;
-        e.mmproj = naming::findMmproj(pairingPath, localMmprojs);
-        e.mmprojCandidates = naming::findMmprojCandidates(pairingPath, localMmprojs);
+        e.mmproj = naming::findMmproj(pairingPath, localMmprojs, &md);
+        e.mmprojCandidates = naming::findMmprojCandidates(pairingPath, localMmprojs, &md);
         e.draft = naming::findDraft(pairingPath, localDrafts);
         e.folderMmprojs = localMmprojs;
         e.folderDrafts = localDrafts;
