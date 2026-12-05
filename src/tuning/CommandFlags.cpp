@@ -394,6 +394,19 @@ QList<ServerHelpOption> parseServerHelpOptions(const QString &helpText)
     return options;
 }
 
+QList<FlagValuePreset> flagValuePresets(const QString &primaryFlag)
+{
+    if (primaryFlag == QLatin1String("--override-tensor") || primaryFlag == QLatin1String("--override-tensor-draft")
+        || primaryFlag == QLatin1String("--spec-draft-override-tensor"))
+        return {
+            {QStringLiteral("per_layer_token_embd=CPU"),
+             QStringLiteral("per-layer embeddings (Engram / PLE, e.g. Qwen4, Gemma 3n) stay in RAM")},
+            {QStringLiteral("exps=CPU"), QStringLiteral("all MoE expert weights stay in RAM (like --cpu-moe)")},
+            {QStringLiteral("token_embd=CPU"), QStringLiteral("token embedding table stays in RAM")},
+        };
+    return {};
+}
+
 QList<ServerHelpOption> probeServerHelpOptions(const QString &binary)
 {
     const QString resolved = resolveProbeBinary(binary);

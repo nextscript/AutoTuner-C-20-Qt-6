@@ -47,6 +47,13 @@ struct ServerHelpOption {
     bool takesValue() const { return !valueHint.trimmed().isEmpty(); }
 };
 QList<ServerHelpOption> parseServerHelpOptions(const QString &helpText);
+// Native-only: ready-made values for flags whose value is a free pattern (flag
+// browser "Examples"), e.g. --override-tensor per_layer_token_embd=CPU.
+struct FlagValuePreset {
+    QString value;
+    QString note;
+};
+QList<FlagValuePreset> flagValuePresets(const QString &primaryFlag);
 // probe_server_help_options: parsed `<binary> --help` (cached by path, mtime and size).
 QList<ServerHelpOption> probeServerHelpOptions(const QString &binary);
 

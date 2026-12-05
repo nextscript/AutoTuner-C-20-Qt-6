@@ -38,6 +38,7 @@ private:
     QListWidget *m_list = nullptr;
     QPlainTextEdit *m_desc = nullptr;
     QLineEdit *m_value = nullptr;
+    QComboBox *m_presets = nullptr;
     QPushButton *m_addBtn = nullptr;
 };
 

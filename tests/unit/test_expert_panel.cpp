@@ -155,6 +155,32 @@ private slots:
                                                     QStringLiteral("7")}));
     }
 
+    // Searching for a value example (not a flag name) finds --override-tensor
+    // and fills in per_layer_token_embd=CPU.
+    void flagsBrowserValuePresets()
+    {
+        const QString help =
+            QStringLiteral("-ot,   --override-tensor <tensor name pattern>=<buffer type>,...\n"
+                           "                                        override tensor buffer type\n"
+                           "-cmoe, --cpu-moe                        keep all MoE weights in the CPU\n");
+        FlagsBrowserDialog dlg(tuning::parseServerHelpOptions(help), QStringLiteral("test"));
+        auto *list = dlg.findChild<QListWidget *>();
+        const auto edits = dlg.findChildren<QLineEdit *>();
+        QCOMPARE(edits.size(), 2);
+        edits[0]->setText(QStringLiteral("per_layer_token"));
+        QCOMPARE(list->count(), 1);
+        QCOMPARE(edits[1]->text(), QStringLiteral("per_layer_token_embd=CPU"));
+        QPushButton *insert = nullptr;
+        for (QPushButton *b : dlg.findChildren<QPushButton *>())
+            if (b->text() == QLatin1String("Insert flag"))
+                insert = b;
+        QVERIFY(insert);
+        insert->click();
+        QCOMPARE(dlg.selectedTokens(),
+                 QStringList({QStringLiteral("--override-tensor"), QStringLiteral("per_layer_token_embd=CPU")}));
+        QVERIFY(tuning::flagValuePresets(QStringLiteral("--cpu-moe")).isEmpty());
+    }
+
     void autoModePinsAndCascades()
     {
         ExpertPanel p;

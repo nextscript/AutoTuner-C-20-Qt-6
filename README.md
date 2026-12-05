@@ -93,6 +93,10 @@ Thanks to **DaWasteh** and the contributors of the original Auto-Tuner, and to t
 
 New entries go on top, one `### <version> - <date>` heading per release. The release workflow publishes the entry of the tagged version as the release description (`scripts/release_notes.py`).
 
+### 5.7.7 - 2026-12-06
+
+- **Flag browser: examples for `--override-tensor`:** the browser lists every flag from `llama-server --help`, but values such as `per_layer_token_embd=CPU` do not appear in the help, so a search for them found nothing. Pattern flags (`-ot` / `--override-tensor`, `--override-tensor-draft` / `--spec-draft-override-tensor`) now show ready-made values in an *Examples* list next to the value field: `per_layer_token_embd=CPU` (per-layer embeddings / Engram in RAM), `exps=CPU` (all MoE experts in RAM) and `token_embd=CPU`. The search also matches these values: typing `per_layer` finds `--override-tensor` and fills in the value, and *Insert flag* adds `--override-tensor per_layer_token_embd=CPU` to the extra CLI flags.
+
 ### 5.7.6 - 2026-12-05
 
 - **A profile with all experts in RAM now gets its MoE cache:** when a profile or Expert values set `n-cpu-moe` (for example 41 for Qwen4-35B-A3B), the VRAM estimate still counted the experts at the layer count Auto had chosen (for example 24) as GPU-resident. The GPU therefore looked full, and the manual 6144 MiB device cache was dropped ("no safe VRAM headroom"). That gave about 11 tokens/s decoding instead of the 30-38 tokens/s possible with the cache. Before the cache decision, the expert bytes per layer are now moved between the VRAM and RAM estimates to match the `n-cpu-moe` that is actually used.

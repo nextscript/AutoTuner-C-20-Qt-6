@@ -67,6 +67,15 @@ FlagsBrowserDialog::FlagsBrowserDialog(const QList<tuning::ServerHelpOption> &op
     m_value->setPlaceholderText(QStringLiteral("Leave blank for boolean switch"));
     connect(m_value, &QLineEdit::returnPressed, this, &FlagsBrowserDialog::acceptCurrent);
     valRow->addWidget(m_value, 1);
+    // Ready-made values for pattern flags such as --override-tensor.
+    m_presets = new QComboBox;
+    m_presets->setToolTip(QStringLiteral("Examples for this flag; picking one fills in the value"));
+    connect(m_presets, &QComboBox::activated, this, [this](int i) {
+        const QString v = m_presets->itemData(i).toString();
+        if (!v.isEmpty())
+            m_value->setText(v);
+    });
+    valRow->addWidget(m_presets);
     layout->addLayout(valRow);
 
     auto *buttons = new QDialogButtonBox;
@@ -92,8 +101,10 @@ void FlagsBrowserDialog::refreshList()
             continue;
         if (!secFilter.isEmpty() && opt.section != secFilter)
             continue;
-        const QString haystack = opt.flags.join(QLatin1Char(' ')).toLower() + QLatin1Char(' ') + opt.valueHint.toLower()
-                                 + QLatin1Char(' ') + opt.description.toLower();
+        QString haystack = opt.flags.join(QLatin1Char(' ')).toLower() + QLatin1Char(' ') + opt.valueHint.toLower()
+                           + QLatin1Char(' ') + opt.description.toLower();
+        for (const auto &preset : tuning::flagValuePresets(opt.primaryFlag()))
+            haystack += QLatin1Char(' ') + preset.value.toLower() + QLatin1Char(' ') + preset.note.toLower();
         if (!query.isEmpty() && !haystack.contains(query))
             continue;
         m_filtered << opt;
@@ -116,18 +127,40 @@ void FlagsBrowserDialog::onRowChanged(int idx)
 {
     if (idx < 0 || idx >= m_filtered.size()) {
         m_desc->setPlainText(QString());
+        m_presets->clear();
+        m_presets->setVisible(false);
         m_value->setEnabled(false);
         m_addBtn->setEnabled(false);
         return;
     }
     const auto &opt = m_filtered[idx];
-    const QStringList lines{opt.flags.join(QStringLiteral(", "))
-                                + (opt.valueHint.isEmpty() ? QString() : QLatin1Char(' ') + opt.valueHint),
-                            QStringLiteral("[%1]").arg(opt.section), QString(), opt.description};
+    QStringList lines{opt.flags.join(QStringLiteral(", "))
+                          + (opt.valueHint.isEmpty() ? QString() : QLatin1Char(' ') + opt.valueHint),
+                      QStringLiteral("[%1]").arg(opt.section), QString(), opt.description};
+    const auto presets = tuning::flagValuePresets(opt.primaryFlag());
+    m_presets->clear();
+    if (!presets.isEmpty()) {
+        lines << QString() << QStringLiteral("Examples:");
+        m_presets->addItem(QString::fromUtf8("Examples…"), QString());
+        for (const auto &preset : presets) {
+            lines << QStringLiteral("  %1   (%2)").arg(preset.value, preset.note);
+            m_presets->addItem(preset.value, preset.value);
+            m_presets->setItemData(m_presets->count() - 1, preset.note, Qt::ToolTipRole);
+        }
+    }
+    m_presets->setVisible(!presets.isEmpty() && opt.takesValue());
     m_desc->setPlainText(lines.join(QLatin1Char('\n')).trimmed());
     m_value->setEnabled(opt.takesValue());
     if (opt.takesValue()) {
         m_value->setPlaceholderText(opt.valueHint);
+        // Searched for a preset value (e.g. "per_layer_token_embd"): fill it in.
+        const QString query = m_search->text().trimmed().toLower();
+        if (!query.isEmpty() && m_value->text().trimmed().isEmpty())
+            for (const auto &preset : presets)
+                if (preset.value.toLower().contains(query)) {
+                    m_value->setText(preset.value);
+                    break;
+                }
     } else {
         m_value->clear();
         m_value->setPlaceholderText(QStringLiteral("Boolean switch (no value needed)"));
