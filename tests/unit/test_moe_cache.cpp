@@ -522,7 +522,34 @@ private slots:
         c.nCpuMoeForced = true;
         QVERIFY(consolidateExpertsForDeviceCache(c, sys, m, QString(), withCache).isEmpty());
         c = base;
+        c.moeCacheMode = QStringLiteral("manual"); // manual without a device request
+        QVERIFY(consolidateExpertsForDeviceCache(c, sys, m, QString(), withCache).isEmpty());
+        c = base;
+        c.moeCacheMode = QStringLiteral("off");
+        QVERIFY(consolidateExpertsForDeviceCache(c, sys, m, QString(), withCache).isEmpty());
+        // A manual device cache request that does not fit next to the GPU
+        // experts moves them to the host instead of being dropped.
+        c = base;
         c.moeCacheMode = QStringLiteral("manual");
+        c.requestedMoeDeviceCacheMib = 6144;
+        QVERIFY(safeMoeDeviceBudgetMib(sys, c) < 6144);
+        lines = consolidateExpertsForDeviceCache(c, sys, m, QString(), withCache);
+        QCOMPARE(lines.size(), 1);
+        QVERIFY(lines[0].contains(QStringLiteral("manual request: 6144 MiB")));
+        QCOMPARE(c.nCpuMoe, std::optional<long long>(41));
+        QVERIFY(safeMoeDeviceBudgetMib(sys, c) >= 6144);
+        // ... but not when the request already fits, or n-cpu-moe was set by hand.
+        c = base;
+        c.moeCacheMode = QStringLiteral("manual");
+        c.requestedMoeDeviceCacheMib = 512;
+        const auto roomy = system64(56.0, 24 * 1024);
+        QVERIFY(safeMoeDeviceBudgetMib(roomy, c) >= 512);
+        QVERIFY(consolidateExpertsForDeviceCache(c, roomy, m, QString(), withCache).isEmpty());
+        QCOMPARE(c.nCpuMoe, std::optional<long long>(26));
+        c = base;
+        c.moeCacheMode = QStringLiteral("manual");
+        c.requestedMoeDeviceCacheMib = 6144;
+        c.nCpuMoeForced = true;
         QVERIFY(consolidateExpertsForDeviceCache(c, sys, m, QString(), withCache).isEmpty());
         gguf::ModelEntry other = m;
         other.metadata["general.architecture"] = "qwen35moe";

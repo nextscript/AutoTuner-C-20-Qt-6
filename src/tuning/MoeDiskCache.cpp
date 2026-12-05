@@ -328,8 +328,18 @@ QStringList consolidateExpertsForDeviceCache(TunedConfig &config, const hardware
     QStringList lines;
     if (!config.isMoe || config.unifiedMemory || config.ngl <= 0 || config.nCpuMoeForced)
         return lines;
-    if (moeCacheModeFromString(config.moeCacheMode) != MoeCacheMode::Auto)
+    // Auto cache mode, or a manual device cache request that does not fit next
+    // to the GPU-resident experts (it would otherwise be dropped entirely and
+    // leave the slowest layout: experts split, no cache).
+    const MoeCacheMode cacheMode = moeCacheModeFromString(config.moeCacheMode);
+    const long long requestedMib =
+        cacheMode == MoeCacheMode::Manual ? std::max<long long>(0, config.requestedMoeDeviceCacheMib.value_or(0)) : 0;
+    if (cacheMode == MoeCacheMode::Manual) {
+        if (requestedMib <= 0 || safeMoeDeviceBudgetMib(system, config) >= requestedMib)
+            return lines;
+    } else if (cacheMode != MoeCacheMode::Auto) {
         return lines;
+    }
     if (model.architecture().trimmed().toLower() != QLatin1String("qwen4exp"))
         return lines;
     const long long nLayers = model.nLayers();
@@ -358,16 +368,24 @@ QStringList consolidateExpertsForDeviceCache(TunedConfig &config, const hardware
     moved.estimatedModelVramGb = std::max(0.0, config.estimatedModelVramGb - gpuExpertGb);
     moved.estimatedModelRamGb += gpuExpertGb;
     // Only worth it when the cache actually receives (most of) the freed VRAM.
-    const long long cacheMib = calculateMoeDeviceCacheMib(system, moved);
-    if (double(cacheMib) < 0.75 * gpuExpertGb * 1024.0)
-        return lines;
+    if (requestedMib > 0) {
+        // Manual: worth it when the request (or most of the freed VRAM) now fits.
+        const double need = std::min(double(requestedMib), 0.75 * gpuExpertGb * 1024.0);
+        if (double(safeMoeDeviceBudgetMib(system, moved)) < need)
+            return lines;
+    } else {
+        const long long cacheMib = calculateMoeDeviceCacheMib(system, moved);
+        if (double(cacheMib) < 0.75 * gpuExpertGb * 1024.0)
+            return lines;
+    }
     config = moved;
     lines << QStringLiteral("%1qwen4exp: all %2 expert layers kept on the host (was %3); %4 GiB of VRAM goes to the "
                             "device MoE cache instead")
                  .arg(QString::fromLatin1(kTag))
                  .arg(nLayers)
                  .arg(onHost)
-                 .arg(gpuExpertGb, 0, 'f', 1);
+                 .arg(gpuExpertGb, 0, 'f', 1)
+             + (requestedMib > 0 ? QStringLiteral(" (manual request: %1 MiB)").arg(requestedMib) : QString());
     return lines;
 }
 

@@ -93,6 +93,10 @@ Thanks to **DaWasteh** and the contributors of the original Auto-Tuner, and to t
 
 New entries go on top, one `### <version> - <date>` heading per release. The release workflow publishes the entry of the tagged version as the release description (`scripts/release_notes.py`).
 
+### 5.7.4 - 2026-12-05
+
+- **A manual MoE device cache no longer makes Qwen4 slower:** with *MoE cache: Manual* and a device cache size such as 6144 MiB, Auto placement kept part of the experts on the GPU (for example `--n-cpu-moe 24`). The requested cache then no longer fitted and was dropped ("no safe VRAM headroom"), which left the slowest layout: experts split, no cache (about 12-13 tokens/s decoding with Qwen4-35B-A3B on a 16 GB GPU). A manual device cache request that does not fit now moves the experts to the host instead, as Auto cache mode already did, so the requested cache gets its VRAM (36-38 tokens/s measured). A request that already fits, and a hand-set `n-cpu-moe`, stay unchanged. The decision is logged as a `[MoE Cache]` line with "manual request".
+
 ### 5.7.3 - 2026-12-05
 
 - **Split MoE models now get the same Auto placement as single-file models:** for split GGUFs (for example Unsloth `...-00001-of-00002.gguf`) AutoTuner did not know how many bytes the experts take per layer, because that is only read for single files. Split Qwen4 models therefore stayed on a static `--n-cpu-moe 24` without a GPU MoE cache. The scanner now reads the tensor tables of all parts (headers only) and adds up the expert bytes per layer. Qwen4-35B-A3B UD-IQ4_XS (2 parts) now starts with all experts in RAM and a 5.75 GiB MoE cache. Measured on an RTX 5060 Ti 16 GB, llama.cpp b13011, 4 runs each: decoding went from 17-20 to 36-38 tokens/s, and prompt processing went from 310-465 to 220-386 tokens/s. The metadata cache shared with the Python version is unchanged.
