@@ -281,6 +281,57 @@ std::vector<int64_t> moeExpertSpans(std::vector<std::pair<std::string, uint64_t>
     return result;
 }
 
+std::optional<std::vector<int64_t>> readShardMoeExpertBytes(const QString &path, long long nLayers)
+{
+    if (!(0 < nLayers && nLayers <= 4096))
+        return std::nullopt;
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return std::nullopt;
+    try {
+        BoundedReader r(file);
+        char magic[4];
+        r.read(magic, 4);
+        if (std::memcmp(magic, "GGUF", 4) != 0)
+            return std::nullopt;
+        if (r.scalar<uint32_t>() < 2)
+            return std::nullopt;
+        const auto nTensors = r.scalar<uint64_t>();
+        const auto nKv = r.scalar<uint64_t>();
+        long long alignment = 32;
+        for (uint64_t i = 0; i < nKv; ++i) {
+            const std::string key = decodeUtf8Replace(r.string());
+            const auto vtype = r.scalar<uint32_t>();
+            const Json v = readValue(r, vtype, false);
+            if (key == "general.alignment")
+                if (auto a = py::toInt(v); a && *a > 0)
+                    alignment = *a;
+        }
+        std::vector<std::pair<std::string, uint64_t>> offsets;
+        bool hasExperts = false;
+        static const QRegularExpression re(QStringLiteral("^blk\\.\\d+\\.ffn_(?:gate|up|down|gate_up)_(?:ch)?exps\\."));
+        for (uint64_t t = 0; t < nTensors; ++t) {
+            const std::string name = decodeUtf8Replace(r.string());
+            const auto nDims = r.scalar<uint32_t>();
+            r.skip(8ULL * nDims);
+            (void)r.scalar<uint32_t>();
+            offsets.emplace_back(name, r.scalar<uint64_t>());
+            if (!hasExperts && re.match(py::q(name)).hasMatch())
+                hasExperts = true;
+        }
+        if (!hasExperts)
+            return std::vector<int64_t>(size_t(nLayers), 0);
+        const uint64_t al = uint64_t(alignment);
+        const uint64_t dataStart = ((r.tell() + al - 1) / al) * al;
+        auto spans = moeExpertSpans(std::move(offsets), dataStart, r.size(), nLayers);
+        if (spans.empty())
+            return std::nullopt; // expert tensors present but spans inconsistent
+        return spans;
+    } catch (const std::exception &) {
+        return std::nullopt;
+    }
+}
+
 Json readGgufMetadataUncached(const QString &path)
 {
     QFile file(path);

@@ -93,6 +93,10 @@ Thanks to **DaWasteh** and the contributors of the original Auto-Tuner, and to t
 
 New entries go on top, one `### <version> - <date>` heading per release. The release workflow publishes the entry of the tagged version as the release description (`scripts/release_notes.py`).
 
+### 5.7.3 - 2026-12-05
+
+- **Split MoE models now get the same Auto placement as single-file models:** for split GGUFs (for example Unsloth `...-00001-of-00002.gguf`) AutoTuner did not know how many bytes the experts take per layer, because that is only read for single files. Split Qwen4 models therefore stayed on a static `--n-cpu-moe 24` without a GPU MoE cache. The scanner now reads the tensor tables of all parts (headers only) and adds up the expert bytes per layer. Qwen4-35B-A3B UD-IQ4_XS (2 parts) now starts with all experts in RAM and a 5.75 GiB MoE cache. Measured on an RTX 5060 Ti 16 GB, llama.cpp b13011, 4 runs each: decoding went from 17-20 to 36-38 tokens/s, and prompt processing went from 310-465 to 220-386 tokens/s. The metadata cache shared with the Python version is unchanged.
+
 ### 5.7.2 - 2026-12-05
 
 Auto mode for Qwen4 (`qwen4exp`) now picks settings that match hand-tuned launches. Measured on an RTX 5060 Ti 16 GB with Qwen4-35B-A3B IQ4_XS, llama.cpp b13011 CUDA: at the same 250k context, prompt processing went from 40-70 to 200-310 tokens/s and decoding from 4-17 to 27-36 tokens/s. That is on par with a hand-tuned `-cmoe --moe-cache-mib 6144` launch, which measured 210-310 and 24-43 tokens/s (4 runs each, 2.6k-token prompt).

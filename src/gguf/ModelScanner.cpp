@@ -1,6 +1,7 @@
 #include "gguf/ModelScanner.h"
 
 #include "gguf/EngramScanner.h"
+#include "gguf/GgufReader.h"
 #include "gguf/MetadataCache.h"
 #include "gguf/ModelMetadata.h"
 
@@ -662,6 +663,34 @@ QList<ModelEntry> scanModels(const QString &rootIn, const ScanOptions &options)
             }
             if (lazyBytes > 0)
                 md["__read_lazy_tensor_bytes__"] = lazyBytes;
+            // Native-only: exact MoE expert bytes per layer for split models.
+            // The header reader (like Python) skips them for shards, which
+            // left split MoE models without exact expert placement and
+            // without the device MoE cache consolidation. Sum every shard.
+            if (!md.contains("__moe_expert_bytes_by_layer__")) {
+                const std::string arch = architectureOf(md);
+                const long long nLayers = py::intOr(md, arch + ".block_count", 0).value_or(0);
+                const long long nExperts = py::intOr(md, arch + ".expert_count", 0).value_or(0);
+                if (nLayers > 0 && nExperts > 0) {
+                    std::vector<int64_t> total(size_t(nLayers), 0);
+                    bool ok = true;
+                    for (const QString &p : orderedParts) {
+                        const auto spans = readShardMoeExpertBytes(p, nLayers);
+                        if (!spans) {
+                            ok = false;
+                            break;
+                        }
+                        for (size_t i = 0; i < total.size(); ++i)
+                            total[i] += (*spans)[i];
+                    }
+                    if (ok && std::any_of(total.begin(), total.end(), [](int64_t v) { return v > 0; })) {
+                        Json arr = Json::array();
+                        for (int64_t v : total)
+                            arr.push_back(v);
+                        md["__moe_expert_bytes_by_layer__"] = arr;
+                    }
+                }
+            }
             if (declaresNextnPositive(md)) {
                 bool scansComplete = true;
                 for (const auto &item : shardMd) {

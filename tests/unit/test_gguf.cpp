@@ -120,6 +120,38 @@ private slots:
         cancel = false;
         QCOMPARE(gguf::scanModels(dir.path(), options).size(), qsizetype(1));
     }
+
+    // Native-only: split MoE models get exact expert bytes per layer summed
+    // over all shards (the per-file reader skips them for shards).
+    void splitModelExpertSpans()
+    {
+        QTemporaryDir dir;
+        const QString base = dir.filePath(QStringLiteral("m/Split-MoE-Q4_K_M"));
+        GgufWriter p1;
+        p1.str("general.architecture", "qwen3moe")
+            .u32("qwen3moe.block_count", 2)
+            .u32("qwen3moe.expert_count", 4)
+            .u32("split.count", 2)
+            .tensor("token_embd.weight", 64)
+            .tensor("blk.0.ffn_gate_exps.weight", 100)
+            .tensor("blk.0.attn_q.weight", 32)
+            .tensor("blk.1.ffn_up_exps.weight", 200);
+        QVERIFY(p1.writeTo(base + QStringLiteral("-00001-of-00002.gguf")));
+        GgufWriter p2;
+        p2.u32("split.count", 2).tensor("blk.1.ffn_down_exps.weight", 300).tensor("output.weight", 16);
+        QVERIFY(p2.writeTo(base + QStringLiteral("-00002-of-00002.gguf")));
+
+        const auto shard2 = gguf::readShardMoeExpertBytes(base + QStringLiteral("-00002-of-00002.gguf"), 2);
+        QVERIFY(shard2.has_value());
+        QCOMPARE(*shard2, (std::vector<int64_t>{0, 300}));
+        QVERIFY(!gguf::readShardMoeExpertBytes(dir.filePath(QStringLiteral("missing.gguf")), 2).has_value());
+
+        const auto models = gguf::scanModels(dir.path());
+        QCOMPARE(models.size(), qsizetype(1));
+        const Json *spans = py::get(models[0].metadata, "__moe_expert_bytes_by_layer__");
+        QVERIFY(spans != nullptr);
+        QCOMPARE(spans->dump(), std::string("[100,500]"));
+    }
 };
 
 QTEST_GUILESS_MAIN(GgufTest)
