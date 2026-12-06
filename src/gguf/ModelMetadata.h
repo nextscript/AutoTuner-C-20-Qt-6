@@ -4,6 +4,7 @@
 #include "core/PyCompat.h"
 
 #include <map>
+#include <optional>
 #include <string>
 
 namespace autotuner::gguf {
@@ -20,6 +21,15 @@ bool supportsRopeScale(const Json &md);          // metadata_supports_rope_scale
 bool isHybridArchitecture(const Json &md);       // metadata_is_hybrid_architecture
 bool isDiffusionArchitecture(const Json &md);    // metadata_is_diffusion_architecture
 long long attentionLayerCount(const Json &md);   // metadata_attention_layer_count
+
+// Load-time-expanded looped architectures (inkling2_loop, 5.7.2).
+struct LoopParams {
+    long long nPhys = 0, coreStart = 0, coreEnd = 0, nPasses = 0;
+};
+std::optional<LoopParams> loopParams(const Json &md);   // metadata_loop_params
+long long effectiveLayerCount(const Json &md);          // metadata_effective_layer_count
+Json expandLoopArray(const Json &md, const Json &values); // metadata_expand_loop_array (values: array)
+bool isAllSlidingWindow(const Json &md);                // metadata_is_all_sliding_window
 bool supportsThinking(const Json &md, const std::string &filename = {});
 bool supportsToolUse(const Json &md, const std::string &filename = {});
 

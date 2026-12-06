@@ -1,6 +1,8 @@
 #include "gui/ExpertPanel.h"
 
 #include "gui/FlagsBrowserDialog.h"
+#include "gui/FlowLayout.h"
+#include "gui/LanguageUi.h"
 #include "gui/GuiCommon.h"
 #include "settings/AppSettings.h"
 #include "tuning/ExpertValues.h"
@@ -672,22 +674,64 @@ void ExpertPanel::buildWidgets()
     m_leExtra = new QLineEdit;
     m_leExtra->setPlaceholderText(QStringLiteral("e.g.  --chat-template-kwargs '{\"reasoning_effort\":\"high\"}'"));
     {
+        // 5.7.2: active flags as clickable chips plus quick-toggle preset pills.
         auto *extraWrap = new QWidget;
-        auto *extraRow = new QHBoxLayout(extraWrap);
+        auto *extraCol = new QVBoxLayout(extraWrap);
+        extraCol->setContentsMargins(0, 0, 0, 0);
+        extraCol->setSpacing(5);
+        auto *extraRow = new QHBoxLayout;
         extraRow->setContentsMargins(0, 0, 0, 0);
         extraRow->setSpacing(4);
         extraRow->addWidget(m_leExtra, 1);
         m_btnBrowseFlags = new QPushButton(QString::fromUtf8("Browse flags…"));
         m_btnBrowseFlags->setToolTip(
-            tip("Opens a searchable list of every CLI flag supported by the currently selected llama-server build so you "
-                "can inspect and insert any option without memorizing its syntax.",
+            tip("Opens a searchable multi-select picker of every CLI flag supported by the currently selected "
+                "llama-server build with checkboxes, category pills, clickable value choices, and live flag chips.",
                 "Reads live option definitions from the selected llama-server binary's --help output (grouped by common, "
-                "sampling, speculative, and server options) and appends the chosen flag to Extra CLI flags."));
-        connect(m_btnBrowseFlags, &QPushButton::clicked, this, &ExpertPanel::browseServerFlags);
+                "sampling, speculative, and server options) and keeps Extra CLI flags in sync."));
+        connect(m_btnBrowseFlags, &QPushButton::clicked, this, [this] { browseServerFlags(); });
         extraRow->addWidget(m_btnBrowseFlags);
+        m_btnClearFlags = new QPushButton(QStringLiteral("Clear"));
+        m_btnClearFlags->setToolTip(QStringLiteral("Remove all extra CLI flags"));
+        m_btnClearFlags->setEnabled(false);
+        connect(m_btnClearFlags, &QPushButton::clicked, m_leExtra, &QLineEdit::clear);
+        extraRow->addWidget(m_btnClearFlags);
+        extraCol->addLayout(extraRow);
+
+        m_extraChipsEmpty = new QLabel(
+            QString::fromUtf8("No extra flags active — click a quick pill below or open Browse flags…"));
+        m_extraChipsEmpty->setProperty("themeRole", QStringLiteral("muted"));
+        m_extraChipsEmpty->setStyleSheet(QStringLiteral("font-size: 11px;"));
+        extraCol->addWidget(m_extraChipsEmpty);
+
+        m_extraChipsWrap = new QWidget;
+        m_extraChipsFlow = new FlowLayout(m_extraChipsWrap);
+        m_extraChipsWrap->setVisible(false);
+        extraCol->addWidget(m_extraChipsWrap);
+
+        auto *presetsWrap = new QWidget;
+        auto *presetsFlow = new FlowLayout(presetsWrap);
+        auto *presetLbl = new QLabel(QStringLiteral("Quick toggles:"));
+        presetLbl->setProperty("themeRole", QStringLiteral("muted"));
+        presetLbl->setStyleSheet(QStringLiteral("font-size: 11px; padding-right: 2px;"));
+        presetsFlow->addWidget(presetLbl);
+        for (const auto &preset : extraFlagQuickPresets()) {
+            auto *btn = new QPushButton(preset.label);
+            btn->setObjectName(QStringLiteral("extraFlagPreset"));
+            btn->setCheckable(true);
+            btn->setStyleSheet(QString::fromLatin1(kPillButtonQss));
+            btn->setToolTip(preset.tooltip);
+            btn->setCursor(Qt::PointingHandCursor);
+            const QStringList toks = preset.tokens;
+            connect(btn, &QPushButton::clicked, this, [this, toks](bool on) { toggleExtraFlagPreset(toks, on); });
+            presetsFlow->addWidget(btn);
+            m_extraPresetButtons.append({toks, btn});
+        }
+        extraCol->addWidget(presetsWrap);
+
         const QString extraTip =
-            tip("Adds advanced llama-server options that AutoTuner does not expose elsewhere. Use this only when you know "
-                "the exact flag syntax.",
+            tip("Adds advanced llama-server options that AutoTuner does not expose elsewhere. Click quick pills, remove "
+                "active chips with ×, or open Browse flags… to select multiple options interactively.",
                 "The text is parsed into arguments and appended to the generated command after modeled settings. "
                 "Unsupported, duplicated, or unsafe flags can override assumptions or make startup fail; normal shell "
                 "expansion is not used.");
@@ -708,7 +752,9 @@ void ExpertPanel::buildWidgets()
     for (QCheckBox *chk : {m_chkFa, m_chkJinja, m_chkVerbose, m_chkMetrics, m_chkSlotsApi, m_chkBackendSampling,
                            m_chkSwaFull, m_chkNoWarmup, m_chkConnect, m_chkReasoningPreserve, m_chkRope, m_chkParallel})
         connect(chk, &QCheckBox::toggled, this, &ExpertPanel::scheduleSave);
+    connect(m_leExtra, &QLineEdit::textChanged, this, &ExpertPanel::syncExtraFlagChips);
     connect(m_leExtra, &QLineEdit::textChanged, this, &ExpertPanel::scheduleSave);
+    syncExtraFlagChips();
     connect(m_btnAuto, &QPushButton::clicked, this, &ExpertPanel::scheduleSave);
     connect(m_btnManual, &QPushButton::clicked, this, &ExpertPanel::scheduleSave);
 }
@@ -1104,7 +1150,66 @@ void ExpertPanel::setServerBinary(const QString &binary, std::optional<int> buil
     m_serverBuild = buildNumber;
 }
 
-void ExpertPanel::browseServerFlags()
+void ExpertPanel::syncExtraFlagChips()
+{
+    if (m_syncingExtraChips || m_extraChipsFlow == nullptr)
+        return;
+    m_syncingExtraChips = true;
+    const auto entries = groupExtraCliFlagEntries(tuning::splitExtraCliFlags(m_leExtra->text()));
+    m_extraChipsFlow->clearWidgets();
+    for (int i = 0; i < entries.size(); ++i) {
+        const auto &[flag, vals] = entries[i];
+        QString text = (!flag.isEmpty() && !vals.isEmpty()) ? QStringLiteral("%1 = %2").arg(flag, vals.join(QLatin1Char(' ')))
+                                                            : (!flag.isEmpty() ? flag : vals.join(QLatin1Char(' ')));
+        if (text.size() > 54)
+            text = text.left(51) + QString::fromUtf8("…");
+        QString tooltip = (flag + QLatin1Char(' ') + vals.join(QLatin1Char(' '))).trimmed();
+        if (!flag.isEmpty())
+            tooltip += QLatin1Char('\n') + gui::tr(QStringLiteral("Click to edit in flag browser"));
+        std::function<void()> onClick;
+        if (!flag.isEmpty())
+            onClick = [this, flag] { browseServerFlags(flag); };
+        m_extraChipsFlow->addWidget(makeFlagChip(text, [this, i] { removeExtraFlagEntry(i); }, onClick, tooltip));
+    }
+    const int count = int(entries.size());
+    m_extraChipsWrap->setVisible(count > 0);
+    m_extraChipsEmpty->setVisible(count == 0);
+    m_btnClearFlags->setEnabled(count > 0);
+    const QString base = gui::tr(QString::fromUtf8("Browse flags…"));
+    m_btnBrowseFlags->setText(count > 0 ? QStringLiteral("%1 (%2)").arg(base).arg(count) : base);
+    for (const auto &[tokens, btn] : m_extraPresetButtons) {
+        const QString pFlag = tokens.first();
+        const QStringList pVals = tokens.mid(1);
+        bool matched = false;
+        for (const auto &[f, v] : entries)
+            if (f == pFlag && v == pVals)
+                matched = true;
+        const QSignalBlocker b(btn);
+        btn->setChecked(matched);
+    }
+    m_syncingExtraChips = false;
+}
+
+void ExpertPanel::removeExtraFlagEntry(int entryIndex)
+{
+    auto entries = groupExtraCliFlagEntries(tuning::splitExtraCliFlags(m_leExtra->text()));
+    if (entryIndex >= 0 && entryIndex < entries.size()) {
+        entries.removeAt(entryIndex);
+        m_leExtra->setText(tuning::formatExtraCliFlags(flattenExtraCliFlagEntries(entries)));
+    }
+}
+
+void ExpertPanel::toggleExtraFlagPreset(const QStringList &presetTokens, bool checked)
+{
+    auto entries = groupExtraCliFlagEntries(tuning::splitExtraCliFlags(m_leExtra->text()));
+    const QString pFlag = presetTokens.first();
+    entries.removeIf([&](const FlagEntry &e) { return e.first == pFlag; });
+    if (checked)
+        entries.append({pFlag, presetTokens.mid(1)});
+    m_leExtra->setText(tuning::formatExtraCliFlags(flattenExtraCliFlagEntries(entries)));
+}
+
+void ExpertPanel::browseServerFlags(const QString &focusFlag)
 {
     const QList<tuning::ServerHelpOption> options =
         m_serverBinary.isEmpty() ? QList<tuning::ServerHelpOption>{} : tuning::probeServerHelpOptions(m_serverBinary);
@@ -1118,13 +1223,12 @@ void ExpertPanel::browseServerFlags()
     const QString label = QString::fromUtf8("%1%2 — %3 option groups")
                               .arg(QFileInfo(m_serverBinary).fileName(), buildTag)
                               .arg(options.size());
-    FlagsBrowserDialog dlg(options, label, this);
+    // 5.7.2: multi-select picker seeded with the current Extra CLI flags; the
+    // result replaces them (chips and the text field stay in sync).
+    FlagsBrowserDialog dlg(options, label, this, tuning::splitExtraCliFlags(m_leExtra->text()), focusFlag);
     if (dlg.exec() != QDialog::Accepted)
         return;
-    const QStringList chosen = dlg.selectedTokens();
-    if (chosen.isEmpty())
-        return;
-    m_leExtra->setText(tuning::formatExtraCliFlags(tuning::splitExtraCliFlags(m_leExtra->text()) + chosen));
+    m_leExtra->setText(tuning::formatExtraCliFlags(dlg.selectedTokens()));
 }
 
 void ExpertPanel::resetToAuto()

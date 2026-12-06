@@ -112,6 +112,25 @@ MODELS["moe-spans-tied"] = dict(name="Qwen3-30B-A3B-Tied-Q4_K_M", size=17.3, mmp
     **MODELS["moe-spans"]["md"], "__tied_output_embedding__": True})
 MODELS["moe-spans-big"] = dict(name="Qwen3-Coder-80B-A3B-Q4_K_M", size=30.0, md={
     **MODELS["moe30b"]["md"], "__moe_expert_bytes_by_layer__": [int(0.55 * GB)] * 48})
+# 5.7.2: looped Inkling 2 Mini (24 physical blocks -> 48 cache slots) and an all-SWA drafter target
+_INK_PAT = [i % 6 != 5 for i in range(24)]
+MODELS["inkling-loop"] = dict(name="Inkling-2-Mini-IQ3_S", size=40.0, md={
+    "general.architecture": "inkling2_loop", "inkling2_loop.block_count": 24, "inkling2_loop.context_length": 1048576,
+    "inkling2_loop.loop.start": 6, "inkling2_loop.loop.end": 18, "inkling2_loop.loop.count": 3,
+    "inkling2_loop.attention.head_count": 18, "inkling2_loop.attention.head_count_kv": 8,
+    "inkling2_loop.attention.key_length": 128, "inkling2_loop.attention.value_length": 128,
+    "inkling2_loop.embedding_length": 2304, "inkling2_loop.attention.sliding_window": 1024,
+    "inkling2_loop.attention.sliding_window_pattern": _INK_PAT, "inkling2_loop.shortconv.l_cache": 4,
+    "inkling2_loop.expert_count": 64, "inkling2_loop.expert_used_count": 8})
+MODELS["inkling-dense-loop"] = dict(name="Inkling-2-Mini-Dense-Q8_0", size=9.0, md={
+    **{k: v for k, v in MODELS["inkling-loop"]["md"].items() if "expert" not in k}})
+MODELS["swa-mla"] = dict(name="Ling-3.0-flash-Q4_K_M", size=20.0, md={
+    "general.architecture": "bailingmoe3", "bailingmoe3.block_count": 8, "bailingmoe3.context_length": 131072,
+    "bailingmoe3.attention.head_count": 32, "bailingmoe3.attention.head_count_kv": [1, 1, 0, 1] * 2,
+    "bailingmoe3.attention.key_length": 576, "bailingmoe3.attention.value_length": 512,
+    "bailingmoe3.attention.key_length_mla": 192, "bailingmoe3.attention.value_length_mla": 128,
+    "bailingmoe3.attention.sliding_window": 4096,
+    "bailingmoe3.attention.sliding_window_pattern": [False, True, True, True] * 2, "bailingmoe3.expert_count": 64})
 DRAFT = dict(name="Llama-3.2-1B-Instruct-Q8_0", size=1.3, md=llama(16, 131072, 2048, 32, 8))
 
 
@@ -145,6 +164,16 @@ SYSTEMS = {
     "dual-cuda-linux": dict(os="Linux", phys=24, log=48, ram=(256.0, 220.0), gpus=[
         gpu(0, "NVIDIA GeForce RTX 3090", "nvidia", 24576, 23500, 0, "CUDA", "CUDA0"),
         gpu(1, "NVIDIA GeForce RTX 4090", "nvidia", 24564, 23800, 1, "CUDA", "CUDA1")]),
+    # 5.7.2: Windows ROCm ignores HIP_VISIBLE_DEVICES order -> explicit --device
+    "dual-hip": dict(phys=16, log=32, ram=(128.0, 100.0), gpus=[
+        gpu(0, "AMD Radeon AI PRO R9700", "amd", 32624, 30900, 0, "ROCm", "ROCm0"),
+        gpu(1, "AMD Radeon RX 9070 XT", "amd", 16304, 14800, 1, "ROCm", "ROCm1")]),
+    "dual-hip-linux": dict(os="Linux", phys=16, log=32, ram=(128.0, 100.0), gpus=[
+        gpu(0, "AMD Radeon AI PRO R9700", "amd", 32624, 30900, 0, "ROCm", "ROCm0"),
+        gpu(1, "AMD Radeon RX 9070 XT", "amd", 16304, 14800, 1, "ROCm", "ROCm1")]),
+    "dual-vk-small-first": dict(phys=16, log=32, ram=(128.0, 100.0), gpus=[
+        gpu(0, "AMD Radeon RX 9070 XT", "amd", 16304, 14800, 0, "Vulkan", "Vulkan0"),
+        gpu(1, "AMD Radeon AI PRO R9700", "amd", 32624, 30900, 1, "Vulkan", "Vulkan1")]),
     "tiny": dict(phys=4, log=4, ram=(8.0, 2.5), gpus=[gpu(0, "NVIDIA GeForce GTX 1650", "nvidia", 4096, 3500)]),
 }
 
@@ -239,6 +268,15 @@ def cases():
              ("dense70b", "matched"), ("moe235b", "fallback"), ("vision12b", "diffusion")),
             ("vk8", "vk12", "vk8-linux", "dual-vk", "dual-cuda", "dual-cuda-linux"), full_variants):
         out.append({"full": True, "model": m, "system": s, "profile": prof, **v})
+    # 5.7.2 cases
+    for m, s, v in itertools.product(
+            ("inkling-loop", "inkling-dense-loop", "swa-mla", "moe30b", "dense8b", "hybrid-mtp", "qwen4exp"),
+            ("dual-hip", "dual-hip-linux", "dual-vk-small-first", "dual-vk", "nv16"),
+            ({}, {"draft": True}, {"target": "throughput"}, {"kw": {"user_ctx": 65536}},
+             {"kw": {"force_cache_k": "q4_0", "force_cache_v": "q4_0"}}, {"full": True},
+             {"full": True, "draft": True})):
+        prof = {"dense8b": "matched", "moe30b": "rope", "hybrid-mtp": "rope", "qwen4exp": "rope"}.get(m, "fallback")
+        out.append({"model": m, "system": s, "profile": prof, **v})
     return out
 
 

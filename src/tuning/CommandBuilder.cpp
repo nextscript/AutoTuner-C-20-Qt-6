@@ -3,6 +3,7 @@
 
 #include "tuning/CommandBuilder.h"
 
+#include "gguf/ModelMetadata.h"
 #include "tuning/CommandAdapt.h"
 #include "tuning/CommandFlags.h"
 #include "tuning/Placement.h"
@@ -260,10 +261,7 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
     const long long draftNMaxForced = config.draftNMax;
     const int draftVal = resolveDraftNMax(profile, draftModel,
                                           draftNMaxForced != 0 ? std::optional<long long>(draftNMaxForced) : std::nullopt);
-    const double draftPMin =
-        (draftModel != nullptr && (draftModel->isDflash2Drafter() || draftModel->isLilicorrDrafter()))
-            ? 0.0
-            : profileDraftPMin(profile);
+    const double draftPMin = resolveDraftPMin(profile, draftModel);
     const bool visionLoaded = model.mmproj.has_value();
     bool visionBlocksExternal = visionLoaded;
     if (visionLoaded && enableSpeculative && draftModel != nullptr) {
@@ -304,7 +302,8 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
         const auto dst = draftModel->drafterSpecType();
         if (config.tensorSplit && !config.tensorSplit->isEmpty() && dst
             && (*dst == QLatin1String("eagle3") || *dst == QLatin1String("dflash") || *dst == QLatin1String("dspark"))
-            && config.ngl > model.nLayers() && model.nLayers() > 0) {
+            && config.ngl > std::max(model.nLayers(), gguf::effectiveLayerCount(model.metadata))
+            && std::max(model.nLayers(), gguf::effectiveLayerCount(model.metadata)) > 0) {
             long long outputDevice = -1;
             const QStringList parts = config.tensorSplit->split(QLatin1Char(','));
             for (qsizetype i = 0; i < parts.size(); ++i) {
@@ -320,7 +319,12 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
                                         "places it outside the budgeted draft GPU. Use a single GPU or a runtime with "
                                         "verified device reordering.");
         }
-        if (config.draftDevice && !config.draftDevice->isEmpty())
+        // 5.7.2: single-GPU DSpark shares embeddings and the LM head with the
+        // target, so -devd is omitted without a tensor split; multi-GPU plans
+        // keep the pin to the shared output GPU.
+        const bool hasSplit = config.tensorSplit && !config.tensorSplit->isEmpty();
+        if (config.draftDevice && !config.draftDevice->isEmpty()
+            && !(externalSpecType == QStringLiteral("dspark") && !hasSplit))
             cmd << QStringLiteral("--spec-draft-device") << *config.draftDevice;
         else if (config.tensorSplit && !config.tensorSplit->isEmpty())
             throw CommandBuildError("Cannot pin the external drafter to its budgeted GPU: the multi-GPU plan has no "
@@ -374,6 +378,8 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
         if (config.moeHostCacheSupported && config.moeHostCacheMib > 0)
             cmd << QStringLiteral("--moe-cache-host-mib") << QString::number(config.moeHostCacheMib);
     }
+    if (config.deviceOrder && !config.deviceOrder->isEmpty())
+        cmd << QStringLiteral("--device") << *config.deviceOrder;
     if (config.tensorSplit && !config.tensorSplit->isEmpty())
         cmd << QStringLiteral("--tensor-split") << *config.tensorSplit;
     if (config.mainGpu)

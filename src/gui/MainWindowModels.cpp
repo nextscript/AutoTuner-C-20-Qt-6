@@ -1395,10 +1395,13 @@ void MainWindow::populateDraftCombo(gguf::ModelEntry &entry, const Json &ov)
                                  : QString();
         const QFileInfo fi(c);
         QString kind;
+        // 5.7.2: after a complete tensor scan only markov_w1.weight counts, not the file name.
+        const bool dsparkFound = md.contains("__dspark_scan__") && md["__dspark_scan__"] == "found";
+        const bool scanComplete = md.contains("__tensor_scan_complete__") && py::truthy(md["__tensor_scan_complete__"]);
         const bool isDspark = arch == QLatin1String("dspark")
                               || (arch == QLatin1String("dflash")
-                                  && ((md.contains("__dspark_scan__") && md["__dspark_scan__"] == "found")
-                                      || dsparkRe.match(fi.fileName()).hasMatch()));
+                                  && (scanComplete ? dsparkFound
+                                                   : (dsparkFound || dsparkRe.match(fi.fileName()).hasMatch())));
         if (isDspark)
             kind = QStringLiteral("  [DSpark]");
         else if (arch == QLatin1String("dflash"))

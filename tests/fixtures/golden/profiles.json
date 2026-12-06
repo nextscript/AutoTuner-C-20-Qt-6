@@ -3142,11 +3142,11 @@
    "extra_args": [
     "--jinja"
    ],
-   "notes": "Thinking Machines Inkling 2 and Inkling 2 Mini: multimodal hybrid MoE models with 1,048,576 context and DSpark / DFlash2 speculative drafts. Inkling 2 (inkling2, text + inkling2v vision) needs llama.cpp b12406+ (b12455+ for the Inkling chat parser); looped Inkling 2 Mini (inkling2_loop) needs b12600+ (PR #32694), with Inkling 2 DSpark from b12720+ (PR #32218), Inkling 2 Mini DFlash2 from b12785+ (PR #33073), and Flash Attention indexed/compact bias on HIP (b12801, PR #33063) and Vulkan (b12809, PR #32898) — live-verified end-to-end with mmproj + DSpark on b12811. Early pre-PR Inkling 2 Mini GGUFs written as inkling2 with inkling2.num_loops do not load on mainline and are refused with a clear message. Sampling follows the shipped GGUF defaults (temperature 1.0, top-p 1.0, top-k 0, min-p 0.0).\n",
+   "notes": "Thinking Machines Inkling 2 and Inkling 2 Mini: multimodal hybrid MoE models with 1,048,576 context and DSpark / DFlash2 speculative drafts. Inkling 2 (inkling2, text + inkling2v vision) needs llama.cpp b12406+ (b12455+ for the Inkling chat parser); looped Inkling 2 Mini (inkling2_loop) needs b12600+ (PR #32694), expanding its 24 physical blocks (core [6,18) x3 passes) to 48 cache slots (8 full-attention + 40 SWA + 48 shortconv). Inkling 2 DSpark requires b12720+ (PR #32218), --spec-draft-p-min 0 (no confidence head: dflash.has_confidence_head=false), and draft_max 2..3 (Unsloth recommendation; default 3). Inkling 2 Mini DFlash2 needs b12785+ (PR #33073), and Flash Attention indexed/compact bias landed on HIP (b12801, PR #33063) and Vulkan (b12809, PR #32898). Early pre-PR Inkling 2 Mini GGUFs written as inkling2 with inkling2.num_loops do not load on mainline and are refused with a clear message. Sampling follows the shipped GGUF defaults (temperature 1.0, top-p 1.0, top-k 0, min-p 0.0).\n",
    "source_file": "inkling-2.yaml",
    "server_binary": null,
-   "draft_max": 16,
-   "draft_p_min": 0.75,
+   "draft_max": 3,
+   "draft_p_min": 0.0,
    "ngram_method": "ngram-mod",
    "ngram_n_match": 24,
    "ngram_n_min": 48,

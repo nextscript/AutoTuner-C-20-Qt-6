@@ -84,6 +84,208 @@ long long gpuPriority(const GpuInfo &g, const QList<std::pair<QString, long long
     return 1;
 }
 
+// _slot_attention_mask (5.7.2): per-cache-slot full-attention mask, or nullopt.
+std::optional<std::vector<bool>> slotAttentionMask(const Json &md, long long effLayers)
+{
+    if (!py::truthy(md) || effLayers <= 0)
+        return std::nullopt;
+    const Json *archV = py::get(md, "general.architecture");
+    const QString arch = archV == nullptr ? QString() : py::q(py::strip(py::strOrEmpty(*archV)));
+    if (arch.isEmpty())
+        return std::nullopt;
+    const long long nPhys = gguf::layerCount(md);
+    if (nPhys <= 0)
+        return std::nullopt;
+    auto firstN = [&](const Json &src) {
+        Json out = Json::array();
+        for (long long i = 0; i < std::min<long long>(nPhys, (long long)src.size()); ++i)
+            out.push_back(src[size_t(i)]);
+        return out;
+    };
+
+    const Json *pat = metadataArchValue(md, arch, {QStringLiteral("attention.sliding_window_pattern")});
+    if (pat != nullptr && pat->is_array() && !pat->empty()) {
+        Json list = *pat;
+        if (nPhys > 1 && (long long)list.size() < nPhys) {
+            const Json scalar = list[0];
+            list = Json::array();
+            for (long long i = 0; i < nPhys; ++i)
+                list.push_back(scalar);
+        }
+        const Json expanded = gguf::expandLoopArray(md, firstN(list));
+        if ((long long)expanded.size() == effLayers) {
+            std::vector<bool> mask;
+            for (const auto &v : expanded)
+                mask.push_back(!py::truthy(v));
+            return mask;
+        }
+    }
+    const Json *rec = metadataArchValue(md, arch, {QStringLiteral("attention.recurrent_layers")});
+    if (rec != nullptr && rec->is_array() && (long long)rec->size() >= nPhys) {
+        const Json expanded = gguf::expandLoopArray(md, firstN(*rec));
+        if ((long long)expanded.size() == effLayers) {
+            std::vector<bool> mask;
+            for (const auto &v : expanded)
+                mask.push_back(!py::truthy(v));
+            return mask;
+        }
+    }
+    const Json *kv = metadataArchValue(md, arch, kvHeadCountSuffixes());
+    if (kv != nullptr && kv->is_array() && (long long)kv->size() >= nPhys) {
+        const Json expanded = gguf::expandLoopArray(md, firstN(*kv));
+        if ((long long)expanded.size() == effLayers) {
+            std::vector<long long> ints;
+            for (const auto &v : expanded) {
+                const auto n = py::toInt(v);
+                if (!n) {
+                    ints.clear();
+                    break;
+                }
+                ints.push_back(*n);
+            }
+            const bool anyZero = std::any_of(ints.begin(), ints.end(), [](long long v) { return v == 0; });
+            const bool anyPos = std::any_of(ints.begin(), ints.end(), [](long long v) { return v > 0; });
+            if (!ints.empty() && anyZero && anyPos) {
+                std::vector<bool> mask;
+                for (long long v : ints)
+                    mask.push_back(v > 0);
+                return mask;
+            }
+        }
+    }
+    const long long interval = metadataArchInt(md, arch, {QStringLiteral("full_attention_interval")});
+    if (interval > 1 && effLayers == nPhys) {
+        const long long nextn = std::max<long long>(0, metadataArchInt(md, arch, {QStringLiteral("nextn_predict_layers")}));
+        const long long trunk = std::max<long long>(0, nPhys - nextn);
+        std::vector<bool> mask;
+        for (long long i = 0; i < trunk; ++i)
+            mask.push_back((i + 1) % interval == 0);
+        for (long long i = trunk; i < nPhys; ++i)
+            mask.push_back(true);
+        if (std::find(mask.begin(), mask.end(), true) != mask.end())
+            return mask;
+    }
+    return std::nullopt;
+}
+
+// _compute_slot_layer_gpu_bytes (5.7.2): per-cache-slot GPU byte weights in
+// llama.cpp split order. Looped slots past n_phys share weights (0 bytes) and
+// carry only their own KV / shortconv cache. qwen4exp keeps the uniform
+// per-layer KV/recurrent spread of the native port (local Qwen4 tuning).
+QList<double> computeSlotLayerGpuBytes(const Json &md, long long nPhys, double placementModelSizeGb, bool isMoeCfg,
+                                       std::optional<long long> nCpuMoe, double estimatedKvGb, bool noKvOffload,
+                                       double recurrentStateVramGb, double embeddedMtpKvGb, double lastGpuMtpComputeGb,
+                                       double swaKvGb)
+{
+    long long effLayers = py::truthy(md) ? gguf::effectiveLayerCount(md) : nPhys;
+    if (effLayers <= 0)
+        effLayers = nPhys;
+    if (effLayers <= 0 || nPhys <= 0)
+        return {};
+    const Json *archV = py::get(md, "general.architecture");
+    const QString arch = archV == nullptr ? QString() : py::q(py::strip(py::strOrEmpty(*archV))).toLower();
+    const bool isLooped = effLayers > nPhys;
+    const size_t n = size_t(effLayers);
+
+    std::vector<double> weightSlots(n, 0.0);
+    if (isMoeCfg) {
+        const long long cpuMoeLayers = std::min(nPhys, nCpuMoe.value_or(0));
+        const double sharedGb = placementModelSizeGb * 0.08;
+        const double perLayerExpert = std::max(0.001, (placementModelSizeGb - sharedGb) / double(nPhys));
+        const double lightGb = sharedGb / double(nPhys);
+        for (long long li = 0; li < effLayers; ++li)
+            weightSlots[size_t(li)] = li < nPhys ? lightGb + (li < cpuMoeLayers ? 0.0 : perLayerExpert) : 0.0;
+    } else {
+        const double perLayerW = placementModelSizeGb / double(nPhys);
+        for (long long li = 0; li < effLayers; ++li)
+            weightSlots[size_t(li)] = li < nPhys ? perLayerW : 0.0;
+    }
+
+    std::vector<double> kvSlots(n, 0.0);
+    const double totalKvGb = noKvOffload ? 0.0 : std::max(0.0, estimatedKvGb);
+    long long nextn = (!arch.isEmpty() && embeddedMtpKvGb > 0)
+                          ? std::max<long long>(0, metadataArchInt(md, arch, {QStringLiteral("nextn_predict_layers")}))
+                          : 0;
+    nextn = std::min(nextn, effLayers);
+    const double mtpKvGb = nextn > 0 ? std::min(totalKvGb, std::max(0.0, embeddedMtpKvGb)) : 0.0;
+    const double trunkKvGb = std::max(0.0, totalKvGb - mtpKvGb);
+    const long long trunkEnd = nextn > 0 ? effLayers - nextn : effLayers;
+
+    const auto attnMask = arch == QLatin1String("qwen4exp") ? std::nullopt : slotAttentionMask(md, effLayers);
+    auto spreadUniform = [&](double gb) {
+        if (trunkEnd > 0) {
+            const double share = gb / double(trunkEnd);
+            for (long long i = 0; i < trunkEnd; ++i)
+                kvSlots[size_t(i)] += share;
+        }
+    };
+    if (trunkKvGb > 0) {
+        if (attnMask) {
+            std::vector<long long> idx;
+            for (long long i = 0; i < trunkEnd; ++i)
+                if ((*attnMask)[size_t(i)])
+                    idx.push_back(i);
+            if (!idx.empty()) {
+                const double share = trunkKvGb / double(idx.size());
+                for (long long i : idx)
+                    kvSlots[size_t(i)] += share;
+            } else {
+                spreadUniform(trunkKvGb);
+            }
+        } else {
+            spreadUniform(trunkKvGb);
+        }
+    }
+    if (mtpKvGb > 0 && nextn > 0) {
+        const double share = mtpKvGb / double(nextn);
+        for (long long i = effLayers - nextn; i < effLayers; ++i)
+            kvSlots[size_t(i)] += share;
+    }
+    if (isLooped && swaKvGb > 0 && !noKvOffload && attnMask) {
+        std::vector<size_t> swaIdx;
+        for (size_t i = 0; i < attnMask->size(); ++i)
+            if (!(*attnMask)[i])
+                swaIdx.push_back(i);
+        if (!swaIdx.empty()) {
+            const double share = swaKvGb / double(swaIdx.size());
+            for (size_t i : swaIdx)
+                kvSlots[i] += share;
+        }
+    }
+
+    std::vector<double> recSlots(n, 0.0);
+    const double recGb = std::max(0.0, recurrentStateVramGb);
+    if (recGb > 0) {
+        static const QSet<QString> allLayerRec = {QStringLiteral("inkling2"), QStringLiteral("inkling2_loop"),
+                                                  QStringLiteral("falcon_h1"), QStringLiteral("falcon-h1"),
+                                                  QStringLiteral("zaya1")};
+        std::vector<size_t> recIdx;
+        if (!allLayerRec.contains(arch) && attnMask)
+            for (size_t i = 0; i < attnMask->size(); ++i)
+                if (!(*attnMask)[i])
+                    recIdx.push_back(i);
+        if (!recIdx.empty()) {
+            const double share = recGb / double(recIdx.size());
+            for (size_t i : recIdx)
+                recSlots[i] += share;
+        } else {
+            const double share = recGb / double(effLayers);
+            std::fill(recSlots.begin(), recSlots.end(), share);
+        }
+    }
+
+    QList<double> result;
+    for (size_t i = 0; i < n; ++i)
+        result << weightSlots[i] + kvSlots[i] + recSlots[i];
+    if (lastGpuMtpComputeGb > 0) {
+        const long long tail = std::max<long long>(1, nextn);
+        const double share = lastGpuMtpComputeGb / double(tail);
+        for (long long i = effLayers - tail; i < effLayers; ++i)
+            result[qsizetype(i)] += share;
+    }
+    return result;
+}
+
 bool hostIsWindows()
 {
 #ifdef Q_OS_WIN
@@ -698,7 +900,18 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
                                                                             : QStringLiteral("turbo");
     }
 
-    const double actualPerTokMb = baseKMb * kvQuantFactor(cacheK) + baseVMb * kvQuantFactor(cacheV);
+    // 5.7.2: embedded draft-mtp allocates its NextN KV (and QSA indexer) cache
+    // in F16 even with quantized -ctk/-ctv. qwen4exp is excluded: the native
+    // port keeps its own measured Qwen4 planning unchanged.
+    const bool embeddedMtpActive =
+        draftModel == nullptr && model.hasEmbeddedMtp() && !qwen4expMtpDraftUnusable(model) && !isQwen4exp;
+    const auto [mtpKMb, mtpVMb] =
+        embeddedMtpActive ? embeddedMtpKvPartsMb(model, baseKMb, baseVMb) : std::pair<double, double>{0.0, 0.0};
+    const double fK = kvQuantFactor(cacheK);
+    const double fV = kvQuantFactor(cacheV);
+    double actualKPerTokMb = baseKMb * fK + mtpKMb * std::max(0.0, 1.0 - fK);
+    const double actualVPerTokMb = baseVMb * fV + mtpVMb * std::max(0.0, 1.0 - fV);
+    const double actualPerTokMb = actualKPerTokMb + actualVPerTokMb;
     long long maxFitCtx = 0;
     std::optional<long long> pinClampedToBudget;
     const double kvBudgetPerSlotGb = kvBudgetGb / double(nParallel);
@@ -798,11 +1011,14 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
                 cacheK = candidate.first;
                 cacheV = candidate.second;
                 actualPerTok = candidatePerTok;
+                actualKPerTokMb = baseKMb * kvQuantFactor(candidate.first);
             }
         }
     }
 
     const double estimatedKvGb = (double(ctx) * actualPerTok * double(nParallel)) / 1024;
+    const double embeddedMtpKvGb =
+        (embeddedMtpActive && !noKvOffload) ? double(ctx) * (mtpKMb + mtpVMb) * double(nParallel) / 1024.0 : 0.0;
 
     // ---- (3b) VRAM Overcommit Warning
     std::optional<QString> warning;
@@ -939,6 +1155,8 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     // ---- (4d) Multi-GPU placement & device visibility.
     std::optional<QString> tensorSplit;
     std::optional<long long> mainGpu;
+    std::optional<QString> deviceOrder;
+    bool deviceOrderKeepsOriginalNames = false;
     std::optional<QString> mmprojDevice;
     std::optional<QString> draftDevice;
     TunedConfig cfg; // env_overrides collected here (insertion ordered)
@@ -1022,16 +1240,13 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
                 totalCap += c;
 
             QList<double> layerGpuBytes;
-            if (isMoeCfg && nLayers > 0) {
-                const long long cpuMoeLayers = std::min(nLayers, nCpuMoe.value_or(0));
-                const double sharedGb = placementModelSizeGb * 0.08;
-                const double perLayerExpert = std::max(0.001, (placementModelSizeGb - sharedGb) / double(nLayers));
-                const double lightGb = sharedGb / double(nLayers);
-                const double kvLayerGb = noKvOffload ? 0.0 : std::max(0.0, estimatedKvGb) / double(nLayers);
-                const double recurrentLayerGb = std::max(0.0, recurrentStateVramGb) / double(nLayers);
-                for (long long li = 0; li < nLayers; ++li)
-                    layerGpuBytes << lightGb + kvLayerGb + recurrentLayerGb
-                                         + (li < cpuMoeLayers ? 0.0 : perLayerExpert);
+            const bool hasLoopSlots = gguf::loopParams(model.metadata).has_value();
+            if ((isMoeCfg || hasLoopSlots) && nLayers > 0) {
+                const double swaGb =
+                    hasLoopSlots ? swaKvCacheGbFromMetadata(model.metadata, cacheK, cacheV, nParallel, ubatch) : 0.0;
+                layerGpuBytes = computeSlotLayerGpuBytes(model.metadata, nLayers, placementModelSizeGb, isMoeCfg,
+                                                         nCpuMoe, estimatedKvGb, noKvOffload, recurrentStateVramGb,
+                                                         embeddedMtpKvGb, 0.0, swaGb);
             }
 
             QList<double> weights;
@@ -1090,24 +1305,55 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
                     orderedBackends.insert(system.gpus[gi].runtimeBackend.value_or(QString()).trimmed().toLower());
                 static const QSet<QString> kTailBackends{QStringLiteral("vulkan"), QStringLiteral("cuda"),
                                                          QStringLiteral("hip"), QStringLiteral("rocm")};
+                const QList<int> ascOrder = idxOrder;
+                bool reordered = false;
                 if (draftModel != nullptr && orderedBackends.size() == 1 && kTailBackends.contains(*orderedBackends.begin())) {
                     const int primaryIndexInOrdered = int(ordered.indexOf(primaryPos));
-                    idxOrder.removeOne(primaryIndexInOrdered);
-                    idxOrder.append(primaryIndexInOrdered);
+                    if (idxOrder.last() != primaryIndexInOrdered) {
+                        idxOrder.removeOne(primaryIndexInOrdered);
+                        idxOrder.append(primaryIndexInOrdered);
+                        reordered = true;
+                    }
                 }
-                QList<GpuInfo> visibleGpus;
-                QList<int> visibleIndices;
-                for (int i : idxOrder) {
-                    visibleGpus << system.gpus[ordered[i]];
-                    visibleIndices << *system.gpus[ordered[i]].hipIndex;
+                // 5.7.2: Windows ROCm/HIP 7.2 ignores the order of HIP_VISIBLE_DEVICES=1,0.
+                // Keep the selector ascending and reorder with --device ROCm1,ROCm0.
+                const bool hipOnly = std::all_of(orderedBackends.begin(), orderedBackends.end(), [](const QString &b) {
+                    return b == QLatin1String("hip") || b == QLatin1String("rocm");
+                });
+                bool remapped = false;
+                if (reordered && isWindows && hipOnly) {
+                    QList<GpuInfo> ascGpus;
+                    QList<int> ascIndices;
+                    for (int i : ascOrder) {
+                        ascGpus << system.gpus[ordered[i]];
+                        ascIndices << *system.gpus[ordered[i]].hipIndex;
+                    }
+                    const auto [selectors, rm] = visibilityEnvForGpus(ascGpus, ascIndices);
+                    remapped = rm;
+                    for (const auto &[k, v] : selectors)
+                        cfg.setEnv(k, v);
+                    QStringList devices;
+                    for (int i : idxOrder)
+                        devices << system.gpus[ordered[i]].runtimeBackend.value_or(QString()).trimmed()
+                                       + QString::number(*system.gpus[ordered[i]].hipIndex);
+                    deviceOrder = devices.join(QLatin1Char(','));
+                    deviceOrderKeepsOriginalNames = true;
+                } else {
+                    QList<GpuInfo> visibleGpus;
+                    QList<int> visibleIndices;
+                    for (int i : idxOrder) {
+                        visibleGpus << system.gpus[ordered[i]];
+                        visibleIndices << *system.gpus[ordered[i]].hipIndex;
+                    }
+                    const auto [selectors, rm] = visibilityEnvForGpus(visibleGpus, visibleIndices);
+                    remapped = rm;
+                    for (const auto &[k, v] : selectors)
+                        cfg.setEnv(k, v);
                 }
-                const auto [selectors, remapped] = visibilityEnvForGpus(visibleGpus, visibleIndices);
-                for (const auto &[k, v] : selectors)
-                    cfg.setEnv(k, v);
                 if (!layerGpuBytes.isEmpty()) {
                     QList<double> capsVis;
                     for (int i : idxOrder) {
-                        double c = caps[i];
+                        double c = std::max(0.0, caps[i]);
                         if (ordered[i] == primaryPos)
                             c = std::max(0.0, c - primaryReservedOnly);
                         capsVis << c;
@@ -1120,12 +1366,13 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
                     tensorSplit = parts.join(QLatin1Char(','));
                 }
                 const int primaryVisiblePos = int(idxOrder.indexOf(int(ordered.indexOf(primaryPos))));
-                mainGpu = remapped ? (long long)primaryVisiblePos : (long long)*system.gpus[primaryPos].hipIndex;
+                mainGpu = (remapped || deviceOrderKeepsOriginalNames) ? (long long)primaryVisiblePos
+                                                                      : (long long)*system.gpus[primaryPos].hipIndex;
             } else {
                 if (!layerGpuBytes.isEmpty()) {
                     QList<double> capsPos;
                     for (int gi = 0; gi < nGpus; ++gi) {
-                        double c = gpuUsableCapGb(system.gpus[gi], gi == primaryPos);
+                        double c = std::max(0.0, gpuUsableCapGb(system.gpus[gi], gi == primaryPos));
                         if (gi == primaryPos)
                             c = std::max(0.0, c - primaryReservedOnly);
                         capsPos << c;
@@ -1150,7 +1397,9 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
         const GpuInfo &pg = system.gpus[*primaryGpu];
         std::optional<QString> primaryDevice;
         const QString backend = pg.runtimeBackend.value_or(QString()).trimmed();
-        if (mainGpu && backendRe.match(backend).hasMatch()) {
+        if (deviceOrderKeepsOriginalNames && pg.hipIndex && backendRe.match(backend).hasMatch()) {
+            primaryDevice = backend + QString::number(*pg.hipIndex); // --device keeps original ordinals
+        } else if (mainGpu && backendRe.match(backend).hasMatch()) {
             primaryDevice = backend + QString::number(*mainGpu);
         } else if (cfg.envOverrides.isEmpty()) {
             const QString runtimeDevice = pg.runtimeDevice.value_or(QString()).trimmed();
@@ -1266,6 +1515,7 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     cfg.numa = numa;
     cfg.tensorSplit = tensorSplit;
     cfg.mainGpu = mainGpu;
+    cfg.deviceOrder = deviceOrder;
     cfg.mmprojDevice = mmprojDevice;
     cfg.draftDevice = draftDevice;
     cfg.nCpuMoe = nCpuMoe;
@@ -1291,7 +1541,7 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     cfg.batchVramOverheadGb = moeBatchVramReserveGb;
     cfg.kvVramGb = kvVramGb;
     cfg.kvRamGb = kvRamGb;
-    cfg.kvKeyFraction = actualPerTok > 0 ? baseKMb * kvQuantFactor(cacheK) / actualPerTok : 0.5;
+    cfg.kvKeyFraction = actualPerTok > 0 ? actualKPerTokMb / actualPerTok : 0.5;
     cfg.recurrentStateVramGb = recurrentStateVramGb;
     cfg.recurrentStateRamGb = recurrentStateRamGb;
     cfg.kvQuantStrategy = kvQuantStrategy;

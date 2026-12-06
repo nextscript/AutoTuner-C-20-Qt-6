@@ -32,9 +32,9 @@ constexpr int kFixedNextnBuild = 10749;
 constexpr int kNemotronLatentMtpBuild = 11025;
 constexpr int kMinQwen4expMtpBuild = 11330;
 // Legacy qwen4exp preview MTP (Qwen3.8-Flash-Next, tokenizer.ggml.pre != "qwen4") still aborts with
-// GGML_ASSERT(buffer) at draft context init through b12977 (v1.1.1). Official Qwen4 GGUFs
+// GGML_ASSERT(buffer) at draft context init through b13007. Official Qwen4 GGUFs
 // (tokenizer.ggml.pre == "qwen4") were live-verified on b12977 and keep embedded draft-mtp.
-constexpr int kQwen4expMtpHeadVerifiedBuild = 12977;
+constexpr int kQwen4expMtpHeadVerifiedBuild = 13007;
 // Official Qwen4 on the shared qwen4exp loader incl. dense FFN layers (n_expert == 0): b12969 (PR #33626).
 constexpr int kMinQwen4Build = 12969;
 constexpr int kMinMainlinePrismHadamardBuild = 11556;
@@ -55,8 +55,8 @@ constexpr int kMinInkling2DsparkBuild = 12720;
 // Inkling 2 Mini DFlash2 drafters with dflash.selector_softcap_after_correction: b12785 (PR #33073).
 constexpr int kMinInkling2Dflash2Build = 12785;
 // Multi-stream DFlash drafters (dflash.target_hidden_size != embedding_length): mainline dflash.cpp
-// ignores target_hidden_size and aborts on fc.weight (reproduced through b12977 / v1.1.1).
-constexpr int kDflashTargetHiddenSizeVerifiedBuild = 12977;
+// ignores target_hidden_size and aborts on fc.weight (reproduced through b13007).
+constexpr int kDflashTargetHiddenSizeVerifiedBuild = 13007;
 constexpr int kMinGemmaDflashBuild = 11132;
 constexpr int kMinMimo2MtpSidecarBuild = 11195;
 constexpr int kMinLing3VlBuild = 11156;
@@ -929,6 +929,47 @@ double profileDraftPMin(const profiles::ModelProfile &profile)
     return v;
 }
 
+namespace {
+// _metadata_bool (5.7.2)
+bool metadataBool(const Json &md, const char *key, bool fallback)
+{
+    const Json *raw = py::get(md, key);
+    if (raw == nullptr || raw->is_null())
+        return fallback;
+    if (raw->is_boolean())
+        return raw->get<bool>();
+    if (raw->is_number())
+        return py::truthy(*raw);
+    if (raw->is_string()) {
+        const std::string low = py::lower(py::strip(raw->get<std::string>()));
+        if (low == "true" || low == "1" || low == "yes" || low == "on")
+            return true;
+        if (low == "false" || low == "0" || low == "no" || low == "off")
+            return false;
+    }
+    return fallback;
+}
+} // namespace
+
+bool dsparkLacksConfidenceHead(const gguf::ModelEntry *draftModel)
+{
+    if (draftModel == nullptr || draftModel->drafterSpecType() != QStringLiteral("dspark"))
+        return false;
+    const Json &md = draftModel->metadata;
+    const Json *v = py::get(md, "dflash.has_confidence_head");
+    if (v == nullptr || v->is_null())
+        return false;
+    return !metadataBool(md, "dflash.has_confidence_head", true);
+}
+
+double resolveDraftPMin(const profiles::ModelProfile &profile, const gguf::ModelEntry *draftModel)
+{
+    if (draftModel != nullptr
+        && (draftModel->isDflash2Drafter() || draftModel->isLilicorrDrafter() || dsparkLacksConfidenceHead(draftModel)))
+        return 0.0;
+    return profileDraftPMin(profile);
+}
+
 int resolveDraftNMax(const profiles::ModelProfile &profile, const gguf::ModelEntry *draftModel,
                      std::optional<long long> forced)
 {
@@ -938,6 +979,22 @@ int resolveDraftNMax(const profiles::ModelProfile &profile, const gguf::ModelEnt
         const long long block = py::intOr(draftModel->metadata, "dflash.block_size", 0).value_or(0);
         if (block > 1)
             return int(block - 1);
+    }
+    // 5.7.2: DSpark caps at block_size (sample_from_anchor) or block_size - 1;
+    // anchorless Markov heads default to 3 when the profile kept the generic 16.
+    if (draftModel != nullptr && draftModel->drafterSpecType() == QStringLiteral("dspark")) {
+        const Json &md = draftModel->metadata;
+        long long base = std::max<long long>(1, profile.draftMax != 0 ? profile.draftMax : 2);
+        const bool sampleFromAnchor = metadataBool(md, "dflash.sample_from_anchor", false);
+        const bool hasMarkov = metadataBool(md, "dflash.has_markov_context", false);
+        if (base == 16 && hasMarkov && (dsparkLacksConfidenceHead(draftModel) || !sampleFromAnchor))
+            base = 3;
+        const long long block = py::intOr(draftModel->metadata, "dflash.block_size", 0).value_or(0);
+        if (block > 1) {
+            const long long cap = sampleFromAnchor ? block : block - 1;
+            return int(std::max<long long>(1, std::min(base, cap)));
+        }
+        return int(base);
     }
     return int(std::max<long long>(1, profile.draftMax != 0 ? profile.draftMax : 2));
 }

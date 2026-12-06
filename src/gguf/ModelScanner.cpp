@@ -619,9 +619,11 @@ QList<ModelEntry> scanModels(const QString &rootIn, const ScanOptions &options)
             const Json primaryMd = metadataByPath.value(part1, Json::object());
             const bool declaresNextn = declaresNextnPositive(primaryMd);
             const std::string arch = py::lower(architectureOf(primaryMd));
-            bool lazyTable = arch == "qwen4exp" || arch == "gemma4";
+            // b13007 TENSOR_READ_LAZY architectures plus PLE / engram keys (5.7.2).
+            bool lazyTable = arch == "qwen4exp" || arch == "gemma4" || arch == "deepseek41" || arch == "hy_v4_flash";
             for (auto it = primaryMd.begin(); !lazyTable && it != primaryMd.end(); ++it)
-                if (py::endsWith(it.key(), ".embedding_length_per_layer_input"))
+                if (py::endsWith(it.key(), ".embedding_length_per_layer_input")
+                    || it.key().find(".ple.") != std::string::npos || it.key().find(".engram.") != std::string::npos)
                     lazyTable = true;
             if (declaresNextn || lazyTable)
                 for (const QString &p : g.parts)

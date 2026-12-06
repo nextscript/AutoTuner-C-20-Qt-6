@@ -130,6 +130,7 @@ if(AUTOTUNER_BUILD_GUI)
     gui/MainWindowExpert.cpp
     gui/ExpertPanel.cpp
     gui/FlagsBrowserDialog.cpp
+    gui/FlowLayout.cpp
     gui/MainWindowControl.cpp
     gui/MainWindowAppearance.cpp
     gui/ThemeEditorDialog.cpp

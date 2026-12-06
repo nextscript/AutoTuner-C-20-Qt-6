@@ -281,6 +281,114 @@ private slots:
         QTest::qWait(400);
         QCOMPARE(saveSpy.size(), 0);
     }
+
+    // 5.7.2 helpers: grouping/flattening Extra CLI tokens and enum choices.
+    void extraFlagEntryHelpers()
+    {
+        const QStringList toks{QStringLiteral("--reasoning"), QStringLiteral("off"), QStringLiteral("--no-webui"),
+                               QStringLiteral("--ctx-size=4096"), QStringLiteral("--control-vector-layer-range"),
+                               QStringLiteral("2"), QStringLiteral("7"), QStringLiteral("stray")};
+        const auto entries = groupExtraCliFlagEntries(toks);
+        QCOMPARE(entries.size(), 5);
+        QCOMPARE(entries[0], FlagEntry(QStringLiteral("--reasoning"), {QStringLiteral("off")}));
+        QCOMPARE(entries[1], FlagEntry(QStringLiteral("--no-webui"), {}));
+        QCOMPARE(entries[2], FlagEntry(QStringLiteral("--ctx-size"), {QStringLiteral("4096")}));
+        QCOMPARE(entries[3].second, QStringList({QStringLiteral("2"), QStringLiteral("7")}));
+        QCOMPARE(entries[4], FlagEntry(QString(), {QStringLiteral("stray")}));
+        QCOMPARE(flattenExtraCliFlagEntries(entries).size(), toks.size() + 1); // --ctx-size=4096 -> 2 tokens
+
+        tuning::ServerHelpOption opt;
+        opt.flags = {QStringLiteral("--reasoning")};
+        opt.valueHint = QStringLiteral("[on|off|auto]");
+        QCOMPARE(extractOptionChoices(opt),
+                 QStringList({QStringLiteral("on"), QStringLiteral("off"), QStringLiteral("auto")}));
+        opt.valueHint = QStringLiteral("N");
+        opt.description = QStringLiteral("number of threads");
+        QVERIFY(extractOptionChoices(opt).isEmpty());
+        opt.valueHint = QStringLiteral("TYPE");
+        opt.description = QStringLiteral("KV cache type (allowed values: f16, q8_0, q4_0)");
+        QCOMPARE(extractOptionChoices(opt).size(), 3);
+    }
+
+    // Multi-select browser: seeded from current tokens, checkbox toggles,
+    // enum pills, unknown flags preserved, "Apply flags" returns the full list.
+    void flagsBrowserMultiSelect()
+    {
+        const QString help = QStringLiteral("----- common params -----\n\n"
+                                            "-t,    --threads N        number of threads\n"
+                                            "--no-warmup               skip warmup\n"
+                                            "----- server params -----\n"
+                                            "--reasoning [on|off|auto] reasoning mode\n");
+        const auto options = tuning::parseServerHelpOptions(help);
+        FlagsBrowserDialog dlg(options, QStringLiteral("test"), nullptr,
+                               QStringList{QStringLiteral("-t"), QStringLiteral("8"), QStringLiteral("--my-custom"),
+                                           QStringLiteral("x")},
+                               QStringLiteral("--reasoning"));
+        auto *list = dlg.findChild<QListWidget *>();
+        QVERIFY(list);
+        QCOMPARE(list->count(), 3);
+        QCOMPARE(list->item(0)->checkState(), Qt::Checked); // --threads from "-t 8"
+        QCOMPARE(list->currentRow(), 2);                     // focus_flag
+        QPushButton *offPill = nullptr;
+        QPushButton *apply = nullptr;
+        for (QPushButton *b : dlg.findChildren<QPushButton *>()) {
+            if (b->text() == QLatin1String("off"))
+                offPill = b;
+            if (b->text().startsWith(QLatin1String("Apply flags")))
+                apply = b;
+        }
+        QVERIFY(offPill && apply);
+        offPill->click();
+        QCOMPARE(list->item(2)->checkState(), Qt::Checked);
+        list->item(1)->setCheckState(Qt::Checked); // --no-warmup
+        list->item(0)->setCheckState(Qt::Unchecked);
+        QCOMPARE(apply->text(), QStringLiteral("Apply flags (3)"));
+        apply->click();
+        QCOMPARE(dlg.result(), int(QDialog::Accepted));
+        QCOMPARE(dlg.selectedTokens(),
+                 QStringList({QStringLiteral("--my-custom"), QStringLiteral("x"), QStringLiteral("--reasoning"),
+                              QStringLiteral("off"), QStringLiteral("--no-warmup")}));
+    }
+
+    // Expert panel chips: quick pills toggle tokens, × removes, badge counts.
+    void extraFlagChipsAndPills()
+    {
+        ExpertPanel p;
+        QPushButton *pill = nullptr;
+        QPushButton *browse = nullptr;
+        QPushButton *clear = nullptr;
+        for (QPushButton *b : p.findChildren<QPushButton *>()) {
+            if (b->objectName() == QLatin1String("extraFlagPreset") && b->text() == QLatin1String("--reasoning off"))
+                pill = b;
+            if (b->text().startsWith(QString::fromUtf8("Browse flags…")))
+                browse = b;
+            if (b->text() == QLatin1String("Clear"))
+                clear = b;
+        }
+        QVERIFY(pill && browse && clear);
+        QVERIFY(!clear->isEnabled());
+        QLineEdit *extra = nullptr;
+        for (QLineEdit *le : p.findChildren<QLineEdit *>())
+            if (le->placeholderText().contains(QLatin1String("chat-template-kwargs")))
+                extra = le;
+        QVERIFY(extra);
+        extra->setText(QStringLiteral("--no-webui"));
+        pill->click();
+        QCOMPARE(extra->text(), QStringLiteral("--no-webui --reasoning off"));
+        QCOMPARE(browse->text(), QString::fromUtf8("Browse flags… (2)"));
+        QVERIFY(clear->isEnabled());
+        QPushButton *removeFirst = nullptr;
+        for (QPushButton *b : p.findChildren<QPushButton *>())
+            if (b->objectName() == QLatin1String("flagChipRemove") && !removeFirst)
+                removeFirst = b;
+        QVERIFY(removeFirst);
+        removeFirst->click();
+        QCOMPARE(extra->text(), QStringLiteral("--reasoning off"));
+        QVERIFY(pill->isChecked());
+        pill->click();
+        QCOMPARE(extra->text(), QString());
+        QVERIFY(!clear->isEnabled());
+    }
 };
 
 int main(int argc, char **argv)

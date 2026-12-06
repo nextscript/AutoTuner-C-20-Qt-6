@@ -60,6 +60,9 @@ bool isMellumMtpSidecar(const gguf::ModelEntry *draftModel);
 bool isMimo2MtpSidecar(const gguf::ModelEntry *draftModel);
 bool isQwen4expMtpSidecar(const gguf::ModelEntry *draftModel);
 double profileDraftPMin(const profiles::ModelProfile &profile);
+// dspark_lacks_confidence_head / resolve_draft_p_min (5.7.2)
+bool dsparkLacksConfidenceHead(const gguf::ModelEntry *draftModel);
+double resolveDraftPMin(const profiles::ModelProfile &profile, const gguf::ModelEntry *draftModel = nullptr);
 int resolveDraftNMax(const profiles::ModelProfile &profile, const gguf::ModelEntry *draftModel = nullptr,
                      std::optional<long long> forced = std::nullopt);
 

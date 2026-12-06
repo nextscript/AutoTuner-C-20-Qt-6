@@ -116362,6 +116362,7 @@
   "numa": null,
   "tensor_split": null,
   "main_gpu": null,
+  "device_order": null,
   "mmproj_device": null,
   "draft_device": null,
   "n_cpu_moe": null,

@@ -92,7 +92,11 @@ private:
     void emitStateChanged();
     void updateMoeCacheWidgets();
     static void setComboItems(QComboBox *combo, const QStringList &items);
-    void browseServerFlags();
+    void browseServerFlags(const QString &focusFlag = {});
+    // 5.7.2: active Extra CLI flag chips, count badge, Clear button, quick pills.
+    void syncExtraFlagChips();
+    void removeExtraFlagEntry(int entryIndex);
+    void toggleExtraFlagPreset(const QStringList &presetTokens, bool checked);
 
     RecomputeFn m_recompute;
     Json m_userPins = Json::object();
@@ -160,6 +164,12 @@ private:
     QCheckBox *m_chkReasoningPreserve = nullptr;
     QLineEdit *m_leExtra = nullptr;
     QPushButton *m_btnBrowseFlags = nullptr;
+    QPushButton *m_btnClearFlags = nullptr;
+    QLabel *m_extraChipsEmpty = nullptr;
+    QWidget *m_extraChipsWrap = nullptr;
+    class FlowLayout *m_extraChipsFlow = nullptr;
+    QList<QPair<QStringList, QPushButton *>> m_extraPresetButtons;
+    bool m_syncingExtraChips = false;
     QString m_serverBinary;
     std::optional<int> m_serverBuild;
 };

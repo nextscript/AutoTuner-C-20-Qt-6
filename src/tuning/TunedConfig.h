@@ -35,6 +35,8 @@ struct TunedConfig {
     std::optional<QString> numa;
     std::optional<QString> tensorSplit;
     std::optional<long long> mainGpu;
+    // Explicit --device list (5.7.2): Windows ROCm ignores HIP_VISIBLE_DEVICES order.
+    std::optional<QString> deviceOrder;
     std::optional<QString> mmprojDevice;
     std::optional<QString> draftDevice;
     std::optional<long long> nCpuMoe;

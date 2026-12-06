@@ -865,7 +865,7 @@
    "runtime": 0,
    "result": [
     true,
-    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
+    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
     null
    ]
   },
@@ -2296,7 +2296,7 @@
    "runtime": 3,
    "result": [
     true,
-    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
+    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
     11400
    ]
   },
@@ -2773,7 +2773,7 @@
    "runtime": 4,
    "result": [
     true,
-    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
+    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
     12187
    ]
   },
@@ -3250,7 +3250,7 @@
    "runtime": 5,
    "result": [
     true,
-    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
+    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
     12719
    ]
   },
@@ -3727,7 +3727,7 @@
    "runtime": 6,
    "result": [
     true,
-    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
+    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
     12784
    ]
   },
@@ -4204,7 +4204,7 @@
    "runtime": 7,
    "result": [
     true,
-    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
+    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
     12811
    ]
   },
@@ -4681,7 +4681,7 @@
    "runtime": 8,
    "result": [
     true,
-    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
+    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
     12937
    ]
   },
@@ -5158,7 +5158,7 @@
    "runtime": 9,
    "result": [
     true,
-    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
+    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
     12968
    ]
   },
@@ -5635,7 +5635,7 @@
    "runtime": 10,
    "result": [
     true,
-    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
+    "Qwen3.8-Flash-Next-MTP: the embedded qwen4exp MTP head is not used. llama.cpp aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan); the model runs without MTP and n-gram speculation stays available.",
     12977
    ]
   },
@@ -7126,7 +7126,7 @@
    "runtime": 1,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     10745
    ]
   },
@@ -7136,7 +7136,7 @@
    "runtime": 1,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     10745
    ]
   },
@@ -7146,7 +7146,7 @@
    "runtime": 1,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     10745
    ]
   },
@@ -7246,7 +7246,7 @@
    "runtime": 1,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     10745
    ]
   },
@@ -7256,7 +7256,7 @@
    "runtime": 1,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     10745
    ]
   },
@@ -7266,7 +7266,7 @@
    "runtime": 1,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     10745
    ]
   },
@@ -7806,7 +7806,7 @@
    "runtime": 2,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11000
    ]
   },
@@ -7816,7 +7816,7 @@
    "runtime": 2,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11000
    ]
   },
@@ -7826,7 +7826,7 @@
    "runtime": 2,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11000
    ]
   },
@@ -7926,7 +7926,7 @@
    "runtime": 2,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11000
    ]
   },
@@ -7936,7 +7936,7 @@
    "runtime": 2,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11000
    ]
   },
@@ -7946,7 +7946,7 @@
    "runtime": 2,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11000
    ]
   },
@@ -8166,7 +8166,7 @@
    "runtime": 3,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b11400 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b11400 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     11400
    ]
   },
@@ -8176,7 +8176,7 @@
    "runtime": 3,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b11400 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b11400 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     11400
    ]
   },
@@ -8186,7 +8186,7 @@
    "runtime": 3,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b11400 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b11400 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     11400
    ]
   },
@@ -8196,7 +8196,7 @@
    "runtime": 3,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b11400 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b11400 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     11400
    ]
   },
@@ -8486,7 +8486,7 @@
    "runtime": 3,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11400
    ]
   },
@@ -8496,7 +8496,7 @@
    "runtime": 3,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11400
    ]
   },
@@ -8506,7 +8506,7 @@
    "runtime": 3,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11400
    ]
   },
@@ -8516,7 +8516,7 @@
    "runtime": 3,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11400
    ]
   },
@@ -8606,7 +8606,7 @@
    "runtime": 3,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11400
    ]
   },
@@ -8616,7 +8616,7 @@
    "runtime": 3,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11400
    ]
   },
@@ -8626,7 +8626,7 @@
    "runtime": 3,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11400
    ]
   },
@@ -8636,7 +8636,7 @@
    "runtime": 3,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     11400
    ]
   },
@@ -8846,7 +8846,7 @@
    "runtime": 4,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12187 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12187 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12187
    ]
   },
@@ -8856,7 +8856,7 @@
    "runtime": 4,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12187 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12187 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12187
    ]
   },
@@ -8866,7 +8866,7 @@
    "runtime": 4,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12187 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12187 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12187
    ]
   },
@@ -9166,7 +9166,7 @@
    "runtime": 4,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12187
    ]
   },
@@ -9176,7 +9176,7 @@
    "runtime": 4,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12187
    ]
   },
@@ -9186,7 +9186,7 @@
    "runtime": 4,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12187
    ]
   },
@@ -9286,7 +9286,7 @@
    "runtime": 4,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12187
    ]
   },
@@ -9296,7 +9296,7 @@
    "runtime": 4,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12187
    ]
   },
@@ -9306,7 +9306,7 @@
    "runtime": 4,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12187
    ]
   },
@@ -9526,7 +9526,7 @@
    "runtime": 5,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12719 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12719 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12719
    ]
   },
@@ -9536,7 +9536,7 @@
    "runtime": 5,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12719 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12719 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12719
    ]
   },
@@ -9546,7 +9546,7 @@
    "runtime": 5,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12719 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12719 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12719
    ]
   },
@@ -9846,7 +9846,7 @@
    "runtime": 5,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12719
    ]
   },
@@ -9856,7 +9856,7 @@
    "runtime": 5,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12719
    ]
   },
@@ -9866,7 +9866,7 @@
    "runtime": 5,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12719
    ]
   },
@@ -9966,7 +9966,7 @@
    "runtime": 5,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12719
    ]
   },
@@ -9976,7 +9976,7 @@
    "runtime": 5,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12719
    ]
   },
@@ -9986,7 +9986,7 @@
    "runtime": 5,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12719
    ]
   },
@@ -10206,7 +10206,7 @@
    "runtime": 6,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12784 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12784 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12784
    ]
   },
@@ -10216,7 +10216,7 @@
    "runtime": 6,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12784 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12784 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12784
    ]
   },
@@ -10226,7 +10226,7 @@
    "runtime": 6,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12784 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12784 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12784
    ]
   },
@@ -10526,7 +10526,7 @@
    "runtime": 6,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12784
    ]
   },
@@ -10536,7 +10536,7 @@
    "runtime": 6,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12784
    ]
   },
@@ -10546,7 +10546,7 @@
    "runtime": 6,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12784
    ]
   },
@@ -10646,7 +10646,7 @@
    "runtime": 6,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12784
    ]
   },
@@ -10656,7 +10656,7 @@
    "runtime": 6,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12784
    ]
   },
@@ -10666,7 +10666,7 @@
    "runtime": 6,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12784
    ]
   },
@@ -10886,7 +10886,7 @@
    "runtime": 7,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12811 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12811 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12811
    ]
   },
@@ -10896,7 +10896,7 @@
    "runtime": 7,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12811 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12811 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12811
    ]
   },
@@ -10906,7 +10906,7 @@
    "runtime": 7,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12811 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12811 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12811
    ]
   },
@@ -11206,7 +11206,7 @@
    "runtime": 7,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12811
    ]
   },
@@ -11216,7 +11216,7 @@
    "runtime": 7,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12811
    ]
   },
@@ -11226,7 +11226,7 @@
    "runtime": 7,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12811
    ]
   },
@@ -11326,7 +11326,7 @@
    "runtime": 7,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12811
    ]
   },
@@ -11336,7 +11336,7 @@
    "runtime": 7,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12811
    ]
   },
@@ -11346,7 +11346,7 @@
    "runtime": 7,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12811
    ]
   },
@@ -11566,7 +11566,7 @@
    "runtime": 8,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12937 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12937 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12937
    ]
   },
@@ -11576,7 +11576,7 @@
    "runtime": 8,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12937 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12937 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12937
    ]
   },
@@ -11586,7 +11586,7 @@
    "runtime": 8,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12937 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12937 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12937
    ]
   },
@@ -11596,7 +11596,7 @@
    "runtime": 8,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12937 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12937 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12937
    ]
   },
@@ -11886,7 +11886,7 @@
    "runtime": 8,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12937
    ]
   },
@@ -11896,7 +11896,7 @@
    "runtime": 8,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12937
    ]
   },
@@ -11906,7 +11906,7 @@
    "runtime": 8,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12937
    ]
   },
@@ -11916,7 +11916,7 @@
    "runtime": 8,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12937
    ]
   },
@@ -12006,7 +12006,7 @@
    "runtime": 8,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12937
    ]
   },
@@ -12016,7 +12016,7 @@
    "runtime": 8,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12937
    ]
   },
@@ -12026,7 +12026,7 @@
    "runtime": 8,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12937
    ]
   },
@@ -12036,7 +12036,7 @@
    "runtime": 8,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12937
    ]
   },
@@ -12246,7 +12246,7 @@
    "runtime": 9,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12968 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12968 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12968
    ]
   },
@@ -12256,7 +12256,7 @@
    "runtime": 9,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12968 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12968 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12968
    ]
   },
@@ -12266,7 +12266,7 @@
    "runtime": 9,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12968 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12968 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12968
    ]
   },
@@ -12566,7 +12566,7 @@
    "runtime": 9,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12968
    ]
   },
@@ -12576,7 +12576,7 @@
    "runtime": 9,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12968
    ]
   },
@@ -12586,7 +12586,7 @@
    "runtime": 9,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12968
    ]
   },
@@ -12686,7 +12686,7 @@
    "runtime": 9,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12968
    ]
   },
@@ -12696,7 +12696,7 @@
    "runtime": 9,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12968
    ]
   },
@@ -12706,7 +12706,7 @@
    "runtime": 9,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12968
    ]
   },
@@ -12926,7 +12926,7 @@
    "runtime": 10,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12977 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12977 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12977
    ]
   },
@@ -12936,7 +12936,7 @@
    "runtime": 10,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12977 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12977 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12977
    ]
   },
@@ -12946,7 +12946,7 @@
    "runtime": 10,
    "result": [
     false,
-    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12977 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b12977 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
+    "The separate Qwen3.8 Flash Next MTP head mtp-qwen38.gguf cannot be used: b12977 loads the head through its MTP-only mode but aborts with GGML_ASSERT(buffer) while the draft-mtp context is initialised (reproduced on b13007 HIP and Vulkan). Use a Qwen3.8 Flash Next GGUF with the MTP block embedded (llama.cpp b11330+) or n-gram speculation instead.",
     12977
    ]
   },
@@ -13246,7 +13246,7 @@
    "runtime": 10,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12977
    ]
   },
@@ -13256,7 +13256,7 @@
    "runtime": 10,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12977
    ]
   },
@@ -13266,7 +13266,7 @@
    "runtime": 10,
    "result": [
     false,
-    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-raon1.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12977
    ]
   },
@@ -13366,7 +13366,7 @@
    "runtime": 10,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12977
    ]
   },
@@ -13376,7 +13376,7 @@
    "runtime": 10,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12977
    ]
   },
@@ -13386,7 +13386,7 @@
    "runtime": 10,
    "result": [
     false,
-    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b12977 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
+    "The DFlash draft dflash-float.gguf expects a multi-stream target projection (dflash.target_hidden_size=10240 vs embedding_length=2560). Mainline llama.cpp (reproduced through b13007 HIP and Vulkan) ignores target_hidden_size in dflash.cpp and aborts with a fc.weight shape mismatch. Run the target model without this draft or use a fork that supports multi-stream DFlash target_hidden_size (e.g. krafton-ai/llama.cpp).",
     12977
    ]
   },

@@ -284,6 +284,87 @@ bool isDiffusionArchitecture(const Json &md)
     return kDiffusionArchs.count(py::strip(py::lower(architectureOf(md)))) > 0;
 }
 
+namespace {
+// Python: int(md.get(key) or 0); nullopt where int() raises.
+std::optional<long long> intOrZero(const Json &md, const std::string &key)
+{
+    const Json *v = py::get(md, key);
+    if (v == nullptr || !py::truthy(*v))
+        return 0;
+    return py::toInt(*v);
+}
+} // namespace
+
+std::optional<LoopParams> loopParams(const Json &md)
+{
+    if (!py::truthy(md))
+        return std::nullopt;
+    const std::string arch = py::strip(py::lower(architectureOf(md)));
+    if (arch != "inkling2_loop")
+        return std::nullopt;
+    const long long nPhys = layerCount(md);
+    if (nPhys <= 0)
+        return std::nullopt;
+    const auto start = intOrZero(md, arch + ".loop.start");
+    const auto end = intOrZero(md, arch + ".loop.end");
+    const auto count = intOrZero(md, arch + ".loop.count");
+    if (!start || !end || !count)
+        return std::nullopt;
+    if (*count < 2 || *start <= 0 || *start >= *end || *end > nPhys)
+        return std::nullopt;
+    return LoopParams{nPhys, *start, *end, *count};
+}
+
+long long effectiveLayerCount(const Json &md)
+{
+    const long long total = layerCount(md);
+    if (total <= 0)
+        return 0;
+    const auto loop = loopParams(md);
+    if (!loop)
+        return total;
+    return loop->nPhys + (loop->nPasses - 1) * (loop->coreEnd - loop->coreStart);
+}
+
+Json expandLoopArray(const Json &md, const Json &values)
+{
+    const auto loop = loopParams(md);
+    if (!loop || !values.is_array() || (long long)values.size() != loop->nPhys)
+        return values;
+    Json expanded = values;
+    for (long long pass = 0; pass < loop->nPasses - 1; ++pass)
+        for (long long i = loop->coreStart; i < loop->coreEnd; ++i)
+            expanded.push_back(values[size_t(i)]);
+    return expanded;
+}
+
+bool isAllSlidingWindow(const Json &md)
+{
+    if (!py::truthy(md))
+        return false;
+    const std::string arch = architectureOf(md);
+    const long long total = layerCount(md);
+    if (arch.empty() || total <= 0)
+        return false;
+    const auto sw = intOrZero(md, arch + ".attention.sliding_window");
+    if (!sw || *sw <= 0)
+        return false;
+    const Json *pattern = py::get(md, arch + ".attention.sliding_window_pattern");
+    if (isList(pattern) && (long long)pattern->size() >= total) {
+        Json head = Json::array();
+        for (long long i = 0; i < total; ++i)
+            head.push_back((*pattern)[size_t(i)]);
+        const Json expanded = expandLoopArray(md, head);
+        if (expanded.empty())
+            return false;
+        for (const auto &v : expanded)
+            if (!py::truthy(v))
+                return false;
+        return true;
+    }
+    return false;
+}
+
 long long attentionLayerCount(const Json &md)
 {
     if (!py::truthy(md))
@@ -307,9 +388,12 @@ long long attentionLayerCount(const Json &md)
     if (hasSlidingWindow) {
         const Json *pattern = py::get(md, arch + ".attention.sliding_window_pattern");
         if (isList(pattern) && (long long)pattern->size() >= total) {
-            long long nGlobal = 0;
+            Json head = Json::array();
             for (long long i = 0; i < total; ++i)
-                if (!py::truthy((*pattern)[size_t(i)]))
+                head.push_back((*pattern)[size_t(i)]);
+            long long nGlobal = 0;
+            for (const auto &v : expandLoopArray(md, head)) // 5.7.2: inkling2_loop slots
+                if (!py::truthy(v))
                     ++nGlobal;
             if (nGlobal > 0)
                 return nGlobal;

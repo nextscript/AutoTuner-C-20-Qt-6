@@ -21,6 +21,15 @@ import scanner  # noqa: E402
 import tuner  # noqa: E402
 
 G4 = [8, 8, 8, 8, 8, 2] * 5
+# Inkling-2-Mini (inkling2_loop): core [6, 18) x 3 passes, 4 of 24 physical blocks full attention
+_INK_PAT = [i % 6 != 5 for i in range(24)]
+INK_LOOP = {"general.architecture": "inkling2_loop", "inkling2_loop.block_count": 24,
+            "inkling2_loop.loop.start": 6, "inkling2_loop.loop.end": 18, "inkling2_loop.loop.count": 3,
+            "inkling2_loop.attention.head_count": 18, "inkling2_loop.attention.head_count_kv": 8,
+            "inkling2_loop.attention.key_length": 128, "inkling2_loop.attention.value_length": 128,
+            "inkling2_loop.embedding_length": 2304, "inkling2_loop.attention.sliding_window": 1024,
+            "inkling2_loop.attention.sliding_window_pattern": _INK_PAT, "inkling2_loop.shortconv.l_cache": 4,
+            "inkling2_loop.expert_count": 64}
 P4 = [True, True, True, True, True, False] * 5
 CASES = [
     ("llama-gqa", {"general.architecture": "llama", "llama.block_count": 32, "llama.attention.head_count": 32,
@@ -101,10 +110,65 @@ CASES = [
     ("qwen4-stub", {"general.architecture": "qwen4exp"}),
     ("qwen4-bad", {"general.architecture": "qwen4exp", "qwen4exp.expert_count": "many",
                    "qwen4exp.feed_forward_length": 12288}),
+    # 5.7.2: inkling2_loop expands 24 physical blocks to 48 cache slots
+    ("inkling2-loop-full", INK_LOOP),
+    ("inkling2-loop-badloop", dict(INK_LOOP, **{"inkling2_loop.loop.count": 1})),
+    ("inkling2-loop-strloop", dict(INK_LOOP, **{"inkling2_loop.loop.start": "x"})),
+    ("inkling2-plain", {k.replace("inkling2_loop", "inkling2"): v for k, v in INK_LOOP.items()
+                        if ".loop." not in k}),
+    ("sensenova-unrolled", {"general.architecture": "sensenova_loop", "sensenova_loop.block_count": 57,
+                            "sensenova_loop.loop.start": 4, "sensenova_loop.loop.end": 28,
+                            "sensenova_loop.loop.count": 3, "sensenova_loop.attention.head_count": 16,
+                            "sensenova_loop.attention.head_count_kv": 4, "sensenova_loop.embedding_length": 2048,
+                            "sensenova_loop.nextn_predict_layers": 1,
+                            "sensenova_loop.attention.recurrent_layers": [i % 4 != 3 for i in range(56)] + [False]}),
+    # all-SWA drafter (dflash2-Qwen4-35B-A3B style)
+    ("all-swa-drafter", {"general.architecture": "dflash", "dflash.block_count": 5, "dflash.attention.head_count": 32,
+                         "dflash.attention.head_count_kv": 4, "dflash.attention.key_length": 128,
+                         "dflash.attention.value_length": 128, "dflash.attention.sliding_window": 2048,
+                         "dflash.attention.sliding_window_pattern": [True] * 5}),
+    ("almost-all-swa", {"general.architecture": "dflash", "dflash.block_count": 5, "dflash.attention.head_count": 32,
+                        "dflash.attention.head_count_kv": 4, "dflash.attention.key_length": 128,
+                        "dflash.attention.value_length": 128, "dflash.attention.sliding_window": 2048,
+                        "dflash.attention.sliding_window_pattern": [True] * 4 + [False]}),
+    ("swa-short-pattern", {"general.architecture": "dflash", "dflash.block_count": 5, "dflash.attention.head_count": 32,
+                           "dflash.attention.head_count_kv": [4], "dflash.attention.key_length": 128,
+                           "dflash.attention.value_length": 128, "dflash.attention.sliding_window": "2048",
+                           "dflash.attention.sliding_window_pattern": [True]}),
+    # interleaved MLA (bailingmoe3 / Ling-3.0-flash): V = 0
+    ("interleaved-mla", {"general.architecture": "bailingmoe3", "bailingmoe3.block_count": 8,
+                         "bailingmoe3.attention.head_count": 32, "bailingmoe3.attention.head_count_kv": [1, 1, 0, 1] * 2,
+                         "bailingmoe3.attention.key_length": 576, "bailingmoe3.attention.value_length": 512,
+                         "bailingmoe3.attention.key_length_mla": 192, "bailingmoe3.attention.value_length_mla": 128,
+                         "bailingmoe3.attention.sliding_window": 4096,
+                         "bailingmoe3.attention.sliding_window_pattern": [False, True, True, True] * 2,
+                         "bailingmoe3.expert_count": 64}),
+    # embedded MTP (Qwen3.8-27B style hybrid with nextn)
+    ("hybrid-nextn", {"general.architecture": "qwen35", "qwen35.block_count": 65, "qwen35.attention.head_count": 24,
+                      "qwen35.attention.head_count_kv": 4, "qwen35.attention.key_length": 256,
+                      "qwen35.attention.value_length": 256, "qwen35.embedding_length": 5120,
+                      "qwen35.full_attention_interval": 4, "qwen35.nextn_predict_layers": 1,
+                      "qwen35.ssm.conv_kernel": 4, "qwen35.ssm.inner_size": 6144, "qwen35.ssm.state_size": 128,
+                      "qwen35.ssm.group_count": 16}),
+    ("hybrid-nextn-rec", {"general.architecture": "qwen35", "qwen35.block_count": 65, "qwen35.attention.head_count": 24,
+                          "qwen35.attention.head_count_kv": 4, "qwen35.attention.key_length": 256,
+                          "qwen35.attention.value_length": 256, "qwen35.embedding_length": 5120,
+                          "qwen35.nextn_predict_layers": 1, "qwen35.ssm.conv_kernel": 4,
+                          "qwen35.ssm.inner_size": 6144, "qwen35.ssm.state_size": 128, "qwen35.ssm.group_count": 16,
+                          "qwen35.attention.recurrent_layers": [True, True, True, False] * 16 + [False]}),
+    ("dense-nextn", {"general.architecture": "glm4moe", "glm4moe.block_count": 47, "glm4moe.attention.head_count": 96,
+                     "glm4moe.attention.head_count_kv": 8, "glm4moe.embedding_length": 5120,
+                     "glm4moe.nextn_predict_layers": 1}),
+    ("falcon-h1", {"general.architecture": "falcon_h1", "falcon_h1.block_count": 36,
+                   "falcon_h1.attention.head_count": 8, "falcon_h1.attention.head_count_kv": 2,
+                   "falcon_h1.embedding_length": 2048, "falcon_h1.ssm.conv_kernel": 4,
+                   "falcon_h1.ssm.inner_size": 3072, "falcon_h1.ssm.state_size": 256,
+                   "falcon_h1.ssm.group_count": 1}),
 ]
 NAMES = ["Qwen3.6-35B-A3B-Q4_K_M", "Llama-3.1-8B-Instruct", "gemma-4-26B-A4B-it", "Model-7B", "Thing-30B_a3b"]
 QUANTS = ["f16", "BF16", "q8_0", "q8", "q5_1", "q4_0", "iq4_nl", "turbo4", "turbo3", "tq3_0", "turbo3_tcq", "turbo2",
-          "turbo2_tcq", "f8_e4m3", "FP8", "weird"]
+          "turbo2_tcq", "f8_e4m3", "FP8", "weird", "f32", "FP32", "q8_1", "Q8_1"]
+SWA_ARGS = [("f16", "f16", 1, 512), ("f16", "f16", 4, 512), ("q8_0", "q4_0", 4, 512), ("q4_0", "f16", 2, 100), ("f16", "f16", 0, 0)]
 
 
 def entry(name, md):
@@ -126,6 +190,14 @@ def main():
                 "experts": tuner._moe_expert_count(model),
                 "mla": tuner._metadata_is_mla(md, str(md.get("general.architecture") or "")),
                 "hybrid": scanner.metadata_is_hybrid_architecture(md),
+                # 5.7.2
+                "loop": list(scanner.metadata_loop_params(md) or ()),
+                "eff_layers": scanner.metadata_effective_layer_count(md),
+                "attn_layers": scanner.metadata_attention_layer_count(md),
+                "all_swa": scanner.metadata_is_all_sliding_window(md),
+                "expand": scanner.metadata_expand_loop_array(md, list(range(scanner.metadata_layer_count(md)))),
+                "swa": [tuner.swa_kv_cache_gb_from_metadata(md, *a) for a in SWA_ARGS],
+                "mtp_parts": list(tuner._embedded_mtp_kv_parts_mb(model, 0.5, 0.25)),
             })
     for q in QUANTS:
         out["quants"].append({"q": q, "factor": tuner.kv_quant_factor(q)})

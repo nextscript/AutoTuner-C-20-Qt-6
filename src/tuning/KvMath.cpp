@@ -57,6 +57,12 @@ double kvPerTokenForInterleavedAttention(const Json &md, const QString &arch, Js
         for (long long i = 0; i < nLayers; ++i)
             pattern.push_back(scalar);
     }
+    // 5.7.2: load-time-looped architectures (inkling2_loop: 24 physical blocks
+    // -> 48 KV cache slots, 4 -> 8 full-attention layers).
+    if (heads.is_array())
+        heads = gguf::expandLoopArray(md, heads);
+    if (pattern.is_array() && !pattern.empty())
+        pattern = gguf::expandLoopArray(md, pattern);
     if (kl <= 0 || vl <= 0) {
         if (nHeads > 0 && embd > 0) {
             const long long headSize = std::max<long long>(1, embd / nHeads);
@@ -68,6 +74,9 @@ double kvPerTokenForInterleavedAttention(const Json &md, const QString &arch, Js
             return 0.0;
         }
     }
+    // Interleaved MLA (bailingmoe3 / Ling-3.0-flash, raon1) stores only the K latent.
+    if (metadataIsMla(md, arch))
+        vl = 0;
     long long fullKv = 0;
     if (pattern.is_array() && !pattern.empty()) {
         for (size_t i = 0; i < heads.size(); ++i) {
@@ -100,6 +109,9 @@ double kvPerTokenTotalMbFromMetadata(const Json &md)
     if (archV == nullptr || !py::truthy(*archV))
         return 0.0;
     const QString arch = py::q(py::str(*archV));
+    // 5.7.2: all-SWA checkpoints and drafters have no context-scaling KV.
+    if (gguf::isAllSlidingWindow(md))
+        return 0.0;
     const Json *nkvRaw = metadataArchValue(md, arch, kvHeadCountSuffixes());
     if (nkvRaw != nullptr && nkvRaw->is_array() && !nkvRaw->empty())
         return kvPerTokenForInterleavedAttention(md, arch, *nkvRaw);
@@ -181,6 +193,121 @@ double kvPerTokenMbFromMetadata(const Json &md)
     return k + v;
 }
 
+std::pair<double, double> embeddedMtpKvPartsMb(const gguf::ModelEntry &model, double baseKMb, double baseVMb)
+{
+    const Json &md = model.metadata;
+    const Json *archV = py::get(md, "general.architecture");
+    const QString arch = archV == nullptr ? QString() : py::q(py::strip(py::strOrEmpty(*archV)));
+    if (arch.isEmpty() || (baseKMb + baseVMb) <= 0)
+        return {0.0, 0.0};
+    const long long nextn = archInt(md, arch, "nextn_predict_layers");
+    if (nextn <= 0)
+        return {0.0, 0.0};
+    const long long totalLayers = gguf::layerCount(md);
+    const long long nAttn = gguf::attentionLayerCount(md);
+    if (totalLayers <= nextn || nAttn <= 0)
+        return {0.0, 0.0};
+    long long mtpAttn = 0;
+    const Json *rec = metadataArchValue(md, arch, {QStringLiteral("attention.recurrent_layers")});
+    if (rec != nullptr && rec->is_array() && (long long)rec->size() >= totalLayers) {
+        for (long long i = totalLayers - nextn; i < totalLayers; ++i)
+            if (!py::truthy((*rec)[size_t(i)]))
+                ++mtpAttn;
+    } else {
+        const long long interval = archInt(md, arch, "full_attention_interval");
+        if (interval > 1) {
+            const long long trunkAttn = (totalLayers - nextn) / interval;
+            mtpAttn = std::max<long long>(0, nAttn - trunkAttn);
+        } else {
+            mtpAttn = std::min(nextn, nAttn);
+        }
+    }
+    mtpAttn = std::min({mtpAttn, nextn, nAttn});
+    if (mtpAttn <= 0)
+        return {0.0, 0.0};
+    const double share = double(mtpAttn) / double(nAttn);
+    return {baseKMb * share, baseVMb * share};
+}
+
+double swaKvCacheGbFromMetadata(const Json &md, const QString &cacheK, const QString &cacheV, long long nParallel,
+                                long long ubatch)
+{
+    if (!py::truthy(md))
+        return 0.0;
+    const Json *archV = py::get(md, "general.architecture");
+    const QString arch = archV == nullptr ? QString() : py::q(py::strip(py::strOrEmpty(*archV)));
+    if (arch.isEmpty())
+        return 0.0;
+    const long long sw = archInt(md, arch, "attention.sliding_window");
+    if (sw <= 0)
+        return 0.0;
+    const long long nPhys = gguf::layerCount(md);
+    if (nPhys <= 0)
+        return 0.0;
+    const Json *pattern = metadataArchValue(md, arch, {QStringLiteral("attention.sliding_window_pattern")});
+    if (pattern == nullptr || !pattern->is_array() || pattern->empty())
+        return 0.0;
+    auto head = [&](const Json &list) {
+        Json src = list;
+        if (nPhys > 1 && (long long)src.size() < nPhys) {
+            const Json scalar = src[0];
+            src = Json::array();
+            for (long long i = 0; i < nPhys; ++i)
+                src.push_back(scalar);
+        }
+        Json out = Json::array();
+        for (long long i = 0; i < std::min<long long>(nPhys, (long long)src.size()); ++i)
+            out.push_back(src[size_t(i)]);
+        return gguf::expandLoopArray(md, out);
+    };
+    const Json pat = head(*pattern);
+
+    const long long nHeads = archInt(md, arch, "attention.head_count");
+    const long long embd = archInt(md, arch, "embedding_length");
+    long long kl = archInt(md, arch, "attention.key_length_swa");
+    if (kl == 0)
+        kl = archInt(md, arch, "attention.key_length");
+    long long vl = archInt(md, arch, "attention.value_length_swa");
+    if (vl == 0)
+        vl = archInt(md, arch, "attention.value_length");
+    if ((kl <= 0 || vl <= 0) && nHeads > 0 && embd > 0) {
+        const long long headSize = std::max<long long>(1, embd / nHeads);
+        kl = kl > 0 ? kl : headSize;
+        vl = vl > 0 ? vl : headSize;
+    }
+    if (kl <= 0 || vl <= 0)
+        return 0.0;
+    if (metadataIsMla(md, arch))
+        vl = 0;
+
+    Json kvList;
+    const Json *rawKv = metadataArchValue(md, arch, kvHeadCountSuffixes());
+    if (rawKv != nullptr && rawKv->is_array() && !rawKv->empty()) {
+        kvList = head(*rawKv);
+    } else {
+        long long scalarKv = metadataArchInt(md, arch, kvHeadCountSuffixes());
+        if (scalarKv <= 0)
+            scalarKv = nHeads > 0 ? nHeads : 1;
+        kvList = Json::array();
+        for (size_t i = 0; i < pat.size(); ++i)
+            kvList.push_back(scalarKv);
+    }
+    long long swaKvHeads = 0;
+    for (size_t i = 0; i < std::min(pat.size(), kvList.size()); ++i)
+        if (py::truthy(pat[i]))
+            if (auto h = py::toInt(kvList[i]))
+                swaKvHeads += std::max<long long>(0, *h);
+    if (swaKvHeads <= 0)
+        return 0.0;
+    // llama.cpp pads the SWA cache to 256 cells around sw * n_parallel + ubatch.
+    const long long rawCells = std::max<long long>(1, sw) * std::max<long long>(1, nParallel)
+                               + std::max<long long>(0, ubatch);
+    const long long cells = ((rawCells + 255) / 256) * 256;
+    const double bytesK = double(swaKvHeads * kl * 2 * cells) * kvQuantFactor(cacheK);
+    const double bytesV = double(swaKvHeads * vl * 2 * cells) * kvQuantFactor(cacheV);
+    return (bytesK + bytesV) / (1024.0 * 1024.0 * 1024.0);
+}
+
 double recurrentStateGbFromMetadata(const Json &md, long long nParallel, long long snapshotCount)
 {
     if (!py::truthy(md))
@@ -189,10 +316,14 @@ double recurrentStateGbFromMetadata(const Json &md, long long nParallel, long lo
     const QString arch = archV == nullptr ? QString() : py::q(py::strOrEmpty(*archV)).toLower();
     if (arch.isEmpty())
         return 0.0;
-    const long long totalLayers = gguf::layerCount(md);
+    const long long totalLayers = gguf::effectiveLayerCount(md); // 5.7.2: loop slots
     if (totalLayers <= 0 || !gguf::isHybridArchitecture(md))
         return 0.0;
-    const long long recurrentLayers = recurrentArchs().contains(arch)
+    // Hybrid-parallel blocks with attention AND shortconv/SSM on every layer.
+    static const QSet<QString> allLayerRecurrent = {QStringLiteral("inkling2"), QStringLiteral("inkling2_loop"),
+                                                    QStringLiteral("falcon_h1"), QStringLiteral("falcon-h1"),
+                                                    QStringLiteral("zaya1")};
+    const long long recurrentLayers = recurrentArchs().contains(arch) || allLayerRecurrent.contains(arch)
                                           ? totalLayers
                                           : std::max<long long>(0, totalLayers - gguf::attentionLayerCount(md));
     if (recurrentLayers <= 0)
@@ -214,7 +345,27 @@ double recurrentStateGbFromMetadata(const Json &md, long long nParallel, long lo
         const long long shortconv = archInt(md, arch, "shortconv.l_cache");
         const long long kdaHead = archInt(md, arch, "kda.head_dim");
         if (shortconv > 0 && nEmbd > 0) {
-            r = nEmbd * std::max<long long>(0, shortconv - 1);
+            if (arch == QLatin1String("inkling2") || arch == QLatin1String("inkling2_loop")) {
+                // src/models/inkling2.cpp: n_sconv_channels = max_l(2 * n_embd_k_gqa(l) + 2 * n_embd).
+                const Json *rawKv = metadataArchValue(md, arch, kvHeadCountSuffixes());
+                long long maxKv = 0;
+                if (rawKv != nullptr && rawKv->is_array()) {
+                    for (const auto &item : *rawKv)
+                        if (auto v = py::toInt(item))
+                            maxKv = std::max(maxKv, *v);
+                } else {
+                    maxKv = metadataArchInt(md, arch, kvHeadCountSuffixes());
+                }
+                if (maxKv <= 0)
+                    maxKv = nHeads;
+                long long kl = keyLength;
+                if (kl <= 0 && nHeads > 0)
+                    kl = std::max<long long>(1, nEmbd / nHeads);
+                const long long channels = (maxKv > 0 && kl > 0) ? 2 * maxKv * kl + 2 * nEmbd : nEmbd;
+                r = channels * std::max<long long>(0, shortconv - 1);
+            } else {
+                r = nEmbd * std::max<long long>(0, shortconv - 1);
+            }
         } else if (kdaHead > 0 && nHeads > 0) {
             r = 3 * std::max<long long>(0, conv - 1) * nHeads * kdaHead;
             sEl = kdaHead * kdaHead * nHeads;
@@ -261,11 +412,16 @@ std::pair<double, double> resolveKvPerTokenPartsMb(const gguf::ModelEntry &model
 double kvQuantFactor(const QString &quant)
 {
     const QString q = quant.toLower();
+    if (q == QLatin1String("f32") || q == QLatin1String("fp32"))
+        return 2.0;
     if (q == QLatin1String("f16") || q == QLatin1String("fp16") || q == QLatin1String("bf16"))
         return 1.0;
     if (q == QLatin1String("f8_e4m3") || q == QLatin1String("fp8"))
         return 0.50;
-    if (q == QLatin1String("q8_0") || q == QLatin1String("q8_1") || q == QLatin1String("q8"))
+    // QK8_1 = 32 elements, block_q8_1 = 36 bytes (2 x fp16 + 32 B) = 36/64.
+    if (q == QLatin1String("q8_1"))
+        return 0.5625;
+    if (q == QLatin1String("q8_0") || q == QLatin1String("q8"))
         return 0.55;
     if (q == QLatin1String("q5_0") || q == QLatin1String("q5_1") || q == QLatin1String("q5"))
         return 0.40;

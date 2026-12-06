@@ -82,6 +82,7 @@ Json TunedConfig::toJson() const
     j["numa"] = optS(numa);
     j["tensor_split"] = optS(tensorSplit);
     j["main_gpu"] = optI(mainGpu);
+    j["device_order"] = optS(deviceOrder);
     j["mmproj_device"] = optS(mmprojDevice);
     j["draft_device"] = optS(draftDevice);
     j["n_cpu_moe"] = optI(nCpuMoe);
@@ -180,6 +181,7 @@ TunedConfig TunedConfig::fromJson(const Json &j)
     c.numa = getOptS(j, "numa");
     c.tensorSplit = getOptS(j, "tensor_split");
     c.mainGpu = getOptI(j, "main_gpu");
+    c.deviceOrder = getOptS(j, "device_order");
     c.mmprojDevice = getOptS(j, "mmproj_device");
     c.draftDevice = getOptS(j, "draft_device");
     c.nCpuMoe = getOptI(j, "n_cpu_moe");

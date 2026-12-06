@@ -157,7 +157,14 @@ std::optional<QString> ModelEntry::drafterSpecType() const
     if (arch == "dflash") {
         const Json *scan = py::get(metadata, "__dspark_scan__");
         const bool found = scan != nullptr && scan->is_string() && scan->get<std::string>() == "found";
-        if (found || dspark.match(name).hasMatch())
+        if (found)
+            return QStringLiteral("dspark");
+        // 5.7.2: a complete tensor scan wins over the file name. llama.cpp
+        // detects VARIANT_DSPARK only from markov_w1.weight, so a plain DFlash
+        // checkpoint renamed "dspark-..." stays dflash.
+        const Json *complete = py::get(metadata, "__tensor_scan_complete__");
+        const bool scanComplete = complete != nullptr && complete->is_boolean() && complete->get<bool>();
+        if (!scanComplete && dspark.match(name).hasMatch())
             return QStringLiteral("dspark");
         return QStringLiteral("dflash");
     }

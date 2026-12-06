@@ -57,6 +57,10 @@ MODELS = {
                                                    "__read_lazy_tensor_bytes__": int(4.2 * GB)}),
     "kolibri": dict(name="Kolibri-1-7B-Q8_0", md={"general.architecture": "kolibri1", "kolibri1.block_count": 28}),
     "blocked": dict(name="VoxCPM2-BaseLM-Q8_0", md={"general.architecture": "minicpm"}),
+    # 5.7.2: looped Inkling 2 Mini (24 physical blocks -> 48 cache slots)
+    "inkling-loop": dict(name="Inkling-2-Mini-IQ3_S", md={
+        "general.architecture": "inkling2_loop", "inkling2_loop.block_count": 24, "inkling2_loop.loop.start": 6,
+        "inkling2_loop.loop.end": 18, "inkling2_loop.loop.count": 3}),
 }
 DRAFTS = {
     "none": None,
@@ -71,6 +75,20 @@ DRAFTS = {
     "lilicorr": dict(name="Nemotron-LiLiCorr", md={"general.architecture": "dflash", "lilicorr.candidate_topk": 8}),
     "mtp-head": dict(name="Tess-4-MTP-head", md={**QWEN35, "qwen35.nextn_predict_layers": 1}),
     "blocked": dict(name="VoxCPM2-draft", md={"general.architecture": "minicpm"}),
+    # 5.7.2: DSpark without confidence head (Inkling-2-Mini), anchored DSpark, renamed DFlash
+    "dspark-nohead": dict(name="dspark-Inkling-2-Mini-Q8_0", md={
+        "general.architecture": "dflash", "__dspark_scan__": "found", "__tensor_scan_complete__": True,
+        "dflash.has_confidence_head": False, "dflash.block_size": 8, "dflash.sample_from_anchor": False,
+        "dflash.has_markov_context": True}),
+    "dspark-anchor": dict(name="Model-DSpark-anchor", md={
+        "general.architecture": "dspark", "dflash.has_confidence_head": True, "dflash.block_size": 4,
+        "dflash.sample_from_anchor": "yes", "dflash.has_markov_context": 1}),
+    "dspark-strhead": dict(name="Model-DSpark-str", md={
+        "general.architecture": "dspark", "dflash.has_confidence_head": "no", "dflash.block_size": "6",
+        "dflash.sample_from_anchor": "maybe", "dflash.has_markov_context": "on"}),
+    "dspark-renamed": dict(name="dspark-gemma-4-12B-it-Q8_0", md={
+        "general.architecture": "dflash", "__dspark_scan__": "absent", "__tensor_scan_complete__": True,
+        "dflash.block_size": 16}),
 }
 PROFILES = {
     "plain": dict(display_name="P", patterns=["x"], extra_args=["--jinja", "--no-context-shift"],
@@ -125,6 +143,11 @@ CONFIGS = {
                                         "--spec-draft-p-min", "0.3", "-s", "-1", "--seed", "7"]),
     "extras-two-short": dict(extra_cli_flags=["--draft-max", "3", "--control-vector-layer-range", "1"]),
     "no-sampling": dict(sampling={"temperature": 0.7}),
+    # 5.7.2: Windows HIP --device reorder, single-GPU draft device, partial-ngl split
+    "device-order": dict(tensor_split="12.000,36.000", main_gpu=1, device_order="ROCm1,ROCm0", draft_device="ROCm0",
+                         mmproj_device="ROCm0"),
+    "single-devd": dict(draft_device="CUDA0", mmproj_device="CUDA0", main_gpu=0),
+    "split-ngl30": dict(tensor_split="0.000,1.000", main_gpu=0, draft_device="Vulkan1", ngl=30),
 }
 OPTIONS = {
     "default": {},
@@ -171,6 +194,12 @@ def main():
         rows.append(dict(model=m, runtime="", draft=d, config="split-wrong-main", options="nospec", profile="cache"))
         rows.append(dict(model=m, runtime="srv-new", draft=d, config="split-wrong-main", options="default",
                          profile="plain"))
+    for m, d, c, p in itertools.product(("dense", "inkling-loop", "qwen4"),
+                                        ("none", "dspark", "dspark-nohead", "dspark-anchor", "dspark-strhead",
+                                         "dspark-renamed", "dflash", "sibling"),
+                                        ("base", "device-order", "single-devd", "split-ngl30", "split-pinned", "rich"),
+                                        ("plain", "k4v")):
+        rows.append(dict(model=m, runtime="srv-new", draft=d, config=c, options="default", profile=p))
     for r in rows:
         kw = dict(OPTIONS[r["options"]])
         r.update(run(lambda: tuner.build_command(

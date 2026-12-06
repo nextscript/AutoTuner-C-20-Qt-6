@@ -7,6 +7,8 @@
 #include <QTest>
 
 #include <cmath>
+#include <iterator>
+#include <string>
 
 using namespace autotuner;
 using namespace autotuner::tuning;
@@ -58,6 +60,34 @@ private slots:
             QCOMPARE(metadataIsMla(md, arch ? py::q(py::strOrEmpty(*arch)) : QString()), c["mla"].get<bool>());
             if (c.contains("hybrid"))
                 QVERIFY2(gguf::isHybridArchitecture(md) == c["hybrid"].get<bool>(), (where + " hybrid").c_str());
+            // 5.7.2: looped / all-SWA / SWA cache / embedded MTP share
+            const auto loop = gguf::loopParams(md);
+            const Json &gl = c["loop"];
+            QVERIFY2(loop.has_value() == !gl.empty(), (where + " loop").c_str());
+            if (loop)
+                QVERIFY2(loop->nPhys == gl[0].get<long long>() && loop->coreStart == gl[1].get<long long>()
+                             && loop->coreEnd == gl[2].get<long long>() && loop->nPasses == gl[3].get<long long>(),
+                         (where + " loop values").c_str());
+            QVERIFY2(gguf::effectiveLayerCount(md) == c["eff_layers"].get<long long>(), (where + " eff").c_str());
+            QVERIFY2(gguf::attentionLayerCount(md) == c["attn_layers"].get<long long>(), (where + " attn").c_str());
+            QVERIFY2(gguf::isAllSlidingWindow(md) == c["all_swa"].get<bool>(), (where + " all_swa").c_str());
+            {
+                Json idx = Json::array();
+                for (long long i = 0; i < gguf::layerCount(md); ++i)
+                    idx.push_back(i);
+                QVERIFY2(gguf::expandLoopArray(md, idx) == c["expand"], (where + " expand").c_str());
+            }
+            static const struct { const char *k, *v; long long np, ub; } swaArgs[] = {
+                {"f16", "f16", 1, 512}, {"f16", "f16", 4, 512}, {"q8_0", "q4_0", 4, 512}, {"q4_0", "f16", 2, 100},
+                {"f16", "f16", 0, 0}};
+            for (size_t i = 0; i < std::size(swaArgs); ++i)
+                QVERIFY2(same(swaKvCacheGbFromMetadata(md, QString::fromLatin1(swaArgs[i].k),
+                                                       QString::fromLatin1(swaArgs[i].v), swaArgs[i].np, swaArgs[i].ub),
+                              c["swa"][i].get<double>()),
+                         (where + " swa " + std::to_string(i)).c_str());
+            const auto [mk, mv] = embeddedMtpKvPartsMb(e, 0.5, 0.25);
+            QVERIFY2(same(mk, c["mtp_parts"][0].get<double>()) && same(mv, c["mtp_parts"][1].get<double>()),
+                     (where + " mtp parts").c_str());
         }
         for (const auto &q : golden()["quants"])
             QCOMPARE(kvQuantFactor(py::q(q["q"].get<std::string>())), q["factor"].get<double>());

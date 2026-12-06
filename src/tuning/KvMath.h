@@ -21,6 +21,12 @@ double kvPerTokenTotalMbFromMetadata(const Json &md);
 bool metadataIsMla(const Json &md, const QString &arch);
 std::pair<double, double> kvPerTokenPartsMbFromMetadata(const Json &md);
 double kvPerTokenMbFromMetadata(const Json &md);
+// _embedded_mtp_kv_parts_mb (5.7.2): f16 (K, V) MB/token of the embedded nextn layer(s).
+std::pair<double, double> embeddedMtpKvPartsMb(const gguf::ModelEntry &model, double baseKMb, double baseVMb);
+// swa_kv_cache_gb_from_metadata (5.7.2): fixed sliding-window KV in GiB.
+double swaKvCacheGbFromMetadata(const Json &md, const QString &cacheK = QStringLiteral("f16"),
+                                const QString &cacheV = QStringLiteral("f16"), long long nParallel = 1,
+                                long long ubatch = 512);
 double recurrentStateGbFromMetadata(const Json &md, long long nParallel = 1, long long snapshotCount = 0);
 double resolveKvPerTokenMb(const gguf::ModelEntry &model, double paramsBillion);
 std::pair<double, double> resolveKvPerTokenPartsMb(const gguf::ModelEntry &model, double paramsBillion);
