@@ -7,6 +7,7 @@
 #include "gui/ExpertPanel.h"
 #include "gui/LanguageUi.h"
 #include "llama/LlamaRuntime.h"
+#include "tuning/ModelOverrides.h"
 #include "tuning/PerformanceTarget.h"
 
 #include <QComboBox>
@@ -39,15 +40,19 @@ void MainWindow::loadExpertPanel(const gguf::ModelEntry &entry, const profiles::
                                      [this, entry, profile, target](const Json &overrides) {
                                          return buildAutoConfig(entry, profile, overrides, target);
                                      });
+    m_expertPanel->setModelOverrideInfo(tuning::modelExpertOverrideInfo(entry), tuning::modelIndexerTopKInfo(entry));
     try {
         const QString binary = resolveBinary(profile, draftEnabled(), entry.name);
         const auto help = binary.isEmpty() ? std::nullopt : llama::probeHelpText(binary);
+        m_expertPanel->setOverrideCapabilities(help ? llama::overrideCapabilitiesFromFlags(llama::parseHelpFlags(*help))
+                                                    : llama::OverrideCapabilities{});
         m_expertPanel->setServerBinary(binary, binary.isEmpty() ? std::nullopt : llama::probeBuildNumber(binary));
         m_expertPanel->setRuntimeCapabilities(
             help.has_value(), help ? llama::moeCacheCapabilitiesFromFlags(llama::parseHelpFlags(*help)) : llama::MoeCacheCapabilities{},
             help ? llama::parseKvCacheCapabilities(*help) : llama::KvCacheCapabilities{}, m_system->runtimeBackends());
     } catch (const std::exception &) {
         m_expertPanel->setRuntimeCapabilities(false, {}, {}, m_system->runtimeBackends());
+        m_expertPanel->setOverrideCapabilities({});
     }
     const auto override = settings::getSettingProfileSnapshot(entry.name, entry.path, target, m_expertLoadedSlot,
                                                               m_expertLoadedDrafter);

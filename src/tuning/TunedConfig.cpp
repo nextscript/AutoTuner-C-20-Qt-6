@@ -128,6 +128,18 @@ Json TunedConfig::toJson() const
     j["metrics_enabled"] = metricsEnabled;
     j["slots_api_enabled"] = slotsApiEnabled;
     j["warning"] = optS(warning);
+    if (expertUsedCount)
+        j["expert_used_count"] = *expertUsedCount;
+    if (expertUsedCountDefault != 0)
+        j["expert_used_count_default"] = expertUsedCountDefault;
+    if (indexerTopK)
+        j["indexer_top_k"] = *indexerTopK;
+    if (indexerTopKDefault != 0)
+        j["indexer_top_k_default"] = indexerTopKDefault;
+    if (indexerKpool != 0)
+        j["indexer_kpool"] = indexerKpool;
+    if (yarnAttnFactor > 0.0)
+        j["yarn_attn_factor"] = yarnAttnFactor;
     if (moeCacheMode != QLatin1String("auto"))
         j["moe_cache_mode"] = py::s(moeCacheMode);
     if (requestedMoeDeviceCacheMib)
@@ -226,6 +238,18 @@ TunedConfig TunedConfig::fromJson(const Json &j)
     c.metricsEnabled = b("metrics_enabled", true);
     c.slotsApiEnabled = b("slots_api_enabled", false);
     c.warning = getOptS(j, "warning");
+    c.expertUsedCount = getOptI(j, "expert_used_count");
+    if (c.expertUsedCount && *c.expertUsedCount <= 0)
+        c.expertUsedCount.reset();
+    c.expertUsedCountDefault = i("expert_used_count_default", 0);
+    c.indexerTopK = getOptI(j, "indexer_top_k");
+    if (c.indexerTopK && *c.indexerTopK <= 0)
+        c.indexerTopK.reset();
+    c.indexerTopKDefault = i("indexer_top_k_default", 0);
+    c.indexerKpool = i("indexer_kpool", 0);
+    c.yarnAttnFactor = f("yarn_attn_factor", -1.0);
+    if (!(c.yarnAttnFactor > 0.0))
+        c.yarnAttnFactor = -1.0;
     c.moeCacheMode = s("moe_cache_mode", QStringLiteral("auto")).trimmed().toLower();
     if (c.moeCacheMode != QLatin1String("manual") && c.moeCacheMode != QLatin1String("off"))
         c.moeCacheMode = QStringLiteral("auto");

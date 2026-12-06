@@ -7,6 +7,7 @@
 #include "core/PyCompat.h"
 #include "hardware/HardwareTypes.h"
 #include "llama/LlamaRuntime.h"
+#include "tuning/ModelOverrides.h"
 #include "tuning/TunedConfig.h"
 
 #include <QWidget>
@@ -24,6 +25,10 @@ class QSpinBox;
 class QTimer;
 
 namespace autotuner::gui {
+
+// ExpertPanel._KV_QUANT_OPTIONS / _NUMA_OPTIONS (also used by the control API).
+const QStringList &expertKvQuantOptions();
+const QStringList &expertNumaOptions();
 
 // _show_turbo_kv_fork_warning; true when the dialog was shown.
 bool showTurboKvForkWarning(QWidget *parent);
@@ -46,6 +51,15 @@ struct ParsedModeledValues {
 // ExpertPanel._parse_modeled_value_extras
 ParsedModeledValues parseModeledValueExtras(const QStringList &extras);
 
+struct ParsedReasoningBudget {
+    QString message;
+    int budgetMin = -1;
+    QStringList leftover;
+};
+// ExpertPanel._parse_reasoning_budget_extras: --reasoning-budget-message and
+// the fork-only --reasoning-budget-min.
+ParsedReasoningBudget parseReasoningBudgetExtras(const QStringList &extras);
+
 class ExpertPanel : public QWidget {
     Q_OBJECT
 public:
@@ -67,6 +81,12 @@ public:
     // experimental types such as q2_1). known=false: not probed.
     void setRuntimeCapabilities(bool known, const llama::MoeCacheCapabilities &moe,
                                 const llama::KvCacheCapabilities &kv, const QStringList &runtimeBackends);
+    // 5.7.3: what the selected model's GGUF allows for the two modeled
+    // --override-kv entries (active experts, sparse-attention top-k).
+    void setModelOverrideInfo(const tuning::ExpertOverrideInfo &expert, const tuning::IndexerTopKInfo &indexer);
+    // 5.7.3: --override-kv / --yarn-attn-factor / --reasoning-budget-min
+    // support of the selected binary (known=false: not probed).
+    void setOverrideCapabilities(const llama::OverrideCapabilities &caps);
     // llama-server used by "Browse flags…" (empty: none selected).
     void setServerBinary(const QString &binary, std::optional<int> buildNumber);
 
@@ -91,6 +111,8 @@ private:
     void scheduleSave();
     void emitStateChanged();
     void updateMoeCacheWidgets();
+    void updateOverrideWidgets();
+    void onIndexerTopKChanged(int value);
     static void setComboItems(QComboBox *combo, const QStringList &items);
     void browseServerFlags(const QString &focusFlag = {});
     // 5.7.2: active Extra CLI flag chips, count badge, Clear button, quick pills.
@@ -121,6 +143,14 @@ private:
     QComboBox *m_cbCacheV = nullptr;
     QSpinBox *m_spNgl = nullptr;
     QSpinBox *m_spNcpumoe = nullptr;
+    QSpinBox *m_spExpertUsed = nullptr;
+    QLabel *m_lblExpertUsedStatus = nullptr;
+    QSpinBox *m_spIndexerTopK = nullptr;
+    QLabel *m_lblIndexerStatus = nullptr;
+    QDoubleSpinBox *m_spYarnAttn = nullptr;
+    std::optional<tuning::ExpertOverrideInfo> m_expertOvInfo;
+    std::optional<tuning::IndexerTopKInfo> m_indexerOvInfo;
+    llama::OverrideCapabilities m_overrideCaps;
     QComboBox *m_cbMoeCacheMode = nullptr;
     QSpinBox *m_spMoeDeviceMib = nullptr;
     QSpinBox *m_spMoeHostMib = nullptr;
@@ -161,6 +191,9 @@ private:
     QComboBox *m_cbReasoning = nullptr;
     QComboBox *m_cbReasoningFormat = nullptr;
     QSpinBox *m_spThinkBudget = nullptr;
+    QSpinBox *m_spThinkBudgetMin = nullptr;
+    QLineEdit *m_leThinkBudgetMsg = nullptr;
+    QLabel *m_lblReasoningStatus = nullptr;
     QCheckBox *m_chkReasoningPreserve = nullptr;
     QLineEdit *m_leExtra = nullptr;
     QPushButton *m_btnBrowseFlags = nullptr;

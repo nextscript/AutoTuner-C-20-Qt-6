@@ -51,6 +51,13 @@ struct ApiModel {
     QString family;
     QString architecture;
     QString defaultRuntimeId;
+    // 5.7.3: what the model's GGUF offers for the modeled overrides
+    bool isMoe = false;
+    long long expertCount = 0;
+    long long expertUsedCountDefault = 0;
+    bool expertUsedCountOverridable = false;
+    long long indexerTopKDefault = 0;
+    long long indexerKpool = 0;
     Json openaiDict() const;
     Json controlDict() const;
 };
@@ -70,11 +77,14 @@ struct ApiRuntime {
 
 class ControlRequest {
 public:
-    ControlRequest(QString action, QString modelId = {}, double timeoutS = 300.0, QString runtimeId = {});
+    ControlRequest(QString action, QString modelId = {}, double timeoutS = 300.0, QString runtimeId = {},
+                   Json payload = Json::object(), bool forceRestart = false);
     const QString action;
     const QString modelId;
     const double timeoutS;
     const QString runtimeId;
+    const Json payload;      // settings patch / query options (5.7.3)
+    const bool forceRestart; // restart even when the model is already active
     bool done() const;
     std::chrono::steady_clock::time_point deadline() const;
     void complete(const Json &result = Json::object());
@@ -93,6 +103,8 @@ private:
 
 using SwitchCallback = std::function<Json(const QString &modelId, double timeoutS, const Json &options)>;
 using StopCallback = std::function<Json(double timeoutS)>;
+// get / update / reset of a model's persisted launch settings (5.7.3).
+using SettingsCallback = std::function<Json(const QString &modelId, const Json &payload)>;
 using LogCallback = std::function<void(const QString &)>;
 using RuntimeProbe = std::function<ApiRuntime(const ApiRuntime &)>;
 
@@ -126,6 +138,9 @@ public:
         LogCallback logCallback;
         double switchTimeoutS = 300.0;
         RuntimeProbe runtimeProbe;
+        SettingsCallback getSettingsCallback;
+        SettingsCallback updateSettingsCallback;
+        SettingsCallback resetSettingsCallback;
     };
     // Create with std::make_shared: connection threads keep the server alive.
     explicit ControlApiServer(Options options); // throws std::invalid_argument
@@ -147,7 +162,13 @@ public:
     std::optional<ApiModel> model(const QString &id) const;
     Json status() const;
     void clearActive(const QString &modelId = {});
-    Json ensureModel(const QString &modelId, const Json &runtimeId = Json(), const Json &timeoutS = Json());
+    // settings: JSON object or null; forceRestart: JSON boolean (both validated).
+    Json ensureModel(const QString &modelId, const Json &runtimeId = Json(), const Json &timeoutS = Json(),
+                     const Json &settings = Json(), const Json &forceRestart = Json(false));
+    // 5.7.3 settings endpoints; throw ControlApiError.
+    Json getModelSettings(const QString &modelId = {}, const Json &options = Json::object());
+    Json updateModelSettings(const QString &modelId = {}, const Json &payload = Json::object());
+    Json resetModelSettings(const QString &modelId = {}, const Json &payload = Json::object());
     std::unique_ptr<ProxyLease> acquireProxyLease(const QString &modelId = {});
     Json stopActive();
     bool authorised(const std::optional<QString> &authorization, const std::optional<QString> &xApiKey) const;
@@ -164,7 +185,9 @@ private:
     ApiModel runnableModel(const QString &modelId) const;
     QString validatedRuntimeId(const Json &runtimeId) const;
     double validatedTimeout(const Json &timeoutS, double dflt) const;
-    Json ensureModelLocked(const QString &modelId, const ApiModel &model, const QString &runtimeId, double timeoutS);
+    Json ensureModelLocked(const QString &modelId, const ApiModel &model, const QString &runtimeId, double timeoutS,
+                           const Json &settings, bool forceRestart);
+    Json restartIfActive(Json data, const QString &targetId, bool restart, const Json &runtimeId, const Json &timeoutS);
     void serveConnection(qintptr descriptor);
 
     QString m_host;
@@ -174,6 +197,9 @@ private:
     StopCallback m_stop;
     LogCallback m_log;
     RuntimeProbe m_probe;
+    SettingsCallback m_getSettings;
+    SettingsCallback m_updateSettings;
+    SettingsCallback m_resetSettings;
     double m_switchTimeoutS;
 
     mutable std::recursive_mutex m_catalogueLock;

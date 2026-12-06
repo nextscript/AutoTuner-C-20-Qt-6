@@ -236,6 +236,27 @@ MoeCacheCapabilities detectMoeCacheCapabilities(const QString &binary)
     return moeCacheCapabilitiesFromFlags(probeHelpFlags(binary));
 }
 
+OverrideCapabilities overrideCapabilitiesFromFlags(const QSet<QString> &flags)
+{
+    OverrideCapabilities out;
+    // tuner.parse_runtime_capabilities_from_help: text without -m / --model is
+    // not a llama.cpp help page, so nothing is concluded from it.
+    out.known = flags.contains(QStringLiteral("-m")) || flags.contains(QStringLiteral("--model"));
+    if (!out.known)
+        return out;
+    out.overrideKv = flags.contains(QStringLiteral("--override-kv"));
+    out.reasoningBudget = flags.contains(QStringLiteral("--reasoning-budget"));
+    out.reasoningBudgetMessage = flags.contains(QStringLiteral("--reasoning-budget-message"));
+    out.reasoningBudgetMin = flags.contains(QStringLiteral("--reasoning-budget-min"));
+    out.yarnAttnFactor = flags.contains(QStringLiteral("--yarn-attn-factor"));
+    return out;
+}
+
+OverrideCapabilities detectOverrideCapabilities(const QString &binary)
+{
+    return binary.isEmpty() ? OverrideCapabilities{} : overrideCapabilitiesFromFlags(probeHelpFlags(binary));
+}
+
 namespace {
 
 // The value list that follows `flag` in llama.cpp's help layout:

@@ -6,6 +6,7 @@
 #include "gguf/ModelMetadata.h"
 #include "tuning/CommandAdapt.h"
 #include "tuning/CommandFlags.h"
+#include "tuning/ModelOverrides.h"
 #include "tuning/Placement.h"
 
 #include <QDir>
@@ -368,6 +369,8 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
     if (config.ropeScaling && config.ropeScaleFactor > 1.0)
         cmd << QStringLiteral("--rope-scaling") << QStringLiteral("yarn") << QStringLiteral("--rope-scale")
             << QString::number((long long)config.ropeScaleFactor);
+    if (const double yarnAttn = normalizeYarnAttnFactor(config.yarnAttnFactor); yarnAttn > 0.0)
+        cmd << QStringLiteral("--yarn-attn-factor") << formatCleanFloat(yarnAttn);
     if (config.nCpuMoe && *config.nCpuMoe > 0)
         cmd << QStringLiteral("--n-cpu-moe") << QString::number(*config.nCpuMoe);
     // MoE expert caches (native-only, planned by MoeDiskCache right before the
@@ -435,6 +438,11 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
     }
     if (model.architecture().trimmed().toLower() == QLatin1String("kolibri1"))
         cmd << kolibriMainlineOverrides(model, serverBinary.isEmpty() ? std::nullopt : probe.buildNumber(serverBinary));
+    // 5.7.3: modeled --override-kv entries (active experts, sparse-attention top-k);
+    // a key the user already sets in the profile or the Extra CLI flags wins.
+    cmd << modelKvOverrideArgs(model, config,
+                               existingOverrideKvKeys({&profile.extraArgs, &config.extraCliFlags,
+                                                       options.extraArgs ? &*options.extraArgs : nullptr}));
 
     // ---- Extra-flag merge (de-duplicated, order-preserving)
     QSet<QString> seen;

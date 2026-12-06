@@ -1,6 +1,7 @@
 #include "tuning/ExpertValues.h"
 
 #include "tuning/KvMath.h"
+#include "tuning/ModelOverrides.h"
 
 #include <QRegularExpression>
 #include <QSet>
@@ -157,7 +158,8 @@ QString formatExtraCliFlags(const QStringList &flags)
     return parts.join(QLatin1Char(' '));
 }
 
-QStringList reasoningFlagsFromValues(const Json &reasoning, const Json &thinkBudget, const Json &reasoningFormat)
+QStringList reasoningFlagsFromValues(const Json &reasoning, const Json &thinkBudget, const Json &reasoningFormat,
+                                     const Json &thinkBudgetMessage, const Json &thinkBudgetMin, bool allowBudgetMin)
 {
     QStringList out;
     const QString choice =
@@ -175,6 +177,16 @@ QStringList reasoningFlagsFromValues(const Json &reasoning, const Json &thinkBud
     }
     if (budget >= 0)
         out << QStringLiteral("--reasoning-budget") << QString::number(budget);
+    // 5.7.3: wrap-up message, and the fork-only minimum (only when the probed
+    // binary lists --reasoning-budget-min; mainline has no minimum).
+    const QString msg = (py::truthy(thinkBudgetMessage) ? pyStrOf(thinkBudgetMessage) : QString()).trimmed();
+    if (!msg.isEmpty())
+        out << QStringLiteral("--reasoning-budget-message") << msg;
+    if (allowBudgetMin) {
+        const long long bmin = thinkBudgetMin.is_null() ? -1 : py::toInt(thinkBudgetMin).value_or(-1);
+        if (bmin >= 0)
+            out << QStringLiteral("--reasoning-budget-min") << QString::number(bmin);
+    }
     const QString fmt =
         (py::truthy(reasoningFormat) ? pyStrOf(reasoningFormat) : QStringLiteral("auto")).trimmed().toLower();
     if (fmt == QLatin1String("none") || fmt == QLatin1String("deepseek") || fmt == QLatin1String("deepseek-legacy"))
@@ -225,7 +237,10 @@ QStringList expertExtrasFromValues(const Json &vals)
     if (specUbatch > 0)
         extras << QStringLiteral("--spec-draft-n-ubatch") << QString::number(specUbatch);
     extras << reasoningFlagsFromValues(getOr(vals, "reasoning", Json("auto")), getOr(vals, "think_budget", Json(-1)),
-                                       getOr(vals, "reasoning_format", Json("auto")));
+                                       getOr(vals, "reasoning_format", Json("auto")),
+                                       getOr(vals, "think_budget_message", Json("")),
+                                       getOr(vals, "think_budget_min", Json(-1)),
+                                       py::truthy(getOr(vals, "think_budget_min_supported", Json(false))));
     if (py::truthy(getOr(vals, "reasoning_preserve", kNull)))
         extras << QStringLiteral("--reasoning-preserve");
     const Json &freeJson = getOr(vals, "extras", kNull);
@@ -267,6 +282,25 @@ Json expertCascadingPins(const Json &snapshot)
     const Json &values = getOr(snapshot, "values", kNull);
     if (!pins.contains("force_flash_attn") && values.is_object() && values.contains("flash_attn"))
         pins["force_flash_attn"] = py::truthy(values["flash_attn"]);
+    // 5.7.3: the override values cascade (they change the launch plan).
+    auto positiveInt = [&](const char *key) -> std::optional<long long> {
+        if (!values.is_object() || !values.contains(key))
+            return std::nullopt;
+        const Json &v = values[key];
+        const auto n = py::truthy(v) ? py::toInt(v) : std::optional<long long>(0);
+        return n && *n > 0 ? n : std::nullopt;
+    };
+    if (!pins.contains("force_expert_used_count"))
+        if (const auto ev = positiveInt("expert_used_count"))
+            pins["force_expert_used_count"] = *ev;
+    if (!pins.contains("force_indexer_top_k"))
+        if (const auto iv = positiveInt("indexer_top_k"))
+            pins["force_indexer_top_k"] = *iv;
+    if (!pins.contains("force_yarn_attn_factor") && values.is_object() && values.contains("yarn_attn_factor")) {
+        const double yv = normalizeYarnAttnFactor(values["yarn_attn_factor"]);
+        if (yv > 0.0)
+            pins["force_yarn_attn_factor"] = yv;
+    }
     return pins;
 }
 
@@ -328,6 +362,13 @@ TunedConfig &applyExpertValues(TunedConfig &cfg, const Json &vals)
         }
         cfg.metricsEnabled = py::truthy(getOr(vals, "metrics_enabled", Json(cfg.metricsEnabled)));
         cfg.slotsApiEnabled = py::truthy(getOr(vals, "slots_api_enabled", Json(cfg.slotsApiEnabled)));
+        if (vals.contains("expert_used_count")) {
+            const Json &v = vals["expert_used_count"];
+            if (const auto n = py::truthy(v) ? py::toInt(v) : std::optional<long long>(0))
+                cfg.expertUsedCount = *n > 0 ? n : std::nullopt;
+        }
+        if (vals.contains("yarn_attn_factor"))
+            cfg.yarnAttnFactor = normalizeYarnAttnFactor(vals["yarn_attn_factor"]);
         if (truthyKey("parallel_enabled")) {
             const Json pc = getOr(vals, "parallel_count", Json(cfg.nParallel));
             const auto n = py::truthy(pc) ? py::toInt(pc) : std::optional<long long>(cfg.nParallel);
@@ -382,6 +423,20 @@ TunedConfig expertCfgFromValues(const TunedConfig &base, const Json &vals)
         const auto f = py::truthy(v) ? py::toFloat(v) : std::optional<double>(1.0);
         cfg.ropeScaleFactor = f ? *f : (base.ropeScaleFactor != 0.0 ? base.ropeScaleFactor : 1.0);
     }
+    if (vals.contains("expert_used_count")) {
+        const Json &v = vals["expert_used_count"];
+        if (const auto n = py::truthy(v) ? py::toInt(v) : std::optional<long long>(0))
+            cfg.expertUsedCount = *n > 0 ? n : std::nullopt;
+    }
+    if (vals.contains("indexer_top_k")) {
+        const Json &v = vals["indexer_top_k"];
+        if (const auto n = py::truthy(v) ? py::toInt(v) : std::optional<long long>(0)) {
+            const long long kpool = std::max<long long>(1, base.indexerKpool);
+            cfg.indexerTopK = *n > 0 ? std::optional<long long>(alignIndexerTopK(*n, kpool, kpool)) : std::nullopt;
+        }
+    }
+    if (vals.contains("yarn_attn_factor"))
+        cfg.yarnAttnFactor = normalizeYarnAttnFactor(vals["yarn_attn_factor"]);
     applyExpertValues(cfg, vals);
     const double keyShare = std::max(0.0, std::min(1.0, base.kvKeyFraction));
     const double keyScale = keyShare * kvQuantFactor(cfg.cacheK) / kvQuantFactor(base.cacheK);

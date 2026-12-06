@@ -3,6 +3,7 @@
 #include "gui/GuiCommon.h"
 #include "gui/StartupManager.h"
 #include "gui/ThemeUi.h"
+#include "gui/Widgets.h"
 #include "settings/AppSettings.h"
 
 #include <QApplication>
@@ -96,7 +97,7 @@ ApplicationSettingsDialog::ApplicationSettingsDialog(QWidget *parent) : QDialog(
     layout->addWidget(appearance);
 
     // ── Login start
-    autostartCheckbox = new QCheckBox(QStringLiteral("Start after login"));
+    autostartCheckbox = new ToggleSwitch(QStringLiteral("Start after login"));
     autostartWasEnabled = startup::isAutostartEnabled();
     autostartCheckbox->setChecked(autostartWasEnabled);
     autostartCheckbox->setToolTip(settingTooltip(
@@ -106,7 +107,7 @@ ApplicationSettingsDialog::ApplicationSettingsDialog(QWidget *parent) : QDialog(
                        "LaunchAgent. Turning the option off removes that entry.")));
     layout->addWidget(autostartCheckbox);
 
-    startMinimizedCheckbox = new QCheckBox(QStringLiteral("Start minimized after login"));
+    startMinimizedCheckbox = new ToggleSwitch(QStringLiteral("Start minimized after login"));
     startMinimizedCheckbox->setChecked(settings::getStartMinimizedAtLogin());
     // Until the user saves an explicit choice, the option mirrors "Hide on
     // close" so both login options together start in the tray.
@@ -128,7 +129,7 @@ ApplicationSettingsDialog::ApplicationSettingsDialog(QWidget *parent) : QDialog(
     layout->addLayout(startMinimizedRow);
 
     // ── Hide on close
-    minimizeCheckbox = new QCheckBox(QStringLiteral("Hide on close"));
+    minimizeCheckbox = new ToggleSwitch(QStringLiteral("Hide on close"));
     const bool trayAvailable = systemTraySupported();
     minimizeCheckbox->setChecked(settings::getMinimizeOnClose() && trayAvailable);
     minimizeCheckbox->setEnabled(trayAvailable);
@@ -151,7 +152,7 @@ ApplicationSettingsDialog::ApplicationSettingsDialog(QWidget *parent) : QDialog(
     connect(minimizeCheckbox, &QCheckBox::toggled, this, &ApplicationSettingsDialog::followHideOnClose);
 
     // ── Debug mode
-    debugCheckbox = new QCheckBox(QStringLiteral("Debug mode (verbose AutoTuner log)"));
+    debugCheckbox = new ToggleSwitch(QStringLiteral("Debug mode (verbose AutoTuner log)"));
     debugCheckbox->setChecked(settings::getDebugMode());
     debugCheckbox->setToolTip(settingTooltip(
         QStringLiteral("Records extra AutoTuner discovery and configuration details for support."),
@@ -169,7 +170,7 @@ ApplicationSettingsDialog::ApplicationSettingsDialog(QWidget *parent) : QDialog(
     apiHelp->setWordWrap(true);
     apiLayout->addWidget(apiHelp, 0, 0, 1, 3);
 
-    controlApiCheckbox = new QCheckBox(QStringLiteral("Enable local OpenAI-compatible control API"));
+    controlApiCheckbox = new ToggleSwitch(QStringLiteral("Enable local OpenAI-compatible control API"));
     controlApiCheckbox->setChecked(settings::getControlApiEnabled());
     controlApiCheckbox->setToolTip(settingTooltip(
         QStringLiteral("Lets trusted programs on this computer select and use your AutoTuner models through one stable "

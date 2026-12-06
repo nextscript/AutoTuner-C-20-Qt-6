@@ -226,49 +226,111 @@ QByteArray themeToJson(const ThemeDefinition &theme)
 
 QString themeStylesheet(const ThemeDefinition &theme)
 {
-    const auto &c = theme.colors;
-    auto col = [&](const char *role) { return c.value(QString::fromLatin1(role)); };
-    const QString common =
-        QStringLiteral("QLabel[themeRole=\"saved\"] { color: %1; font-style: italic; }\n"
-                       "QLabel[themeRole=\"muted\"] { color: %2; }\n"
-                       "QLabel[themeRole=\"section\"] { color: %3; padding-top: 4px; }\n"
-                       "QWidget[themeRole=\"sysbar\"] { background: %4; }\n"
-                       "QLabel[themeRole=\"sysbar\"] { color: %5; padding: 0 12px; }")
-            .arg(col("success"), col("muted_text"), col("section_text"), col("sysbar_bg"), col("sysbar_text"));
-    if (theme.qualifiedId() == kSystemThemeId)
-        return common;
+    // The two f-string templates of theme_manager.ThemeManager.stylesheet
+    // (upstream 5.7.3); @role@ is replaced by the theme colour of that role.
+    static const char *const kSystemTemplate =
+        "QLabel[themeRole=\"saved\"] { color: @success@; font-style: italic; }\n"
+        "QLabel[themeRole=\"muted\"] { color: @muted_text@; }\n"
+        "QLabel[themeRole=\"section\"] { color: @section_text@; font-weight: 600; padding-top: 4px; }\n"
+        "QLabel[themeRole=\"cardTitle\"] { color: @section_text@; font-weight: 600; background: "
+        "transparent; }\n"
+        "QLabel[themeRole=\"badge\"] { color: @muted_text@; border: 1px solid @border@; border-radius: "
+        "8px; padding: 1px 6px; font-size: 10px; }\n"
+        "QFrame[themeRole=\"card\"] { border: 1px solid @border@; border-radius: 7px; }\n"
+        "QFrame[themeRole=\"card\"] QLabel { background: transparent; }\n"
+        "QPushButton[themeRole=\"infToggle\"] { border-radius: 9px; padding: 1px 7px; font-size: 11px; "
+        "font-weight: 600; }\n"
+        "QSlider::groove:horizontal { height: 6px; border-radius: 3px; background: @border@; }\n"
+        "QSlider::sub-page:horizontal { height: 6px; border-radius: 3px; background: @accent@; }\n"
+        "QSlider::handle:horizontal { width: 14px; height: 14px; margin: -4px 0; border-radius: 7px; "
+        "background: @accent@; border: 1px solid @border@; }\n"
+        "QSlider::handle:horizontal:disabled { background: @disabled_text@; }\n"
+        "QSlider::sub-page:horizontal:disabled { background: @disabled_text@; }\n"
+        "QWidget[themeRole=\"sysbar\"] { background: @sysbar_bg@; }\n"
+        "QLabel[themeRole=\"sysbar\"] { color: @sysbar_text@; padding: 0 12px; }";
+    static const char *const kFullTemplate =
+        "QWidget { background: @window_bg@; color: @text@; }\n"
+        "QToolBar, QStatusBar, QMenuBar, QMenu { background: @panel_bg@; border: 1px solid @border@; }\n"
+        "QGroupBox { background: @panel_bg@; border: 1px solid @border@; border-radius: 6px; margin-top: "
+        "0.85em; padding-top: 0.45em; }\n"
+        "QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 10px; "
+        "padding: 0 5px; color: @section_text@; font-weight: 600; }\n"
+        "QGroupBox QLabel { background: transparent; }\n"
+        "QFrame[themeRole=\"card\"] { background: @panel_bg@; border: 1px solid @border@; border-radius: "
+        "7px; }\n"
+        "QFrame[themeRole=\"card\"] QLabel, QFrame[themeRole=\"card\"] QCheckBox, "
+        "QFrame[themeRole=\"card\"] QSlider, QFrame[themeRole=\"card\"] QWidget[transparentBg=\"true\"] "
+        "{ background: transparent; }\n"
+        "QFrame[themeRole=\"card\"] QLineEdit, QFrame[themeRole=\"card\"] QComboBox, "
+        "QFrame[themeRole=\"card\"] QSpinBox, QFrame[themeRole=\"card\"] QDoubleSpinBox { background: "
+        "@control_bg@; }\n"
+        "QTextEdit, QListWidget, QTreeWidget, QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox { "
+        "background: @panel_bg@; border: 1px solid @border@; border-radius: 4px; padding: 2px 5px; }\n"
+        "QComboBox QAbstractItemView { background: @panel_bg@; color: @text@; border: 1px solid "
+        "@border@; selection-background-color: @selection_bg@; selection-color: @selection_text@; }\n"
+        "QPushButton { background: @control_bg@; border: 1px solid @border@; padding: 4px 8px; "
+        "border-radius: 4px; }\n"
+        "QPushButton:hover { background: @control_hover@; }\n"
+        "QPushButton:pressed { background: @control_pressed@; }\n"
+        "QPushButton:checked, QPushButton:default { background: @accent@; color: @accent_text@; "
+        "border-color: @accent@; }\n"
+        "QPushButton:checked:disabled { background: @control_bg@; color: @disabled_text@; border-color: "
+        "@border@; }\n"
+        "QPushButton[themeRole=\"infToggle\"] { background: @control_bg@; color: @text@; border: 1px "
+        "solid @border@; border-radius: 9px; padding: 1px 7px; font-size: 11px; font-weight: 600; }\n"
+        "QPushButton[themeRole=\"infToggle\"]:hover { background: @control_hover@; }\n"
+        "QPushButton[themeRole=\"infToggle\"]:checked { background: @accent@; color: @accent_text@; "
+        "border-color: @accent@; }\n"
+        "QPushButton[themeRole=\"infToggle\"]:disabled, "
+        "QPushButton[themeRole=\"infToggle\"]:checked:disabled { background: @control_bg@; color: "
+        "@disabled_text@; border-color: @border@; }\n"
+        "QSlider { background: transparent; min-height: 20px; }\n"
+        "QSlider::groove:horizontal { height: 6px; border-radius: 3px; background: @control_pressed@; }\n"
+        "QSlider::sub-page:horizontal { height: 6px; border-radius: 3px; background: @accent@; }\n"
+        "QSlider::add-page:horizontal { height: 6px; border-radius: 3px; background: @control_pressed@; "
+        "}\n"
+        "QSlider::handle:horizontal { width: 14px; height: 14px; margin: -4px 0; border-radius: 7px; "
+        "background: @accent@; border: 2px solid @panel_bg@; }\n"
+        "QSlider::handle:horizontal:hover { background: @text@; border: 2px solid @accent@; }\n"
+        "QSlider::handle:horizontal:pressed { background: @accent@; border: 2px solid @text@; }\n"
+        "QSlider::handle:horizontal:disabled { background: @disabled_text@; border-color: @panel_bg@; }\n"
+        "QSlider::sub-page:horizontal:disabled { background: @disabled_text@; }\n"
+        "QWidget:disabled { color: @disabled_text@; }\n"
+        "QListWidget::item:selected, QTreeWidget::item:selected, QComboBox "
+        "QAbstractItemView::item:selected, QMenu::item:selected { background: @selection_bg@; color: "
+        "@selection_text@; }\n"
+        "QPushButton:focus, QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus, "
+        "QListWidget:focus, QTreeWidget:focus, QTextEdit:focus { border: 2px solid @accent@; }\n"
+        "QToolTip { background: @panel_bg@; color: @text@; border: 1px solid @border@; padding: 4px 6px; "
+        "}\n"
+        "QScrollBar:vertical { background: @panel_bg@; width: 10px; border-radius: 5px; }\n"
+        "QScrollBar::handle:vertical { background: @control_hover@; min-height: 24px; border-radius: "
+        "4px; border: 1px solid @border@; }\n"
+        "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0px; }\n"
+        "QLabel[themeRole=\"saved\"] { color: @success@; font-style: italic; }\n"
+        "QLabel[themeRole=\"muted\"] { color: @muted_text@; }\n"
+        "QLabel[themeRole=\"section\"] { color: @section_text@; font-weight: 600; padding-top: 4px; }\n"
+        "QLabel[themeRole=\"cardTitle\"] { color: @section_text@; font-weight: 600; background: "
+        "transparent; }\n"
+        "QLabel[themeRole=\"badge\"] { color: @muted_text@; background: @control_bg@; border: 1px solid "
+        "@border@; border-radius: 8px; padding: 1px 6px; font-size: 10px; }\n"
+        "QWidget[themeRole=\"sysbar\"] { background: @sysbar_bg@; }\n"
+        "QLabel[themeRole=\"sysbar\"] { color: @sysbar_text@; padding: 0 12px; }";
+    const QString tmpl =
+        QString::fromLatin1(theme.qualifiedId() == kSystemThemeId ? kSystemTemplate : kFullTemplate);
     QString css;
-    css += QStringLiteral("QWidget { background: %1; color: %2; }\n").arg(col("window_bg"), col("text"));
-    css += QStringLiteral("QToolBar, QStatusBar, QMenuBar, QMenu { background: %1; border: 1px solid %2; }\n")
-               .arg(col("panel_bg"), col("border"));
-    css += QStringLiteral("QGroupBox { background: %1; border: 1px solid %2; border-radius: 3px; margin-top: 0.8em; "
-                          "padding-top: 0.35em; }\n")
-               .arg(col("panel_bg"), col("border"));
-    css += QStringLiteral("QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 8px; "
-                          "padding: 0 4px; color: %1; }\n")
-               .arg(col("text"));
-    css += QStringLiteral("QTextEdit, QListWidget, QTreeWidget, QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox { "
-                          "background: %1; border: 1px solid %2; border-radius: 3px; }\n")
-               .arg(col("panel_bg"), col("border"));
-    css += QStringLiteral("QPushButton { background: %1; border: 1px solid %2; padding: 4px; border-radius: 3px; }\n")
-               .arg(col("control_bg"), col("border"));
-    css += QStringLiteral("QPushButton:hover { background: %1; }\n").arg(col("control_hover"));
-    css += QStringLiteral("QPushButton:pressed { background: %1; }\n").arg(col("control_pressed"));
-    css += QStringLiteral("QPushButton:checked, QPushButton:default { background: %1; color: %2; }\n")
-               .arg(col("accent"), col("accent_text"));
-    css += QStringLiteral("QWidget:disabled { color: %1; }\n").arg(col("disabled_text"));
-    css += QStringLiteral("QListWidget::item:selected, QTreeWidget::item:selected, QComboBox QAbstractItemView::item:"
-                          "selected, QMenu::item:selected { background: %1; color: %2; }\n")
-               .arg(col("selection_bg"), col("selection_text"));
-    css += QStringLiteral("QPushButton:focus, QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus, "
-                          "QListWidget:focus, QTreeWidget:focus, QTextEdit:focus { border: 2px solid %1; }\n")
-               .arg(col("accent"));
-    css += QStringLiteral("QToolTip { background: %1; color: %2; border: 1px solid %3; }\n")
-               .arg(col("panel_bg"), col("text"), col("border"));
-    css += QStringLiteral("QScrollBar:vertical { background: %1; width: 12px; }\n").arg(col("panel_bg"));
-    css += QStringLiteral("QScrollBar::handle:vertical { background: %1; min-height: 20px; border: 1px solid %2; }\n")
-               .arg(col("control_hover"), col("border"));
-    css += common;
+    css.reserve(tmpl.size() + 512);
+    qsizetype pos = 0;
+    while (true) {
+        const qsizetype open = tmpl.indexOf(QLatin1Char('@'), pos);
+        if (open < 0)
+            break;
+        const qsizetype close = tmpl.indexOf(QLatin1Char('@'), open + 1);
+        css += QStringView(tmpl).mid(pos, open - pos);
+        css += theme.colors.value(tmpl.mid(open + 1, close - open - 1));
+        pos = close + 1;
+    }
+    css += QStringView(tmpl).mid(pos);
     return css;
 }
 

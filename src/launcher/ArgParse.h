@@ -21,6 +21,7 @@ struct ArgOption {
     QString dest;
     Kind kind = Kind::Store;
     bool intType = false;
+    bool floatType = false;     // type=float
     bool optionalValue = false; // nargs='?'
     QVariant constValue;        // value for nargs='?' without an argument
     QVariant defaultValue;      // QVariant() == None

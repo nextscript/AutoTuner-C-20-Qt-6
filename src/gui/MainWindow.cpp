@@ -510,21 +510,21 @@ void MainWindow::buildUi()
     ol->addWidget(m_draftRow);
     buildEngramRow(ol);
 
-    m_chkMmprojCpu = new QCheckBox(QStringLiteral("Keep mmproj in RAM (--no-mmproj-offload)"));
+    m_chkMmprojCpu = new ToggleSwitch(QStringLiteral("Keep mmproj in RAM (--no-mmproj-offload)"));
     m_chkMmprojCpu->setToolTip(settingTooltip(
         QStringLiteral("Keeps the vision projector in system memory. This frees GPU memory for the model or context, but "
                        "image processing becomes slower."),
         QStringLiteral("Emits --no-mmproj-offload. The projector's estimated footprint moves from VRAM to RAM in "
                        "AutoTuner's budget; text-token generation is mostly unaffected after image encoding, while each "
                        "image prefill uses CPU execution.")));
-    m_chkNgram = new QCheckBox(QStringLiteral("n-gram speculative (ngram-mod)"));
+    m_chkNgram = new ToggleSwitch(QStringLiteral("n-gram speculative (ngram-mod)"));
     m_chkNgram->setToolTip(settingTooltip(
         QStringLiteral("Speeds up repetitive text or code by reusing patterns already found in the current context. It "
                        "needs no separate draft model."),
         QStringLiteral("Enables ngram-mod self-speculative decoding, which builds a rolling hash lookup table of roughly "
                        "16 MiB and proposes matching token sequences. Gains are workload-dependent and strongest for code "
                        "edits, summaries, or repeated reasoning patterns.")));
-    m_chkPromptCache = new QCheckBox(QStringLiteral("Prompt caching (host RAM, -cram)"));
+    m_chkPromptCache = new ToggleSwitch(QStringLiteral("Prompt caching (host RAM, -cram)"));
     m_chkPromptCache->setToolTip(settingTooltip(
         QStringLiteral("Keeps reusable prompt beginnings in system RAM so repeated long instructions can reach the first "
                        "generated token faster."),
@@ -543,7 +543,7 @@ void MainWindow::buildUi()
         QStringLiteral("Passed as --cache-ram / -cram. Positive values cap the host cache in MiB and are added to "
                        "AutoTuner's RAM estimate. Unlimited mode keeps a safety reserve but can still grow until "
                        "llama-server eviction or system memory pressure intervenes.")));
-    m_chkThinking = new QCheckBox(QStringLiteral("Thinking / Reasoning"));
+    m_chkThinking = new ToggleSwitch(QStringLiteral("Thinking / Reasoning"));
     m_chkThinking->setToolTip(settingTooltip(
         QStringLiteral("Allows supported reasoning models to use their thinking mode. Turn it off for shorter, direct "
                        "answers when the template supports that."),
@@ -581,7 +581,10 @@ void MainWindow::buildUi()
     auto *rl2 = new QVBoxLayout(right);
     rl2->setContentsMargins(0, 0, 0, 0);
     rl2->setSpacing(4);
+    m_memoryBar = new MemoryBreakdownWidget;
+    m_memoryBar->setObjectName(QStringLiteral("memoryBar"));
     rl2->addWidget(m_settingProfileRow);
+    rl2->addWidget(m_memoryBar);
     rl2->addWidget(m_configStack, 1);
     rl2->addWidget(m_btnExpertRow);
     rl2->addWidget(m_launchOptionsGroup);

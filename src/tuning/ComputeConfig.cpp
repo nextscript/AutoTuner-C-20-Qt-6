@@ -9,6 +9,7 @@
 #include "tuning/CommandAdapt.h"
 #include "tuning/CommandFlags.h"
 #include "tuning/KvMath.h"
+#include "tuning/ModelOverrides.h"
 #include "tuning/Preflight.h"
 
 #include <QFileInfo>
@@ -429,6 +430,17 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
             : 0.0;
     const bool isQwen4exp = modelArch == QLatin1String("qwen4exp");
     const long long qwen4expUbatch = qwen4expUbatchForTarget(perfTarget.name);
+
+    // ---- 5.7.3: modeled --override-kv entries and --yarn-attn-factor
+    const ExpertOverrideInfo expertOvInfo = modelExpertOverrideInfo(model);
+    std::optional<long long> resolvedExpertUsed;
+    if (a.forceExpertUsedCount && *a.forceExpertUsedCount > 0 && expertOvInfo.overridable)
+        resolvedExpertUsed = std::max(expertOvInfo.min, std::min(expertOvInfo.max, *a.forceExpertUsedCount));
+    const IndexerTopKInfo indexerOvInfo = modelIndexerTopKInfo(model);
+    std::optional<long long> resolvedIndexerTopK;
+    if (a.forceIndexerTopK && *a.forceIndexerTopK > 0 && indexerOvInfo.supported)
+        resolvedIndexerTopK = alignIndexerTopK(*a.forceIndexerTopK, indexerOvInfo.kpool, indexerOvInfo.min);
+    const double resolvedYarnAttnFactor = a.forceYarnAttnFactor ? normalizeYarnAttnFactor(*a.forceYarnAttnFactor) : -1.0;
 
     // ---- (0) MoE detection
     const long long expertCount = moeExpertCount(model);
@@ -955,7 +967,32 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
         const double baseRuntimeVramGb = isDiffusionGemma ? kDiffusionGemmaRuntimeVramOverheadGb : 0.0;
         const double kvPerCtxGb = actualPerTok * double(nParallel) / 1024.0;
         const auto [qwenGpuPerCtxGb, qwenHostPerCtxGb] = qwen4expComputeBuffersPerCtxGb(qwen4expUbatch, nParallel);
-        const auto [qwenGpuBaseGb, qwenHostBaseGb] = qwen4expComputeBuffersBaseGb();
+        const auto [qwenGpuBaseGbPlain, qwenHostBaseGb] = qwen4expComputeBuffersBaseGb();
+        // 5.7.3: a raised indexer.top_k costs extra HIP scratch on every active GPU.
+        // The ceiling reserves the full amount (context >= top_k); the final
+        // estimate below uses the context that was actually chosen.
+        QList<int> qwenActiveGpus;
+        if (hasMultipleGpus) {
+            for (const auto &[gi, cap] : gpuUsableCaps)
+                if (cap > 0)
+                    qwenActiveGpus << gi;
+        } else if (primaryGpu) {
+            qwenActiveGpus << *primaryGpu;
+        }
+        const int qwenGpuCount = std::max(1, int(qwenActiveGpus.size()));
+        const bool qwenIsHip = !qwenActiveGpus.isEmpty()
+                               && std::all_of(qwenActiveGpus.begin(), qwenActiveGpus.end(), [&](int gi) {
+                                      const QString b = system.gpus[gi].runtimeBackend.value_or(QString()).trimmed().toLower();
+                                      return b == QLatin1String("hip") || b == QLatin1String("rocm");
+                                  });
+        const long long qwenIndexerTopK = resolvedIndexerTopK.value_or(0);
+        const long long qwenIndexerDefault = indexerOvInfo.defaultTopK > 0 ? indexerOvInfo.defaultTopK : 2048;
+        auto qwenIndexerExtra = [&](long long atCtx) {
+            return qwen4expIndexerExtraGb(atCtx, qwen4expUbatch, nParallel, qwenIndexerTopK, qwenIndexerDefault,
+                                          qwenGpuCount, qwenIsHip);
+        };
+        const double qwenGpuBaseGb =
+            qwenGpuBaseGbPlain + qwenIndexerExtra(std::max<long long>(qwenIndexerTopK, qwenIndexerDefault));
         long long qwenPhysicalMaxCtx = 0;
         double sharedFixedGb = 0, sharedCapGb = 0, gpuFixedGb = 0, hostFixedGb = 0;
         if (unifiedMemory) {
@@ -986,7 +1023,7 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
             ctx = qwenPhysicalMaxCtx;
         }
         const auto [qGpuActual, qHostActual] = qwen4expComputeBuffersGb(ctx, qwen4expUbatch, nParallel);
-        runtimeVramOverheadGb = baseRuntimeVramGb + qGpuActual;
+        runtimeVramOverheadGb = baseRuntimeVramGb + qGpuActual + qwenIndexerExtra(ctx);
         runtimeRamOverheadGb = kQwen4expFixedHostRuntimeGb + qHostActual;
         if (!a.turboKv && kvCompatibilityReason.isEmpty() && !pinK && !pinV && cacheK == cacheV
             && cacheK == kKvCapacityFallbackType) {
@@ -1523,6 +1560,12 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     cfg.estimateNCpuMoe = nCpuMoe.value_or(0);
     cfg.isMoe = isMoe;
     cfg.expertCount = expertCount;
+    cfg.expertUsedCount = resolvedExpertUsed;
+    cfg.expertUsedCountDefault = expertOvInfo.defaultUsed;
+    cfg.indexerTopK = resolvedIndexerTopK;
+    cfg.indexerTopKDefault = indexerOvInfo.defaultTopK;
+    cfg.indexerKpool = indexerOvInfo.supported ? indexerOvInfo.kpool : 0;
+    cfg.yarnAttnFactor = resolvedYarnAttnFactor;
     cfg.estimatedModelVramGb = modelVram;
     cfg.estimatedModelRamGb = modelRam;
     cfg.mappedModelRamGb = mappedModelRamGb;

@@ -13,6 +13,7 @@
 
 #include <atomic>
 #include <future>
+#include <mutex>
 #include <thread>
 
 using namespace autotuner;
@@ -71,11 +72,16 @@ QByteArray get(const QString &path, bool auth = true)
     return r + "\r\n";
 }
 
-QByteArray post(const QString &path, const QByteArray &body, const QByteArray &extra = {})
+QByteArray send(const QByteArray &method, const QString &path, const QByteArray &body, const QByteArray &extra = {})
 {
-    return "POST " + path.toUtf8() + " HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer " + kToken.toUtf8()
+    return method + " " + path.toUtf8() + " HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer " + kToken.toUtf8()
            + "\r\nContent-Type: application/json\r\nContent-Length: " + QByteArray::number(body.size()) + "\r\n" + extra
            + "\r\n" + body;
+}
+
+QByteArray post(const QString &path, const QByteArray &body, const QByteArray &extra = {})
+{
+    return send("POST", path, body, extra);
 }
 
 // Minimal upstream "llama-server": answers one request with a chunked SSE body
@@ -294,11 +300,179 @@ private slots:
 
         r = request(port, get(QStringLiteral("/nope")));
         QCOMPARE(r.status, 404);
+        // 5.7.3: PUT / PATCH are dispatched (and authenticated) like GET / POST.
         r = request(port, "PUT /api/v1/status HTTP/1.1\r\nHost: x\r\n\r\n");
+        QCOMPARE(r.status, 401);
+        r = request(port, send("PUT", QStringLiteral("/api/v1/status"), "{}"));
+        QCOMPARE(r.status, 404);
+        r = request(port, "DELETE /api/v1/status HTTP/1.1\r\nHost: x\r\n\r\n");
         QCOMPARE(r.status, 501);
         r = request(port, "OPTIONS / HTTP/1.1\r\nHost: x\r\n\r\n");
         QCOMPARE(r.status, 204);
-        QCOMPARE(r.headers.value(QStringLiteral("allow")), QStringLiteral("GET, POST, OPTIONS"));
+        QCOMPARE(r.headers.value(QStringLiteral("allow")), QStringLiteral("GET, POST, PUT, PATCH, OPTIONS"));
+        // No settings callbacks configured: the endpoints say so.
+        r = request(port, get(QStringLiteral("/api/v1/models/alpha/settings")));
+        QCOMPARE(r.status, 501);
+        QCOMPARE(r.json()["error"]["code"].get<std::string>(), std::string("settings_unavailable"));
+        r = request(port, send("PATCH", QStringLiteral("/api/v1/settings"), R"({"ctx":8192})"));
+        QCOMPARE(r.status, 501);
+        r = request(port, post(QStringLiteral("/api/v1/settings/reset"), ""));
+        QCOMPARE(r.status, 501);
+        api->stop();
+    }
+
+    // 5.7.3: settings endpoints, switch with settings / force_restart, model capability fields.
+    void settingsEndpoints()
+    {
+        std::mutex mutex;
+        QStringList calls; // "<action>:<model id>"
+        Json lastPayload;
+        Json lastSwitchOptions;
+        std::atomic<int> switches{0};
+        auto record = [&](const char *action) {
+            return [&, action](const QString &id, const Json &payload) -> Json {
+                std::lock_guard lock(mutex);
+                calls << QStringLiteral("%1:%2").arg(QString::fromLatin1(action), id);
+                lastPayload = payload;
+                return Json{{"model_id", id.isEmpty() ? std::string("alpha") : id.toStdString()}, {"action", action}};
+            };
+        };
+        ControlApiServer::Options o;
+        o.port = 0;
+        o.token = kToken;
+        o.switchCallback = [&](const QString &id, double, const Json &options) -> Json {
+            ++switches;
+            std::lock_guard lock(mutex);
+            lastSwitchOptions = options;
+            return Json{{"backend_url", "http://127.0.0.1:9"}, {"alias", id.toStdString()}, {"detail", Json::object()}};
+        };
+        o.stopCallback = [](double) { return Json{{"status", "stopped"}}; };
+        o.getSettingsCallback = record("get");
+        o.updateSettingsCallback = record("update");
+        o.resetSettingsCallback = record("reset");
+        auto api = std::make_shared<ControlApiServer>(o);
+        ApiModel moe = model(QStringLiteral("alpha"));
+        moe.isMoe = true;
+        moe.expertCount = 128;
+        moe.expertUsedCountDefault = 8;
+        moe.expertUsedCountOverridable = true;
+        moe.indexerTopKDefault = 2048;
+        moe.indexerKpool = 4;
+        api->updateModels({moe, model(QStringLiteral("org/m"))});
+        ApiRuntime rt;
+        rt.id = QStringLiteral("rt1");
+        rt.isDefault = true;
+        api->updateRuntimes({rt});
+        api->start();
+        const int port = api->port();
+        auto lastCall = [&] {
+            std::lock_guard lock(mutex);
+            return calls.isEmpty() ? QString() : calls.last();
+        };
+        auto payload = [&] {
+            std::lock_guard lock(mutex);
+            return lastPayload;
+        };
+
+        Response r = request(port, get(QStringLiteral("/api/v1/models")));
+        QCOMPARE(r.status, 200);
+        const Json first = r.json()["models"][0];
+        QCOMPARE(first["is_moe"].get<bool>(), true);
+        QCOMPARE(first["expert_count"].get<int>(), 128);
+        QCOMPARE(first["expert_used_count_default"].get<int>(), 8);
+        QCOMPARE(first["expert_used_count_overridable"].get<bool>(), true);
+        QCOMPARE(first["indexer_top_k_default"].get<int>(), 2048);
+        QCOMPARE(first["indexer_kpool"].get<int>(), 4);
+        const Json second = r.json()["models"][1];
+        QCOMPARE(second["is_moe"].get<bool>(), false);
+        QVERIFY(second["expert_count"].is_null() && second["indexer_top_k_default"].is_null()
+                && second["indexer_kpool"].is_null());
+
+        // Read: per model (query options forwarded), global, unknown ID.
+        r = request(port, get(QStringLiteral("/api/v1/models/alpha/settings?performance_target=safe&profile_slot=custom1&x=")));
+        QCOMPARE(r.status, 200);
+        QCOMPARE(lastCall(), QStringLiteral("get:alpha"));
+        QCOMPARE(payload(), (Json{{"performance_target", "safe"}, {"profile_slot", "custom1"}}));
+        r = request(port, get(QStringLiteral("/api/v1/models/org%2Fm/settings")));
+        QCOMPARE(r.status, 200);
+        QCOMPARE(lastCall(), QStringLiteral("get:org/m")); // an encoded slash stays part of the ID
+        r = request(port, get(QStringLiteral("/api/v1/settings?model_id=alpha&runtime_id=rt1")));
+        QCOMPARE(r.status, 200);
+        QCOMPARE(payload()["runtime_id"].get<std::string>(), std::string("rt1"));
+        r = request(port, get(QStringLiteral("/api/v1/settings")));
+        QCOMPARE(r.status, 200);
+        QCOMPARE(lastCall(), QStringLiteral("get:")); // the GUI resolves the active / selected model
+        r = request(port, get(QStringLiteral("/api/v1/models/nope/settings")));
+        QCOMPARE(r.status, 404);
+        QCOMPARE(r.json()["error"]["code"].get<std::string>(), std::string("model_not_found"));
+        r = request(port, get(QStringLiteral("/api/v1/settings?model_id=alpha&runtime_id=nope")));
+        QCOMPARE(r.status, 409);
+
+        // Update: POST / PUT / PATCH; restart and timeout_s stay with the server.
+        for (const QByteArray &method : {QByteArray("POST"), QByteArray("PUT"), QByteArray("PATCH")}) {
+            r = request(port, send(method, QStringLiteral("/api/v1/models/alpha/settings"),
+                                   R"({"ctx":8192,"restart":true,"timeout_s":5,"runtime":"rt1"})"));
+            QCOMPARE(r.status, 200);
+            QCOMPARE(lastCall(), QStringLiteral("update:alpha"));
+            const Json p = payload();
+            QVERIFY(!p.contains("restart") && !p.contains("timeout_s"));
+            QCOMPARE(p["ctx"].get<int>(), 8192);
+            QCOMPARE(p["runtime_id"].get<std::string>(), std::string("rt1"));
+            QCOMPARE(r.json()["restarted"].get<bool>(), false); // alpha is not running
+        }
+        QCOMPARE(switches.load(), 0);
+        r = request(port, send("PATCH", QStringLiteral("/api/v1/settings"), R"({"model":"alpha","apply_if_active":"yes"})"));
+        QCOMPARE(r.status, 400);
+        r = request(port, send("PATCH", QStringLiteral("/api/v1/settings"), R"([1])"));
+        QCOMPARE(r.status, 400);
+        r = request(port, send("PATCH", QStringLiteral("/api/v1/settings"), R"({"model_id":"nope","ctx":1})"));
+        QCOMPARE(r.status, 404);
+
+        // switch with settings: forwarded, and it always (re)starts.
+        r = request(port, post(QStringLiteral("/api/v1/switch"), R"({"model_id":"alpha","settings":[1]})"));
+        QCOMPARE(r.status, 400);
+        r = request(port, post(QStringLiteral("/api/v1/switch"), R"({"model_id":"alpha","force_restart":"yes"})"));
+        QCOMPARE(r.status, 400);
+        r = request(port, post(QStringLiteral("/api/v1/switch"), R"({"model_id":"alpha"})"));
+        QCOMPARE(r.status, 200);
+        QCOMPARE(switches.load(), 1);
+        QVERIFY(!lastSwitchOptions.contains("settings") && !lastSwitchOptions.contains("force_restart"));
+        r = request(port, post(QStringLiteral("/api/v1/switch"), R"({"model_id":"alpha"})"));
+        QCOMPARE(switches.load(), 1); // already active
+        r = request(port, post(QStringLiteral("/api/v1/switch"), R"({"model_id":"alpha","overrides":{"expert_used_count":6}})"));
+        QCOMPARE(r.status, 200);
+        QCOMPARE(switches.load(), 2);
+        QCOMPARE(lastSwitchOptions["settings"]["expert_used_count"].get<int>(), 6);
+        QCOMPARE(lastSwitchOptions["force_restart"].get<bool>(), true);
+        r = request(port, post(QStringLiteral("/api/v1/switch"), R"({"model_id":"alpha","force_restart":true})"));
+        QCOMPARE(switches.load(), 3);
+        QVERIFY(!lastSwitchOptions.contains("settings"));
+
+        // restart=true on the active model restarts it and returns the new status.
+        r = request(port, send("PATCH", QStringLiteral("/api/v1/models/alpha/settings"), R"({"ctx":4096,"restart":true})"));
+        QCOMPARE(r.status, 200);
+        QCOMPARE(r.json()["restarted"].get<bool>(), true);
+        QCOMPARE(r.json()["status"]["active_model"].get<std::string>(), std::string("alpha"));
+        QCOMPARE(switches.load(), 4);
+        QCOMPARE(lastSwitchOptions["force_restart"].get<bool>(), true);
+        r = request(port, send("PATCH", QStringLiteral("/api/v1/models/alpha/settings"), R"({"ctx":4096})"));
+        QVERIFY(!r.json().contains("restarted"));
+        QCOMPARE(switches.load(), 4);
+
+        // Reset: {"reset": true} on the settings route, or the reset route (body optional).
+        r = request(port, send("PUT", QStringLiteral("/api/v1/models/alpha/settings"), R"({"reset":true})"));
+        QCOMPARE(r.status, 200);
+        QCOMPARE(lastCall(), QStringLiteral("reset:alpha"));
+        r = request(port, post(QStringLiteral("/api/v1/models/alpha/settings/reset"), ""));
+        QCOMPARE(r.status, 200);
+        QCOMPARE(lastCall(), QStringLiteral("reset:alpha"));
+        r = request(port, post(QStringLiteral("/api/v1/settings/reset"), R"({"model_id":"alpha","restart":true})"));
+        QCOMPARE(r.status, 200);
+        QCOMPARE(r.json()["restarted"].get<bool>(), true);
+        QCOMPARE(switches.load(), 5);
+        r = request(port, send("PUT", QStringLiteral("/api/v1/models/alpha/settings/reset"), "{}"));
+        QCOMPARE(r.status, 404); // reset is POST only
+        QVERIFY(api->status().contains("memory"));
         api->stop();
     }
 

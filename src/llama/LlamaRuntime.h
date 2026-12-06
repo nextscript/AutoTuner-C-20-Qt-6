@@ -67,6 +67,21 @@ const QStringList &moeHostCacheFlagAliases();
 MoeCacheCapabilities moeCacheCapabilitiesFromFlags(const QSet<QString> &flags);
 MoeCacheCapabilities detectMoeCacheCapabilities(const QString &binary);
 
+// Upstream 5.7.3 runtime capabilities (tuner.RuntimeCapabilities.supports_*):
+// --override-kv, --reasoning-budget, --reasoning-budget-message,
+// --reasoning-budget-min (fork-only; mainline b13030 has no minimum) and
+// --yarn-attn-factor. known=false: the binary could not be probed.
+struct OverrideCapabilities {
+    bool known = false;
+    bool overrideKv = false;
+    bool reasoningBudget = false;
+    bool reasoningBudgetMessage = false;
+    bool reasoningBudgetMin = false;
+    bool yarnAttnFactor = false;
+};
+OverrideCapabilities overrideCapabilitiesFromFlags(const QSet<QString> &flags);
+OverrideCapabilities detectOverrideCapabilities(const QString &binary);
+
 // KV cache types accepted by --cache-type-k / --cache-type-v ("allowed
 // values: ..." in the help text). known=false: the flag or its value list was
 // not found, so nothing can be concluded about individual types.

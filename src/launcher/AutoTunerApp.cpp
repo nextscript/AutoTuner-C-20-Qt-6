@@ -207,6 +207,12 @@ struct Args {
     std::optional<QString> diagnose; // nargs='?': "" = all models
     std::optional<QString> gpu;
     std::optional<QString> prompt;
+    // 5.7.3: modeled --override-kv entries, --yarn-attn-factor, reasoning budget
+    std::optional<long long> expertUsedCount;
+    std::optional<long long> indexerTopK;
+    std::optional<double> yarnAttnFactor;
+    std::optional<long long> reasoningBudget;
+    std::optional<QString> reasoningBudgetMessage;
     QStringList passthrough;
     // OCR workflow (ocr_workflow via --ocr-*)
     QStringList ocrInput;
@@ -449,6 +455,40 @@ Args parseArgs(const QStringList &argv)
                             QVariant(), QStringLiteral("NAME"));
         p.add(o);
     }
+    {
+        ArgOption o = store({QStringLiteral("--expert-used-count")}, QStringLiteral("expert_used_count"),
+                            QStringLiteral("Override active routed MoE experts per token via --override-kv "
+                                           "<arch>.expert_used_count=int:N (scalar GGUF keys only)."),
+                            QVariant(), QStringLiteral("N"));
+        o.intType = true;
+        p.add(o);
+    }
+    {
+        ArgOption o = store({QStringLiteral("--indexer-top-k")}, QStringLiteral("indexer_top_k"),
+                            QStringLiteral("Override sparse-attention indexer budget via --override-kv "
+                                           "<arch>.attention.indexer.top_k=int:N (auto-aligned to "
+                                           "kpool/compress_ratio)."),
+                            QVariant(), QStringLiteral("N"));
+        o.intType = true;
+        p.add(o);
+    }
+    {
+        ArgOption o = store({QStringLiteral("--yarn-attn-factor")}, QStringLiteral("yarn_attn_factor"),
+                            QStringLiteral("Set llama-server --yarn-attn-factor F (<=0 leaves llama.cpp default)."),
+                            QVariant(), QStringLiteral("F"));
+        o.floatType = true;
+        p.add(o);
+    }
+    {
+        ArgOption o = store({QStringLiteral("--reasoning-budget")}, QStringLiteral("reasoning_budget"),
+                            QStringLiteral("Set llama-server --reasoning-budget N (-1 unlimited, 0 off, N>0 max cap)."),
+                            QVariant(), QStringLiteral("N"));
+        o.intType = true;
+        p.add(o);
+    }
+    p.add(store({QStringLiteral("--reasoning-budget-message")}, QStringLiteral("reasoning_budget_message"),
+                QStringLiteral("Message injected before </think> when --reasoning-budget is exhausted."), QVariant(),
+                QStringLiteral("TEXT")));
     p.add(store({QStringLiteral("--prompt")}, QStringLiteral("prompt"),
                 QStringLiteral("Prompt text for diffusion models (llama-diffusion-cli is single-shot and needs a "
                                "prompt). Ignored for server models.")));
@@ -492,6 +532,12 @@ Args parseArgs(const QStringList &argv)
     a.diagnose = optStr(ns.value(QStringLiteral("diagnose")));
     a.gpu = optStr(ns.value(QStringLiteral("gpu")));
     a.prompt = optStr(ns.value(QStringLiteral("prompt")));
+    a.expertUsedCount = optInt(ns.value(QStringLiteral("expert_used_count")));
+    a.indexerTopK = optInt(ns.value(QStringLiteral("indexer_top_k")));
+    if (const QVariant v = ns.value(QStringLiteral("yarn_attn_factor")); v.isValid() && !v.isNull())
+        a.yarnAttnFactor = v.toDouble();
+    a.reasoningBudget = optInt(ns.value(QStringLiteral("reasoning_budget")));
+    a.reasoningBudgetMessage = optStr(ns.value(QStringLiteral("reasoning_budget_message")));
     a.passthrough = separator ? passthrough : QStringList();
     a.ocrInput = ns.value(QStringLiteral("ocr_input")).toStringList();
     a.ocrOutput = optStr(ns.value(QStringLiteral("ocr_output")));
@@ -650,6 +696,23 @@ void printConfig(const ModelEntry &model, const ModelProfile &profile, const Tun
     print(QStringLiteral("  Flash attention : %1").arg(cfg.flashAttn ? QStringLiteral("on") : QStringLiteral("off")));
     if (const auto loadMode = tuning::effectiveLoadMode(cfg))
         print(QStringLiteral("  Load mode       : %1").arg(*loadMode));
+    if (cfg.expertUsedCount && *cfg.expertUsedCount != 0) {
+        const QString suffix = (cfg.expertUsedCountDefault != 0 && cfg.expertCount != 0)
+                                   ? QStringLiteral(" (default %1/%2)").arg(cfg.expertUsedCountDefault).arg(cfg.expertCount)
+                                   : QString();
+        print(QStringLiteral("  Active experts  : %1%2").arg(*cfg.expertUsedCount).arg(suffix));
+    }
+    if (cfg.indexerTopK && *cfg.indexerTopK != 0) {
+        QStringList parts;
+        if (cfg.indexerTopKDefault != 0)
+            parts << QStringLiteral("default %1").arg(cfg.indexerTopKDefault);
+        if (cfg.indexerKpool > 1)
+            parts << QStringLiteral("kpool %1").arg(cfg.indexerKpool);
+        const QString suffix = parts.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(parts.join(QStringLiteral(", ")));
+        print(QStringLiteral("  Sparse attn topk: %1%2").arg(thousands(*cfg.indexerTopK), suffix));
+    }
+    if (cfg.yarnAttnFactor > 0.0)
+        print(QStringLiteral("  YaRN attn factor: %1").arg(tuning::pyFixed(cfg.yarnAttnFactor, 2)));
     if (cfg.numa && !cfg.numa->isEmpty())
         print(QStringLiteral("  NUMA            : %1").arg(*cfg.numa));
     if (cfg.noContextShift)
@@ -1404,6 +1467,9 @@ int runMain(const QStringList &rawArgv)
         ca.gpuPriorities = gpuPriorities();
         const auto forcedGpu = settings::getForcedGpu();
         ca.forceGpu = args.gpu && !args.gpu->isEmpty() ? *args.gpu : forcedGpu.value_or(QString());
+        ca.forceExpertUsedCount = args.expertUsedCount;
+        ca.forceIndexerTopK = args.indexerTopK;
+        ca.forceYarnAttnFactor = args.yarnAttnFactor;
         TunedConfig cfg;
         try {
             cfg = tuning::computeConfig(ca);
@@ -1433,6 +1499,10 @@ int runMain(const QStringList &rawArgv)
 
         const bool isDiffusionRun = tuningIsDiffusion;
         QStringList extra = args.passthrough;
+        if (args.reasoningBudget && *args.reasoningBudget >= 0)
+            extra << QStringLiteral("--reasoning-budget") << QString::number(*args.reasoningBudget);
+        if (args.reasoningBudgetMessage && !args.reasoningBudgetMessage->trimmed().isEmpty())
+            extra << QStringLiteral("--reasoning-budget-message") << *args.reasoningBudgetMessage;
         if (ocrOptions) {
             // Deterministic model id for the OCR requests (GUI and TUI alike).
             extra.prepend(model.name);

@@ -60,6 +60,7 @@ class ExpertPanel;
 class FavoriteStarDelegate;
 class LanguageManager;
 class ResponsiveSystemBar;
+class MemoryBreakdownWidget;
 class PerformanceTuneDialog;
 class OcrProgressDialog;
 class TerminalProcess;
@@ -254,6 +255,15 @@ private:
     void launchControlEntry(const std::shared_ptr<control::ControlRequest> &request, const gguf::ModelEntry &entry);
     QString currentControlRuntimeId() const;
     bool selectControlRuntime(const QString &root);
+    // 5.7.3 settings endpoints (MainWindowControlSettings.cpp)
+    static Json expertValuesFromCfg(const tuning::TunedConfig &cfg);
+    std::pair<QString, std::optional<gguf::ModelEntry>> controlResolveEntry(const QString &modelId) const;
+    QString controlDrafterKeyForEntry(const gguf::ModelEntry &entry) const;
+    Json controlBuildSettingsResponse(const QString &modelId, const gguf::ModelEntry &entry,
+                                      const QString &performanceTarget, const QString &profileSlot);
+    Json controlApplySettingsPatch(const QString &modelId, const gguf::ModelEntry &entry, const Json &patch);
+    Json controlResetSettingsForEntry(const QString &modelId, const gguf::ModelEntry &entry, const Json &patch);
+    void handleControlSettingsRequest(const std::shared_ptr<control::ControlRequest> &request);
     Json controlRecordResult(const ServerRecord &record) const;
     Json controlStatusDetail(const ServerRecord &record) const;
     void completeControlRecord(ServerRecord &record);
@@ -525,6 +535,7 @@ private:
     QStackedWidget *m_modelViewStack = nullptr;
     QTextEdit *m_configPreview = nullptr;
     QStackedWidget *m_configStack = nullptr;
+    MemoryBreakdownWidget *m_memoryBar = nullptr;
     QWidget *m_settingProfileRow = nullptr;
     QComboBox *m_settingProfileCombo = nullptr;
     QPushButton *m_btnRenameSettingProfile = nullptr;

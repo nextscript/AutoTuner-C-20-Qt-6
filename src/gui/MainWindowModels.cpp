@@ -21,12 +21,14 @@
 #include "hardware/HostProbes.h"
 #include "tuning/CommandAdapt.h"
 #include "tuning/ExpertValues.h"
+#include "tuning/ModelOverrides.h"
 #include "tuning/PerformanceTarget.h"
 #include "tuning/Placement.h"
 
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QLocale>
 #include <QDateTime>
 #include <QDesktopServices>
 #include <QDialog>
@@ -1568,6 +1570,11 @@ void MainWindow::applyForceOverrides(tuning::ComputeArgs &a, const Json &forceOv
         a.forceNParallel = optI("force_n_parallel");
         a.forceDraftNMax = optI("force_draft_n_max");
         a.forceRopeScale = optB("force_rope_scale");
+        // 5.7.3 override pins
+        a.forceExpertUsedCount = optI("force_expert_used_count");
+        a.forceIndexerTopK = optI("force_indexer_top_k");
+        if (forceOverrides.contains("force_yarn_attn_factor") && !forceOverrides["force_yarn_attn_factor"].is_null())
+            a.forceYarnAttnFactor = py::toFloat(forceOverrides["force_yarn_attn_factor"]);
     }
 }
 
@@ -1610,6 +1617,7 @@ void MainWindow::updateConfigText(const gguf::ModelEntry &entry, const profiles:
 {
     const auto eff = effectiveConfig(entry, profile);
     if (!eff) {
+        m_memoryBar->clearDisplay();
         m_configPreview->setPlainText(
             QStringLiteral("Model: %1\nNo safe automatic configuration.\n").arg(entry.name)
             + (m_configError.isEmpty() ? QStringLiteral("Insufficient memory or hardware information.") : m_configError));
@@ -1734,6 +1742,48 @@ void MainWindow::renderCfgToPreview(const gguf::ModelEntry &entry, const profile
         lines << QStringLiteral("KV in RAM       : on (--no-kv-offload)  [slower gen, max context]");
     if (cfg.ropeScaling)
         lines << QString::fromUtf8("RoPE scaling    : on (factor %1×)").arg(f1(cfg.ropeScaleFactor));
+    {
+        // 5.7.3: modeled overrides and the reasoning budget.
+        const QLocale en(QLocale::English);
+        auto grouped = [&](long long v) { return en.toString(qlonglong(v)); };
+        if (cfg.expertUsedCount && *cfg.expertUsedCount != 0) {
+            const QString tag = (cfg.expertUsedCountDefault != 0 && cfg.expertCount != 0)
+                                    ? QStringLiteral(" (default %1/%2)").arg(cfg.expertUsedCountDefault).arg(cfg.expertCount)
+                                    : QString();
+            lines << QStringLiteral("Active experts  : %1%2").arg(*cfg.expertUsedCount).arg(tag);
+        }
+        if (cfg.indexerTopK && *cfg.indexerTopK != 0) {
+            QStringList parts;
+            if (cfg.indexerTopKDefault != 0)
+                parts << QStringLiteral("default %1").arg(grouped(cfg.indexerTopKDefault));
+            if (cfg.indexerKpool > 1)
+                parts << QString::fromUtf8("×%1").arg(cfg.indexerKpool);
+            const QString tag = parts.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(parts.join(QStringLiteral(", ")));
+            lines << QStringLiteral("Sparse attn topk: %1%2").arg(grouped(*cfg.indexerTopK), tag);
+        }
+        if (tuning::normalizeYarnAttnFactor(cfg.yarnAttnFactor) > 0.0)
+            lines << QStringLiteral("YaRN attn factor: %1").arg(tuning::pyFixed(cfg.yarnAttnFactor, 2));
+        const ParsedReasoning reasoning = parseReasoningFromExtras(cfg.extraCliFlags);
+        const ParsedReasoningBudget budget = parseReasoningBudgetExtras(reasoning.leftover);
+        if (reasoning.reasoning != QLatin1String("auto") || reasoning.budget >= 0 || !budget.message.isEmpty()
+            || budget.budgetMin >= 0) {
+            QStringList parts;
+            if (reasoning.reasoning != QLatin1String("auto"))
+                parts << QStringLiteral("effort=%1").arg(reasoning.reasoning);
+            if (reasoning.budget == 0)
+                parts << QStringLiteral("budget=0 (off)");
+            else if (reasoning.budget > 0)
+                parts << QString::fromUtf8("budget≤%1").arg(grouped(reasoning.budget));
+            if (budget.budgetMin >= 0)
+                parts << QString::fromUtf8("min≥%1").arg(grouped(budget.budgetMin));
+            if (!budget.message.isEmpty()) {
+                const QString shortMsg = budget.message.size() <= 32 ? budget.message
+                                                                      : budget.message.left(29) + QString::fromUtf8("…");
+                parts << QStringLiteral("msg=\"%1\"").arg(shortMsg);
+            }
+            lines << QStringLiteral("Reasoning       : ") + parts.join(QStringLiteral("  "));
+        }
+    }
     const Json &s = cfg.sampling;
     lines << QStringLiteral("Sampling        : temp=%1  top_k=%2  top_p=%3  min_p=%4  rep=%5")
                  .arg(sampleStr(s, "temperature"), sampleStr(s, "top_k"), sampleStr(s, "top_p"), sampleStr(s, "min_p"),
@@ -1796,6 +1846,7 @@ void MainWindow::renderCfgToPreview(const gguf::ModelEntry &entry, const profile
                                    U"profile for it.");
     lines << bar;
     m_configPreview->setPlainText(lines.join(QLatin1Char('\n')));
+    m_memoryBar->updateMemory(cfg, m_system);
 }
 
 void MainWindow::showDiagnosticReport()

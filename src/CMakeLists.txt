@@ -29,6 +29,7 @@ add_library(autotuner_core STATIC
   tuning/CommandBuilder.cpp
   tuning/KvCacheTypes.cpp
   tuning/MoeDiskCache.cpp
+  tuning/ModelOverrides.cpp
   launcher/BinaryResolver.cpp
   tuning/ExpertValues.cpp
   launcher/Terminal.cpp
@@ -132,6 +133,7 @@ if(AUTOTUNER_BUILD_GUI)
     gui/FlagsBrowserDialog.cpp
     gui/FlowLayout.cpp
     gui/MainWindowControl.cpp
+    gui/MainWindowControlSettings.cpp
     gui/MainWindowAppearance.cpp
     gui/ThemeEditorDialog.cpp
     gui/SettingsDialog.cpp

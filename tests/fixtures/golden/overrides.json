@@ -1,0 +1,2105 @@
+{
+ "models": [
+  {
+   "key": "dense",
+   "name": "Llama-3.1-8B-Instruct",
+   "md": {
+    "general.architecture": "llama",
+    "llama.block_count": 32
+   },
+   "expert_md": {
+    "arch": "llama",
+    "kv_key": "llama.expert_used_count",
+    "expert_count": 0,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "expert_model": {
+    "arch": "llama",
+    "kv_key": "llama.expert_used_count",
+    "expert_count": 0,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "indexer": {
+    "arch": "llama",
+    "kv_key": "llama.attention.indexer.top_k",
+    "supported": false,
+    "default": 0,
+    "kpool": 1,
+    "select_tail": false,
+    "step": 1,
+    "min": 0,
+    "max": 0,
+    "native_ctx": 0,
+    "is_block_count": false
+   }
+  },
+  {
+   "key": "empty",
+   "name": "Model-7B",
+   "md": {},
+   "expert_md": {
+    "arch": "",
+    "kv_key": "",
+    "expert_count": 0,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "expert_model": {
+    "arch": "",
+    "kv_key": "",
+    "expert_count": 0,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "indexer": {
+    "arch": "",
+    "kv_key": "",
+    "supported": false,
+    "default": 0,
+    "kpool": 1,
+    "select_tail": false,
+    "step": 1,
+    "min": 0,
+    "max": 0,
+    "native_ctx": 0,
+    "is_block_count": false
+   }
+  },
+  {
+   "key": "no-arch",
+   "name": "Model-7B",
+   "md": {
+    "llama.expert_used_count": 4,
+    "llama.expert_count": 8
+   },
+   "expert_md": {
+    "arch": "",
+    "kv_key": "",
+    "expert_count": 0,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "expert_model": {
+    "arch": "",
+    "kv_key": "",
+    "expert_count": 8,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "indexer": {
+    "arch": "",
+    "kv_key": "",
+    "supported": false,
+    "default": 0,
+    "kpool": 1,
+    "select_tail": false,
+    "step": 1,
+    "min": 0,
+    "max": 0,
+    "native_ctx": 0,
+    "is_block_count": false
+   }
+  },
+  {
+   "key": "moe-scalar",
+   "name": "Qwen3.6-35B-A3B-Q4_K_M",
+   "md": {
+    "general.architecture": "qwen3moe",
+    "qwen3moe.expert_count": 128,
+    "qwen3moe.expert_used_count": 8
+   },
+   "expert_md": {
+    "arch": "qwen3moe",
+    "kv_key": "qwen3moe.expert_used_count",
+    "expert_count": 128,
+    "default": 8,
+    "min": 1,
+    "max": 128,
+    "overridable": true,
+    "is_array": false,
+    "reason": ""
+   },
+   "expert_model": {
+    "arch": "qwen3moe",
+    "kv_key": "qwen3moe.expert_used_count",
+    "expert_count": 128,
+    "default": 8,
+    "min": 1,
+    "max": 128,
+    "overridable": true,
+    "is_array": false,
+    "reason": ""
+   },
+   "indexer": {
+    "arch": "qwen3moe",
+    "kv_key": "qwen3moe.attention.indexer.top_k",
+    "supported": false,
+    "default": 0,
+    "kpool": 1,
+    "select_tail": false,
+    "step": 1,
+    "min": 0,
+    "max": 0,
+    "native_ctx": 0,
+    "is_block_count": false
+   }
+  },
+  {
+   "key": "moe-name-only",
+   "name": "Qwen3.6-35B-A3B-Q4_K_M",
+   "md": {
+    "general.architecture": "qwen3moe",
+    "qwen3moe.expert_used_count": 8
+   },
+   "expert_md": {
+    "arch": "qwen3moe",
+    "kv_key": "qwen3moe.expert_used_count",
+    "expert_count": 0,
+    "default": 8,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "Model reports <= 1 routed expert."
+   },
+   "expert_model": {
+    "arch": "qwen3moe",
+    "kv_key": "qwen3moe.expert_used_count",
+    "expert_count": 2,
+    "default": 8,
+    "min": 1,
+    "max": 2,
+    "overridable": true,
+    "is_array": false,
+    "reason": ""
+   },
+   "indexer": {
+    "arch": "qwen3moe",
+    "kv_key": "qwen3moe.attention.indexer.top_k",
+    "supported": false,
+    "default": 0,
+    "kpool": 1,
+    "select_tail": false,
+    "step": 1,
+    "min": 0,
+    "max": 0,
+    "native_ctx": 0,
+    "is_block_count": false
+   }
+  },
+  {
+   "key": "moe-array",
+   "name": "Nemotron-H-MoE",
+   "md": {
+    "general.architecture": "nemotron_h_moe",
+    "nemotron_h_moe.expert_count": 64,
+    "nemotron_h_moe.expert_used_count": [
+     0,
+     4,
+     6,
+     "x",
+     2
+    ]
+   },
+   "expert_md": {
+    "arch": "nemotron_h_moe",
+    "kv_key": "nemotron_h_moe.expert_used_count",
+    "expert_count": 64,
+    "default": 6,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": true,
+    "reason": "nemotron_h_moe.expert_used_count is a per-layer GGUF array; llama.cpp ignores scalar --override-kv on array keys."
+   },
+   "expert_model": {
+    "arch": "nemotron_h_moe",
+    "kv_key": "nemotron_h_moe.expert_used_count",
+    "expert_count": 64,
+    "default": 6,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": true,
+    "reason": "nemotron_h_moe.expert_used_count is a per-layer GGUF array; llama.cpp ignores scalar --override-kv on array keys."
+   },
+   "indexer": {
+    "arch": "nemotron_h_moe",
+    "kv_key": "nemotron_h_moe.attention.indexer.top_k",
+    "supported": false,
+    "default": 0,
+    "kpool": 1,
+    "select_tail": false,
+    "step": 1,
+    "min": 0,
+    "max": 0,
+    "native_ctx": 0,
+    "is_block_count": false
+   }
+  },
+  {
+   "key": "moe-array-empty",
+   "name": "Nemotron-H-MoE",
+   "md": {
+    "general.architecture": "nemotron_h_moe",
+    "nemotron_h_moe.expert_count": 64,
+    "nemotron_h_moe.expert_used_count": []
+   },
+   "expert_md": {
+    "arch": "nemotron_h_moe",
+    "kv_key": "nemotron_h_moe.expert_used_count",
+    "expert_count": 64,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": true,
+    "reason": "nemotron_h_moe.expert_used_count is a per-layer GGUF array; llama.cpp ignores scalar --override-kv on array keys."
+   },
+   "expert_model": {
+    "arch": "nemotron_h_moe",
+    "kv_key": "nemotron_h_moe.expert_used_count",
+    "expert_count": 64,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": true,
+    "reason": "nemotron_h_moe.expert_used_count is a per-layer GGUF array; llama.cpp ignores scalar --override-kv on array keys."
+   },
+   "indexer": {
+    "arch": "nemotron_h_moe",
+    "kv_key": "nemotron_h_moe.attention.indexer.top_k",
+    "supported": false,
+    "default": 0,
+    "kpool": 1,
+    "select_tail": false,
+    "step": 1,
+    "min": 0,
+    "max": 0,
+    "native_ctx": 0,
+    "is_block_count": false
+   }
+  },
+  {
+   "key": "moe-null",
+   "name": "Thing-30B_a3b",
+   "md": {
+    "general.architecture": "x",
+    "x.expert_count": 16,
+    "x.expert_used_count": null
+   },
+   "expert_md": {
+    "arch": "x",
+    "kv_key": "x.expert_used_count",
+    "expert_count": 16,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": true,
+    "reason": "x.expert_used_count is a per-layer GGUF array; llama.cpp ignores scalar --override-kv on array keys."
+   },
+   "expert_model": {
+    "arch": "x",
+    "kv_key": "x.expert_used_count",
+    "expert_count": 16,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": true,
+    "reason": "x.expert_used_count is a per-layer GGUF array; llama.cpp ignores scalar --override-kv on array keys."
+   },
+   "indexer": {
+    "arch": "x",
+    "kv_key": "x.attention.indexer.top_k",
+    "supported": false,
+    "default": 0,
+    "kpool": 1,
+    "select_tail": false,
+    "step": 1,
+    "min": 0,
+    "max": 0,
+    "native_ctx": 0,
+    "is_block_count": false
+   }
+  },
+  {
+   "key": "moe-one",
+   "name": "Model-7B",
+   "md": {
+    "general.architecture": "x",
+    "x.expert_count": 1,
+    "x.expert_used_count": 1
+   },
+   "expert_md": {
+    "arch": "x",
+    "kv_key": "x.expert_used_count",
+    "expert_count": 1,
+    "default": 1,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "Model reports <= 1 routed expert."
+   },
+   "expert_model": {
+    "arch": "x",
+    "kv_key": "x.expert_used_count",
+    "expert_count": 1,
+    "default": 1,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "Model reports <= 1 routed expert."
+   },
+   "indexer": {
+    "arch": "x",
+    "kv_key": "x.attention.indexer.top_k",
+    "supported": false,
+    "default": 0,
+    "kpool": 1,
+    "select_tail": false,
+    "step": 1,
+    "min": 0,
+    "max": 0,
+    "native_ctx": 0,
+    "is_block_count": false
+   }
+  },
+  {
+   "key": "moe-zero-used",
+   "name": "Model-7B",
+   "md": {
+    "general.architecture": "x",
+    "x.expert_count": 16,
+    "x.expert_used_count": 0
+   },
+   "expert_md": {
+    "arch": "x",
+    "kv_key": "x.expert_used_count",
+    "expert_count": 16,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "Model reports <= 1 routed expert."
+   },
+   "expert_model": {
+    "arch": "x",
+    "kv_key": "x.expert_used_count",
+    "expert_count": 16,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "Model reports <= 1 routed expert."
+   },
+   "indexer": {
+    "arch": "x",
+    "kv_key": "x.attention.indexer.top_k",
+    "supported": false,
+    "default": 0,
+    "kpool": 1,
+    "select_tail": false,
+    "step": 1,
+    "min": 0,
+    "max": 0,
+    "native_ctx": 0,
+    "is_block_count": false
+   }
+  },
+  {
+   "key": "moe-bad-used",
+   "name": "Model-7B",
+   "md": {
+    "general.architecture": "x",
+    "x.expert_count": 16,
+    "x.expert_used_count": "many"
+   },
+   "expert_md": {
+    "arch": "x",
+    "kv_key": "x.expert_used_count",
+    "expert_count": 16,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "Model reports <= 1 routed expert."
+   },
+   "expert_model": {
+    "arch": "x",
+    "kv_key": "x.expert_used_count",
+    "expert_count": 16,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "Model reports <= 1 routed expert."
+   },
+   "indexer": {
+    "arch": "x",
+    "kv_key": "x.attention.indexer.top_k",
+    "supported": false,
+    "default": 0,
+    "kpool": 1,
+    "select_tail": false,
+    "step": 1,
+    "min": 0,
+    "max": 0,
+    "native_ctx": 0,
+    "is_block_count": false
+   }
+  },
+  {
+   "key": "moe-spaces",
+   "name": "Model-7B",
+   "md": {
+    "general.architecture": " gpt-oss ",
+    "gpt-oss.expert_count": 32,
+    "gpt-oss.expert_used_count": 4
+   },
+   "expert_md": {
+    "arch": "gpt-oss",
+    "kv_key": "gpt-oss.expert_used_count",
+    "expert_count": 32,
+    "default": 4,
+    "min": 1,
+    "max": 32,
+    "overridable": true,
+    "is_array": false,
+    "reason": ""
+   },
+   "expert_model": {
+    "arch": "gpt-oss",
+    "kv_key": "gpt-oss.expert_used_count",
+    "expert_count": 32,
+    "default": 4,
+    "min": 1,
+    "max": 32,
+    "overridable": true,
+    "is_array": false,
+    "reason": ""
+   },
+   "indexer": {
+    "arch": "gpt-oss",
+    "kv_key": "gpt-oss.attention.indexer.top_k",
+    "supported": false,
+    "default": 0,
+    "kpool": 1,
+    "select_tail": false,
+    "step": 1,
+    "min": 0,
+    "max": 0,
+    "native_ctx": 0,
+    "is_block_count": false
+   }
+  },
+  {
+   "key": "q4",
+   "name": "Qwen4-Exp-35B-A3B",
+   "md": {
+    "general.architecture": "qwen4exp",
+    "qwen4exp.context_length": 262144,
+    "qwen4exp.attention.indexer.top_k": 2048,
+    "qwen4exp.attention.indexer.kpool": 4,
+    "qwen4exp.expert_count": 128,
+    "qwen4exp.expert_used_count": 8
+   },
+   "expert_md": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.expert_used_count",
+    "expert_count": 128,
+    "default": 8,
+    "min": 1,
+    "max": 128,
+    "overridable": true,
+    "is_array": false,
+    "reason": ""
+   },
+   "expert_model": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.expert_used_count",
+    "expert_count": 128,
+    "default": 8,
+    "min": 1,
+    "max": 128,
+    "overridable": true,
+    "is_array": false,
+    "reason": ""
+   },
+   "indexer": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.attention.indexer.top_k",
+    "supported": true,
+    "default": 2048,
+    "kpool": 4,
+    "select_tail": false,
+    "step": 4,
+    "min": 4,
+    "max": 262144,
+    "native_ctx": 262144,
+    "is_block_count": false
+   }
+  },
+  {
+   "key": "q4-dense",
+   "name": "Qwen4-Exp-9B",
+   "md": {
+    "general.architecture": "qwen4exp",
+    "qwen4exp.context_length": 262144,
+    "qwen4exp.attention.indexer.top_k": 2048,
+    "qwen4exp.attention.indexer.kpool": 4
+   },
+   "expert_md": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.expert_used_count",
+    "expert_count": 0,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "expert_model": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.expert_used_count",
+    "expert_count": 2,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "indexer": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.attention.indexer.top_k",
+    "supported": true,
+    "default": 2048,
+    "kpool": 4,
+    "select_tail": false,
+    "step": 4,
+    "min": 4,
+    "max": 262144,
+    "native_ctx": 262144,
+    "is_block_count": false
+   }
+  },
+  {
+   "key": "q4-nokpool",
+   "name": "Qwen4-Exp-9B",
+   "md": {
+    "general.architecture": "qwen4exp",
+    "qwen4exp.context_length": 262144,
+    "qwen4exp.attention.indexer.top_k": 2048
+   },
+   "expert_md": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.expert_used_count",
+    "expert_count": 0,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "expert_model": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.expert_used_count",
+    "expert_count": 2,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "indexer": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.attention.indexer.top_k",
+    "supported": true,
+    "default": 2048,
+    "kpool": 1,
+    "select_tail": false,
+    "step": 1,
+    "min": 1,
+    "max": 262144,
+    "native_ctx": 262144,
+    "is_block_count": false
+   }
+  },
+  {
+   "key": "q4-cr-list",
+   "name": "Qwen4-Exp-9B",
+   "md": {
+    "general.architecture": "qwen4exp",
+    "qwen4exp.context_length": 262144,
+    "qwen4exp.attention.indexer.top_k": 2048,
+    "qwen4exp.attention.compress_ratios": [
+     1,
+     "x",
+     8,
+     16
+    ]
+   },
+   "expert_md": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.expert_used_count",
+    "expert_count": 0,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "expert_model": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.expert_used_count",
+    "expert_count": 2,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "indexer": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.attention.indexer.top_k",
+    "supported": true,
+    "default": 2048,
+    "kpool": 8,
+    "select_tail": false,
+    "step": 8,
+    "min": 8,
+    "max": 262144,
+    "native_ctx": 262144,
+    "is_block_count": false
+   }
+  },
+  {
+   "key": "q4-cr-scalar",
+   "name": "Qwen4-Exp-9B",
+   "md": {
+    "general.architecture": "qwen4exp",
+    "qwen4exp.context_length": 262144,
+    "qwen4exp.attention.indexer.top_k": 2048,
+    "qwen4exp.attention.indexer.kpool": 1,
+    "qwen4exp.attention.compress_ratios": 6
+   },
+   "expert_md": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.expert_used_count",
+    "expert_count": 0,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "expert_model": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.expert_used_count",
+    "expert_count": 2,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "indexer": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.attention.indexer.top_k",
+    "supported": true,
+    "default": 2048,
+    "kpool": 6,
+    "select_tail": false,
+    "step": 6,
+    "min": 6,
+    "max": 262140,
+    "native_ctx": 262144,
+    "is_block_count": false
+   }
+  },
+  {
+   "key": "q4-zero",
+   "name": "Qwen4-Exp-9B",
+   "md": {
+    "general.architecture": "qwen4exp",
+    "qwen4exp.context_length": 262144,
+    "qwen4exp.attention.indexer.top_k": 0,
+    "qwen4exp.attention.indexer.kpool": 4
+   },
+   "expert_md": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.expert_used_count",
+    "expert_count": 0,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "expert_model": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.expert_used_count",
+    "expert_count": 2,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "indexer": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.attention.indexer.top_k",
+    "supported": false,
+    "default": 0,
+    "kpool": 1,
+    "select_tail": false,
+    "step": 1,
+    "min": 0,
+    "max": 0,
+    "native_ctx": 262144,
+    "is_block_count": false
+   }
+  },
+  {
+   "key": "q4-bad",
+   "name": "Qwen4-Exp-9B",
+   "md": {
+    "general.architecture": "qwen4exp",
+    "qwen4exp.context_length": 262144,
+    "qwen4exp.attention.indexer.top_k": "lots",
+    "qwen4exp.attention.indexer.kpool": 4
+   },
+   "expert_md": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.expert_used_count",
+    "expert_count": 0,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "expert_model": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.expert_used_count",
+    "expert_count": 2,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "indexer": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.attention.indexer.top_k",
+    "supported": false,
+    "default": 0,
+    "kpool": 1,
+    "select_tail": false,
+    "step": 1,
+    "min": 0,
+    "max": 0,
+    "native_ctx": 262144,
+    "is_block_count": false
+   }
+  },
+  {
+   "key": "q4-smallctx",
+   "name": "Qwen4-Exp-9B",
+   "md": {
+    "general.architecture": "qwen4exp",
+    "qwen4exp.context_length": 4096,
+    "qwen4exp.attention.indexer.top_k": 1000,
+    "qwen4exp.attention.indexer.kpool": 3
+   },
+   "expert_md": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.expert_used_count",
+    "expert_count": 0,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "expert_model": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.expert_used_count",
+    "expert_count": 2,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "indexer": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.attention.indexer.top_k",
+    "supported": true,
+    "default": 1000,
+    "kpool": 3,
+    "select_tail": false,
+    "step": 3,
+    "min": 3,
+    "max": 15999,
+    "native_ctx": 4096,
+    "is_block_count": false
+   }
+  },
+  {
+   "key": "q4-noctx",
+   "name": "Qwen4-Exp-9B",
+   "md": {
+    "general.architecture": "qwen4exp",
+    "qwen4exp.attention.indexer.top_k": 512,
+    "qwen4exp.attention.indexer.kpool": 5
+   },
+   "expert_md": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.expert_used_count",
+    "expert_count": 0,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "expert_model": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.expert_used_count",
+    "expert_count": 2,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "indexer": {
+    "arch": "qwen4exp",
+    "kv_key": "qwen4exp.attention.indexer.top_k",
+    "supported": true,
+    "default": 512,
+    "kpool": 5,
+    "select_tail": false,
+    "step": 5,
+    "min": 5,
+    "max": 8190,
+    "native_ctx": 0,
+    "is_block_count": false
+   }
+  },
+  {
+   "key": "hy-flash-tail",
+   "name": "Hy-V4-Flash",
+   "md": {
+    "general.architecture": "hy-v4-flash",
+    "hy-v4-flash.context_length": 131072,
+    "hy-v4-flash.attention.indexer.top_k": 1024,
+    "hy-v4-flash.attention.indexer.kpool": 8,
+    "hy-v4-flash.attention.indexer.kpool_select_tail": true
+   },
+   "expert_md": {
+    "arch": "hy-v4-flash",
+    "kv_key": "hy-v4-flash.expert_used_count",
+    "expert_count": 0,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "expert_model": {
+    "arch": "hy-v4-flash",
+    "kv_key": "hy-v4-flash.expert_used_count",
+    "expert_count": 0,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "indexer": {
+    "arch": "hy-v4-flash",
+    "kv_key": "hy-v4-flash.attention.indexer.top_k",
+    "supported": true,
+    "default": 1024,
+    "kpool": 8,
+    "select_tail": true,
+    "step": 8,
+    "min": 16,
+    "max": 131072,
+    "native_ctx": 131072,
+    "is_block_count": false
+   }
+  },
+  {
+   "key": "hy-flash-notail",
+   "name": "Hy-V4-Flash",
+   "md": {
+    "general.architecture": "hy_v4_flash",
+    "hy_v4_flash.context_length": 131072,
+    "hy_v4_flash.attention.indexer.top_k": 1024,
+    "hy_v4_flash.attention.indexer.kpool": 8
+   },
+   "expert_md": {
+    "arch": "hy_v4_flash",
+    "kv_key": "hy_v4_flash.expert_used_count",
+    "expert_count": 0,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "expert_model": {
+    "arch": "hy_v4_flash",
+    "kv_key": "hy_v4_flash.expert_used_count",
+    "expert_count": 2,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "indexer": {
+    "arch": "hy_v4_flash",
+    "kv_key": "hy_v4_flash.attention.indexer.top_k",
+    "supported": true,
+    "default": 1024,
+    "kpool": 8,
+    "select_tail": false,
+    "step": 8,
+    "min": 8,
+    "max": 131072,
+    "native_ctx": 131072,
+    "is_block_count": false
+   }
+  },
+  {
+   "key": "hy-v4-tail",
+   "name": "Hy-V4",
+   "md": {
+    "general.architecture": "hy-v4",
+    "hy-v4.context_length": 65536,
+    "hy-v4.attention.indexer.top_k": 512,
+    "hy-v4.attention.indexer.kpool": 4,
+    "hy-v4.attention.indexer.kpool_select_tail": true
+   },
+   "expert_md": {
+    "arch": "hy-v4",
+    "kv_key": "hy-v4.expert_used_count",
+    "expert_count": 0,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "expert_model": {
+    "arch": "hy-v4",
+    "kv_key": "hy-v4.expert_used_count",
+    "expert_count": 0,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "indexer": {
+    "arch": "hy-v4",
+    "kv_key": "hy-v4.attention.indexer.top_k",
+    "supported": true,
+    "default": 512,
+    "kpool": 4,
+    "select_tail": true,
+    "step": 4,
+    "min": 4,
+    "max": 65536,
+    "native_ctx": 65536,
+    "is_block_count": false
+   }
+  },
+  {
+   "key": "minimax-m3",
+   "name": "MiniMax-M3",
+   "md": {
+    "general.architecture": "minimax-m3",
+    "minimax-m3.context_length": 1000000,
+    "minimax-m3.attention.indexer.top_k": 24
+   },
+   "expert_md": {
+    "arch": "minimax-m3",
+    "kv_key": "minimax-m3.expert_used_count",
+    "expert_count": 0,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "expert_model": {
+    "arch": "minimax-m3",
+    "kv_key": "minimax-m3.expert_used_count",
+    "expert_count": 2,
+    "default": 0,
+    "min": 0,
+    "max": 0,
+    "overridable": false,
+    "is_array": false,
+    "reason": "No expert_used_count metadata (dense or unindexed model)."
+   },
+   "indexer": {
+    "arch": "minimax-m3",
+    "kv_key": "minimax-m3.attention.indexer.top_k",
+    "supported": true,
+    "default": 24,
+    "kpool": 1,
+    "select_tail": false,
+    "step": 1,
+    "min": 1,
+    "max": 384,
+    "native_ctx": 1000000,
+    "is_block_count": true
+   }
+  },
+  {
+   "key": "deepseek4",
+   "name": "DeepSeek-V4",
+   "md": {
+    "general.architecture": "deepseek4",
+    "deepseek4.context_length": 163840,
+    "deepseek4.attention.indexer.top_k": 2048,
+    "deepseek4.expert_count": 256,
+    "deepseek4.expert_used_count": 8
+   },
+   "expert_md": {
+    "arch": "deepseek4",
+    "kv_key": "deepseek4.expert_used_count",
+    "expert_count": 256,
+    "default": 8,
+    "min": 1,
+    "max": 256,
+    "overridable": true,
+    "is_array": false,
+    "reason": ""
+   },
+   "expert_model": {
+    "arch": "deepseek4",
+    "kv_key": "deepseek4.expert_used_count",
+    "expert_count": 256,
+    "default": 8,
+    "min": 1,
+    "max": 256,
+    "overridable": true,
+    "is_array": false,
+    "reason": ""
+   },
+   "indexer": {
+    "arch": "deepseek4",
+    "kv_key": "deepseek4.attention.indexer.top_k",
+    "supported": true,
+    "default": 2048,
+    "kpool": 1,
+    "select_tail": false,
+    "step": 1,
+    "min": 1,
+    "max": 163840,
+    "native_ctx": 163840,
+    "is_block_count": false
+   }
+  }
+ ],
+ "align": [
+  {
+   "args": [
+    0,
+    1,
+    1,
+    null
+   ],
+   "out": 0
+  },
+  {
+   "args": [
+    -5,
+    4,
+    1,
+    null
+   ],
+   "out": 0
+  },
+  {
+   "args": [
+    1,
+    1,
+    1,
+    null
+   ],
+   "out": 1
+  },
+  {
+   "args": [
+    7,
+    4,
+    1,
+    null
+   ],
+   "out": 8
+  },
+  {
+   "args": [
+    6,
+    4,
+    1,
+    null
+   ],
+   "out": 8
+  },
+  {
+   "args": [
+    10,
+    4,
+    1,
+    null
+   ],
+   "out": 8
+  },
+  {
+   "args": [
+    14,
+    4,
+    1,
+    null
+   ],
+   "out": 16
+  },
+  {
+   "args": [
+    2048,
+    4,
+    4,
+    null
+   ],
+   "out": 2048
+  },
+  {
+   "args": [
+    2050,
+    4,
+    4,
+    null
+   ],
+   "out": 2048
+  },
+  {
+   "args": [
+    3,
+    8,
+    16,
+    null
+   ],
+   "out": 16
+  },
+  {
+   "args": [
+    100,
+    8,
+    16,
+    null
+   ],
+   "out": 96
+  },
+  {
+   "args": [
+    100,
+    8,
+    12,
+    null
+   ],
+   "out": 96
+  },
+  {
+   "args": [
+    5000,
+    4,
+    4,
+    4098
+   ],
+   "out": 4096
+  },
+  {
+   "args": [
+    5000,
+    4,
+    4,
+    0
+   ],
+   "out": 5000
+  },
+  {
+   "args": [
+    5000,
+    4,
+    4,
+    2
+   ],
+   "out": 4
+  },
+  {
+   "args": [
+    9,
+    0,
+    0,
+    null
+   ],
+   "out": 9
+  },
+  {
+   "args": [
+    9,
+    -3,
+    5,
+    null
+   ],
+   "out": 9
+  },
+  {
+   "args": [
+    1000000,
+    6,
+    6,
+    262144
+   ],
+   "out": 262140
+  },
+  {
+   "args": [
+    20,
+    8,
+    8,
+    null
+   ],
+   "out": 16
+  },
+  {
+   "args": [
+    12,
+    8,
+    8,
+    null
+   ],
+   "out": 16
+  },
+  {
+   "args": [
+    28,
+    8,
+    8,
+    null
+   ],
+   "out": 32
+  }
+ ],
+ "yarn": [
+  {
+   "in": null,
+   "out": -1.0
+  },
+  {
+   "in": 0,
+   "out": -1.0
+  },
+  {
+   "in": -1,
+   "out": -1.0
+  },
+  {
+   "in": -0.5,
+   "out": -1.0
+  },
+  {
+   "in": 0.05,
+   "out": 0.1
+  },
+  {
+   "in": 0.1,
+   "out": 0.1
+  },
+  {
+   "in": 0.5,
+   "out": 0.5
+  },
+  {
+   "in": 1,
+   "out": 1.0
+  },
+  {
+   "in": 1.0,
+   "out": 1.0
+  },
+  {
+   "in": 1.23456789,
+   "out": 1.2346
+  },
+  {
+   "in": 2.5,
+   "out": 2.5
+  },
+  {
+   "in": 10,
+   "out": 10.0
+  },
+  {
+   "in": 11,
+   "out": 10.0
+  },
+  {
+   "in": 1000000000.0,
+   "out": 10.0
+  },
+  {
+   "in": "1.5",
+   "out": 1.5
+  },
+  {
+   "in": " 2 ",
+   "out": 2.0
+  },
+  {
+   "in": "x",
+   "out": -1.0
+  },
+  {
+   "in": "",
+   "out": -1.0
+  },
+  {
+   "in": true,
+   "out": 1.0
+  },
+  {
+   "in": {
+    "$float": "nan"
+   },
+   "out": -1.0
+  },
+  {
+   "in": {
+    "$float": "inf"
+   },
+   "out": 10.0
+  },
+  {
+   "in": 0.33335,
+   "out": 0.3333
+  },
+  {
+   "in": 1e-05,
+   "out": 0.1
+  },
+  {
+   "in": 3,
+   "out": 3.0
+  }
+ ],
+ "floats": [
+  {
+   "in": 0.0,
+   "out": "0"
+  },
+  {
+   "in": 1.0,
+   "out": "1"
+  },
+  {
+   "in": 1.5,
+   "out": "1.5"
+  },
+  {
+   "in": 0.1,
+   "out": "0.1"
+  },
+  {
+   "in": 2.25,
+   "out": "2.25"
+  },
+  {
+   "in": 10.0,
+   "out": "10"
+  },
+  {
+   "in": 0.3333,
+   "out": "0.3333"
+  },
+  {
+   "in": 1.2346,
+   "out": "1.2346"
+  },
+  {
+   "in": 100.0,
+   "out": "100"
+  },
+  {
+   "in": 0.0001,
+   "out": "0.0001"
+  },
+  {
+   "in": 4e-05,
+   "out": "0"
+  }
+ ],
+ "existing": [
+  {
+   "lists": [],
+   "keys": []
+  },
+  {
+   "lists": [
+    null,
+    []
+   ],
+   "keys": []
+  },
+  {
+   "lists": [
+    [
+     "--override-kv",
+     "a.b=int:1"
+    ]
+   ],
+   "keys": [
+    "a.b"
+   ]
+  },
+  {
+   "lists": [
+    [
+     "--override-kv",
+     "a.b=int:1,c.d=str:x",
+     "--foo"
+    ],
+    [
+     "--override-kv=e.f=int:2",
+     "--bar"
+    ]
+   ],
+   "keys": [
+    "a.b",
+    "c.d",
+    "e.f"
+   ]
+  },
+  {
+   "lists": [
+    [
+     "--override-kv"
+    ]
+   ],
+   "keys": []
+  },
+  {
+   "lists": [
+    [
+     "--override-kv",
+     "novalue",
+     "--override-kv",
+     " spaced.key =int:3"
+    ]
+   ],
+   "keys": [
+    "spaced.key"
+   ]
+  },
+  {
+   "lists": [
+    [
+     "--override-kv",
+     "=int:3,,x=1"
+    ],
+    [
+     "--override-kvx=1",
+     "--override-kv=q.z=float:1.5,w=bool:true"
+    ]
+   ],
+   "keys": [
+    "q.z",
+    "w",
+    "x"
+   ]
+  }
+ ],
+ "kv_args": [
+  {
+   "key": "dense",
+   "expert_used_count": 4,
+   "indexer_top_k": 512,
+   "existing": [],
+   "out": []
+  },
+  {
+   "key": "moe-scalar",
+   "expert_used_count": null,
+   "indexer_top_k": null,
+   "existing": [],
+   "out": []
+  },
+  {
+   "key": "moe-scalar",
+   "expert_used_count": 0,
+   "indexer_top_k": 0,
+   "existing": [],
+   "out": []
+  },
+  {
+   "key": "moe-scalar",
+   "expert_used_count": 4,
+   "indexer_top_k": null,
+   "existing": [],
+   "out": [
+    "--override-kv",
+    "qwen3moe.expert_used_count=int:4"
+   ]
+  },
+  {
+   "key": "moe-scalar",
+   "expert_used_count": 500,
+   "indexer_top_k": null,
+   "existing": [],
+   "out": [
+    "--override-kv",
+    "qwen3moe.expert_used_count=int:128"
+   ]
+  },
+  {
+   "key": "moe-scalar",
+   "expert_used_count": 4,
+   "indexer_top_k": null,
+   "existing": [
+    "qwen3moe.expert_used_count"
+   ],
+   "out": []
+  },
+  {
+   "key": "moe-name-only",
+   "expert_used_count": 4,
+   "indexer_top_k": null,
+   "existing": [],
+   "out": [
+    "--override-kv",
+    "qwen3moe.expert_used_count=int:2"
+   ]
+  },
+  {
+   "key": "moe-array",
+   "expert_used_count": 4,
+   "indexer_top_k": null,
+   "existing": [],
+   "out": []
+  },
+  {
+   "key": "moe-one",
+   "expert_used_count": 1,
+   "indexer_top_k": null,
+   "existing": [],
+   "out": []
+  },
+  {
+   "key": "q4",
+   "expert_used_count": 6,
+   "indexer_top_k": 4096,
+   "existing": [],
+   "out": [
+    "--override-kv",
+    "qwen4exp.expert_used_count=int:6",
+    "--override-kv",
+    "qwen4exp.attention.indexer.top_k=int:4096"
+   ]
+  },
+  {
+   "key": "q4",
+   "expert_used_count": 6,
+   "indexer_top_k": 4097,
+   "existing": [],
+   "out": [
+    "--override-kv",
+    "qwen4exp.expert_used_count=int:6",
+    "--override-kv",
+    "qwen4exp.attention.indexer.top_k=int:4096"
+   ]
+  },
+  {
+   "key": "q4",
+   "expert_used_count": 6,
+   "indexer_top_k": 2,
+   "existing": [],
+   "out": [
+    "--override-kv",
+    "qwen4exp.expert_used_count=int:6",
+    "--override-kv",
+    "qwen4exp.attention.indexer.top_k=int:4"
+   ]
+  },
+  {
+   "key": "q4",
+   "expert_used_count": null,
+   "indexer_top_k": 4098,
+   "existing": [
+    "qwen4exp.expert_used_count"
+   ],
+   "out": [
+    "--override-kv",
+    "qwen4exp.attention.indexer.top_k=int:4096"
+   ]
+  },
+  {
+   "key": "q4",
+   "expert_used_count": 6,
+   "indexer_top_k": 4096,
+   "existing": [
+    "qwen4exp.attention.indexer.top_k"
+   ],
+   "out": [
+    "--override-kv",
+    "qwen4exp.expert_used_count=int:6"
+   ]
+  },
+  {
+   "key": "q4",
+   "expert_used_count": 6,
+   "indexer_top_k": 4096,
+   "existing": [
+    "qwen4exp.attention.indexer.top_k",
+    "qwen4exp.expert_used_count"
+   ],
+   "out": []
+  },
+  {
+   "key": "q4-dense",
+   "expert_used_count": 6,
+   "indexer_top_k": 1024,
+   "existing": [],
+   "out": [
+    "--override-kv",
+    "qwen4exp.attention.indexer.top_k=int:1024"
+   ]
+  },
+  {
+   "key": "q4-zero",
+   "expert_used_count": null,
+   "indexer_top_k": 1024,
+   "existing": [],
+   "out": []
+  },
+  {
+   "key": "q4-cr-list",
+   "expert_used_count": null,
+   "indexer_top_k": 100,
+   "existing": [],
+   "out": [
+    "--override-kv",
+    "qwen4exp.attention.indexer.top_k=int:96"
+   ]
+  },
+  {
+   "key": "hy-flash-tail",
+   "expert_used_count": null,
+   "indexer_top_k": 4,
+   "existing": [],
+   "out": [
+    "--override-kv",
+    "hy-v4-flash.attention.indexer.top_k=int:16"
+   ]
+  },
+  {
+   "key": "hy-flash-tail",
+   "expert_used_count": null,
+   "indexer_top_k": 1030,
+   "existing": [],
+   "out": [
+    "--override-kv",
+    "hy-v4-flash.attention.indexer.top_k=int:1032"
+   ]
+  },
+  {
+   "key": "hy-flash-notail",
+   "expert_used_count": null,
+   "indexer_top_k": 4,
+   "existing": [],
+   "out": [
+    "--override-kv",
+    "hy_v4_flash.attention.indexer.top_k=int:8"
+   ]
+  },
+  {
+   "key": "minimax-m3",
+   "expert_used_count": null,
+   "indexer_top_k": 30,
+   "existing": [],
+   "out": [
+    "--override-kv",
+    "minimax-m3.attention.indexer.top_k=int:30"
+   ]
+  },
+  {
+   "key": "deepseek4",
+   "expert_used_count": 12,
+   "indexer_top_k": 4096,
+   "existing": [],
+   "out": [
+    "--override-kv",
+    "deepseek4.expert_used_count=int:12",
+    "--override-kv",
+    "deepseek4.attention.indexer.top_k=int:4096"
+   ]
+  }
+ ],
+ "help": [
+  {
+   "text": "",
+   "override_kv": false,
+   "reasoning_budget": false,
+   "reasoning_budget_message": false,
+   "reasoning_budget_min": false,
+   "yarn_attn_factor": false
+  },
+  {
+   "text": "  --ctx-size N   context\n  --override-kv KEY=TYPE:VALUE   override\n",
+   "override_kv": false,
+   "reasoning_budget": false,
+   "reasoning_budget_message": false,
+   "reasoning_budget_min": false,
+   "yarn_attn_factor": false
+  },
+  {
+   "text": "-m,    --model FNAME   model path\n  --ctx-size N   context\n  --override-kv KEY=TYPE:VALUE   override\n",
+   "override_kv": true,
+   "reasoning_budget": false,
+   "reasoning_budget_message": false,
+   "reasoning_budget_min": false,
+   "yarn_attn_factor": false
+  },
+  {
+   "text": "-m,    --model FNAME   model path\n  --reasoning-budget N    budget\n  --reasoning-budget-message TEXT  msg\n  --yarn-attn-factor N   yarn\n",
+   "override_kv": false,
+   "reasoning_budget": true,
+   "reasoning_budget_message": true,
+   "reasoning_budget_min": false,
+   "yarn_attn_factor": true
+  },
+  {
+   "text": "-m,    --model FNAME   model path\n  --override-kv KEY=TYPE:VALUE\n  --reasoning-budget N\n  --reasoning-budget-message TEXT\n  --reasoning-budget-min N\n  --yarn-attn-factor N\n",
+   "override_kv": true,
+   "reasoning_budget": true,
+   "reasoning_budget_message": true,
+   "reasoning_budget_min": true,
+   "yarn_attn_factor": true
+  },
+  {
+   "text": "-m,    --model FNAME   model path\n  --reasoning-budget-min N   fork only\n",
+   "override_kv": false,
+   "reasoning_budget": false,
+   "reasoning_budget_message": false,
+   "reasoning_budget_min": true,
+   "yarn_attn_factor": false
+  },
+  {
+   "text": "-m,    --model FNAME   model path\n  --reasoning-budget-message TEXT   message only\n",
+   "override_kv": false,
+   "reasoning_budget": false,
+   "reasoning_budget_message": true,
+   "reasoning_budget_min": false,
+   "yarn_attn_factor": false
+  },
+  {
+   "text": "  --model FNAME\n  --threads N\n",
+   "override_kv": false,
+   "reasoning_budget": false,
+   "reasoning_budget_message": false,
+   "reasoning_budget_min": false,
+   "yarn_attn_factor": false
+  }
+ ],
+ "reasoning": [
+  {
+   "r": "auto",
+   "b": -1,
+   "f": "auto",
+   "m": "",
+   "min": -1,
+   "allow": false,
+   "out": []
+  },
+  {
+   "r": "high",
+   "b": 512,
+   "f": "auto",
+   "m": "wrap up now",
+   "min": 64,
+   "allow": false,
+   "out": [
+    "--chat-template-kwargs",
+    "{\"reasoning_effort\":\"high\"}",
+    "--reasoning-budget",
+    "512",
+    "--reasoning-budget-message",
+    "wrap up now"
+   ]
+  },
+  {
+   "r": "high",
+   "b": 512,
+   "f": "auto",
+   "m": "wrap up now",
+   "min": 64,
+   "allow": true,
+   "out": [
+    "--chat-template-kwargs",
+    "{\"reasoning_effort\":\"high\"}",
+    "--reasoning-budget",
+    "512",
+    "--reasoning-budget-message",
+    "wrap up now",
+    "--reasoning-budget-min",
+    "64"
+   ]
+  },
+  {
+   "r": "off",
+   "b": 0,
+   "f": "none",
+   "m": "  padded  ",
+   "min": 0,
+   "allow": true,
+   "out": [
+    "--reasoning",
+    "off",
+    "--reasoning-budget",
+    "0",
+    "--reasoning-budget-message",
+    "padded",
+    "--reasoning-budget-min",
+    "0",
+    "--reasoning-format",
+    "none"
+   ]
+  },
+  {
+   "r": "",
+   "b": null,
+   "f": "deepseek",
+   "m": null,
+   "min": null,
+   "allow": true,
+   "out": [
+    "--reasoning-format",
+    "deepseek"
+   ]
+  },
+  {
+   "r": "auto",
+   "b": -1,
+   "f": "auto",
+   "m": "only message",
+   "min": -1,
+   "allow": false,
+   "out": [
+    "--reasoning-budget-message",
+    "only message"
+   ]
+  },
+  {
+   "r": "auto",
+   "b": "x",
+   "f": "auto",
+   "m": "",
+   "min": "y",
+   "allow": true,
+   "out": []
+  },
+  {
+   "r": "low",
+   "b": 1024,
+   "f": "deepseek-legacy",
+   "m": "",
+   "min": -1,
+   "allow": true,
+   "out": [
+    "--chat-template-kwargs",
+    "{\"reasoning_effort\":\"low\"}",
+    "--reasoning-budget",
+    "1024",
+    "--reasoning-format",
+    "deepseek-legacy"
+   ]
+  },
+  {
+   "r": "auto",
+   "b": -1,
+   "f": "auto",
+   "m": "",
+   "min": 128,
+   "allow": true,
+   "out": [
+    "--reasoning-budget-min",
+    "128"
+   ]
+  },
+  {
+   "r": "auto",
+   "b": -1,
+   "f": "auto",
+   "m": "",
+   "min": 128,
+   "allow": false,
+   "out": []
+  }
+ ],
+ "pins": [
+  {
+   "snap": {},
+   "out": {}
+  },
+  {
+   "snap": {
+    "values": {
+     "expert_used_count": 6,
+     "indexer_top_k": 4096,
+     "yarn_attn_factor": 1.5
+    }
+   },
+   "out": {
+    "force_expert_used_count": 6,
+    "force_indexer_top_k": 4096,
+    "force_yarn_attn_factor": 1.5
+   }
+  },
+  {
+   "snap": {
+    "values": {
+     "expert_used_count": 0,
+     "indexer_top_k": 0,
+     "yarn_attn_factor": -1.0
+    }
+   },
+   "out": {}
+  },
+  {
+   "snap": {
+    "values": {
+     "expert_used_count": "x",
+     "indexer_top_k": null,
+     "yarn_attn_factor": "x"
+    }
+   },
+   "out": {}
+  },
+  {
+   "snap": {
+    "values": {
+     "expert_used_count": "7",
+     "indexer_top_k": 12.9,
+     "yarn_attn_factor": 99
+    }
+   },
+   "out": {
+    "force_expert_used_count": 7,
+    "force_indexer_top_k": 12,
+    "force_yarn_attn_factor": 10.0
+   }
+  },
+  {
+   "snap": {
+    "pins": {
+     "force_expert_used_count": 3,
+     "force_indexer_top_k": null,
+     "force_yarn_attn_factor": 2.0
+    },
+    "values": {
+     "expert_used_count": 6,
+     "indexer_top_k": 4096,
+     "yarn_attn_factor": 1.5,
+     "flash_attn": 0
+    }
+   },
+   "out": {
+    "force_expert_used_count": 3,
+    "force_yarn_attn_factor": 2.0,
+    "force_flash_attn": false,
+    "force_indexer_top_k": 4096
+   }
+  },
+  {
+   "snap": {
+    "pins": {
+     "force_ctx": 8192
+    },
+    "values": {
+     "flash_attn": true,
+     "yarn_attn_factor": 0.05
+    }
+   },
+   "out": {
+    "force_ctx": 8192,
+    "force_flash_attn": true,
+    "force_yarn_attn_factor": 0.1
+   }
+  }
+ ]
+}

@@ -41,6 +41,11 @@ struct ComputeArgs {
     std::optional<long long> forceNParallel;
     std::optional<long long> forceDraftNMax;
     std::optional<bool> forceRopeScale;
+    // 5.7.3: --override-kv <arch>.expert_used_count / attention.indexer.top_k
+    // and --yarn-attn-factor (<= 0 = auto).
+    std::optional<long long> forceExpertUsedCount;
+    std::optional<long long> forceIndexerTopK;
+    std::optional<double> forceYarnAttnFactor;
     // name -> priority (insertion ordered like the Python dict)
     QList<std::pair<QString, long long>> gpuPriorities;
     QString forceGpu;

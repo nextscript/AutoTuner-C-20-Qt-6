@@ -2,6 +2,7 @@
 
 #include "core/PyCompat.h"
 #include "hardware/HostProbes.h"
+#include "llama/LlamaRuntime.h"
 #include "tuning/CommandFlags.h"
 
 #include <algorithm>
@@ -435,6 +436,7 @@ MoeCacheEnvironment MoeCacheEnvironment::native()
     MoeCacheEnvironment env;
     env.supportedFlags = [](const QString &binary) { return probeSupportedFlags(binary); };
     env.storage = [](const QString &path) { return hardware::probeStorageForPath(path); };
+    env.buildNumber = [](const QString &binary) { return llama::probeBuildNumber(binary); };
     env.freeRamGb = []() -> std::optional<double> {
         const auto m = hardware::memoryStatus();
         if (!m || m->availableBytes <= 0)
@@ -442,6 +444,20 @@ MoeCacheEnvironment MoeCacheEnvironment::native()
         return double(m->availableBytes) / (1024.0 * 1024.0 * 1024.0);
     };
     return env;
+}
+
+std::optional<QString> moeDirectIoNote(const TunedConfig &config, double freeRamGb, std::optional<int> buildNumber)
+{
+    if (config.moeDeviceCacheMib <= 0 || config.moeHostCacheMib > 0 || !buildNumber || *buildNumber < 13022)
+        return std::nullopt;
+    const QString loadMode = effectiveLoadMode(config).value_or(QStringLiteral("auto"));
+    if (loadMode != QLatin1String("auto") && loadMode != QLatin1String("mmap"))
+        return std::nullopt;
+    const double modelRam = std::max(config.estimatedModelRamGb, config.mappedModelRamGb);
+    if (!(modelRam > std::max(0.0, freeRamGb) * 1.2))
+        return std::nullopt;
+    return QStringLiteral("[MoE Cache] b13022+ (PR #33698) pipelined Direct I/O active for mmap'd MoE cache uploads "
+                          "(~64 MiB pinned host ring/GPU; override via LLAMA_MOE_CACHE_DIRECT_IO=0|1).");
 }
 
 QStringList resolveMoeCacheForLaunch(TunedConfig &config, const hardware::SystemInfo &system, const QString &modelPath,
@@ -482,6 +498,9 @@ QStringList resolveMoeCacheForLaunch(TunedConfig &config, const hardware::System
         for (const QString &adj : plan.adjustments)
             lines << QStringLiteral("[MoE Cache] %1").arg(adj);
         applyMoeCachePlan(config, plan);
+        if (config.moeDeviceCacheMib > 0 && config.moeHostCacheMib == 0 && env.buildNumber)
+            if (const auto note = moeDirectIoNote(config, fresh.freeRamGb, env.buildNumber(binary)))
+                lines << *note;
     } catch (const std::exception &exc) {
         config.moeDeviceCacheMib = 0;
         config.moeHostCacheMib = 0;

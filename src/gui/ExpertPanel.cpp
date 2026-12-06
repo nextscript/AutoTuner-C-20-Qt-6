@@ -4,9 +4,11 @@
 #include "gui/FlowLayout.h"
 #include "gui/LanguageUi.h"
 #include "gui/GuiCommon.h"
+#include "gui/Widgets.h"
 #include "settings/AppSettings.h"
 #include "tuning/ExpertValues.h"
 #include "tuning/KvCacheTypes.h"
+#include "tuning/Placement.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -18,6 +20,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QLocale>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QRegularExpression>
@@ -73,6 +76,16 @@ double sampleOr(const Json &s, const char *key, double dflt)
 }
 
 } // namespace
+
+const QStringList &expertKvQuantOptions()
+{
+    return kKvQuantOptions;
+}
+
+const QStringList &expertNumaOptions()
+{
+    return kNumaOptions;
+}
 
 bool showTurboKvForkWarning(QWidget *parent)
 {
@@ -155,6 +168,33 @@ ParsedReasoning parseReasoningFromExtras(const QStringList &extras)
                 continue;
             }
             r.leftover << arg << payload;
+            i += 2;
+            continue;
+        }
+        r.leftover << arg;
+        ++i;
+    }
+    return r;
+}
+
+ParsedReasoningBudget parseReasoningBudgetExtras(const QStringList &extras)
+{
+    ParsedReasoningBudget r;
+    const qsizetype n = extras.size();
+    qsizetype i = 0;
+    while (i < n) {
+        const QString &arg = extras[i];
+        const QString low = arg.toLower();
+        if (low == QLatin1String("--reasoning-budget-message") && i + 1 < n) {
+            r.message = extras[i + 1];
+            i += 2;
+            continue;
+        }
+        if (low == QLatin1String("--reasoning-budget-min") && i + 1 < n) {
+            if (const auto v = py::toInt(Json(extras[i + 1].toStdString())))
+                r.budgetMin = int(std::clamp<long long>(*v, -1, 1048576));
+            else
+                r.leftover << arg << extras[i + 1];
             i += 2;
             continue;
         }
@@ -304,6 +344,14 @@ void ExpertPanel::buildWidgets()
         }
         ++row;
     };
+    // A muted status line across both columns.
+    auto addFull = [&](QLabel *label) {
+        label->setWordWrap(true);
+        label->setProperty("themeRole", QStringLiteral("muted"));
+        label->setStyleSheet(QStringLiteral("font-size: 10px;"));
+        grid->addWidget(label, row, 0, 1, 2);
+        ++row;
+    };
     auto section = [&](const QString &title) {
         auto *sl = new QLabel(QString::fromUtf8("── %1 ──").arg(title));
         sl->setProperty("themeRole", QStringLiteral("section"));
@@ -371,6 +419,49 @@ void ExpertPanel::buildWidgets()
             "save VRAM but are usually slower.",
             "Passed as --n-cpu-moe. It affects MoE expert tensors rather than the dense shared layers controlled by "
             "--n-gpu-layers. 0 keeps eligible experts GPU-resident; larger values progressively offload them."));
+    m_spExpertUsed = spin(0, 512);
+    m_spExpertUsed->setObjectName(QStringLiteral("expertUsedCount"));
+    m_spExpertUsed->setSpecialValueText(QStringLiteral("Default (0)"));
+    connect(m_spExpertUsed, &QSpinBox::valueChanged, this,
+            [this] { onEdit(QStringLiteral("force_expert_used_count")); });
+    add(QStringLiteral("Active experts"), m_spExpertUsed,
+        tip("Overrides how many routed experts a Mixture-of-Experts model activates per token. Fewer experts can speed up "
+            "generation; more experts can improve quality at higher compute cost.",
+            "Passed as --override-kv <arch>.expert_used_count=int:N when N > 0 (0 leaves the GGUF default untouched). Only "
+            "available on MoE models with a scalar expert_used_count key; per-layer array keys (such as nemotron_h_moe) "
+            "are disabled because llama.cpp ignores scalar overrides on arrays."));
+    m_lblExpertUsedStatus = new QLabel;
+    m_lblExpertUsedStatus->setObjectName(QStringLiteral("expertUsedStatus"));
+    addFull(m_lblExpertUsedStatus);
+    m_lblExpertUsedStatus->setVisible(false);
+
+    section(QStringLiteral("Attention & context scaling"));
+    m_spIndexerTopK = spin(0, 1048576, 4);
+    m_spIndexerTopK->setObjectName(QStringLiteral("indexerTopK"));
+    m_spIndexerTopK->setGroupSeparatorShown(true);
+    m_spIndexerTopK->setSpecialValueText(QStringLiteral("Default (0)"));
+    connect(m_spIndexerTopK, &QSpinBox::valueChanged, this, &ExpertPanel::onIndexerTopKChanged);
+    add(QStringLiteral("Sparse attn top-k"), m_spIndexerTopK,
+        tip("Increases or reduces how many context tokens sparse-attention models (such as Qwen4 QSA, DeepSeek DSA, or "
+            "GLM5-Next) attend to per query. Higher values improve long-context recall at some speed and HIP "
+            "compute-buffer cost.",
+            "Passed as --override-kv <arch>.attention.indexer.top_k=int:N when N > 0 (0 keeps the GGUF default, e.g. 2048 "
+            "on Qwen4-35B-A3B). Automatically aligned to the model's compress_ratio / kpool block size (e.g. multiples of "
+            "4 on qwen4exp) so llama-server never aborts on load."));
+    m_lblIndexerStatus = new QLabel;
+    addFull(m_lblIndexerStatus);
+    m_lblIndexerStatus->setVisible(false);
+    m_spYarnAttn = dspin(0.0, 4.0, 0.05, 2);
+    m_spYarnAttn->setObjectName(QStringLiteral("yarnAttnFactor"));
+    m_spYarnAttn->setSpecialValueText(QStringLiteral("Auto"));
+    connect(m_spYarnAttn, &QDoubleSpinBox::valueChanged, this,
+            [this] { onEdit(QStringLiteral("force_yarn_attn_factor")); });
+    add(QStringLiteral("YaRN attn factor"), m_spYarnAttn,
+        tip("Adjusts the attention magnitude scaling used at extended contexts. Auto lets llama.cpp choose the model's "
+            "default scaling.",
+            "Passed as --yarn-attn-factor F when F > 0 (Auto omits the flag). Scales sqrt(t) / attention magnitude across "
+            "RoPE/YaRN layers; values slightly above 1.0 (for example 1.05\u20131.25) sharpen attention logits on "
+            "stretched contexts."));
 
     section(QStringLiteral("MoE cache"));
     m_cbMoeCacheMode = new QComboBox;
@@ -448,7 +539,7 @@ void ExpertPanel::buildWidgets()
     m_spParallel = spin(1, 32);
     m_spParallel->setEnabled(false);
     connect(m_spParallel, &QSpinBox::valueChanged, this, [this] { onEdit(QStringLiteral("force_n_parallel")); });
-    m_chkParallel = new QCheckBox(QStringLiteral("Parallel slots (--parallel / -np)"));
+    m_chkParallel = new ToggleSwitch(QStringLiteral("Parallel slots (--parallel / -np)"));
     connect(m_chkParallel, &QCheckBox::toggled, m_spParallel, &QSpinBox::setEnabled);
     connect(m_chkParallel, &QCheckBox::toggled, this, [this] { onEdit(QStringLiteral("force_n_parallel")); });
     add(QString(), m_chkParallel,
@@ -464,7 +555,7 @@ void ExpertPanel::buildWidgets()
             "and otherwise 2."));
 
     section(QStringLiteral("Flags"));
-    m_chkFa = new QCheckBox(QStringLiteral("flash attention (-fa)"));
+    m_chkFa = new ToggleSwitch(QStringLiteral("flash attention (-fa)"));
     add(QString(), m_chkFa,
         tip("Uses a faster, more memory-efficient attention implementation when the selected backend supports it.",
             "Passed as --flash-attn / -fa. It is required by llama.cpp for quantized KV-cache types and can reduce "
@@ -483,25 +574,25 @@ void ExpertPanel::buildWidgets()
             "both. none disables mapping without locking; dio requests DirectIO when the platform supports it. Locking "
             "still requires sufficient RAM and OS privileges. AutoTuner blocks it on old or unprobeable GPU builds with the "
             "historic Vulkan host-buffer crash."));
-    m_chkJinja = new QCheckBox(QStringLiteral("--jinja"));
+    m_chkJinja = new ToggleSwitch(QStringLiteral("--jinja"));
     add(QString(), m_chkJinja,
         tip("Lets llama-server format messages using the chat template stored with the model, including supported "
             "reasoning output handling.",
             "Passed as --jinja. llama.cpp renders the GGUF/Jinja template for the OpenAI-compatible chat API and can "
             "separate supported <think> traces into reasoning_content. A missing or broken template may require a "
             "different template override."));
-    m_chkVerbose = new QCheckBox(QStringLiteral("--verbose"));
+    m_chkVerbose = new ToggleSwitch(QStringLiteral("--verbose"));
     add(QString(), m_chkVerbose,
         tip("Prints much more server detail for troubleshooting. Leave it off for a quieter terminal during normal use.",
             "Passed as --verbose. The llama-server terminal includes additional request, scheduler, model, and backend "
             "diagnostics; this can produce large logs and may expose prompt/request metadata during debugging."));
-    m_chkMetrics = new QCheckBox(QStringLiteral("--metrics (/metrics)"));
+    m_chkMetrics = new ToggleSwitch(QStringLiteral("--metrics (/metrics)"));
     add(QString(), m_chkMetrics,
         tip("Adds a monitoring page that tools such as Prometheus can read. It does not change model quality.",
             "Passed as --metrics and exposes GET /metrics on the same server host and port. The endpoint reports "
             "operational counters and timings; if you bind beyond localhost, protect it with the same network controls as "
             "the inference API."));
-    m_chkSlotsApi = new QCheckBox(QStringLiteral("--slots (/slots API)"));
+    m_chkSlotsApi = new ToggleSwitch(QStringLiteral("--slots (/slots API)"));
     add(QString(), m_chkSlotsApi,
         tip("Lets AutoTuner show how many request slots are busy or available. It is mainly useful when serving concurrent "
             "clients.",
@@ -520,22 +611,22 @@ void ExpertPanel::buildWidgets()
     add(QStringLiteral("Unified KV cache"), m_cbKvUnified,
         tip("Controls whether parallel slots share one unified KV-cache pool or keep separate per-slot allocations.",
             "Passed as --kv-unified or --no-kv-unified. Auto omits the flag and follows llama-server's built-in default."));
-    m_chkBackendSampling = new QCheckBox(QStringLiteral("Backend sampling (-bs, experimental)"));
+    m_chkBackendSampling = new ToggleSwitch(QStringLiteral("Backend sampling (-bs, experimental)"));
     add(QString(), m_chkBackendSampling,
         tip("Offloads token sampling onto the GPU backend instead of copying logits back to the CPU each step.",
             "Passed as --backend-sampling (experimental). Can reduce decode latency on supported backends, especially for "
             "large vocabularies."));
-    m_chkSwaFull = new QCheckBox(QStringLiteral("Full SWA cache (--swa-full)"));
+    m_chkSwaFull = new ToggleSwitch(QStringLiteral("Full SWA cache (--swa-full)"));
     add(QString(), m_chkSwaFull,
         tip("Keeps full-size KV cache for sliding-window attention models instead of compacting older tokens.",
             "Passed as --swa-full. Increases KV memory usage on SWA models (e.g. Gemma, Mellum) in exchange for reusing "
             "prompt prefixes across long sessions without re-evaluating evicted windows."));
-    m_chkNoWarmup = new QCheckBox(QStringLiteral("Skip warmup (--no-warmup)"));
+    m_chkNoWarmup = new ToggleSwitch(QStringLiteral("Skip warmup (--no-warmup)"));
     add(QString(), m_chkNoWarmup,
         tip("Skips llama-server's empty startup warmup pass so the server becomes ready faster.",
             "Passed as --no-warmup. Reduces model startup time, though the first real prompt may take slightly longer while "
             "shaders or buffers initialize."));
-    m_chkConnect = new QCheckBox(QStringLiteral("P2P tunnel (--connect)"));
+    m_chkConnect = new ToggleSwitch(QStringLiteral("P2P tunnel (--connect)"));
     add(QString(), m_chkConnect,
         tip("Opens a peer-to-peer llama-connect tunnel so remote clients can reach this server without manual port "
             "forwarding.",
@@ -556,7 +647,7 @@ void ExpertPanel::buildWidgets()
             "desktop PCs should leave this off.",
             "Maps to llama.cpp --numa distribute, isolate, or numactl. These modes change thread and memory locality on NUMA "
             "hardware; a wrong policy can increase cross-node traffic and reduce performance."));
-    m_chkRope = new QCheckBox(QStringLiteral("RoPE scaling (YaRN)"));
+    m_chkRope = new ToggleSwitch(QStringLiteral("RoPE scaling (YaRN)"));
     connect(m_chkRope, &QCheckBox::toggled, this, [this] { onEdit(QStringLiteral("force_rope_scale")); });
     add(QString(), m_chkRope,
         tip("Extends supported models beyond their original context length. It can handle longer input, but may reduce "
@@ -635,6 +726,8 @@ void ExpertPanel::buildWidgets()
             "VRAM on external DFlash/MTP/sibling drafters."));
 
     section(QStringLiteral("Reasoning / thinking"));
+    m_lblReasoningStatus = new QLabel;
+    addFull(m_lblReasoningStatus);
     m_cbReasoning = new QComboBox;
     m_cbReasoning->addItems({QStringLiteral("auto"), QStringLiteral("off"), QStringLiteral("minimal"), QStringLiteral("low"),
                              QStringLiteral("medium"), QStringLiteral("high"), QStringLiteral("xhigh"),
@@ -656,12 +749,35 @@ void ExpertPanel::buildWidgets()
     m_spThinkBudget = spin(-1, 1048576, 256);
     m_spThinkBudget->setValue(-1);
     m_spThinkBudget->setGroupSeparatorShown(true);
+    m_spThinkBudget->setSpecialValueText(QString::fromUtf8("\u221e (-1)"));
     add(QStringLiteral("Think budget"), m_spThinkBudget,
         tip("Caps how many tokens a reasoning model may spend thinking before it must answer. -1 leaves it unlimited; 0 "
             "asks it to skip thinking.",
             "Positive values emit --reasoning-budget N on compatible llama.cpp builds. -1 emits no budget flag. This budget "
             "consumes context/output tokens and is separate from the qualitative reasoning-effort hint."));
-    m_chkReasoningPreserve = new QCheckBox(QStringLiteral("Preserve reasoning history (--reasoning-preserve)"));
+    m_spThinkBudgetMin = spin(-1, 1048576, 128);
+    m_spThinkBudgetMin->setObjectName(QStringLiteral("thinkBudgetMin"));
+    m_spThinkBudgetMin->setValue(-1);
+    m_spThinkBudgetMin->setSpecialValueText(QStringLiteral("Off (-1)"));
+    m_spThinkBudgetMin->setGroupSeparatorShown(true);
+    m_spThinkBudgetMin->setEnabled(false);
+    add(QStringLiteral("Think budget (min)"), m_spThinkBudgetMin,
+        tip("Sets a minimum thinking-token floor when supported by a fork binary. Disabled on mainline llama.cpp, which "
+            "only enforces an upper cap.",
+            "Passed as --reasoning-budget-min N only when the selected llama-server binary advertises "
+            "--reasoning-budget-min in --help. Mainline llama.cpp b13030 does not implement a hard minimum floor; use "
+            "Effort (high / xhigh / max) to encourage deeper thinking."));
+    m_leThinkBudgetMsg = new QLineEdit;
+    m_leThinkBudgetMsg->setPlaceholderText(
+        QString::fromUtf8("Optional text injected before </think> when budget ends\u2026"));
+    m_leThinkBudgetMsg->setObjectName(QStringLiteral("thinkBudgetMessage"));
+    m_leThinkBudgetMsg->setClearButtonEnabled(true);
+    add(QStringLiteral("Wrap-up message"), m_leThinkBudgetMsg,
+        tip("Optional transition sentence inserted right before the closing thinking tag when the maximum thinking budget "
+            "is reached.",
+            "Passed as --reasoning-budget-message TEXT (llama.cpp mainline). Helps models conclude smoothly instead of "
+            "being cut off mid-sentence when --reasoning-budget N triggers."));
+    m_chkReasoningPreserve = new ToggleSwitch(QStringLiteral("Preserve reasoning history (--reasoning-preserve)"));
     add(QString(), m_chkReasoningPreserve,
         tip("Keeps earlier assistant thinking traces available in later turns when the model supports that behaviour.",
             "Passed as --reasoning-preserve. Compatible chat templates retain reasoning content in conversation history "
@@ -741,10 +857,13 @@ void ExpertPanel::buildWidgets()
     grid->setRowStretch(row, 1);
 
     for (QSpinBox *sp : {m_spCtx, m_spNgl, m_spNcpumoe, m_spThreads, m_spBatchThreads, m_spBatch, m_spUbatch, m_spTopK,
-                         m_spThinkBudget, m_spParallel, m_spDraftNMax, m_spSleepIdle, m_spSpecDraftUbatch})
+                         m_spThinkBudget, m_spParallel, m_spDraftNMax, m_spSleepIdle, m_spSpecDraftUbatch,
+                         m_spExpertUsed, m_spIndexerTopK, m_spThinkBudgetMin})
         connect(sp, &QSpinBox::valueChanged, this, &ExpertPanel::scheduleSave);
-    for (QDoubleSpinBox *sp : {m_spRopeFactor, m_spTemp, m_spTopP, m_spMinP, m_spRep, m_spPresence})
+    for (QDoubleSpinBox *sp : {m_spRopeFactor, m_spTemp, m_spTopP, m_spMinP, m_spRep, m_spPresence, m_spYarnAttn})
         connect(sp, &QDoubleSpinBox::valueChanged, this, &ExpertPanel::scheduleSave);
+    connect(m_leThinkBudgetMsg, &QLineEdit::textChanged, this, &ExpertPanel::scheduleSave);
+    updateOverrideWidgets();
     for (QComboBox *cb : {m_cbCacheK, m_cbCacheV, m_cbLoadMode, m_cbChatAgent, m_cbKvUnified, m_cbNuma,
                           m_cbSpecDraftSampling, m_cbReasoning, m_cbReasoningFormat})
         connect(cb, &QComboBox::currentTextChanged, this, &ExpertPanel::scheduleSave);
@@ -815,6 +934,23 @@ void ExpertPanel::populateFromCfg(const tuning::TunedConfig &cfg)
     m_spNgl->setValue(int(std::min<long long>(999, cfg.ngl)));
     m_spNcpumoe->setValue(int(cfg.nCpuMoe.value_or(0)));
     {
+        // Active experts, sparse-attention top-k and the YaRN attention factor.
+        long long expMax = m_expertOvInfo ? m_expertOvInfo->max : 0;
+        if (expMax <= 0)
+            expMax = cfg.expertCount > 0 ? cfg.expertCount : 512;
+        expMax = std::max<long long>(1, expMax);
+        m_spExpertUsed->setRange(0, int(expMax));
+        m_spExpertUsed->setValue(int(std::clamp<long long>(cfg.expertUsedCount.value_or(0), 0, expMax)));
+        const long long idxVal = cfg.indexerTopK.value_or(0);
+        const long long idxMax = std::min<long long>(
+            std::max({m_indexerOvInfo ? m_indexerOvInfo->max : 0LL, ctxMax, idxVal, 2048LL}),
+            std::numeric_limits<int>::max());
+        m_spIndexerTopK->setMaximum(int(idxMax));
+        m_spIndexerTopK->setValue(int(std::clamp<long long>(idxVal, 0, idxMax)));
+        const double yarnAttn = tuning::normalizeYarnAttnFactor(cfg.yarnAttnFactor);
+        m_spYarnAttn->setValue(yarnAttn > 0.0 ? yarnAttn : 0.0);
+    }
+    {
         const int idx = m_cbMoeCacheMode->findData(cfg.moeCacheMode);
         m_cbMoeCacheMode->setCurrentIndex(idx >= 0 ? idx : 0);
         auto clampMib = [](const std::optional<long long> &v) {
@@ -874,9 +1010,12 @@ void ExpertPanel::populateFromCfg(const tuning::TunedConfig &cfg)
     m_spPresence->setValue(sampleOr(s, "presence_penalty", 0.0));
     m_spDraftNMax->setValue(int(cfg.draftNMax));
     const ParsedReasoning parsed = parseReasoningFromExtras(extrasIn);
-    const ParsedModeledValues values = parseModeledValueExtras(parsed.leftover);
+    const ParsedReasoningBudget budgetExtras = parseReasoningBudgetExtras(parsed.leftover);
+    const ParsedModeledValues values = parseModeledValueExtras(budgetExtras.leftover);
     setCombo(m_cbReasoning, parsed.reasoning);
     m_spThinkBudget->setValue(parsed.budget);
+    m_spThinkBudgetMin->setValue(budgetExtras.budgetMin);
+    m_leThinkBudgetMsg->setText(budgetExtras.message);
     setComboData(m_cbReasoningFormat, values.reasoningFormat);
     m_spSleepIdle->setValue(values.sleepIdleSeconds);
     setComboData(m_cbSpecDraftSampling, values.specDraftSampling);
@@ -894,6 +1033,7 @@ void ExpertPanel::populateFromCfg(const tuning::TunedConfig &cfg)
             freeFlags << f;
     m_leExtra->setText(tuning::formatExtraCliFlags(freeFlags));
     m_populating = wasPopulating;
+    updateOverrideWidgets();
 }
 
 void ExpertPanel::onKvQuantChanged(const QString &kind, const QString &value)
@@ -918,7 +1058,14 @@ void ExpertPanel::onEdit(const QString &kind)
         m_userPins[k] = m_spNgl->value();
     else if (kind == QLatin1String("force_n_cpu_moe"))
         m_userPins[k] = m_spNcpumoe->value() > 0 ? Json(m_spNcpumoe->value()) : Json(nullptr);
-    else if (kind == QLatin1String("force_draft_n_max"))
+    else if (kind == QLatin1String("force_expert_used_count"))
+        m_userPins[k] = m_spExpertUsed->value() > 0 ? Json(m_spExpertUsed->value()) : Json(nullptr);
+    else if (kind == QLatin1String("force_indexer_top_k"))
+        m_userPins[k] = m_spIndexerTopK->value() > 0 ? Json(m_spIndexerTopK->value()) : Json(nullptr);
+    else if (kind == QLatin1String("force_yarn_attn_factor")) {
+        const double fv = tuning::normalizeYarnAttnFactor(m_spYarnAttn->value());
+        m_userPins[k] = fv > 0.0 ? Json(fv) : Json(nullptr);
+    } else if (kind == QLatin1String("force_draft_n_max"))
         m_userPins[k] = m_spDraftNMax->value() > 0 ? Json(m_spDraftNMax->value()) : Json(nullptr);
     else if (kind == QLatin1String("force_n_parallel"))
         m_userPins[k] = m_chkParallel->isChecked() ? Json(std::max(1, m_spParallel->value())) : Json(nullptr);
@@ -973,6 +1120,9 @@ Json ExpertPanel::widgetsToValues() const
     v["cache_v"] = m_cbCacheV->currentText().toStdString();
     v["ngl"] = m_spNgl->value();
     v["n_cpu_moe"] = m_spNcpumoe->value();
+    v["expert_used_count"] = m_spExpertUsed->value();
+    v["indexer_top_k"] = m_spIndexerTopK->value();
+    v["yarn_attn_factor"] = m_spYarnAttn->value() > 0.0 ? tuning::pyRound(m_spYarnAttn->value(), 2) : -1.0;
     v["moe_cache_mode"] = m_cbMoeCacheMode->currentData().toString().toStdString();
     v["moe_device_cache_mib"] = m_spMoeDeviceMib->value();
     v["moe_host_cache_mib"] = m_spMoeHostMib->value();
@@ -1006,6 +1156,9 @@ Json ExpertPanel::widgetsToValues() const
     v["reasoning"] = m_cbReasoning->currentText().toStdString();
     v["reasoning_format"] = m_cbReasoningFormat->currentData().toString().toStdString();
     v["think_budget"] = m_spThinkBudget->value();
+    v["think_budget_min"] = m_spThinkBudgetMin->value();
+    v["think_budget_min_supported"] = m_overrideCaps.known && m_overrideCaps.reasoningBudgetMin;
+    v["think_budget_message"] = m_leThinkBudgetMsg->text().trimmed().toStdString();
     v["reasoning_preserve"] = m_chkReasoningPreserve->isChecked();
     v["parallel_enabled"] = m_chkParallel->isChecked();
     v["parallel_count"] = m_spParallel->value();
@@ -1142,6 +1295,115 @@ void ExpertPanel::updateMoeCacheWidgets()
     else
         status = QStringLiteral("Device + disk-backed host cache available; sizes are planned at launch");
     m_lblMoeStatus->setText(status);
+}
+
+void ExpertPanel::setModelOverrideInfo(const tuning::ExpertOverrideInfo &expert, const tuning::IndexerTopKInfo &indexer)
+{
+    m_expertOvInfo = expert;
+    m_indexerOvInfo = indexer;
+    updateOverrideWidgets();
+}
+
+void ExpertPanel::setOverrideCapabilities(const llama::OverrideCapabilities &caps)
+{
+    m_overrideCaps = caps;
+    updateOverrideWidgets();
+}
+
+// The 5.7.3 part of ExpertPanel.set_runtime_capabilities: gate the override
+// controls by the model's GGUF and by what the probed binary advertises. An
+// unprobed binary keeps them editable; the launch filters unsupported flags.
+void ExpertPanel::updateOverrideWidgets()
+{
+    if (!m_spExpertUsed || !m_spThinkBudgetMin)
+        return;
+    const bool wasPopulating = m_populating;
+    m_populating = true; // range / text changes below are not user edits
+    const bool probed = m_overrideCaps.known;
+    const bool supOv = !probed || m_overrideCaps.overrideKv;
+    const bool isMoe = m_lastCfg && m_lastCfg->isMoe;
+    const QLocale en(QLocale::English);
+
+    if (m_expertOvInfo) {
+        const auto &info = *m_expertOvInfo;
+        m_spExpertUsed->setEnabled(info.overridable && supOv);
+        if (info.overridable) {
+            m_spExpertUsed->setRange(0, int(std::max<long long>(1, info.max)));
+            m_spExpertUsed->setSpecialValueText(QStringLiteral("Default (%1)").arg(info.defaultUsed));
+            m_spExpertUsed->setSuffix(QStringLiteral("  / %1").arg(info.max));
+            m_lblExpertUsedStatus->setVisible(false);
+        } else {
+            m_spExpertUsed->setSuffix(QString());
+            m_lblExpertUsedStatus->setText(info.reason);
+            m_lblExpertUsedStatus->setVisible(info.isArray);
+        }
+    } else {
+        m_spExpertUsed->setEnabled(isMoe && supOv);
+        m_lblExpertUsedStatus->setVisible(false);
+    }
+
+    const QString noIndexer = QString::fromUtf8("Not applicable \u2014 this model has no sparse-attention indexer.");
+    if (m_indexerOvInfo) {
+        const auto &info = *m_indexerOvInfo;
+        m_spIndexerTopK->setEnabled(info.supported && supOv);
+        if (info.supported) {
+            const long long idef = info.defaultTopK > 0 ? info.defaultTopK : 2048;
+            const long long kpool = std::max<long long>(1, info.kpool);
+            const long long imax = std::min<long long>(
+                std::max({idef * 16, info.max, m_lastCfg ? m_lastCfg->ctx : 0LL, (long long)m_spIndexerTopK->value()}),
+                std::numeric_limits<int>::max());
+            m_spIndexerTopK->setRange(0, int(imax));
+            m_spIndexerTopK->setSingleStep(int(kpool));
+            m_spIndexerTopK->setSpecialValueText(QStringLiteral("Default (%1)").arg(en.toString(qlonglong(idef))));
+            QString hint = QStringLiteral("Model default: %1 %2")
+                               .arg(en.toString(qlonglong(idef)),
+                                    info.isBlockCount ? QStringLiteral("blocks") : QStringLiteral("tok"));
+            if (kpool > 1)
+                hint += QString::fromUtf8(" \u00b7 multiples of %1").arg(kpool);
+            m_lblIndexerStatus->setText(hint);
+            m_lblIndexerStatus->setVisible(true);
+        } else {
+            m_lblIndexerStatus->setText(noIndexer);
+            m_lblIndexerStatus->setVisible(true);
+        }
+    } else {
+        const bool hasIdx = m_lastCfg && m_lastCfg->indexerTopKDefault > 0;
+        m_spIndexerTopK->setEnabled(hasIdx && supOv);
+        m_lblIndexerStatus->setText(noIndexer);
+        m_lblIndexerStatus->setVisible(!hasIdx);
+    }
+
+    m_spYarnAttn->setEnabled(!probed || m_overrideCaps.yarnAttnFactor);
+    const bool supMin = probed && m_overrideCaps.reasoningBudgetMin;
+    m_spThinkBudgetMin->setEnabled(supMin);
+    m_lblReasoningStatus->setText(
+        supMin ? QString::fromUtf8("Upper cap (--reasoning-budget, \u221e = unlimited), minimum floor "
+                                   "(--reasoning-budget-min), and wrap-up message supported by this binary.")
+               : QString::fromUtf8("Effort steers depth down/up (off / low / high / xhigh). Think budget caps maximum "
+                                   "tokens (0 = off, \u221e = unlimited); mainline llama.cpp has no hard minimum floor "
+                                   "flag."));
+    m_populating = wasPopulating;
+}
+
+// ExpertPanel._on_indexer_top_k_changed: snap to the kpool block size first.
+void ExpertPanel::onIndexerTopKChanged(int value)
+{
+    if (m_populating)
+        return;
+    long long kpool = m_indexerOvInfo ? m_indexerOvInfo->kpool : 0;
+    if (kpool <= 0)
+        kpool = m_lastCfg ? m_lastCfg->indexerKpool : 1;
+    kpool = std::max<long long>(1, kpool);
+    const long long minV = std::max(kpool, m_indexerOvInfo && m_indexerOvInfo->min > 0 ? m_indexerOvInfo->min : kpool);
+    if (value > 0 && kpool > 1 && (value % kpool != 0 || value < minV)) {
+        const long long aligned = tuning::alignIndexerTopK(value, kpool, minV);
+        if (aligned != value) {
+            m_populating = true;
+            m_spIndexerTopK->setValue(int(aligned));
+            m_populating = false;
+        }
+    }
+    onEdit(QStringLiteral("force_indexer_top_k"));
 }
 
 void ExpertPanel::setServerBinary(const QString &binary, std::optional<int> buildNumber)

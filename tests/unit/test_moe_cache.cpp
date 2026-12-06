@@ -333,6 +333,34 @@ private slots:
     }
 
     // ---- 23 / 34.8: launch-time revalidation
+    // 5.7.3: PR #33698 Direct I/O note for an mmap'd device cache under RAM pressure.
+    void directIoNote()
+    {
+        TunedConfig c = moeConfig();
+        c.moeDeviceCacheMib = 4096;
+        c.moeHostCacheMib = 0;
+        c.estimatedModelRamGb = 40.0;
+        c.mappedModelRamGb = 0.0;
+        c.mlock = false;
+        c.noMmap = false;
+        c.loadMode = QStringLiteral("auto");
+        const auto note = moeDirectIoNote(c, 16.0, 13022);
+        QVERIFY(note.has_value());
+        QVERIFY(note->startsWith(QLatin1String("[MoE Cache] b13022+ (PR #33698)")));
+        QVERIFY(!moeDirectIoNote(c, 16.0, 13021));     // older build
+        QVERIFY(!moeDirectIoNote(c, 16.0, std::nullopt)); // unknown build
+        QVERIFY(!moeDirectIoNote(c, 40.0, 13030));     // 40 GiB is not > 1.2 x 40 GiB free
+        TunedConfig noDevice = c;
+        noDevice.moeDeviceCacheMib = 0;
+        QVERIFY(!moeDirectIoNote(noDevice, 16.0, 13030));
+        TunedConfig host = c;
+        host.moeHostCacheMib = 2048;
+        QVERIFY(!moeDirectIoNote(host, 16.0, 13030));
+        TunedConfig pinned = c;
+        pinned.loadMode = QStringLiteral("none");
+        QVERIFY(!moeDirectIoNote(pinned, 16.0, 13030));
+    }
+
     void launchRevalidation()
     {
         const QSet<QString> both = llama::parseHelpFlags(kHelpBoth);

@@ -2,7 +2,8 @@
 // Port of tuner.TunedConfig (field order and defaults identical, so toJson()
 // equals dataclasses.asdict() of the Python object). The native-only MoE cache
 // fields at the end are written only when they differ from their defaults, so
-// the parity output is unchanged and older JSON loads without them.
+// the parity output is unchanged and older JSON loads without them. The same
+// holds for the upstream 5.7.3 override fields (expert_used_count ...).
 
 #include "core/PyCompat.h"
 
@@ -51,6 +52,16 @@ struct TunedConfig {
     long long estimateNCpuMoe = -1;
     bool isMoe = false;
     long long expertCount = 0;
+    // 5.7.3: active routed experts (--override-kv <arch>.expert_used_count=int:N);
+    // nullopt keeps the GGUF default. *Default/kpool describe the model.
+    std::optional<long long> expertUsedCount;
+    long long expertUsedCountDefault = 0;
+    // Sparse-attention budget (--override-kv <arch>.attention.indexer.top_k=int:N).
+    std::optional<long long> indexerTopK;
+    long long indexerTopKDefault = 0;
+    long long indexerKpool = 0;
+    // --yarn-attn-factor F; <= 0 (-1.0) omits the flag.
+    double yarnAttnFactor = -1.0;
     double estimatedModelVramGb = 0.0;
     double estimatedModelRamGb = 0.0;
     double mappedModelRamGb = 0.0;

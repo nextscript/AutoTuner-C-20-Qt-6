@@ -297,6 +297,12 @@ QMap<QString, QVariant> ArgParser::parse(const QStringList &args) const
                 error(QStringLiteral("argument %1: invalid int value: %2").arg(argName(o), pyStrRepr(raw)));
             value = QVariant(qlonglong(*v));
         }
+        if (o.floatType) {
+            const auto v = py::toFloat(Json(raw.toStdString()));
+            if (!v)
+                error(QStringLiteral("argument %1: invalid float value: %2").arg(argName(o), pyStrRepr(raw)));
+            value = QVariant(*v);
+        }
         if (!o.choices.isEmpty() && !o.choices.contains(value.toString())) {
             QStringList quoted;
             for (const QString &c : o.choices)

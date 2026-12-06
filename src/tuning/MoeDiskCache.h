@@ -104,8 +104,14 @@ struct MoeCacheEnvironment {
     std::function<std::optional<QSet<QString>>(const QString &binary)> supportedFlags;
     std::function<hardware::StorageInfo(const QString &path)> storage;
     std::function<std::optional<double>()> freeRamGb; // fresh reading; nullopt = keep system.freeRamGb
+    std::function<std::optional<int>(const QString &binary)> buildNumber; // llama.cpp bNNNN; optional
     static MoeCacheEnvironment native();
 };
+
+// llama.cpp b13022+ (PR #33698) uploads an mmap'd MoE device cache through
+// pipelined Direct I/O once the mmap'd host experts exceed 1.2x the free RAM.
+// The log note for that case, nullopt when it does not apply.
+std::optional<QString> moeDirectIoNote(const TunedConfig &config, double freeRamGb, std::optional<int> buildNumber);
 
 // Re-read free RAM, re-check storage and flags, re-plan both tiers and store
 // the result in `config` right before the command is built. Returns the log

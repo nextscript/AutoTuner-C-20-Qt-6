@@ -4,12 +4,15 @@
 
 #include "gui/ExpertPanel.h"
 #include "gui/FlagsBrowserDialog.h"
+#include "gui/Widgets.h"
 #include "tuning/CommandFlags.h"
 #include "tuning/ExpertValues.h"
 
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDoubleSpinBox>
+#include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPushButton>
@@ -58,7 +61,8 @@ hardware::SystemInfo system16()
 
 QSpinBox *spin(ExpertPanel &p, int index)
 {
-    return p.findChildren<QSpinBox *>().at(index); // creation order: ctx, ngl, n_cpu_moe, moe device, moe host, threads, ...
+    // creation order: ctx, ngl, n_cpu_moe, active experts, sparse attn top-k, moe device, moe host, threads, ...
+    return p.findChildren<QSpinBox *>().at(index);
 }
 
 } // namespace
@@ -244,7 +248,7 @@ private slots:
         QVERIFY(manual);
         manual->click();
         QCOMPARE(p.mode(), QStringLiteral("manual"));
-        spin(p, 5)->setValue(12); // threads
+        spin(p, 7)->setValue(12); // threads
         QCOMPARE(calls, 0);
         const auto cur = p.currentConfig();
         QVERIFY(cur.has_value());
@@ -280,6 +284,187 @@ private slots:
         QCOMPARE(cur->batch, 1024LL); // non-cascading edits dropped by Reset
         QTest::qWait(400);
         QCOMPARE(saveSpy.size(), 0);
+    }
+
+    // 5.7.3: active experts, sparse-attention top-k and the YaRN attention
+    // factor pin their value in Auto mode and land in the snapshot.
+    void overrideControlsPinAndSnapshot()
+    {
+        ExpertPanel p;
+        Json last = Json::object();
+        auto moeCfg = [] {
+            tuning::TunedConfig c = baseCfg();
+            c.isMoe = true;
+            c.expertCount = 128;
+            c.expertUsedCountDefault = 8;
+            c.indexerTopKDefault = 2048;
+            c.indexerKpool = 4;
+            return c;
+        };
+        p.configureForModel(moeCfg(), system16(), 262144, 262144, [&](const Json &o) {
+            last = o;
+            tuning::TunedConfig c = moeCfg();
+            if (o.contains("force_expert_used_count") && !o["force_expert_used_count"].is_null())
+                c.expertUsedCount = o["force_expert_used_count"].get<long long>();
+            if (o.contains("force_indexer_top_k") && !o["force_indexer_top_k"].is_null())
+                c.indexerTopK = o["force_indexer_top_k"].get<long long>();
+            if (o.contains("force_yarn_attn_factor") && !o["force_yarn_attn_factor"].is_null())
+                c.yarnAttnFactor = o["force_yarn_attn_factor"].get<double>();
+            return std::optional<tuning::TunedConfig>(c);
+        });
+        tuning::ExpertOverrideInfo exp;
+        exp.arch = QStringLiteral("qwen4exp");
+        exp.kvKey = QStringLiteral("qwen4exp.expert_used_count");
+        exp.expertCount = 128;
+        exp.defaultUsed = 8;
+        exp.min = 1;
+        exp.max = 128;
+        exp.overridable = true;
+        tuning::IndexerTopKInfo idx;
+        idx.arch = QStringLiteral("qwen4exp");
+        idx.kvKey = QStringLiteral("qwen4exp.attention.indexer.top_k");
+        idx.supported = true;
+        idx.defaultTopK = 2048;
+        idx.kpool = 4;
+        idx.step = 4;
+        idx.min = 4;
+        idx.max = 262144;
+        p.setModelOverrideInfo(exp, idx);
+
+        auto *spExp = p.findChild<QSpinBox *>(QStringLiteral("expertUsedCount"));
+        auto *spIdx = p.findChild<QSpinBox *>(QStringLiteral("indexerTopK"));
+        auto *spYarn = p.findChild<QDoubleSpinBox *>(QStringLiteral("yarnAttnFactor"));
+        QVERIFY(spExp && spIdx && spYarn);
+        QVERIFY(spExp->isEnabled() && spIdx->isEnabled() && spYarn->isEnabled());
+        QCOMPARE(spExp->maximum(), 128);
+        QCOMPARE(spIdx->singleStep(), 4);
+
+        spExp->setValue(6);
+        QCOMPARE(last["force_expert_used_count"].get<int>(), 6);
+        spIdx->setValue(4098); // snapped to the kpool block size
+        QCOMPARE(spIdx->value(), 4096);
+        QCOMPARE(last["force_indexer_top_k"].get<int>(), 4096);
+        spYarn->setValue(1.25);
+        QCOMPARE(last["force_yarn_attn_factor"].get<double>(), 1.25);
+
+        const Json snap = p.makeSnapshot();
+        QCOMPARE(snap["values"]["expert_used_count"].get<int>(), 6);
+        QCOMPARE(snap["values"]["indexer_top_k"].get<int>(), 4096);
+        QCOMPARE(snap["values"]["yarn_attn_factor"].get<double>(), 1.25);
+        const auto cur = p.currentConfig();
+        QVERIFY(cur.has_value());
+        QCOMPARE(cur->expertUsedCount.value_or(0), 6LL);
+        QCOMPARE(cur->indexerTopK.value_or(0), 4096LL);
+
+        spExp->setValue(0); // back to the GGUF default: the pin is released
+        QVERIFY(last["force_expert_used_count"].is_null());
+        spYarn->setValue(0.0);
+        QVERIFY(last["force_yarn_attn_factor"].is_null());
+        QCOMPARE(p.makeSnapshot()["values"]["yarn_attn_factor"].get<double>(), -1.0);
+    }
+
+    // 5.7.3: the override controls follow the GGUF and the probed binary.
+    void overrideControlsAreGated()
+    {
+        ExpertPanel p;
+        p.configureForModel(baseCfg(), system16(), 0, 8192,
+                            [](const Json &) { return std::optional<tuning::TunedConfig>(baseCfg()); });
+        auto *spExp = p.findChild<QSpinBox *>(QStringLiteral("expertUsedCount"));
+        auto *spIdx = p.findChild<QSpinBox *>(QStringLiteral("indexerTopK"));
+        auto *spYarn = p.findChild<QDoubleSpinBox *>(QStringLiteral("yarnAttnFactor"));
+        auto *spMin = p.findChild<QSpinBox *>(QStringLiteral("thinkBudgetMin"));
+        auto *status = p.findChild<QLabel *>(QStringLiteral("expertUsedStatus"));
+        QVERIFY(spExp && spIdx && spYarn && spMin && status);
+        // Dense model without an indexer: nothing to override.
+        QVERIFY(!spExp->isEnabled());
+        QVERIFY(!spIdx->isEnabled());
+        QVERIFY(spYarn->isEnabled()); // unprobed binary: the launch filters the flag
+        QVERIFY(!spMin->isEnabled()); // fork-only, never assumed
+
+        // Per-layer array key: disabled with the reason shown.
+        tuning::ExpertOverrideInfo arr;
+        arr.expertCount = 64;
+        arr.isArray = true;
+        arr.reason = QStringLiteral("x.expert_used_count is a per-layer GGUF array; llama.cpp ignores scalar "
+                                    "--override-kv on array keys.");
+        p.setModelOverrideInfo(arr, tuning::IndexerTopKInfo{});
+        QVERIFY(!spExp->isEnabled());
+        QVERIFY(!status->isHidden());
+        QCOMPARE(status->text(), arr.reason);
+
+        // Overridable model, but the binary has no --override-kv / --yarn-attn-factor.
+        tuning::ExpertOverrideInfo ok;
+        ok.expertCount = 32;
+        ok.defaultUsed = 4;
+        ok.min = 1;
+        ok.max = 32;
+        ok.overridable = true;
+        tuning::IndexerTopKInfo idx;
+        idx.supported = true;
+        idx.defaultTopK = 512;
+        idx.kpool = 1;
+        idx.min = 1;
+        idx.max = 8192;
+        p.setModelOverrideInfo(ok, idx);
+        QVERIFY(spExp->isEnabled() && spIdx->isEnabled());
+        llama::OverrideCapabilities caps;
+        caps.known = true;
+        p.setOverrideCapabilities(caps);
+        QVERIFY(!spExp->isEnabled());
+        QVERIFY(!spIdx->isEnabled());
+        QVERIFY(!spYarn->isEnabled());
+        QVERIFY(!spMin->isEnabled());
+        caps.overrideKv = caps.yarnAttnFactor = caps.reasoningBudgetMin = true;
+        p.setOverrideCapabilities(caps);
+        QVERIFY(spExp->isEnabled() && spIdx->isEnabled() && spYarn->isEnabled() && spMin->isEnabled());
+    }
+
+    // 5.7.3: wrap-up message and the fork-only minimum budget.
+    void reasoningBudgetMessageAndMinimum()
+    {
+        const ParsedReasoningBudget parsed = parseReasoningBudgetExtras(
+            {QStringLiteral("--foo"), QStringLiteral("--reasoning-budget-message"), QStringLiteral("wrap up"),
+             QStringLiteral("--reasoning-budget-min"), QStringLiteral("256"), QStringLiteral("--reasoning-budget-min"),
+             QStringLiteral("x"), QStringLiteral("--reasoning-budget-message")});
+        QCOMPARE(parsed.message, QStringLiteral("wrap up"));
+        QCOMPARE(parsed.budgetMin, 256);
+        QCOMPARE(parsed.leftover, QStringList({QStringLiteral("--foo"), QStringLiteral("--reasoning-budget-min"),
+                                               QStringLiteral("x"), QStringLiteral("--reasoning-budget-message")}));
+
+        ExpertPanel p;
+        tuning::TunedConfig base = baseCfg();
+        base.extraCliFlags << QStringLiteral("--reasoning-budget-message") << QStringLiteral("finish now");
+        p.configureForModel(base, system16(), 0, 8192,
+                            [base](const Json &) { return std::optional<tuning::TunedConfig>(base); });
+        auto *msg = p.findChild<QLineEdit *>(QStringLiteral("thinkBudgetMessage"));
+        auto *spMin = p.findChild<QSpinBox *>(QStringLiteral("thinkBudgetMin"));
+        QVERIFY(msg && spMin);
+        QCOMPARE(msg->text(), QStringLiteral("finish now")); // modeled, not left in the free-form field
+        for (QLineEdit *le : p.findChildren<QLineEdit *>())
+            if (le->placeholderText().contains(QLatin1String("chat-template-kwargs")))
+                QVERIFY(!le->text().contains(QLatin1String("reasoning-budget-message")));
+
+        for (QPushButton *b : p.findChildren<QPushButton *>())
+            if (b->text().contains(QStringLiteral("Manual")))
+                b->click();
+        QCOMPARE(p.mode(), QStringLiteral("manual"));
+        msg->setText(QStringLiteral("  conclude  "));
+        spMin->setValue(512); // ignored: this binary does not list --reasoning-budget-min
+        auto cur = p.currentConfig();
+        QVERIFY(cur.has_value());
+        const qsizetype at = cur->extraCliFlags.indexOf(QStringLiteral("--reasoning-budget-message"));
+        QVERIFY(at >= 0);
+        QCOMPARE(cur->extraCliFlags.value(at + 1), QStringLiteral("conclude"));
+        QVERIFY(!cur->extraCliFlags.contains(QStringLiteral("--reasoning-budget-min")));
+
+        llama::OverrideCapabilities caps;
+        caps.known = true;
+        caps.reasoningBudgetMin = true;
+        p.setOverrideCapabilities(caps);
+        cur = p.currentConfig();
+        const qsizetype minAt = cur->extraCliFlags.indexOf(QStringLiteral("--reasoning-budget-min"));
+        QVERIFY(minAt >= 0);
+        QCOMPARE(cur->extraCliFlags.value(minAt + 1), QStringLiteral("512"));
     }
 
     // 5.7.2 helpers: grouping/flattening Extra CLI tokens and enum choices.
@@ -388,6 +573,58 @@ private slots:
         pill->click();
         QCOMPARE(extra->text(), QString());
         QVERIFY(!clear->isEnabled());
+    }
+
+    // 5.7.3 widgets: pill switch and the VRAM / RAM usage card.
+    void toggleSwitchBehavesLikeCheckBox()
+    {
+        ToggleSwitch sw(QStringLiteral("Thinking / Reasoning"));
+        sw.resize(sw.sizeHint());
+        QVERIFY(sw.sizeHint().width() > 34 && sw.minimumSizeHint().width() <= sw.sizeHint().width());
+        QSignalSpy spy(&sw, &QCheckBox::toggled);
+        QVERIFY(!sw.isChecked());
+        // The whole widget is the hit area, including the label.
+        QTest::mouseClick(&sw, Qt::LeftButton, Qt::NoModifier, QPoint(sw.width() - 3, sw.height() / 2));
+        QVERIFY(sw.isChecked());
+        QCOMPARE(spy.count(), 1);
+        QVERIFY(!sw.grab().isNull());
+        sw.setEnabled(false);
+        QVERIFY(!sw.grab().isNull());
+    }
+
+    void memoryBreakdownCard()
+    {
+        MemoryBreakdownWidget card;
+        card.resize(420, 90);
+        card.updateMemory(std::nullopt, std::nullopt);
+        QVERIFY(card.isHidden());
+
+        tuning::TunedConfig cfg;
+        cfg.estimatedModelVramGb = 10.0;
+        cfg.estimatedModelRamGb = 4.0;
+        cfg.kvVramGb = 2.0;
+        hardware::SystemInfo sys;
+        sys.totalRamGb = 64.0;
+        sys.freeRamGb = 48.0;
+        hardware::GpuInfo gpu;
+        gpu.totalVramMb = 16384;
+        gpu.freeVramMb = 15360;
+        sys.gpus << gpu;
+        card.updateMemory(cfg, sys);
+        QVERIFY(!card.isHidden());
+        QCOMPARE(card.vramBar()->capacityGb(), 15.0);
+        QVERIFY(card.vramBar()->segments().size() >= 2);
+        QCOMPARE(card.vramBar()->segments().first().gb, 10.0);
+        QVERIFY(!card.ramBar()->segments().isEmpty());
+        QCOMPARE(card.ramBar()->capacityGb(), 48.0);
+        QVERIFY(!card.grab().isNull());
+
+        // Over the free VRAM: still renders (capacity marker path).
+        cfg.estimatedModelVramGb = 20.0;
+        card.updateMemory(cfg, sys);
+        QVERIFY(!card.grab().isNull());
+        card.clearDisplay();
+        QVERIFY(card.isHidden());
     }
 };
 

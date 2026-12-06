@@ -1,13 +1,104 @@
 #pragma once
-// Small custom widgets from qt_launcher.py: _ResponsiveSystemBar.
+// Small custom widgets from qt_launcher.py: _ResponsiveSystemBar, _ToggleSwitch,
+// _SegmentedBar, _MemoryBreakdownWidget.
 
+#include "hardware/HardwareTypes.h"
+#include "tuning/TunedConfig.h"
+
+#include <QCheckBox>
+#include <QFrame>
+#include <QHash>
 #include <QList>
 #include <QWidget>
+
+#include <optional>
 
 class QGridLayout;
 class QLabel;
 
 namespace autotuner::gui {
+
+// _active_theme_colors: the colour roles of the active theme, derived from the
+// palette for the system theme.
+QHash<QString, QString> activeThemeColors(const QWidget *widget = nullptr);
+
+// Pill ON/OFF switch; a QCheckBox in every other respect.
+class ToggleSwitch : public QCheckBox {
+    Q_OBJECT
+public:
+    explicit ToggleSwitch(const QString &text = QString(), QWidget *parent = nullptr);
+    QSize sizeHint() const override;
+    QSize minimumSizeHint() const override;
+
+protected:
+    bool hitButton(const QPoint &pos) const override;
+    void enterEvent(QEnterEvent *event) override;
+    void leaveEvent(QEvent *event) override;
+    void paintEvent(QPaintEvent *event) override;
+
+private:
+    bool m_hovered = false;
+};
+
+// One rounded stacked-segment capacity bar with per-segment hover tips.
+class SegmentedBar : public QWidget {
+    Q_OBJECT
+public:
+    struct Segment {
+        QString label;
+        double gb = 0.0;
+        QString color;
+        QString detail;
+    };
+    explicit SegmentedBar(QWidget *parent = nullptr);
+    void setData(const QList<Segment> &segments, double capacityGb, bool overflow = false);
+    const QList<Segment> &segments() const { return m_segments; }
+    double capacityGb() const { return m_capacityGb; }
+
+protected:
+    void paintEvent(QPaintEvent *event) override;
+    void mouseMoveEvent(QMouseEvent *event) override;
+
+private:
+    struct Hit {
+        double x0 = 0.0;
+        double x1 = 0.0;
+        QString tip;
+    };
+    QList<Segment> m_segments;
+    double m_capacityGb = 0.0;
+    bool m_overflow = false;
+    QList<Hit> m_hits;
+};
+
+// Compact live VRAM / system RAM (or unified memory) usage card.
+class MemoryBreakdownWidget : public QFrame {
+    Q_OBJECT
+public:
+    explicit MemoryBreakdownWidget(QWidget *parent = nullptr);
+    void clearDisplay();
+    void updateMemory(const std::optional<tuning::TunedConfig> &cfg, const std::optional<hardware::SystemInfo> &system);
+    SegmentedBar *vramBar() const { return m_barVram; }
+    SegmentedBar *ramBar() const { return m_barRam; }
+
+protected:
+    void changeEvent(QEvent *event) override;
+
+private:
+    QLabel *m_lblVramTitle = nullptr;
+    QLabel *m_lblVramVal = nullptr;
+    QLabel *m_lblVramStatus = nullptr;
+    SegmentedBar *m_barVram = nullptr;
+    QWidget *m_ramWrap = nullptr;
+    QLabel *m_lblRamTitle = nullptr;
+    QLabel *m_lblRamVal = nullptr;
+    QLabel *m_lblRamStatus = nullptr;
+    SegmentedBar *m_barRam = nullptr;
+    QLabel *m_lblLegend = nullptr;
+    std::optional<tuning::TunedConfig> m_lastCfg;
+    std::optional<hardware::SystemInfo> m_lastSys;
+    bool m_updating = false;
+};
 
 // Wraps hardware details without imposing their full text width on the window.
 class ResponsiveSystemBar : public QWidget {

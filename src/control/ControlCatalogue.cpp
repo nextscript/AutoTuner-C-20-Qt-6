@@ -2,6 +2,7 @@
 
 #include "settings/AppSettings.h"
 #include "tuning/CommandAdapt.h"
+#include "tuning/ModelOverrides.h"
 
 #include <QCryptographicHash>
 #include <QFile>
@@ -211,6 +212,14 @@ QList<ApiModel> controlApiCatalogue(const QList<gguf::ModelEntry> &entries, cons
         m.family = profile.displayName;
         m.architecture = entry.architecture();
         m.defaultRuntimeId = defaultRuntimeId;
+        const tuning::ExpertOverrideInfo expInfo = tuning::modelExpertOverrideInfo(entry);
+        const tuning::IndexerTopKInfo idxInfo = tuning::modelIndexerTopKInfo(entry);
+        m.isMoe = expInfo.expertCount > 1;
+        m.expertCount = expInfo.expertCount;
+        m.expertUsedCountDefault = expInfo.defaultUsed;
+        m.expertUsedCountOverridable = expInfo.overridable;
+        m.indexerTopKDefault = idxInfo.defaultTopK;
+        m.indexerKpool = idxInfo.supported ? idxInfo.kpool : 0;
         models << m;
     }
     return models;

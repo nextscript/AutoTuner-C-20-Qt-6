@@ -93,6 +93,22 @@ Thanks to **DaWasteh** and the contributors of the original Auto-Tuner, and to t
 
 New entries go on top, one `### <version> - <date>` heading per release. The release workflow publishes the entry of the tagged version as the release description (`scripts/release_notes.py`).
 
+### 5.7.9 - 2026-12-06
+
+- **Active MoE experts:** the Expert panel, `--expert-used-count N` and the control API can lower or raise the number of experts a MoE model uses per token. It is passed as `--override-kv <arch>.expert_used_count=int:N`. The control is only enabled when the model stores this value as a single number and the selected `llama-server` supports `--override-kv`.
+- **Sparse-attention top-k:** models with an attention indexer get an *Indexer top-k* control (`--indexer-top-k N`). The value is aligned to the model's pooling factor and passed as `--override-kv <arch>.attention.indexer.top_k=int:N`. On Windows HIP the extra compute memory of the indexer is reserved.
+- **YaRN attention factor:** new control and `--yarn-attn-factor F`, emitted as `--yarn-attn-factor`.
+- **Reasoning budget:** the thinking budget accepts -1 for unlimited. A budget message (`--reasoning-budget-message`) can be set, and forks that advertise `--reasoning-budget-min` get a minimum budget. New command line options `--reasoning-budget` and `--reasoning-budget-message`.
+- **Runtime checks:** the new controls are switched off with a reason when the selected `llama-server --help` does not list the flag.
+- **Preview:** active experts, indexer top-k, YaRN attention factor and the reasoning budget appear in the config preview and in `--print-config`.
+- **Memory card:** a card above the preview shows the planned VRAM and RAM use (or unified memory) as stacked bars for weights, KV cache, MoE cache, vision/draft, lazy mmap, prompt cache and compute, with the share of the free memory and a marker when the plan does not fit.
+- **Switches:** the launch options, the on/off options of the Expert panel and the options of the Settings dialog are drawn as pill switches. Themes gain styles for cards, badges, sliders, rounded group boxes and slimmer scroll bars.
+- **Control API settings:** `GET /api/v1/models/<id>/settings` (or `/api/v1/settings`) returns the stored values, launch options, limits, a memory breakdown and a command preview. `POST`, `PUT` or `PATCH` on the same path changes them with validation and stores them in a Custom profile. `POST .../settings/reset` or `{"reset": true}` returns to Auto. `"restart": true` restarts the model if it is running.
+- **Control API switch:** `/api/v1/switch` accepts `settings` (or `overrides`) and `force_restart`. The status has a `memory` object and more launch fields. The model list reports `is_moe`, `expert_count`, `expert_used_count_default`, `expert_used_count_overridable`, `indexer_top_k_default` and `indexer_kpool`.
+- **MoE cache log:** from llama.cpp b13022 a note says when the MoE device cache is uploaded with pipelined Direct I/O.
+- **Verified llama.cpp build** for the launch checks: b13030.
+- 62 new texts in all 9 languages from upstream 5.7.3.
+
 ### 5.7.8 - 2026-12-06
 
 - **Inkling 2 loop models:** `inkling2_loop` arrays are expanded to the full number of slots (for example 24 physical layers become 48 slots). This applies to the layer count, the KV and recurrent estimates, the output-device check and the tensor split. The tensor split now weighs layers by the bytes each slot really needs.

@@ -11,6 +11,7 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QUrl>
+#include <QUrlQuery>
 
 #include <algorithm>
 #include <cmath>
@@ -138,6 +139,12 @@ Json ApiModel::controlDict() const
     j["family"] = orNull(family);
     j["architecture"] = orNull(architecture);
     j["default_runtime_id"] = orNull(defaultRuntimeId);
+    j["is_moe"] = isMoe;
+    j["expert_count"] = expertCount > 0 ? Json(expertCount) : Json(nullptr);
+    j["expert_used_count_default"] = expertUsedCountDefault > 0 ? Json(expertUsedCountDefault) : Json(nullptr);
+    j["expert_used_count_overridable"] = expertUsedCountOverridable;
+    j["indexer_top_k_default"] = indexerTopKDefault > 0 ? Json(indexerTopKDefault) : Json(nullptr);
+    j["indexer_kpool"] = indexerKpool > 1 ? Json(indexerKpool) : Json(nullptr);
     return j;
 }
 
@@ -161,8 +168,10 @@ Json ApiRuntime::runtimeDict() const
 
 // ---------------------------------------------------------------------------
 
-ControlRequest::ControlRequest(QString action_, QString modelId_, double timeoutS_, QString runtimeId_)
+ControlRequest::ControlRequest(QString action_, QString modelId_, double timeoutS_, QString runtimeId_, Json payload_,
+                               bool forceRestart_)
     : action(std::move(action_)), modelId(std::move(modelId_)), timeoutS(timeoutS_), runtimeId(std::move(runtimeId_)),
+      payload(payload_.is_object() ? std::move(payload_) : Json::object()), forceRestart(forceRestart_),
       m_created(std::chrono::steady_clock::now())
 {
 }
@@ -258,7 +267,9 @@ protected:
 ControlApiServer::ControlApiServer(Options o)
     : m_host(validatedLoopbackHost(o.host)), m_port(o.port), m_token(o.token),
       m_switch(std::move(o.switchCallback)), m_stop(std::move(o.stopCallback)), m_log(std::move(o.logCallback)),
-      m_probe(std::move(o.runtimeProbe)), m_switchTimeoutS(std::max(1.0, o.switchTimeoutS)),
+      m_probe(std::move(o.runtimeProbe)), m_getSettings(std::move(o.getSettingsCallback)),
+      m_updateSettings(std::move(o.updateSettingsCallback)), m_resetSettings(std::move(o.resetSettingsCallback)),
+      m_switchTimeoutS(std::max(1.0, o.switchTimeoutS)),
       m_alive(std::make_shared<std::atomic<bool>>(true))
 {
     if (m_port < 0 || m_port > 65535)
@@ -421,9 +432,138 @@ Json ControlApiServer::status() const
     p["backend_api_key"] = ready && m_backendApiKey ? Json(m_backendApiKey->toStdString()) : Json(nullptr);
     p["active_runtime"] = ready ? orNull(m_activeRuntimeId) : Json(nullptr);
     p["default_runtime_id"] = orNull(defRt);
-    for (const char *key : {"pid", "log_path", "runtime", "model", "launch", "devices", "env", "command_line"})
+    for (const char *key : {"pid", "log_path", "runtime", "model", "launch", "memory", "devices", "env", "command_line"})
         p[key] = detail.is_object() && detail.contains(key) ? detail[key] : Json(nullptr);
     return p;
+}
+
+// ---- 5.7.3 settings endpoints ------------------------------------------------
+
+namespace {
+
+// body.pop("restart", body.pop("apply_if_active", False)) with the bool check.
+bool popRestart(Json &body)
+{
+    Json restart = false;
+    if (body.contains("apply_if_active")) {
+        restart = body["apply_if_active"];
+        body.erase("apply_if_active");
+    }
+    if (body.contains("restart")) {
+        restart = body["restart"];
+        body.erase("restart");
+    }
+    if (!restart.is_boolean())
+        throw ControlApiError(QStringLiteral("restart must be a boolean."), 400, QStringLiteral("invalid_request"));
+    return restart.get<bool>();
+}
+
+QString bodyModelId(const QString &modelId, const Json &body)
+{
+    if (!modelId.isEmpty())
+        return modelId.trimmed();
+    for (const char *key : {"model_id", "model"})
+        if (body.contains(key) && py::truthy(body[key]))
+            return QString::fromStdString(py::str(body[key])).trimmed();
+    return {};
+}
+
+} // namespace
+
+Json ControlApiServer::getModelSettings(const QString &modelId, const Json &options)
+{
+    if (!m_getSettings)
+        throw ControlApiError(QStringLiteral("Reading model settings through the control API is unavailable."), 501,
+                              QStringLiteral("settings_unavailable"));
+    const QString targetId = modelId.trimmed();
+    if (!targetId.isEmpty() && !model(targetId))
+        throw ControlApiError(QStringLiteral("Unknown AutoTuner model ID: %1").arg(targetId), 404,
+                              QStringLiteral("model_not_found"));
+    Json opts = options.is_object() ? options : Json::object();
+    if (opts.contains("runtime_id") && py::truthy(opts["runtime_id"]))
+        opts["runtime_id"] = validatedRuntimeId(opts["runtime_id"]).toStdString();
+    const Json data = m_getSettings(targetId, opts);
+    if (!data.is_object())
+        throw ControlApiError(QStringLiteral("AutoTuner returned an invalid settings snapshot."), 500,
+                              QStringLiteral("internal_error"));
+    return data;
+}
+
+Json ControlApiServer::restartIfActive(Json data, const QString &targetId, bool restart, const Json &runtimeId,
+                                       const Json &timeoutS)
+{
+    const QString resolvedId = data.contains("model_id") && py::truthy(data["model_id"])
+                                   ? QString::fromStdString(py::str(data["model_id"]))
+                                   : targetId;
+    if (!restart || resolvedId.isEmpty())
+        return data;
+    bool isActive = false;
+    {
+        std::lock_guard lock(m_stateLock);
+        isActive = m_activeModelId == resolvedId && !m_backendUrl.isEmpty() && m_loadingModelId.isEmpty();
+    }
+    if (isActive) {
+        data["restarted"] = true;
+        data["status"] = ensureModel(resolvedId, runtimeId, timeoutS, Json(), Json(true));
+    } else {
+        data["restarted"] = false;
+    }
+    return data;
+}
+
+Json ControlApiServer::updateModelSettings(const QString &modelId, const Json &payload)
+{
+    if (!m_updateSettings)
+        throw ControlApiError(QStringLiteral("Updating model settings through the control API is unavailable."), 501,
+                              QStringLiteral("settings_unavailable"));
+    if (!payload.is_null() && !payload.is_object())
+        throw ControlApiError(QStringLiteral("Request body must be a JSON object."), 400, QStringLiteral("invalid_request"));
+    Json body = payload.is_object() ? payload : Json::object();
+    const QString targetId = bodyModelId(modelId, body);
+    if (!targetId.isEmpty() && !model(targetId))
+        throw ControlApiError(QStringLiteral("Unknown AutoTuner model ID: %1").arg(targetId), 404,
+                              QStringLiteral("model_not_found"));
+    const bool restart = popRestart(body);
+    Json timeoutS;
+    if (body.contains("timeout_s")) {
+        timeoutS = body["timeout_s"];
+        body.erase("timeout_s");
+    }
+    const Json runtimeId = body.contains("runtime_id") ? body["runtime_id"]
+                           : body.contains("runtime")  ? body["runtime"]
+                                                       : Json();
+    if (!runtimeId.is_null())
+        body["runtime_id"] = validatedRuntimeId(runtimeId).toStdString();
+    const Json data = m_updateSettings(targetId, body);
+    if (!data.is_object())
+        throw ControlApiError(QStringLiteral("AutoTuner returned an invalid settings response."), 500,
+                              QStringLiteral("internal_error"));
+    return restartIfActive(data, targetId, restart, body.contains("runtime_id") ? body["runtime_id"] : Json(), timeoutS);
+}
+
+Json ControlApiServer::resetModelSettings(const QString &modelId, const Json &payload)
+{
+    if (!m_resetSettings)
+        throw ControlApiError(QStringLiteral("Resetting model settings through the control API is unavailable."), 501,
+                              QStringLiteral("settings_unavailable"));
+    if (!payload.is_null() && !payload.is_object())
+        throw ControlApiError(QStringLiteral("Request body must be a JSON object."), 400, QStringLiteral("invalid_request"));
+    Json body = payload.is_object() ? payload : Json::object();
+    const QString targetId = bodyModelId(modelId, body);
+    if (!targetId.isEmpty() && !model(targetId))
+        throw ControlApiError(QStringLiteral("Unknown AutoTuner model ID: %1").arg(targetId), 404,
+                              QStringLiteral("model_not_found"));
+    const bool restart = popRestart(body);
+    Json timeoutS;
+    if (body.contains("timeout_s")) {
+        timeoutS = body["timeout_s"];
+        body.erase("timeout_s");
+    }
+    const Json data = m_resetSettings(targetId, body);
+    if (!data.is_object())
+        throw ControlApiError(QStringLiteral("AutoTuner returned an invalid settings response."), 500,
+                              QStringLiteral("internal_error"));
+    return restartIfActive(data, targetId, restart, Json(), timeoutS);
 }
 
 void ControlApiServer::clearActive(const QString &modelId)
@@ -505,18 +645,26 @@ double ControlApiServer::validatedTimeout(const Json &timeoutS, double dflt) con
     return std::min(kMaxSwitchTimeoutS, std::max(kMinSwitchTimeoutS, v));
 }
 
-Json ControlApiServer::ensureModel(const QString &modelId, const Json &runtimeId, const Json &timeoutS)
+Json ControlApiServer::ensureModel(const QString &modelId, const Json &runtimeId, const Json &timeoutS,
+                                   const Json &settings, const Json &forceRestart)
 {
     const ApiModel m = runnableModel(modelId);
     const QString runtime = validatedRuntimeId(runtimeId);
     const double timeout = validatedTimeout(timeoutS, m_switchTimeoutS);
+    if (!settings.is_null() && !settings.is_object())
+        throw ControlApiError(QStringLiteral("settings must be a JSON object."), 400, QStringLiteral("invalid_request"));
+    if (!forceRestart.is_boolean())
+        throw ControlApiError(QStringLiteral("force_restart must be a boolean."), 400, QStringLiteral("invalid_request"));
+    const Json cleanSettings = settings.is_object() && !settings.empty() ? settings : Json();
     std::lock_guard lock(m_switchLock);
-    return ensureModelLocked(modelId, m, runtime, timeout);
+    return ensureModelLocked(modelId, m, runtime, timeout, cleanSettings, forceRestart.get<bool>());
 }
 
 Json ControlApiServer::ensureModelLocked(const QString &modelId, const ApiModel &m, const QString &runtimeId,
-                                         double timeoutS)
+                                         double timeoutS, const Json &settings, bool forceRestart)
 {
+    const bool hasSettings = settings.is_object() && !settings.empty();
+    const bool mustRestart = forceRestart || hasSettings;
     struct Previous {
         QString active, runtime, url, alias;
         std::optional<QString> key;
@@ -525,7 +673,7 @@ Json ControlApiServer::ensureModelLocked(const QString &modelId, const ApiModel 
     } previous;
     {
         std::lock_guard lock(m_stateLock);
-        if (m_activeModelId == modelId && !m_backendUrl.isEmpty() && m_loadingModelId.isEmpty()
+        if (!mustRestart && m_activeModelId == modelId && !m_backendUrl.isEmpty() && m_loadingModelId.isEmpty()
             && (runtimeId.isEmpty() || runtimeId == m_activeRuntimeId))
             return status();
         if (m_inflight)
@@ -546,8 +694,12 @@ Json ControlApiServer::ensureModelLocked(const QString &modelId, const ApiModel 
     log(QStringLiteral("switch requested: %1").arg(modelId)
         + (runtimeId.isEmpty() ? QString() : QStringLiteral(" on runtime %1").arg(runtimeId)));
     try {
-        const Json result = m_switch(modelId, timeoutS,
-                                     Json{{"runtime_id", runtimeId.toStdString()}, {"timeout_s", timeoutS}});
+        Json cbOptions{{"runtime_id", runtimeId.toStdString()}, {"timeout_s", timeoutS}};
+        if (hasSettings)
+            cbOptions["settings"] = settings;
+        if (mustRestart)
+            cbOptions["force_restart"] = true;
+        const Json result = m_switch(modelId, timeoutS, cbOptions);
         const QString backendUrl = validatedBackendUrl(
             result.contains("backend_url") ? QString::fromStdString(py::str(result["backend_url"])) : QString());
         QString alias = result.contains("alias") && py::truthy(result["alias"])
@@ -614,7 +766,7 @@ std::unique_ptr<ProxyLease> ControlApiServer::acquireProxyLease(const QString &m
         m = runnableModel(modelId);
     std::lock_guard lock(m_switchLock);
     if (m)
-        ensureModelLocked(modelId, *m, QString(), m_switchTimeoutS);
+        ensureModelLocked(modelId, *m, QString(), m_switchTimeoutS, Json(), false);
     std::lock_guard state(m_stateLock);
     if (m_activeModelId.isEmpty() || m_backendUrl.isEmpty())
         throw ControlApiError(QStringLiteral("No AutoTuner model is active. Include a model ID in the request or call "
@@ -1048,7 +1200,8 @@ void proxyOpenAiRequest(HttpConnection &c)
 void dispatch(HttpConnection &c)
 {
     ControlApiServer *api = c.api;
-    const QString route = QUrl(c.path).path();
+    const QUrl requestUrl(c.path);
+    const QString route = requestUrl.path();
     if (route == QLatin1String("/health")) {
         c.sendJson(200, Json{{"status", "ok"}, {"service", "autotuner-control-api"}, {"version", AUTOTUNER_APP_VERSION}});
         return;
@@ -1059,6 +1212,48 @@ void dispatch(HttpConnection &c)
     }
     const bool get = c.command == QLatin1String("GET");
     const bool post = c.command == QLatin1String("POST");
+    const bool write = post || c.command == QLatin1String("PUT") || c.command == QLatin1String("PATCH");
+    // parse_qs(..., keep_blank_values=False): the first non-blank value per key.
+    const QUrlQuery query(requestUrl.query(QUrl::FullyEncoded));
+    auto queryValue = [&](const QString &key) {
+        for (const QString &v : query.allQueryItemValues(key, QUrl::FullyDecoded))
+            if (!v.isEmpty())
+                return QString(v).replace(QLatin1Char('+'), QLatin1Char(' '));
+        return QString();
+    };
+    auto queryOptions = [&] {
+        Json opts = Json::object();
+        for (const char *key : {"runtime_id", "performance_target", "profile_slot"}) {
+            const QString v = queryValue(QString::fromLatin1(key));
+            if (!v.isEmpty())
+                opts[key] = v.toStdString();
+        }
+        return opts;
+    };
+    auto hasBody = [&] {
+        return c.header(QStringLiteral("Content-Length")).value_or(QStringLiteral("0")).trimmed().toLongLong() != 0;
+    };
+    // GET reads, POST/PUT/PATCH update ({"reset": true} resets instead).
+    auto settingsEndpoint = [&](const QString &modelId) {
+        if (get) {
+            QString target = modelId;
+            if (target.isEmpty())
+                target = queryValue(QStringLiteral("model_id"));
+            if (target.isEmpty())
+                target = queryValue(QStringLiteral("model"));
+            c.sendJson(200, api->getModelSettings(target, queryOptions()));
+            return true;
+        }
+        if (write) {
+            const Json payload = readJson(c, kControlBodyLimit);
+            if (payload.contains("reset") && payload["reset"].is_boolean() && payload["reset"].get<bool>())
+                c.sendJson(200, api->resetModelSettings(modelId, payload));
+            else
+                c.sendJson(200, api->updateModelSettings(modelId, payload));
+            return true;
+        }
+        return false;
+    };
     if (route == QLatin1String("/v1/models") && get) {
         Json data = Json::array();
         for (const ApiModel &m : api->models())
@@ -1102,9 +1297,33 @@ void dispatch(HttpConnection &c)
         const Json runtime = payload.contains("runtime_id") ? payload["runtime_id"]
                              : payload.contains("runtime")  ? payload["runtime"]
                                                             : Json();
+        const Json rawSettings = payload.contains("settings") ? payload["settings"]
+                                 : payload.contains("overrides") ? payload["overrides"]
+                                                                 : Json();
         c.sendJson(200, api->ensureModel(QString::fromStdString(modelId.get<std::string>()), runtime,
-                                         payload.contains("timeout_s") ? payload["timeout_s"] : Json()));
+                                         payload.contains("timeout_s") ? payload["timeout_s"] : Json(), rawSettings,
+                                         payload.contains("force_restart") ? payload["force_restart"] : Json(false)));
         return;
+    }
+    if (route == QLatin1String("/api/v1/settings") && settingsEndpoint(QString()))
+        return;
+    if (route == QLatin1String("/api/v1/settings/reset") && post) {
+        c.sendJson(200, api->resetModelSettings(QString(), hasBody() ? readJson(c, kControlBodyLimit) : Json::object()));
+        return;
+    }
+    if (route.startsWith(QLatin1String("/api/v1/models/"))) {
+        // The model ID is percent-decoded after splitting, so an encoded "/" stays part of it.
+        const QString rawPath = requestUrl.path(QUrl::FullyEncoded);
+        const QStringList parts = rawPath.mid(int(qstrlen("/api/v1/models/"))).split(QLatin1Char('/'), Qt::SkipEmptyParts);
+        if (parts.size() >= 2 && parts[1] == QLatin1String("settings")) {
+            const QString mid = QUrl::fromPercentEncoding(parts[0].toUtf8());
+            if (parts.size() == 2 && settingsEndpoint(mid))
+                return;
+            if (parts.size() == 3 && parts[2] == QLatin1String("reset") && post) {
+                c.sendJson(200, api->resetModelSettings(mid, hasBody() ? readJson(c, kControlBodyLimit) : Json::object()));
+                return;
+            }
+        }
     }
     if (route == QLatin1String("/api/v1/stop") && post) {
         if (c.header(QStringLiteral("Content-Length")).value_or(QStringLiteral("0")).trimmed().toLongLong() != 0)
@@ -1173,10 +1392,11 @@ void ControlApiServer::serveConnection(qintptr descriptor)
             return;
         if (c.command == QLatin1String("OPTIONS")) {
             c.sendHead(204, {},
-                       {{QStringLiteral("Allow"), QStringLiteral("GET, POST, OPTIONS")},
+                       {{QStringLiteral("Allow"), QStringLiteral("GET, POST, PUT, PATCH, OPTIONS")},
                         {QStringLiteral("Content-Length"), QStringLiteral("0")},
                         {QStringLiteral("Connection"), QStringLiteral("close")}});
-        } else if (c.command == QLatin1String("GET") || c.command == QLatin1String("POST")) {
+        } else if (c.command == QLatin1String("GET") || c.command == QLatin1String("POST")
+                   || c.command == QLatin1String("PUT") || c.command == QLatin1String("PATCH")) {
             try {
                 dispatch(c);
             } catch (const ControlApiError &exc) {

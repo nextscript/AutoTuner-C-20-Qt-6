@@ -8,6 +8,7 @@
 #include "gui/TerminalProcess.h"
 #include "llama/LlamaRuntime.h"
 #include "tuning/CommandAdapt.h"
+#include "tuning/ModelOverrides.h"
 
 #include <QComboBox>
 #include <QCoreApplication>
@@ -77,7 +78,13 @@ bool MainWindow::configureControlApi()
         o.switchCallback = [self](const QString &modelId, double timeoutS, const Json &options) -> Json {
             const QString runtimeId = options.contains("runtime_id") ? QString::fromStdString(py::str(options["runtime_id"]))
                                                                      : QString();
-            auto request = std::make_shared<control::ControlRequest>(QStringLiteral("switch"), modelId, timeoutS, runtimeId);
+            const Json settingsPayload = options.contains("settings") && options["settings"].is_object()
+                                             ? options["settings"]
+                                             : Json::object();
+            const bool forceRestart = (options.contains("force_restart") && py::truthy(options["force_restart"]))
+                                      || !settingsPayload.empty();
+            auto request = std::make_shared<control::ControlRequest>(QStringLiteral("switch"), modelId, timeoutS, runtimeId,
+                                                                     settingsPayload, forceRestart);
             QMetaObject::invokeMethod(
                 qApp, [self, request] {
                     if (self)
@@ -100,6 +107,25 @@ bool MainWindow::configureControlApi()
                 Qt::QueuedConnection);
             return request->wait();
         };
+        // 5.7.3 settings endpoints: executed on the GUI thread like switch/stop.
+        auto settingsCallback = [self](const QString &action) {
+            return [self, action](const QString &modelId, const Json &payload) -> Json {
+                auto request = std::make_shared<control::ControlRequest>(action, modelId, 30.0, QString(), payload);
+                QMetaObject::invokeMethod(
+                    qApp, [self, request] {
+                        if (self)
+                            self->handleControlRequest(request);
+                        else
+                            request->fail(QStringLiteral("AutoTuner is shutting down."), 503, QStringLiteral("shutting_down"),
+                                          true);
+                    },
+                    Qt::QueuedConnection);
+                return request->wait();
+            };
+        };
+        o.getSettingsCallback = settingsCallback(QStringLiteral("get_settings"));
+        o.updateSettingsCallback = settingsCallback(QStringLiteral("update_settings"));
+        o.resetSettingsCallback = settingsCallback(QStringLiteral("reset_settings"));
         o.logCallback = [self](const QString &msg) {
             QMetaObject::invokeMethod(
                 qApp, [self, msg] {
@@ -252,6 +278,11 @@ void MainWindow::handleControlRequest(const std::shared_ptr<control::ControlRequ
         request->complete(Json{{"status", "stopped"}});
         return;
     }
+    if (request->action == QLatin1String("get_settings") || request->action == QLatin1String("update_settings")
+        || request->action == QLatin1String("reset_settings")) {
+        handleControlSettingsRequest(request);
+        return;
+    }
     if (request->action != QLatin1String("switch")) {
         request->fail(QStringLiteral("Unknown control action."), 400, QStringLiteral("invalid_action"));
         return;
@@ -297,9 +328,22 @@ void MainWindow::handleControlRequest(const std::shared_ptr<control::ControlRequ
     } else {
         requestedRuntime = currentControlRuntimeId();
     }
+    // 5.7.3: switch with "settings" persists the patch before the (re)start.
+    if (!request->payload.empty()) {
+        try {
+            controlApplySettingsPatch(request->modelId, *entry, request->payload);
+        } catch (const control::ControlApiError &exc) {
+            request->fail(QString::fromStdString(exc.what()), exc.status, exc.code, true);
+            return;
+        } catch (const std::exception &exc) {
+            request->fail(QStringLiteral("Invalid switch settings: %1").arg(QString::fromStdString(exc.what())), 400,
+                          QStringLiteral("invalid_request"), true);
+            return;
+        }
+    }
     const auto active = m_controlApiRecord;
     if (active && m_servers.contains(active)) {
-        if (active->controlModelId == request->modelId
+        if (!request->forceRestart && active->controlModelId == request->modelId
             && (requestedRuntime.isEmpty() || active->controlRuntimeId == requestedRuntime)) {
             if (active->ready)
                 request->complete(controlRecordResult(*active));
@@ -493,6 +537,35 @@ Json MainWindow::controlStatusDetail(const ServerRecord &record) const
         launch["parallel"] = intOrRaw(*v);
     if (launch["flash_attention"].is_null())
         launch["flash_attention"] = cfg.flashAttn ? "on" : "off";
+    {
+        // 5.7.3: modeled overrides, reasoning and the remaining launch values.
+        const Json vals = expertValuesFromCfg(cfg);
+        auto positive = [](long long v) { return v != 0 ? Json(v) : Json(nullptr); };
+        launch["expert_used_count"] = cfg.expertUsedCount ? Json(*cfg.expertUsedCount) : Json(nullptr);
+        launch["expert_used_count_default"] = positive(cfg.expertUsedCountDefault);
+        launch["indexer_top_k"] = cfg.indexerTopK ? Json(*cfg.indexerTopK) : Json(nullptr);
+        launch["indexer_top_k_default"] = positive(cfg.indexerTopKDefault);
+        launch["indexer_kpool"] = positive(cfg.indexerKpool);
+        launch["yarn_attn_factor"] =
+            tuning::normalizeYarnAttnFactor(cfg.yarnAttnFactor) > 0.0 ? Json(cfg.yarnAttnFactor) : Json(nullptr);
+        launch["reasoning_effort"] = vals["reasoning"];
+        launch["reasoning_format"] = vals["reasoning_format"];
+        launch["reasoning_budget"] = vals["think_budget"];
+        launch["reasoning_budget_message"] =
+            vals["think_budget_message"].get<std::string>().empty() ? Json(nullptr) : vals["think_budget_message"];
+        launch["reasoning_preserve"] = vals["reasoning_preserve"];
+        launch["moe_cache_mib"] = cfg.moeDeviceCacheMib;
+        launch["moe_cache_host_mib"] = cfg.moeHostCacheMib;
+        launch["swa_full"] = vals["swa_full"];
+        launch["backend_sampling"] = vals["backend_sampling"];
+        launch["kv_unified"] = vals["kv_unified"];
+        launch["chat_agent"] = vals["chat_agent"];
+        launch["no_warmup"] = vals["no_warmup"];
+        launch["sleep_idle_seconds"] = vals["sleep_idle_seconds"];
+        launch["rope_scaling"] = cfg.ropeScaling;
+        launch["rope_scale_factor"] = cfg.ropeScaleFactor != 0.0 ? cfg.ropeScaleFactor : 1.0;
+        launch["sampling"] = cfg.sampling.is_object() ? cfg.sampling : Json::object();
+    }
     Json devices = Json::array();
     if (m_system)
         for (const auto &g : m_system->gpus) {
@@ -523,6 +596,7 @@ Json MainWindow::controlStatusDetail(const ServerRecord &record) const
                 {"runtime", runtime},
                 {"model", model},
                 {"launch", launch},
+                {"memory", tuning::memoryBreakdown(cfg, m_system ? &*m_system : nullptr)},
                 {"devices", devices},
                 {"env", env},
                 {"command_line", commandLine}};

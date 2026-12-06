@@ -23,8 +23,11 @@ struct ExpertValueError : std::invalid_argument {
 };
 
 Json expertSamplingFromValues(const Json &vals);                       // may throw ExpertValueError
+// thinkBudgetMin is emitted only with allowBudgetMin (the probed binary lists
+// --reasoning-budget-min; mainline llama.cpp has no minimum).
 QStringList reasoningFlagsFromValues(const Json &reasoning, const Json &thinkBudget,
-                                     const Json &reasoningFormat = Json("auto"));
+                                     const Json &reasoningFormat = Json("auto"), const Json &thinkBudgetMessage = Json(""),
+                                     const Json &thinkBudgetMin = Json(-1), bool allowBudgetMin = false);
 // _split_extra_cli_flags: shlex.split(posix=False) with the outer quotes of a token removed;
 // an unclosed quote falls back to a plain whitespace split.
 QStringList splitExtraCliFlags(const QString &raw);
