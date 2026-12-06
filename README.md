@@ -95,8 +95,6 @@ New entries go on top, one `### <version> - <date>` heading per release. The rel
 
 ### 5.7.8 - 2026-12-06
 
-Port of upstream Auto-Tuner **5.7.2**. Your local Qwen4 (`qwen4exp`) tuning from 5.7.2-5.7.7 stays exactly as it is: the local calibration, ubatch 512, batch 2048, the MoE cache consolidation and the n-cpu-moe sync. That tuning gives 30-38 tokens/s instead of about 10 with the upstream changes. The upstream 5.7.2 changes for `qwen4exp` were therefore not taken over: HIP per-GPU workspace, indexer compress-ratio formula, embedded-MTP F16 KV premium, attention-mask slot spread and the new asymmetric candidate KV formula. The goldens confirm that no `qwen4exp` case changed.
-
 - **Inkling 2 loop models:** `inkling2_loop` arrays are expanded to the full number of slots (for example 24 physical layers become 48 slots). This applies to the layer count, the KV and recurrent estimates, the output-device check and the tensor split. The tensor split now weighs layers by the bytes each slot really needs.
 - **KV estimates:** models whose layers all use sliding-window attention count 0 full-context KV. Interleaved MLA layers no longer count a V cache. SWA layers get their own KV cache size. Inkling 2 shortconv state and all-layer recurrent architectures (`inkling2`, `falcon_h1`, `zaya1`) are counted correctly. KV factor `f32` = 2.0 and `q8_1` = 0.5625. An embedded MTP head adds its F16 KV (not for `qwen4exp`).
 - **DSpark:** heads without a confidence head get `--spec-draft-p-min 0`, and their draft limit is capped to the block size. `-devd` is no longer emitted for a single GPU. A DSpark drafter is detected by its filename only when the tensor scan is incomplete.
