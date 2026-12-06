@@ -96,13 +96,13 @@ New entries go on top, one `### <version> - <date>` heading per release. The rel
 ### 5.7.8 - 2026-12-06
 
 - **Inkling 2 loop models:** `inkling2_loop` arrays are expanded to the full number of slots (for example 24 physical layers become 48 slots). This applies to the layer count, the KV and recurrent estimates, the output-device check and the tensor split. The tensor split now weighs layers by the bytes each slot really needs.
-- **KV estimates:** models whose layers all use sliding-window attention count 0 full-context KV. Interleaved MLA layers no longer count a V cache. SWA layers get their own KV cache size. Inkling 2 shortconv state and all-layer recurrent architectures (`inkling2`, `falcon_h1`, `zaya1`) are counted correctly. KV factor `f32` = 2.0 and `q8_1` = 0.5625. An embedded MTP head adds its F16 KV (not for `qwen4exp`).
+- **KV estimates:** models whose layers all use sliding-window attention count 0 full-context KV. Interleaved MLA layers no longer count a V cache. SWA layers get their own KV cache size. Inkling 2 shortconv state and all-layer recurrent architectures (`inkling2`, `falcon_h1`, `zaya1`) are counted correctly. KV factor `f32` = 2.0 and `q8_1` = 0.5625. An embedded MTP head adds its F16 KV.
 - **DSpark:** heads without a confidence head get `--spec-draft-p-min 0`, and their draft limit is capped to the block size. `-devd` is no longer emitted for a single GPU. A DSpark drafter is detected by its filename only when the tensor scan is incomplete.
 - **Windows HIP with several GPUs:** the GPUs are reordered by `--device` (for example `ROCm1,ROCm0`), so the tensor split and the main GPU match.
 - **Metadata scan:** `deepseek41` and `hy_v4_flash` are read lazily, as are `.ple.` / `.engram.` keys.
 - **Verified llama.cpp build** for the Qwen4 MTP head and DFlash target hidden size: b13007.
 - **Extra CLI flags as chips:** active flags appear as chips under the field. A click on a chip opens it in the flag browser, and × removes it. Quick pills toggle common flags (`--no-reasoning-preserve`, `--reasoning off`, `--spec-draft-p-min 0`, `--webui-mcp-proxy`, `--no-webui`, `--image-min-tokens 1024`). A *Clear* button and a count on *Browse flags… (N)* are added.
-- **Flag browser with multi-select:** checkboxes, category pills, an *Active (N)* filter, clickable value pills for enum flags, an *Enable flag* switch, a chip bar of the selection and *Apply flags (N)*. Unknown or repeated flags are kept as they are. The 5.7.7 examples for `--override-tensor` stay.
+- **Flag browser with multi-select:** checkboxes, category pills, an *Active (N)* filter, clickable value pills for enum flags, an *Enable flag* switch, a chip bar of the selection and *Apply flags (N)*. Unknown or repeated flags are kept as they are.
 - Inkling 2 profile and 27 new texts in all 9 languages from upstream 5.7.2.
 
 ### 5.7.7 - 2026-12-06
