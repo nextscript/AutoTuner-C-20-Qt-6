@@ -6,6 +6,7 @@
 
 #include "control/ControlApi.h"
 #include "gui/BenchmarkPlan.h"
+#include "gui/ConfigPreview.h"
 #include "gguf/EngramScanner.h"
 #include "gguf/ModelEntry.h"
 #include "gui/ServerProbe.h"
@@ -533,7 +534,7 @@ private:
     QListWidget *m_modelList = nullptr;
     QTreeWidget *m_modelTree = nullptr;
     QStackedWidget *m_modelViewStack = nullptr;
-    QTextEdit *m_configPreview = nullptr;
+    ConfigPreviewWidget *m_configPreview = nullptr;
     QStackedWidget *m_configStack = nullptr;
     MemoryBreakdownWidget *m_memoryBar = nullptr;
     QWidget *m_settingProfileRow = nullptr;

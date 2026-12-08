@@ -75,6 +75,27 @@ CONTEXTS = {
     "ternary": "ws/2b_b8840_vulkan_llama.cpp",
     "missing": "ws/does_not_exist_llama.cpp",
     "relative": "../../../../../../../../ws/ik_llama.cpp",
+    # 5.7.4: build folders / fork saved in the application settings
+    "saved": None,
+    "saved-fork": None,
+    "saved-env": f"{DEEP}/llama.cpp",
+}
+# _saved_llama_build_roots() per context (relative to the tree); other contexts have none.
+SAVED = {
+    "saved": ["ws"],
+    "saved-fork": ["ws/b11249_vulkan_llama.cpp", "ws"],
+    "saved-env": ["ws"],
+}
+# _find_compatible_model_server: model metadata x profile x preferred binary
+MODEL_CASES = {
+    "plain": {"general.architecture": "llama"},
+    "floor": {"general.architecture": "glm5-next"},
+}
+PROFILE_CASES = {
+    "none": None,
+    "gated": {"display_name": "Gated", "min_llama_build": 11000},
+    "too-new": {"display_name": "TooNew", "min_llama_build": 99999},
+    "blocked": {"display_name": "Blocked", "runtime_block_reason": "not validated yet"},
 }
 QUERIES = [
     "llama-server", "llama-server.exe", "2b_llama/llama-server", "2b_hip_llama/llama-server",
@@ -128,7 +149,9 @@ def rel(value, root: Path):
     return s
 
 
-def configure(root: Path, env_rel):
+def configure(root: Path, env_rel, saved=()):
+    saved_roots = [(root / r).resolve() for r in saved]
+    auto_tuner._saved_llama_build_roots = lambda: list(saved_roots)
     auto_tuner.__file__ = str(root / SCRIPT / "auto_tuner.py")
     os.chdir(root / CWD)
     if env_rel is None:
@@ -143,10 +166,11 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp).resolve() / "tree"
         make_tree(root)
-        out = {"draft_cases": DRAFT_CASES, "files": FILES, "dirs": DIRS, "script": SCRIPT, "cwd": CWD, "which": WHICH, "contexts": CONTEXTS,
+        out = {"draft_cases": DRAFT_CASES, "model_cases": MODEL_CASES, "profile_cases": PROFILE_CASES, "files": FILES,
+               "dirs": DIRS, "script": SCRIPT, "cwd": CWD, "which": WHICH, "contexts": CONTEXTS, "saved": SAVED,
                "results": {}}
         for key, env_rel in CONTEXTS.items():
-            configure(root, env_rel)
+            configure(root, env_rel, SAVED.get(key, ()))
             res = {
                 "roots": [rel(r, root) for r in auto_tuner._candidate_search_roots()],
                 "forks": [[n, rel(p, root)] for n, p in auto_tuner._discover_llama_forks()],
@@ -173,6 +197,18 @@ def main():
                         got = auto_tuner._find_compatible_draft_server(draft, str(root / pref))
                         drafts.append([dk, pref, rel(got, root)])
                 res["compatible_draft"] = drafts
+                import settings_loader
+                tuner._probe_binary_version_output = lambda *_a, **_k: ""
+                compat = []
+                for mk, md in MODEL_CASES.items():
+                    model = scanner.ModelEntry(path=Path("Model.gguf"), name="Model", group=".", size_bytes=1,
+                                               metadata=dict(md))
+                    for pk, pspec in PROFILE_CASES.items():
+                        prof = None if pspec is None else settings_loader.ModelProfile(**pspec)
+                        for pref in PREFERRED:
+                            got = auto_tuner._find_compatible_model_server(model, prof, str(root / pref))
+                            compat.append([mk, pk, pref, rel(got, root)])
+                res["compatible_model"] = compat
             out["results"][key] = res
         os.chdir(REPO)
     out["names"] = [{"name": n, "backend": auto_tuner._fork_backend(n), "family": auto_tuner._fork_family(n),

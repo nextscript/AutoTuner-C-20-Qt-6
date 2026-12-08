@@ -66,6 +66,11 @@ struct TunedConfig {
     double estimatedModelRamGb = 0.0;
     double mappedModelRamGb = 0.0;
     double mappedModelResidentGb = 0.0;
+    // qwen4exp per-layer embedding (PLE / Engram) table. Eligible: the model has such a read-lazy
+    // table. In RAM: decided right before launch (planResidentPle) when the whole table fits into
+    // free RAM; the table is then loaded instead of mapped on demand.
+    bool pleResidentEligible = false;
+    bool pleResidentInRam = false;
     double estimatedKvGb = 0.0;
     bool fullOffload = false;
     bool unifiedMemory = false;

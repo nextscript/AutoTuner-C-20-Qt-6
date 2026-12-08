@@ -49,6 +49,8 @@ PreflightResult checkDraftModelBuild(const gguf::ModelEntry *draftModel, const Q
 
 QString modelRuntimeBlockReason(const gguf::ModelEntry &model);
 bool qwen4expMtpDraftUnusable(const gguf::ModelEntry &model);
+// embedded_mtp_draft_unusable: legacy qwen4exp preview MTP or a skip-only NextN architecture.
+bool embeddedMtpDraftUnusable(const gguf::ModelEntry &model);
 bool isEschaModel(const gguf::ModelEntry *model);
 QString decisionModelType(const gguf::ModelEntry &model);
 int singleBatchPromptTokens(const gguf::ModelEntry &model);

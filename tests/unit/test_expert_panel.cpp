@@ -2,6 +2,7 @@
 // population, Auto-mode pins + cascade, debounced snapshot, Manual mode,
 // snapshot restore and Reset.
 
+#include "gui/ConfigPreview.h"
 #include "gui/ExpertPanel.h"
 #include "gui/FlagsBrowserDialog.h"
 #include "gui/Widgets.h"
@@ -10,6 +11,7 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QClipboard>
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QLabel>
@@ -17,6 +19,7 @@
 #include <QListWidget>
 #include <QPushButton>
 #include <QSignalSpy>
+#include <QSlider>
 #include <QSpinBox>
 #include <QTest>
 
@@ -70,6 +73,155 @@ QSpinBox *spin(ExpertPanel &p, int index)
 class ExpertPanelTest : public QObject {
     Q_OBJECT
 private slots:
+    // Upstream _SliderSpinRow: the slider follows the spin box and drives it.
+    void sliderRowLinear()
+    {
+        auto *spinPtr = new QSpinBox; // owned by the row
+        QSpinBox &spin = *spinPtr;
+        spin.setRange(0, 64);
+        spin.setValue(3);
+        SliderSpinRow::Options o;
+        o.specialValue = 0.0;
+        o.specialLabel = QStringLiteral("Auto");
+        o.defaultRestore = 3.0;
+        SliderSpinRow row(&spin, o);
+        QCOMPARE(row.slider()->minimum(), 0);
+        QCOMPARE(row.slider()->maximum(), 64);
+        QCOMPARE(row.slider()->value(), 3);
+        QVERIFY(row.specialButton() != nullptr);
+        QVERIFY(!row.specialButton()->isChecked());
+        spin.setValue(10);
+        QCOMPARE(row.slider()->value(), 10);
+        row.slider()->setValue(20);
+        QCOMPARE(spin.value(), 20);
+        row.specialButton()->click(); // -> Auto (0)
+        QCOMPARE(spin.value(), 0);
+        QVERIFY(row.specialButton()->isChecked());
+        row.specialButton()->click(); // back to the last finite value
+        QCOMPARE(spin.value(), 20);
+        spin.setEnabled(false);
+        QVERIFY(!row.slider()->isEnabled());
+        QVERIFY(!row.specialButton()->isEnabled());
+        spin.setEnabled(true);
+        QVERIFY(row.slider()->isEnabled());
+    }
+
+    void sliderRowSteps()
+    {
+        auto *spinPtr = new QSpinBox; // owned by the row
+        QSpinBox &spin = *spinPtr;
+        spin.setRange(-1, 1048576);
+        spin.setValue(-1);
+        SliderSpinRow::Options o;
+        o.steps = {0, 128, 256, 512, 1024, 4096, 1048576};
+        o.specialValue = -1.0;
+        o.specialLabel = QString::fromUtf8("\u221e");
+        o.specialAtEnd = true;
+        o.defaultRestore = 4096.0;
+        SliderSpinRow row(&spin, o);
+        QCOMPARE(row.slider()->maximum(), 7); // seven ticks + the special value at the end
+        QCOMPARE(row.slider()->value(), 7);
+        QVERIFY(row.specialButton()->isChecked());
+        row.slider()->setValue(3);
+        QCOMPARE(spin.value(), 512);
+        QVERIFY(!row.specialButton()->isChecked());
+        spin.setValue(300); // nearest tick, the typed value stays
+        QCOMPARE(row.slider()->value(), 2);
+        QCOMPARE(spin.value(), 300);
+        row.specialButton()->click();
+        QCOMPARE(spin.value(), -1);
+        row.specialButton()->click();
+        QCOMPARE(spin.value(), 300);
+        // A smaller range drops the ticks above it and ends at the aligned maximum.
+        spin.setRange(-1, 2000);
+        row.refreshRange();
+        row.syncFromSpin();
+        QCOMPARE(row.slider()->maximum(), 6); // 0,128,256,512,1024,2000,-1
+        row.slider()->setValue(5);
+        QCOMPARE(spin.value(), 2000);
+    }
+
+    void sliderRowDouble()
+    {
+        auto *spinPtr = new QDoubleSpinBox; // owned by the row
+        QDoubleSpinBox &spin = *spinPtr;
+        spin.setRange(0.0, 2.0);
+        spin.setSingleStep(0.05);
+        spin.setDecimals(2);
+        spin.setValue(1.0);
+        SliderSpinRow row(&spin, 92);
+        QCOMPARE(row.slider()->maximum(), 40);
+        QCOMPARE(row.slider()->value(), 20);
+        row.slider()->setValue(30);
+        QCOMPARE(spin.value(), 1.5);
+        QVERIFY(row.specialButton() == nullptr);
+    }
+
+    void panelHasSliders()
+    {
+        ExpertPanel p;
+        p.configureForModel(baseCfg(), system16(), 262144, 131072, [](const Json &) { return baseCfg(); });
+        const auto rows = p.findChildren<SliderSpinRow *>();
+        QCOMPARE(rows.size(), 25);
+        // Context: stepped ticks limited to the model's maximum, following the configured value.
+        SliderSpinRow *ctxRow = rows.first();
+        auto *ctxSpin = qobject_cast<QSpinBox *>(ctxRow->spinBox());
+        QVERIFY(ctxSpin != nullptr);
+        QCOMPARE(ctxSpin->value(), 32768);
+        QCOMPARE(ctxRow->slider()->value(), 7); // 1024,2048,4096,8192,12288,16384,24576,32768
+        // The slider pins the context; the (fixed) recompute callback of this test then repopulates.
+        ctxRow->slider()->setValue(9);
+        QCOMPARE(p.makeSnapshot()["pins"]["user_ctx"].get<int>(), 65536);
+    }
+
+    // Upstream 5.7.4 card preview: text-box contract and rendered cards.
+    void configPreview()
+    {
+        ConfigPreviewWidget w;
+        w.setPlaceholderText(QStringLiteral("Select a model"));
+        QCOMPARE(w.toPlainText(), QString());
+        QCOMPARE(w.findChildren<QFrame *>(QStringLiteral("statusCard")).size(), 1);
+        w.setPlainText(QStringLiteral("Model: X\nNo safe automatic configuration."));
+        QCOMPARE(w.toPlainText(), QStringLiteral("Model: X\nNo safe automatic configuration."));
+        QVERIFY(!w.summary().has_value());
+
+        ConfigSummary s;
+        s.modelName = QStringLiteral("Qwen4-35B-A3B");
+        s.perfTarget = QStringLiteral("balanced");
+        s.mode = QStringLiteral("Coding");
+        s.profileName = QStringLiteral("Qwen4");
+        s.profileNotes = QString(300, QLatin1Char('n')).replace(150, 1, QLatin1Char(' '));
+        s.featureChips = {{true, QStringLiteral("Engram"), QStringLiteral("tip")}};
+        s.heroMetrics = {{QStringLiteral("Context"), QStringLiteral("262,144"), QStringLiteral("tokens")},
+                         {QStringLiteral("Placement"), QStringLiteral("MoE Hybrid"), QString()}};
+        s.runtimeRows = {{QStringLiteral("Threads"), QStringLiteral("8  (batch: 8)"), QString()}};
+        s.samplingPills = {{QStringLiteral("temp"), QStringLiteral("1.0")}};
+        s.memoryRows = {{QStringLiteral("model"), QStringLiteral("Model GPU"), QStringLiteral("~9.9 GB"), QString()}};
+        s.memoryTotals = {{QStringLiteral("Total GPU"), QStringLiteral("~14.1 GB"), QStringLiteral("of 15.0 GB free")}};
+        s.memorySummaryBadge = QStringLiteral("GPU ~14.1 / 15.0 GB");
+        s.memorySummaryTone = QStringLiteral("warning");
+        s.callouts = {{QStringLiteral("warning"), QStringLiteral("careful")}};
+        w.setConfigSummary(s, QStringLiteral("plain summary"));
+        QCOMPARE(w.toPlainText(), QStringLiteral("plain summary"));
+        QVERIFY(w.summary().has_value());
+        QCOMPARE(w.findChild<QLabel *>(QStringLiteral("previewModelName"))->text(), QStringLiteral("Qwen4-35B-A3B"));
+        QCOMPARE(w.findChildren<QFrame *>(QStringLiteral("heroTile")).size(), 2);
+        QCOMPARE(w.findChildren<QFrame *>(QStringLiteral("calloutCard")).size(), 1);
+        QCOMPARE(w.findChild<QLabel *>(QStringLiteral("previewMemoryBadge"))->text(), QStringLiteral("GPU ~14.1 / 15.0 GB"));
+        // Long notes are collapsed until expanded.
+        auto notesLabel = [&] { return w.findChild<QFrame *>(QStringLiteral("notesCard"))->findChild<QLabel *>(); };
+        QVERIFY(notesLabel()->text().size() < 220);
+        w.findChild<QPushButton *>(QStringLiteral("previewNotesToggle"))->click();
+        QCoreApplication::processEvents();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        QCOMPARE(notesLabel()->text().size(), 300);
+        w.findChild<QPushButton *>(QStringLiteral("previewCopy"))->click();
+        QCOMPARE(QApplication::clipboard()->text(), QStringLiteral("plain summary"));
+        w.refreshTheme();
+        QCOMPARE(w.findChildren<QFrame *>(QStringLiteral("heroTile")).size(), 2);
+        QCOMPARE(blendHex(QStringLiteral("#ffffff"), QStringLiteral("#000000"), 0.5), QStringLiteral("#808080"));
+    }
+
     void populatesAndSnapshots()
     {
         ExpertPanel p;

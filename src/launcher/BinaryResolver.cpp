@@ -16,6 +16,7 @@
 #include <QStandardPaths>
 
 #include <algorithm>
+#include <tuple>
 
 namespace autotuner::launcher {
 
@@ -210,6 +211,28 @@ ResolverContext ResolverContext::native()
 #else
     ctx.windows = false;
 #endif
+    {
+        QSet<QString> seenRoots;
+        auto addRoot = [&](const QString &raw) {
+            if (raw.trimmed().isEmpty())
+                return;
+            const QString rp = pyResolve(pathStr(expandUser(raw)));
+            const QString key = pathKey(rp, ctx.windows);
+            if (seenRoots.contains(key) || !existsPath(rp))
+                return;
+            seenRoots.insert(key);
+            ctx.savedBuildRoots << rp;
+        };
+        for (const settings::PathEnabled &entry : settings::getLlamaBuildPaths())
+            if (entry.second)
+                addRoot(entry.first);
+        if (const auto container = settings::getForkContainerPath())
+            addRoot(*container);
+        if (const auto fork = settings::getForkPath()) {
+            addRoot(*fork);
+            addRoot(parentOf(pathStr(expandUser(*fork)), ctx.windows));
+        }
+    }
     const QString cwd = ctx.cwd;
     const bool windows = ctx.windows;
     ctx.which = [cwd, windows](const QString &name) -> std::optional<QString> {
@@ -471,6 +494,25 @@ QStringList candidateSearchRoots(const ResolverContext &ctx)
         for (const QString &p : chainOf(base, 5, w))
             for (const QString &sub : commonSubs)
                 add(pjoin(p, sub, w));
+
+    // Saved build folders / selected fork of the GUI, only without an explicit LLAMA_CPP_DIR so an
+    // explicit fork selection is never overridden by newer builds in another folder.
+    if (envDir.isEmpty()) {
+        for (const QString &savedRoot : ctx.savedBuildRoots) {
+            add(savedRoot);
+            if (const auto entries = iterdir(savedRoot, w)) {
+                QStringList children;
+                for (const QString &c : *entries)
+                    if (isDirPath(c) && llamaRe.match(nameOf(c, w)).hasMatch())
+                        children << c;
+                std::stable_sort(children.begin(), children.end(), [&](const QString &x, const QString &y) {
+                    return forkNameSortKey(nameOf(x, w)) < forkNameSortKey(nameOf(y, w));
+                });
+                for (const QString &c : children)
+                    add(c);
+            }
+        }
+    }
     return roots;
 }
 
@@ -616,6 +658,63 @@ std::optional<QString> findCompatibleDraftServer(const gguf::ModelEntry *draftMo
     return check.allowed ? std::optional<QString>(preferredBinary) : std::nullopt;
 }
 
+std::optional<QString> findCompatibleModelServer(const gguf::ModelEntry &model, const profiles::ModelProfile *profile,
+                                                 const QString &preferredBinary, const ResolverContext &ctx,
+                                                 const std::optional<QList<Fork>> &discoveredForks,
+                                                 const tuning::RuntimeProbe &probe)
+{
+    const bool w = ctx.windows;
+    const bool modelOk = tuning::checkModelBuild(model, preferredBinary, probe).allowed;
+    bool profileOk = true;
+    if (profile != nullptr) {
+        if (!profile->runtimeBlockReason.isEmpty())
+            return std::nullopt;
+        profileOk = tuning::checkProfileBuild(*profile, preferredBinary, probe).allowed;
+    }
+    if (modelOk && profileOk)
+        return preferredBinary;
+
+    const QString preferredKey = normcase(pathStr(preferredBinary));
+    // _binary_fork_backend: the backend token of the nearest ancestor folder that names one.
+    std::optional<QString> preferredBackend;
+    {
+        const QStringList parts = pathParts(preferredBinary, w);
+        for (qsizetype i = parts.size() - 2; i >= 0 && !preferredBackend; --i)
+            preferredBackend = forkBackend(parts.at(i));
+    }
+    if (!preferredBackend && !ctx.llamaCppDir.isEmpty())
+        preferredBackend = forkBackend(nameOf(ctx.llamaCppDir, w));
+
+    QList<Fork> forks = discoveredForks ? *discoveredForks : discoverLlamaForks(ctx);
+    struct Rank {
+        int backendRank;
+        int mainlineRank;
+        std::vector<long long> version;
+        QString family;
+        QString lower;
+    };
+    auto rankOf = [&](const Fork &fork) {
+        const ForkNewestKey k = forkNewestFirstKey(fork.first, preferredBackend);
+        return Rank{k.backendRank, k.family == QLatin1String("llama") ? 0 : 1, k.version, k.family, k.lower};
+    };
+    std::stable_sort(forks.begin(), forks.end(), [&](const Fork &x, const Fork &y) {
+        const Rank a = rankOf(x), b = rankOf(y);
+        return std::tie(a.backendRank, a.mainlineRank, a.version, a.family, a.lower)
+               < std::tie(b.backendRank, b.mainlineRank, b.version, b.family, b.lower);
+    });
+    for (const Fork &fork : forks) {
+        const auto candidate = serverBinaryInFork(fork.second, w);
+        if (!candidate || normcase(*candidate) == preferredKey)
+            continue;
+        if (!tuning::checkModelBuild(model, *candidate, probe).allowed)
+            continue;
+        if (profile != nullptr && !tuning::checkProfileBuild(*profile, *candidate, probe).allowed)
+            continue;
+        return *candidate;
+    }
+    return std::nullopt;
+}
+
 QString resolveDiffusionBinary(const QString &userValue, const QString &arch, const ResolverContext &ctx)
 {
     const bool w = ctx.windows;
@@ -627,8 +726,26 @@ QString resolveDiffusionBinary(const QString &userValue, const QString &arch, co
     for (const QString &name : {requestedName, diffusionBinaryForArch(arch), QStringLiteral("llama-diffusion-cli")})
         if (!name.isEmpty() && !searchNames.contains(name))
             searchNames << name;
+    // The selected fork first, then its backend, then the newest build of each family: a
+    // different fork's generic CLI must not win over the selected fork's own binary.
+    QStringList roots = candidateSearchRoots(ctx);
+    if (!ctx.llamaCppDir.isEmpty()) {
+        const QString selectedRoot = pyResolve(pathStr(expandUser(ctx.llamaCppDir)));
+        const QString selectedKey = pathKey(selectedRoot, w);
+        const auto preferredBackend = forkBackend(nameOf(selectedRoot, w));
+        std::stable_sort(roots.begin(), roots.end(), [&](const QString &x, const QString &y) {
+            const bool nx = pathKey(x, w) != selectedKey, ny = pathKey(y, w) != selectedKey;
+            if (nx != ny)
+                return !nx;
+            const ForkNewestKey kx = forkNewestFirstKey(nameOf(x, w), preferredBackend);
+            const ForkNewestKey ky = forkNewestFirstKey(nameOf(y, w), preferredBackend);
+            if (kx.backendRank != ky.backendRank)
+                return kx.backendRank < ky.backendRank;
+            return kx < ky;
+        });
+    }
     for (const QString &binaryName : searchNames)
-        for (const QString &root : candidateSearchRoots(ctx))
+        for (const QString &root : roots)
             for (const QString &sub : binarySubpaths(binaryName, w)) {
                 const QString candidate = pjoin(root, sub, w);
                 if (isRunnableBinary(candidate, w)) {
@@ -656,6 +773,14 @@ QList<Fork> discoverLlamaForks(const ResolverContext &ctx)
             parents << p;
             parents << parentOf(p, w);
         }
+    }
+    // Build folders and the saved fork from the application settings, so the terminal launcher
+    // finds the same builds as the GUI.
+    static const QRegularExpression llamaNameRe(QStringLiteral("llama"), QRegularExpression::CaseInsensitiveOption);
+    for (const QString &savedRoot : ctx.savedBuildRoots) {
+        parents << savedRoot;
+        if (llamaNameRe.match(nameOf(savedRoot, w)).hasMatch())
+            parents << parentOf(savedRoot, w);
     }
     const QString script = scriptDirResolved(ctx);
     const QString cwd = pathStr(ctx.cwd);
@@ -693,14 +818,17 @@ QList<Fork> discoverLlamaForks(const ResolverContext &ctx)
                 parents << cand;
         }
 
+    // The parents get their own set: `seen` tracks the discovered forks, and a fork that is also a
+    // parent (LLAMA_CPP_DIR or the saved fork) must still be found as a child of its folder.
     QSet<QString> seen;
+    QSet<QString> seenParents;
     QStringList deduped;
     for (const QString &p : parents) {
         const QString rp = pyResolve(p);
         const QString key = pathKey(rp, w);
-        if (seen.contains(key))
+        if (seenParents.contains(key))
             continue;
-        seen.insert(key);
+        seenParents.insert(key);
         deduped << rp;
     }
 

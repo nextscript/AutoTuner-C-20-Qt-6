@@ -5,6 +5,7 @@
 #include "hardware/HardwareTypes.h"
 #include "tuning/TunedConfig.h"
 
+#include <QAbstractSpinBox>
 #include <QCheckBox>
 #include <QFrame>
 #include <QHash>
@@ -15,6 +16,8 @@
 
 class QGridLayout;
 class QLabel;
+class QPushButton;
+class QSlider;
 
 namespace autotuner::gui {
 
@@ -127,6 +130,68 @@ private:
     QList<QLabel *> m_labels;
     QGridLayout *m_grid = nullptr;
     int m_columns = 0;
+};
+
+// Horizontal slider paired with an existing QSpinBox / QDoubleSpinBox (upstream
+// _SliderSpinRow). Linear integer ranges (large ones scaled to 1000 ticks),
+// linear floating-point ranges, or a non-linear tick list (context sizes, batch
+// sizes, think budget ...), plus an optional toggle pill for the special value
+// ("All", "Auto", "Off", unlimited) that remembers the last finite value. The
+// spin box stays the source of truth; the row follows its value, range and
+// enabled state.
+class SliderSpinRow : public QWidget {
+    Q_OBJECT
+public:
+    struct Options {
+        QList<int> steps;                    // empty: linear
+        std::optional<double> specialValue;
+        QString specialLabel;
+        QString specialTooltip;
+        bool specialAtEnd = false;
+        std::optional<double> defaultRestore;
+        int spinWidth = 112;
+        int stepAlign = 1;
+    };
+
+    explicit SliderSpinRow(QAbstractSpinBox *spin, const Options &options, QWidget *parent = nullptr);
+    explicit SliderSpinRow(QAbstractSpinBox *spin, int spinWidth = 92, QWidget *parent = nullptr);
+
+    QSlider *slider() const { return m_slider; }
+    QAbstractSpinBox *spinBox() const { return m_spin; }
+    QPushButton *specialButton() const { return m_specialBtn; }
+    bool isDragging() const;
+    // Re-read the spin box range (after setRange / setSingleStep) and value.
+    void refreshRange();
+    void syncFromSpin();
+    void setRowToolTip(const QString &tip);
+
+protected:
+    bool eventFilter(QObject *obj, QEvent *event) override;
+
+private:
+    void init(const Options &options);
+    void bounds(double &lo, double &hi, double &step) const;
+    double spinValue() const;
+    void setSpinValue(double value);
+    void syncEnabledFromSpin();
+    void onSliderChanged(int pos);
+    void onSpecialToggled(bool checked);
+    bool isSpecial(double value) const;
+
+    QAbstractSpinBox *m_spin = nullptr;
+    QSlider *m_slider = nullptr;
+    QPushButton *m_specialBtn = nullptr;
+    bool m_isDouble = false;
+    bool m_hasSteps = false;
+    QList<int> m_baseSteps;
+    QList<int> m_activeSteps;
+    std::optional<double> m_specialValue;
+    bool m_specialAtEnd = false;
+    int m_stepAlign = 1;
+    bool m_syncing = false;
+    double m_lastFinite = 1.0;
+    int m_sliderMaxLinear = 1000;
+    double m_seenLo = 0.0, m_seenHi = 0.0, m_seenStep = 0.0;
 };
 
 } // namespace autotuner::gui

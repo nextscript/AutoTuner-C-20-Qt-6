@@ -175,7 +175,7 @@ bool whichExists(const QString &name)
 // ---- options --------------------------------------------------------------
 
 struct Args {
-    QString modelsPath;
+    std::optional<QString> modelsPath; // nullopt: saved settings, AUTOTUNER_MODELS or ./models
     QString settingsPath;
     QString server;
     QString llamaCppDir;
@@ -213,6 +213,10 @@ struct Args {
     std::optional<double> yarnAttnFactor;
     std::optional<long long> reasoningBudget;
     std::optional<QString> reasoningBudgetMessage;
+    // 5.7.4: reasoning effort, fork-only minimum budget, parallel slots
+    std::optional<QString> reasoning;
+    std::optional<long long> reasoningBudgetMin;
+    std::optional<long long> parallel;
     QStringList passthrough;
     // OCR workflow (ocr_workflow via --ocr-*)
     QStringList ocrInput;
@@ -282,11 +286,10 @@ Args parseArgs(const QStringList &argv)
         o.metavar = std::move(metavar);
         return o;
     };
-    const QString envModels = qEnvironmentVariable("AUTOTUNER_MODELS", QStringLiteral("./models"));
     const QString envServer = qEnvironmentVariable("LLAMA_SERVER", QStringLiteral("llama-server"));
     p.add(store({QStringLiteral("--models-path")}, QStringLiteral("models_path"),
-                QStringLiteral("Folder to scan for *.gguf models (default: ./models, env AUTOTUNER_MODELS)"),
-                envModels));
+                QStringLiteral("Folder to scan for *.gguf models (default: saved AutoTuner settings, env "
+                               "AUTOTUNER_MODELS, or ./models)")));
     p.add(store({QStringLiteral("--settings-path")}, QStringLiteral("settings_path"),
                 QStringLiteral("Folder with per-model YAML profiles (default: ./settings)"),
                 resourceDir(QStringLiteral("settings"))));
@@ -480,8 +483,26 @@ Args parseArgs(const QStringList &argv)
         p.add(o);
     }
     {
+        ArgOption o = store({QStringLiteral("--reasoning")}, QStringLiteral("reasoning"),
+                            QStringLiteral("Reasoning effort override: 'off' passes --reasoning off; levels "
+                                           "minimal..extra_high pass --chat-template-kwargs reasoning_effort."),
+                            QVariant(), QStringLiteral("{auto,off,minimal,low,medium,high,xhigh,max,extra_high}"));
+        o.choices = {QStringLiteral("auto"),   QStringLiteral("off"),  QStringLiteral("minimal"),
+                     QStringLiteral("low"),    QStringLiteral("medium"), QStringLiteral("high"),
+                     QStringLiteral("xhigh"),  QStringLiteral("max"),  QStringLiteral("extra_high")};
+        p.add(o);
+    }
+    {
         ArgOption o = store({QStringLiteral("--reasoning-budget")}, QStringLiteral("reasoning_budget"),
                             QStringLiteral("Set llama-server --reasoning-budget N (-1 unlimited, 0 off, N>0 max cap)."),
+                            QVariant(), QStringLiteral("N"));
+        o.intType = true;
+        p.add(o);
+    }
+    {
+        ArgOption o = store({QStringLiteral("--reasoning-budget-min")}, QStringLiteral("reasoning_budget_min"),
+                            QStringLiteral("Set --reasoning-budget-min N (only emitted when the selected llama-server "
+                                           "binary advertises --reasoning-budget-min)."),
                             QVariant(), QStringLiteral("N"));
         o.intType = true;
         p.add(o);
@@ -489,6 +510,13 @@ Args parseArgs(const QStringList &argv)
     p.add(store({QStringLiteral("--reasoning-budget-message")}, QStringLiteral("reasoning_budget_message"),
                 QStringLiteral("Message injected before </think> when --reasoning-budget is exhausted."), QVariant(),
                 QStringLiteral("TEXT")));
+    {
+        ArgOption o = store({QStringLiteral("--parallel"), QStringLiteral("-np")}, QStringLiteral("parallel"),
+                            QStringLiteral("Override parallel request slots (--parallel / -np)."), QVariant(),
+                            QStringLiteral("N"));
+        o.intType = true;
+        p.add(o);
+    }
     p.add(store({QStringLiteral("--prompt")}, QStringLiteral("prompt"),
                 QStringLiteral("Prompt text for diffusion models (llama-diffusion-cli is single-shot and needs a "
                                "prompt). Ignored for server models.")));
@@ -500,7 +528,7 @@ Args parseArgs(const QStringList &argv)
     }
     const auto ns = p.parse(before);
     Args a;
-    a.modelsPath = ns.value(QStringLiteral("models_path")).toString();
+    a.modelsPath = optStr(ns.value(QStringLiteral("models_path")));
     a.settingsPath = ns.value(QStringLiteral("settings_path")).toString();
     a.server = ns.value(QStringLiteral("server")).toString();
     a.llamaCppDir = optStr(ns.value(QStringLiteral("llama_cpp_dir"))).value_or(QString());
@@ -538,6 +566,9 @@ Args parseArgs(const QStringList &argv)
         a.yarnAttnFactor = v.toDouble();
     a.reasoningBudget = optInt(ns.value(QStringLiteral("reasoning_budget")));
     a.reasoningBudgetMessage = optStr(ns.value(QStringLiteral("reasoning_budget_message")));
+    a.reasoning = optStr(ns.value(QStringLiteral("reasoning")));
+    a.reasoningBudgetMin = optInt(ns.value(QStringLiteral("reasoning_budget_min")));
+    a.parallel = optInt(ns.value(QStringLiteral("parallel")));
     a.passthrough = separator ? passthrough : QStringList();
     a.ocrInput = ns.value(QStringLiteral("ocr_input")).toStringList();
     a.ocrOutput = optStr(ns.value(QStringLiteral("ocr_output")));
@@ -623,7 +654,7 @@ QList<ModelEntry> printMenu(const QMap<QString, QList<ModelEntry>> &groups)
     for (const QString &line : r.lines(legend))
         print(QStringLiteral("  ") + line);
     const bool compact = r.width < 60;
-    const int nameWidth = std::max(12, r.width - 34);
+    const int nameWidth = std::max(12, r.width - (r.plain ? 39 : 34));
     int idx = 1;
     QStringList names = groups.keys();
     std::sort(names.begin(), names.end());
@@ -690,9 +721,15 @@ void printConfig(const ModelEntry &model, const ModelProfile &profile, const Tun
     print(QStringLiteral("  Placement       : %1").arg(placement));
     print(QStringLiteral("  Perf target     : %1").arg(cfg.performanceTarget));
     print(QStringLiteral("  Context         : %1 tokens").arg(thousands(cfg.ctx)));
-    print(QStringLiteral("  KV cache quant  : K=%1  V=%2").arg(cfg.cacheK, cfg.cacheV));
+    print(QStringLiteral("  KV cache quant  : K=%1  V=%2").arg(cfg.cacheK, cfg.cacheV)
+          + (!cfg.kvQuantStrategy.isEmpty() && cfg.kvQuantStrategy != QLatin1String("symmetric")
+                 ? QStringLiteral("  [%1]").arg(cfg.kvQuantStrategy)
+                 : QString()));
     print(QStringLiteral("  Threads         : %1 (batch: %2)").arg(cfg.threads).arg(cfg.batchThreads));
     print(QStringLiteral("  Batch / ubatch  : %1 / %2").arg(cfg.batch).arg(cfg.ubatch));
+    print(QStringLiteral("  Parallel slots  : %1%2 (--parallel / -np)")
+              .arg(cfg.nParallel)
+              .arg(cfg.nParallelForced ? QStringLiteral(" (manual)") : QString()));
     print(QStringLiteral("  Flash attention : %1").arg(cfg.flashAttn ? QStringLiteral("on") : QStringLiteral("off")));
     if (const auto loadMode = tuning::effectiveLoadMode(cfg))
         print(QStringLiteral("  Load mode       : %1").arg(*loadMode));
@@ -743,6 +780,8 @@ void printConfig(const ModelEntry &model, const ModelProfile &profile, const Tun
         print(QStringLiteral("    Vision GPU       : ~ %1 GB").arg(gb(cfg.visionVramGb)));
     if (cfg.visionRamGb != 0.0)
         print(QStringLiteral("    Vision RAM       : ~ %1 GB").arg(gb(cfg.visionRamGb)));
+    if (cfg.draftVramGb != 0.0)
+        print(QStringLiteral("    Draft GPU        : ~ %1 GB").arg(gb(cfg.draftVramGb)));
     if (cfg.runtimeVramOverheadGb != 0.0)
         print(QStringLiteral("    Runtime GPU      : ~ %1 GB").arg(gb(cfg.runtimeVramOverheadGb)));
     if (runtimeRamOverheadGb != 0.0)
@@ -1128,11 +1167,12 @@ int runOcrTerminalJob(const QStringList &cmd, const TunedConfig &cfg, const Mode
 }
 
 // _pick_fork
-std::optional<QString> pickFork(const QList<Fork> &forks, bool nonInteractive)
+std::optional<QString> pickFork(const QList<Fork> &forks, bool nonInteractive,
+                                const std::optional<QString> &preferred = std::nullopt)
 {
     if (forks.isEmpty())
         return std::nullopt;
-    const int defaultIndex = defaultForkIndex(forks);
+    const int defaultIndex = defaultForkIndex(forks, preferred);
     const Fork def = forks[defaultIndex];
     if (forks.size() == 1 || nonInteractive) {
         print(QStringLiteral("[AutoTuner] Using default llama.cpp fork: %1").arg(def.first));
@@ -1166,6 +1206,65 @@ std::optional<QString> pickFork(const QList<Fork> &forks, bool nonInteractive)
     }
     print(QString::fromUtf8("[AutoTuner] Invalid choice '%1' \u2014 using default: %2").arg(raw, def.first));
     return def.second;
+}
+
+// _resolve_models_paths: --models-path, then the enabled saved folders of the GUI, then
+// AUTOTUNER_MODELS, then <app folder>/models or ./models. Returns the folders and their source.
+std::pair<QStringList, QString> resolveModelsPaths(const std::optional<QString> &cliModelsPath)
+{
+    if (cliModelsPath && !cliModelsPath->isEmpty())
+        return {{settings::pathStr(expandUser(*cliModelsPath))}, QStringLiteral("CLI --models-path")};
+
+    QStringList saved;
+    for (const settings::PathEnabled &entry : settings::getModelPaths())
+        if (entry.second)
+            saved << settings::pathStr(entry.first);
+    if (saved.isEmpty())
+        if (const auto single = settings::getModelsPath())
+            saved << settings::pathStr(*single);
+    const QString envRaw = qEnvironmentVariable("AUTOTUNER_MODELS").trimmed();
+    if (!saved.isEmpty()) {
+        QStringList existing;
+        for (const QString &p : saved)
+            if (QFileInfo::exists(p))
+                existing << p;
+        if (!existing.isEmpty())
+            return {existing, QStringLiteral("saved settings")};
+        // The saved folders are gone: an existing AUTOTUNER_MODELS wins over reporting them missing.
+        if (!envRaw.isEmpty()) {
+            const QString envPath = settings::pathStr(expandUser(envRaw));
+            if (QFileInfo::exists(envPath))
+                return {{envPath}, QStringLiteral("env AUTOTUNER_MODELS")};
+        }
+        return {saved, QStringLiteral("saved settings")};
+    }
+    if (!envRaw.isEmpty())
+        return {{settings::pathStr(expandUser(envRaw))}, QStringLiteral("env AUTOTUNER_MODELS")};
+
+    const QString appModels = settings::pathStr(settings::pyResolve(ResolverContext::native().scriptDir) + QStringLiteral("/models"));
+    for (const QString &cand : {appModels, QStringLiteral("models")})
+        if (QFileInfo::exists(cand))
+            return {{cand}, QStringLiteral("default")};
+    return {{QStringLiteral("models")}, QStringLiteral("default")};
+}
+
+// _scan_model_paths: scan every folder, a GGUF that is reachable twice is listed once.
+QList<ModelEntry> scanModelPaths(const QStringList &paths)
+{
+    QList<ModelEntry> entries;
+    QSet<QString> seen;
+    for (const QString &folder : paths) {
+        if (!QFileInfo::exists(folder))
+            continue;
+        for (const ModelEntry &entry : gguf::scanModels(folder)) {
+            const QString key = settings::normcase(settings::pyResolve(entry.path));
+            if (seen.contains(key))
+                continue;
+            seen.insert(key);
+            entries << entry;
+        }
+    }
+    return entries;
 }
 
 void setLlamaCppDir(const QString &path)
@@ -1221,7 +1320,10 @@ int runMain(const QStringList &rawArgv)
     std::optional<QString> selectedForkPath;
     if (!userSpecifiedServer && !args.diagnose) {
         discoveredForks = discoverLlamaForks(resolverContext());
-        selectedForkPath = pickFork(discoveredForks, nonInteractive);
+        const std::optional<QString> preferredFork =
+            !args.llamaCppDir.isEmpty() ? std::optional<QString>(settings::pathStr(expandUser(args.llamaCppDir)))
+                                        : settings::getForkPath();
+        selectedForkPath = pickFork(discoveredForks, nonInteractive, preferredFork);
         if (selectedForkPath) {
             setLlamaCppDir(*selectedForkPath);
             print(QString::fromUtf8("[AutoTuner] LLAMA_CPP_DIR \u2192 %1\n").arg(*selectedForkPath));
@@ -1235,14 +1337,28 @@ int runMain(const QStringList &rawArgv)
     SystemInfo system = detectSystem(resolveServerBinary(args.server, resolverContext()));
     print(hardware::formatSystem(system));
 
-    const QString modelsPath = settings::pathStr(expandUser(args.modelsPath));
-    if (!QFileInfo::exists(modelsPath)) {
-        print(QStringLiteral("\n[AutoTuner] Models folder not found: %1").arg(modelsPath));
-        print(QStringLiteral("  Pass --models-path /path/to/models or set AUTOTUNER_MODELS."));
+    const auto [modelsPaths, modelsSource] = resolveModelsPaths(args.modelsPath);
+    QStringList existingModelPaths;
+    for (const QString &p : modelsPaths)
+        if (QFileInfo::exists(p))
+            existingModelPaths << p;
+    if (existingModelPaths.isEmpty()) {
+        print(QStringLiteral("\n[AutoTuner] Models folder not found (%1): %2")
+                  .arg(modelsSource, modelsPaths.join(QStringLiteral(", "))));
+        print(QStringLiteral("  Pass --models-path /path/to/models, set AUTOTUNER_MODELS, or configure your model "
+                             "folders in AutoTuner settings."));
         return 2;
     }
-    print(QStringLiteral("\n[AutoTuner] Scanning models in: %1").arg(modelsPath));
-    const QList<ModelEntry> entries = gguf::scanModels(modelsPath);
+    if (existingModelPaths.size() == 1) {
+        print(QStringLiteral("\n[AutoTuner] Scanning models in: %1 (%2)").arg(existingModelPaths.first(), modelsSource));
+    } else {
+        print(QStringLiteral("\n[AutoTuner] Scanning %1 model folders (%2):")
+                  .arg(existingModelPaths.size())
+                  .arg(modelsSource));
+        for (const QString &mp : existingModelPaths)
+            print(QStringLiteral("  - %1").arg(mp));
+    }
+    const QList<ModelEntry> entries = scanModelPaths(existingModelPaths);
     if (entries.isEmpty()) {
         print(QStringLiteral("[AutoTuner] No *.gguf models found."));
         return 2;
@@ -1430,6 +1546,17 @@ int runMain(const QStringList &rawArgv)
             tuningBinary = resolveDiffusionBinary(QStringLiteral("llama-diffusion-gemma-server"), arch, ctx);
         } else {
             tuningBinary = resolveServerBinary(resolveSpecializedBinary(), ctx);
+            if (!userSpecifiedServer) {
+                // The selected build cannot run this model (fork-only quantisation, open-PR
+                // architecture, build floor): use a compatible sibling build for this launch.
+                const auto compatibleModel = findCompatibleModelServer(model, &profile, tuningBinary, ctx);
+                if (compatibleModel && settings::normcase(*compatibleModel) != settings::normcase(tuningBinary)) {
+                    print(QStringLiteral("[AutoTuner] Model runtime: selected build is incompatible; using %1 for this "
+                                         "launch.")
+                              .arg(*compatibleModel));
+                    tuningBinary = *compatibleModel;
+                }
+            }
         }
 
         const auto compatible = findCompatibleDraftServer(effectiveDraft, tuningBinary, ctx);
@@ -1450,8 +1577,13 @@ int runMain(const QStringList &rawArgv)
             return 2;
 
         system = detectSystem(tuningBinary);
+        // Performance target: command line, then the target saved per model in the GUI, then the
+        // YAML profile, then "balanced".
+        QString targetChoice = args.performanceTarget.value_or(QString());
+        if (targetChoice.isEmpty())
+            targetChoice = settings::getModelPerformanceTarget(model.path).value_or(QString());
         const tuning::PerformanceTarget perfTarget =
-            tuning::resolvePerformanceTarget(args.performanceTarget.value_or(QString()), profile.performanceTarget);
+            tuning::resolvePerformanceTarget(targetChoice, profile.performanceTarget);
 
         tuning::ComputeArgs ca;
         ca.model = model;
@@ -1470,6 +1602,8 @@ int runMain(const QStringList &rawArgv)
         ca.forceExpertUsedCount = args.expertUsedCount;
         ca.forceIndexerTopK = args.indexerTopK;
         ca.forceYarnAttnFactor = args.yarnAttnFactor;
+        if (args.parallel)
+            ca.forceNParallel = args.parallel;
         TunedConfig cfg;
         try {
             cfg = tuning::computeConfig(ca);
@@ -1499,8 +1633,21 @@ int runMain(const QStringList &rawArgv)
 
         const bool isDiffusionRun = tuningIsDiffusion;
         QStringList extra = args.passthrough;
+        const QString reasoningChoice = args.reasoning.value_or(QString()).trimmed().toLower();
+        if (reasoningChoice == QLatin1String("off"))
+            extra << QStringLiteral("--reasoning") << QStringLiteral("off");
+        else if (!reasoningChoice.isEmpty() && reasoningChoice != QLatin1String("auto"))
+            extra << QStringLiteral("--chat-template-kwargs")
+                  << QStringLiteral("{\"reasoning_effort\":\"%1\"}").arg(reasoningChoice);
         if (args.reasoningBudget && *args.reasoningBudget >= 0)
             extra << QStringLiteral("--reasoning-budget") << QString::number(*args.reasoningBudget);
+        if (args.reasoningBudgetMin && *args.reasoningBudgetMin >= 0) {
+            if (llama::detectOverrideCapabilities(tuningBinary).reasoningBudgetMin)
+                extra << QStringLiteral("--reasoning-budget-min") << QString::number(*args.reasoningBudgetMin);
+            else
+                print(QStringLiteral("[AutoTuner] Warning: --reasoning-budget-min is not supported by the selected "
+                                     "llama-server binary; skipped."));
+        }
         if (args.reasoningBudgetMessage && !args.reasoningBudgetMessage->trimmed().isEmpty())
             extra << QStringLiteral("--reasoning-budget-message") << *args.reasoningBudgetMessage;
         if (ocrOptions) {

@@ -45,11 +45,24 @@ RuntimeProbe probeFor(const Json &rt)
 {
     RuntimeProbe p;
     const std::optional<int> build = rt["build"].is_null() ? std::nullopt : std::optional<int>(rt["build"].get<int>());
-    const bool markers = rt["markers"].get<bool>();
+    // Either one answer for every marker query, or the list of markers the runtime carries.
+    const bool allMarkers = rt["markers"].is_boolean() && rt["markers"].get<bool>();
+    QStringList present;
+    if (rt["markers"].is_array())
+        for (const auto &m : rt["markers"])
+            present << py::q(m.get<std::string>());
+    const bool listed = rt["markers"].is_array();
     const QString version = py::q(rt["version"].get<std::string>());
     p.buildNumber = [build](const QString &) { return build; };
     p.versionOutput = [version](const QString &) { return version; };
-    p.hasMarkers = [markers](const QString &, const QStringList &) { return markers; };
+    p.hasMarkers = [allMarkers, listed, present](const QString &, const QStringList &markers) {
+        if (!listed)
+            return allMarkers;
+        for (const QString &m : markers)
+            if (!present.contains(m.trimmed().toLower()))
+                return false;
+        return true;
+    };
     p.readMetadata = [](const QString &path) {
         const std::string name = py::s(QFileInfo(path).fileName());
         const Json &side = golden()["side_metadata"];
@@ -99,6 +112,8 @@ private slots:
                 target = entry(g["models"]["kimi-k3"]);
             else if (t == "escha")
                 target = entry(g["models"]["escha-dense"]);
+            else if (t == "blocks")
+                target = entry(g["target_blocks"]);
             const auto probe = probeFor(g["runtimes"][c["runtime"].get<size_t>()]);
             const Json got = triple(checkDraftModelBuild(draft ? &*draft : nullptr, QStringLiteral("llama-server"),
                                                          target ? &*target : nullptr, probe));

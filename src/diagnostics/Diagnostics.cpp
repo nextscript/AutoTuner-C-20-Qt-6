@@ -201,9 +201,9 @@ QString formatDiagnosticReport(const gguf::ModelEntry &model)
     lines << QStringLiteral("  q8_0                  : %1 MB/token").arg(fixed(q8, 4));
     lines << QStringLiteral("  q5_0                  : %1 MB/token").arg(fixed(q5, 4));
     lines << QStringLiteral("  q4_0                  : %1 MB/token").arg(fixed(q4, 4));
-    lines << QString::fromUtf8("  ── Capacity at q5_0 (the AutoTuner's preferred quant) ──");
+    lines << QString::fromUtf8("  ── Capacity at q8_0 (default preferred KV quant) ──");
     for (const long long ctx : {32768LL, 65536LL, 131072LL, 262144LL}) {
-        const double gb = double(ctx) * q5 / 1024.0;
+        const double gb = double(ctx) * q8 / 1024.0;
         lines << QString::fromUtf8("  → %1 ctx          : %2 GB KV cache")
                      .arg(padLeft(thousands(ctx), 7), padLeft(fixed(gb, 2), 6));
     }

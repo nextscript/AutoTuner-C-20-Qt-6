@@ -119,6 +119,19 @@ MODELS = {
     "qwen4exp-stub": {"name": "Qwen4exp-30B", "md": {"general.architecture": "qwen4exp"}},
     "moshi": {"name": "Moshi", "md": {"general.architecture": "moshi"}, "mmproj": "mmproj-moshi.gguf",
               "mmproj_md": {"clip.projector_type": "moshi_gen"}},
+    # 5.7.5: skip-only NextN architectures, SenseNova-Loop v1 keys, Raon-1 Nano MTP block
+    "glm4-nextn": {"name": "GLM-OCR-Q8_0", "md": {"general.architecture": "glm4", "glm4.nextn_predict_layers": 1,
+                                                  **COMPLETE}},
+    "exaone4-nextn": {"name": "EXAONE-4-MTP", "md": {"general.architecture": " EXAONE4 ",
+                                                     "exaone4.nextn_predict_layers": 1, **COMPLETE}},
+    "sensenova-v1": {"name": "SenseNova-Loop-9B-BF16", "md": {"general.architecture": "sensenova_loop",
+                                                              "sensenova_loop.mhc.start": 2}},
+    "sensenova-v2": {"name": "SenseNova-Loop-9B-v2-BF16", "md": {"general.architecture": "sensenova_loop",
+                                                                 "sensenova_loop.mhc.start": 2,
+                                                                 "sensenova_loop.hyper_connection.start": 2}},
+    "raon-mtp": {"name": "raon-1-nano-Q8_0_MTP", "md": {"general.architecture": "raon1nano",
+                                                        "raon1nano.nextn_predict_layers": 1, **COMPLETE}},
+    "raon-plain": {"name": "raon-1-nano-Q8_0", "md": {"general.architecture": "raon1nano"}},
 }
 
 DRAFTS = {
@@ -161,7 +174,20 @@ DRAFTS = {
     "multistream-float": {"name": "dflash-float", "md": {"general.architecture": "dflash",
                                                          "dflash.target_hidden_size": 10240.0,
                                                          "dflash.embedding_length": "2560"}},
+    # 5.7.5: custom dflash.decoder_arch and out-of-range target_layers
+    "decoder-laguna": {"name": "dflash-laguna-s", "md": {"general.architecture": "dflash",
+                                                         "dflash.decoder_arch": " Laguna "}},
+    "decoder-qwen": {"name": "dflash-qwen", "md": {"general.architecture": "dflash", "dflash.decoder_arch": "qwen3"}},
+    "layers-sentinel": {"name": "dflash2-sensenova", "md": {"general.architecture": "dflash",
+                                                            "dflash.target_layers": [4, 1000, "x", -1]}},
+    "layers-ok": {"name": "dflash-layers-ok", "md": {"general.architecture": "dflash",
+                                                     "dflash.target_layers": [0, 16, 32]}},
+    "layers-eagle3": {"name": "eagle3-layers", "md": {"general.architecture": "eagle3",
+                                                      "eagle3.target_layers": [2, 33]}},
 }
+# A target with a known layer count (33 blocks, 1 NextN block -> n_layer 32).
+TARGET_BLOCKS = {"name": "SenseNova-Loop-9B-v2", "md": {"general.architecture": "llama", "llama.block_count": 33,
+                                                        "llama.nextn_predict_layers": 1}}
 TARGET_QWEN35 = {"name": "Qwen3.6-27B", "md": {"general.architecture": "qwen35", "__tensor_scan_complete__": True,
                                                 "__root_tensors__": ["token_embd.weight", "output_norm.weight",
                                                                      "output.weight", "rope_freqs.weight"]}}
@@ -178,6 +204,14 @@ RUNTIMES = [
     {"build": 12937, "markers": True, "version": "version: 12937 (eeeeeee)"},
     {"build": 12968, "markers": False, "version": "version: 12968 (ddddddd)"},
     {"build": 12977, "markers": False, "version": "version: 1.1.1 (build 12977, commit 1579b0254)"},
+    # 5.7.5: "markers" may also be the list of capability markers the runtime carries
+    {"build": 13044, "markers": False, "version": "version: 1.1.1-dev (build 13044, commit d9fdc03b8)"},
+    {"build": 13045, "markers": False, "version": "version: 13045 (330e9e899)"},
+    {"build": 12952, "markers": ["sensenova_loop", "hyper_connection.start"], "version": "version: 12952 (b7146929e)"},
+    {"build": 11909, "markers": ["raon1nano"], "version": "version: 11909 (pr32200)"},
+    {"build": 11910, "markers": ["raon1nano", "raon-1 nano mtp has a single block",
+                                 "dflash 'target_hidden_size' must be positive", "decoder_arch"],
+     "version": "version: 11910 (b66263588)"},
 ]
 
 PROFILES = [
@@ -201,7 +235,9 @@ def entry(spec):
 def install(rt, side_md):
     tuner.probe_binary_build_number = lambda binary: rt["build"]
     tuner._probe_binary_version_output = lambda binary: rt["version"]
-    tuner._runtime_has_required_markers = lambda binary, markers: rt["markers"]
+    present = rt["markers"]
+    tuner._runtime_has_required_markers = lambda binary, markers: (
+        all(str(m).strip().lower() in present for m in markers) if isinstance(present, list) else present)
     scanner.read_gguf_metadata = lambda path: dict(side_md.get(Path(path).name, {}))
 
 
@@ -212,7 +248,8 @@ def triple(result):
 
 def main():
     side = {spec["mmproj"]: spec.get("mmproj_md", {}) for spec in MODELS.values() if spec.get("mmproj")}
-    cases = {"models": MODELS, "drafts": DRAFTS, "target_qwen35": TARGET_QWEN35, "runtimes": RUNTIMES,
+    cases = {"models": MODELS, "drafts": DRAFTS, "target_qwen35": TARGET_QWEN35, "target_blocks": TARGET_BLOCKS,
+             "runtimes": RUNTIMES,
              "profiles": PROFILES, "side_metadata": side, "model_checks": [], "draft_checks": [],
              "profile_checks": [], "helpers": []}
     for ri, rt in enumerate(RUNTIMES):
@@ -231,7 +268,7 @@ def main():
             })
         for dkey, dspec in DRAFTS.items():
             for tkey, tspec in (("none", None), ("qwen35", TARGET_QWEN35), ("kimi", MODELS["kimi-k3"]),
-                                ("escha", MODELS["escha-dense"])):
+                                ("escha", MODELS["escha-dense"]), ("blocks", TARGET_BLOCKS)):
                 result = tuner.check_draft_model_build(entry(dspec), "llama-server", entry(tspec))
                 cases["draft_checks"].append({"draft": dkey, "target": tkey, "runtime": ri, "result": triple(result)})
         for pi, pspec in enumerate(PROFILES):

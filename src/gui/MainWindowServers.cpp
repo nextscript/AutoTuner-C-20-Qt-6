@@ -339,6 +339,29 @@ std::shared_ptr<ServerRecord> MainWindow::launchServerImpl(bool interactive)
             runtimeBinary = resolveBinary(profile, useDraft, entry.name);
     }
 
+    if (!isDiffusionCli && !isGemmaServer) {
+        // The selected build cannot run this model: use a compatible sibling build for this launch.
+        std::optional<QString> compatibleModelBinary;
+        try {
+            compatibleModelBinary = launcher::findCompatibleModelServer(entry, &profile, runtimeBinary, resolverContext());
+        } catch (const std::exception &exc) {
+            log(QStringLiteral("[Model compatibility] Build search failed: %1").arg(QString::fromStdString(exc.what())));
+        }
+        if (compatibleModelBinary && settings::normcase(*compatibleModelBinary) != settings::normcase(runtimeBinary)) {
+            log(QStringLiteral("[Model compatibility] Selected build is incompatible with this model; using %1 for this "
+                               "launch only.")
+                    .arg(*compatibleModelBinary));
+            runtimeBinary = *compatibleModelBinary;
+            try {
+                updateSysinfoLabels(hardware::detectSystem(runtimeBinary));
+            } catch (const std::exception &exc) {
+                log(QStringLiteral("[Warning] Fallback runtime hardware probe failed (%1); using the latest cached system "
+                                   "information.")
+                        .arg(QString::fromStdString(exc.what())));
+            }
+        }
+    }
+
     std::optional<gguf::ModelEntry> draftForLaunch = useDraft ? m_currentDraft : std::nullopt;
     std::optional<QString> compatibleDraftBinary;
     try {

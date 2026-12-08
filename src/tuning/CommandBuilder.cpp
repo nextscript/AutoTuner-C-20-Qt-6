@@ -229,8 +229,15 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
 
     cmd << QStringLiteral("--fit") << QStringLiteral("off");
 
-    const bool lazyRequired = model.readLazySizeBytes() > 0 || model.architecture().toLower() == QLatin1String("qwen4exp");
-    if (lazyRequired)
+    const bool hasLazyTable = model.readLazySizeBytes() > 0 || model.architecture().toLower() == QLatin1String("qwen4exp");
+    // Resident PLE table (planResidentPle): loaded into RAM and kept on the CPU instead of being
+    // mapped on demand. An Engram file (--ple) is still passed and replaces the embedded table.
+    const bool pleResident = config.pleResidentInRam && hasLazyTable;
+    const bool lazyRequired = hasLazyTable && !pleResident;
+    if (pleResident)
+        cmd << QStringLiteral("--lazy-mode") << QStringLiteral("off") << QStringLiteral("-ot")
+            << QStringLiteral("per_layer_token_embd=CPU");
+    else if (lazyRequired)
         cmd << QStringLiteral("--lazy-mode") << QStringLiteral("on");
 
     cmd << QStringLiteral("--perf");
@@ -276,7 +283,7 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
     if (useExternal)
         externalSpecType = draftModel->drafterSpecType();
     const bool useIntegrated =
-        enableSpeculative && model.hasEmbeddedMtp() && draftModel == nullptr && !qwen4expMtpDraftUnusable(model);
+        enableSpeculative && model.hasEmbeddedMtp() && draftModel == nullptr && !embeddedMtpDraftUnusable(model);
 
     const QString ngramMethod = (profile.ngramMethod.isEmpty() ? QStringLiteral("ngram-mod") : profile.ngramMethod).toLower();
     const bool ngramConflictsWithMtp = ngramMethod == QLatin1String("ngram-mod");
@@ -648,8 +655,9 @@ QStringList buildDiffusionServerCommand(const gguf::ModelEntry &model, const Tun
     appendPositiveInt(cmd, diff, "steps", QStringLiteral("--diffusion-steps"));
     appendTemp(cmd, profile);
     cmd << QStringLiteral("--host") << host << QStringLiteral("--port") << QString::number(port);
-    if (!alias.isEmpty())
-        cmd << QStringLiteral("-a") << alias;
+    // The alias is accepted for the callers but not forwarded: llama-diffusion-gemma-server
+    // (PR #24427) exits with "error: invalid argument: -a".
+    Q_UNUSED(alias);
     const bool metricsOn = enableMetrics ? *enableMetrics : config.metricsEnabled;
     const bool slotsOn = enableSlotsApi ? *enableSlotsApi : config.slotsApiEnabled;
     if (metricsOn)

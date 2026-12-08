@@ -69,7 +69,7 @@ MoeCacheCapabilities detectMoeCacheCapabilities(const QString &binary);
 
 // Upstream 5.7.3 runtime capabilities (tuner.RuntimeCapabilities.supports_*):
 // --override-kv, --reasoning-budget, --reasoning-budget-message,
-// --reasoning-budget-min (fork-only; mainline b13030 has no minimum) and
+// --reasoning-budget-min (fork-only; mainline b13044 has no minimum) and
 // --yarn-attn-factor. known=false: the binary could not be probed.
 struct OverrideCapabilities {
     bool known = false;

@@ -119,6 +119,7 @@ if(AUTOTUNER_BUILD_GUI)
     gui/ThemeUi.cpp
     gui/GuiCommon.cpp
     gui/Widgets.cpp
+    gui/ConfigPreview.cpp
     gui/TerminalProcess.cpp
     gui/ServerProbe.cpp
     gui/SingleInstance.cpp

@@ -369,10 +369,9 @@ void MainWindow::buildUi()
     ll->addWidget(m_modelViewStack);
 
     // ── Config preview
-    m_configPreview = new QTextEdit;
-    m_configPreview->setReadOnly(true);
+    m_configPreview = new ConfigPreviewWidget;
+    m_configPreview->setObjectName(QStringLiteral("configPreview"));
     m_configPreview->setPlaceholderText(QString::fromUtf8("Select a model to see its config…"));
-    applyMonoFont(m_configPreview);
     m_configStack = new QStackedWidget;
     m_expertPanel = new ExpertPanel;
     connect(m_expertPanel, &ExpertPanel::configChanged, this, &MainWindow::onExpertCfgChanged);
@@ -901,11 +900,11 @@ void MainWindow::changeFont(int delta)
     QFont f = QApplication::font();
     f.setPointSize(m_fontSize);
     QApplication::setFont(f);
-    for (QTextEdit *w : {m_configPreview, m_logPanel}) {
-        QFont wf = w->font();
-        wf.setPointSize(m_fontSize);
-        w->setFont(wf);
-    }
+    // The monospace log panel has its own font; the card preview re-renders at the new size.
+    QFont lf = m_logPanel->font();
+    lf.setPointSize(m_fontSize);
+    m_logPanel->setFont(lf);
+    m_configPreview->refreshTheme();
     settings::setFontSize(m_fontSize);
 }
 

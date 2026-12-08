@@ -57,7 +57,7 @@ class ResolverParityTest : public QObject {
     {
         return v ? Json(rel(*v).toStdString()) : Json(nullptr);
     }
-    ResolverContext context(const Json &envRel) const
+    ResolverContext context(const Json &envRel, const std::string &key = std::string()) const
     {
         const Json &g = golden();
         ResolverContext ctx;
@@ -68,6 +68,9 @@ class ResolverParityTest : public QObject {
             const QString e = q(envRel);
             ctx.llamaCppDir = e.startsWith(QLatin1String("..")) ? e : root_ + QLatin1Char('\\') + QDir::toNativeSeparators(e);
         }
+        if (g.contains("saved") && g["saved"].contains(key))
+            for (const auto &s : g["saved"][key])
+                ctx.savedBuildRoots << settings::pyResolve(root_ + QLatin1Char('\\') + QDir::toNativeSeparators(q(s)));
         const QString r = root_;
         ctx.which = [r](const QString &name) -> std::optional<QString> {
             const Json &w = golden()["which"];
@@ -110,7 +113,7 @@ private slots:
     {
         const Json &g = golden();
         for (auto it = g["contexts"].begin(); it != g["contexts"].end(); ++it) {
-            const ResolverContext ctx = context(it.value());
+            const ResolverContext ctx = context(it.value(), it.key());
             QVERIFY(QDir::setCurrent(ctx.cwd));
             const Json &want = g["results"][it.key()];
             const std::string where = "context " + it.key();
@@ -176,6 +179,27 @@ private slots:
                     const Json got = relJson(
                         findCompatibleDraftServer(draft ? &*draft : nullptr, preferred, ctx, std::nullopt, probe));
                     QVERIFY2(got == d[2], (where + " compatible_draft " + d.dump() + " got " + got.dump()).c_str());
+                }
+                for (const auto &d : want["compatible_model"]) {
+                    gguf::ModelEntry model;
+                    model.path = QStringLiteral("Model.gguf");
+                    model.name = QStringLiteral("Model");
+                    model.group = QStringLiteral(".");
+                    model.sizeBytes = 1;
+                    model.metadata = g["model_cases"][d[0].get<std::string>()];
+                    const Json &ps = g["profile_cases"][d[1].get<std::string>()];
+                    std::optional<profiles::ModelProfile> profile;
+                    if (!ps.is_null()) {
+                        profiles::ModelProfile p;
+                        p.displayName = q(ps["display_name"]);
+                        p.minLlamaBuild = ps.value("min_llama_build", 0);
+                        p.runtimeBlockReason = QString::fromStdString(ps.value("runtime_block_reason", std::string()));
+                        profile = p;
+                    }
+                    const QString preferred = root_ + QLatin1Char('\\') + QDir::toNativeSeparators(q(d[2]));
+                    const Json got = relJson(
+                        findCompatibleModelServer(model, profile ? &*profile : nullptr, preferred, ctx, std::nullopt, probe));
+                    QVERIFY2(got == d[3], (where + " compatible_model " + d.dump() + " got " + got.dump()).c_str());
                 }
             }
             for (const auto &d : want["in_fork"]) {

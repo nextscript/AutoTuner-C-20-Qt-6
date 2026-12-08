@@ -113,6 +113,29 @@ struct MoeCacheEnvironment {
 // The log note for that case, nullopt when it does not apply.
 std::optional<QString> moeDirectIoNote(const TunedConfig &config, double freeRamGb, std::optional<int> buildNumber);
 
+// llama.cpp b13042+ (PR #33612) page-locks the mmap'd host experts in place on
+// Windows CUDA (not HIP/Linux) under -lm auto when a MoE device cache is used,
+// up to half of the total RAM minus 4 GiB. The log note, nullopt otherwise.
+std::optional<QString> moeHostPinNote(const TunedConfig &config, const hardware::SystemInfo &system,
+                                      std::optional<int> buildNumber);
+
+// Free RAM the resident PLE table must leave after everything else (upstream
+// _PLE_RESIDENT_RAM_CUSHION_GB) and the first build it was verified on.
+inline constexpr double kPleResidentRamCushionGb = 2.0;
+inline constexpr int kPleResidentMinBuild = 12977;
+
+// Resident PLE table (upstream 5.7.5, measured on Qwen4-35B-A3B / b13011 CUDA:
+// about +10 % prompt and +12 % decode speed, +74 % on the first request, for
+// about 10 GiB more resident RAM). When the model has a read-lazy PLE table,
+// the build is b12977+, the backend is not ROCm/HIP, the load mode is auto, no
+// mlock / unified memory / disk-backed expert cache is in use and all host
+// weights plus the table, caches, runtime memory and the reserve of
+// max(4 GiB, 10 %) fit into the free RAM with 2 GiB to spare, the plan is
+// changed to --lazy-mode off --load-mode none -ot per_layer_token_embd=CPU.
+// Returns the log note, nullopt when the table stays mapped on demand.
+std::optional<QString> planResidentPle(TunedConfig &config, const hardware::SystemInfo &system,
+                                       std::optional<int> buildNumber);
+
 // Re-read free RAM, re-check storage and flags, re-plan both tiers and store
 // the result in `config` right before the command is built. Returns the log
 // lines (diagnostics, warnings, adjustments). Never throws.

@@ -10,6 +10,8 @@
 #include "tuning/ModelOverrides.h"
 #include "tuning/TunedConfig.h"
 
+#include <QHash>
+#include <QList>
 #include <QWidget>
 
 #include <functional>
@@ -25,6 +27,8 @@ class QSpinBox;
 class QTimer;
 
 namespace autotuner::gui {
+
+class SliderSpinRow;
 
 // ExpertPanel._KV_QUANT_OPTIONS / _NUMA_OPTIONS (also used by the control API).
 const QStringList &expertKvQuantOptions();
@@ -103,7 +107,10 @@ private:
     void populateFromCfg(const tuning::TunedConfig &cfg);
     static void setCombo(QComboBox *combo, const QString &value);
     void onKvQuantChanged(const QString &kind, const QString &value);
-    void onEdit(const QString &kind);
+    void onEdit(const QString &kind, bool forceImmediate = false);
+    void onSliderReleased(const QString &kind);
+    void flushDragRecompute();
+    void refreshSliders();
     void recompute(const Json &forceOverrides, bool overlayWidgets = true);
     std::optional<tuning::TunedConfig> buildManualConfig() const;
     int suggestedParallelCount() const;
@@ -131,6 +138,11 @@ private:
     QString m_mode = QStringLiteral("auto");
     QTimer *m_saveTimer = nullptr;
     QTimer *m_hideSavedTimer = nullptr;
+    // Slider rows of the spin boxes; the ones that pin an Auto-mode value by kind.
+    QList<SliderSpinRow *> m_sliderRows;
+    QHash<QString, SliderSpinRow *> m_dragRows;
+    QString m_pendingDragKind;
+    QTimer *m_dragTimer = nullptr;
 
     QPushButton *m_btnAuto = nullptr;
     QPushButton *m_btnManual = nullptr;

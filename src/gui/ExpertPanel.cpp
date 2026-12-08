@@ -26,6 +26,7 @@
 #include <QRegularExpression>
 #include <QScrollArea>
 #include <QSignalBlocker>
+#include <QSlider>
 #include <QSpinBox>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -266,6 +267,10 @@ ExpertPanel::ExpertPanel(QWidget *parent) : QWidget(parent)
     m_saveTimer->setSingleShot(true);
     m_saveTimer->setInterval(300);
     connect(m_saveTimer, &QTimer::timeout, this, &ExpertPanel::emitStateChanged);
+    m_dragTimer = new QTimer(this);
+    m_dragTimer->setSingleShot(true);
+    m_dragTimer->setInterval(120);
+    connect(m_dragTimer, &QTimer::timeout, this, &ExpertPanel::flushDragRecompute);
     m_hideSavedTimer = new QTimer(this);
     m_hideSavedTimer->setSingleShot(true);
     m_hideSavedTimer->setInterval(1500);
@@ -340,9 +345,37 @@ void ExpertPanel::buildWidgets()
         grid->addWidget(widget, row, 1);
         if (!tooltip.isEmpty()) {
             widget->setToolTip(tooltip);
+            if (auto *sliderRow = qobject_cast<SliderSpinRow *>(widget))
+                sliderRow->setRowToolTip(tooltip);
             lw->setToolTip(tooltip);
         }
         ++row;
+    };
+    // Slider + spin box (+ toggle pill for the special value) in one row. `kind`: the Auto-mode
+    // pin this value belongs to, so a drag is recomputed debounced and once more on release.
+    auto so = [](int spinWidth, const QList<int> &steps = {}, std::optional<double> special = std::nullopt,
+                 const QString &specialLabel = QString(), const QString &specialTooltip = QString(),
+                 std::optional<double> restore = std::nullopt, bool specialAtEnd = false, int stepAlign = 1) {
+        SliderSpinRow::Options o;
+        o.spinWidth = spinWidth;
+        o.steps = steps;
+        o.specialValue = special;
+        o.specialLabel = specialLabel;
+        o.specialTooltip = specialTooltip;
+        o.defaultRestore = restore;
+        o.specialAtEnd = specialAtEnd;
+        o.stepAlign = stepAlign;
+        return o;
+    };
+    auto slider = [this](QAbstractSpinBox *sp, const SliderSpinRow::Options &options, const char *kind) {
+        auto *sliderRow = new SliderSpinRow(sp, options);
+        m_sliderRows << sliderRow;
+        const QString k = QString::fromLatin1(kind);
+        if (!k.isEmpty()) {
+            m_dragRows.insert(k, sliderRow);
+            connect(sliderRow->slider(), &QSlider::sliderReleased, this, [this, k] { onSliderReleased(k); });
+        }
+        return sliderRow;
     };
     // A muted status line across both columns.
     auto addFull = [&](QLabel *label) {
@@ -376,7 +409,7 @@ void ExpertPanel::buildWidgets()
     m_spCtx = spin(1024, 4194304, 1024);
     m_spCtx->setGroupSeparatorShown(true);
     connect(m_spCtx, &QSpinBox::valueChanged, this, [this] { onEdit(QStringLiteral("user_ctx")); });
-    add(QStringLiteral("Context tokens"), m_spCtx,
+    add(QStringLiteral("Context tokens"), slider(m_spCtx, so(116, {1024, 2048, 4096, 8192, 12288, 16384, 24576, 32768, 49152, 65536, 98304, 131072, 196608, 262144, 393216, 524288, 786432, 1048576, 2097152, 4194304}), "user_ctx"),
         tip("Sets how much recent text, code, and conversation the model can consider at once. More context helps with "
             "large tasks but needs more memory.",
             "Passed as llama-server --ctx-size. KV-cache memory grows roughly linearly with context length and with the "
@@ -407,14 +440,14 @@ void ExpertPanel::buildWidgets()
     section(QStringLiteral("Layer placement"));
     m_spNgl = spin(0, 999);
     connect(m_spNgl, &QSpinBox::valueChanged, this, [this] { onEdit(QStringLiteral("force_ngl")); });
-    add(QStringLiteral("GPU layers (ngl)"), m_spNgl,
+    add(QStringLiteral("GPU layers (ngl)"), slider(m_spNgl, so(92, {}, 999.0, QStringLiteral("All"), QStringLiteral("Offload every layer to GPU (999)"), 32.0), "force_ngl"),
         tip("Controls how much of a regular dense model runs on the GPU. More GPU layers are usually faster but consume "
             "more VRAM.",
             "Passed as --n-gpu-layers. 0 keeps layers on CPU; 999 requests full offload and lets llama.cpp clamp to the "
             "model's actual layer count. Mixture-of-Experts placement is governed separately by n_cpu_moe."));
     m_spNcpumoe = spin(0, 999);
     connect(m_spNcpumoe, &QSpinBox::valueChanged, this, [this] { onEdit(QStringLiteral("force_n_cpu_moe")); });
-    add(QStringLiteral("n_cpu_moe"), m_spNcpumoe,
+    add(QStringLiteral("n_cpu_moe"), slider(m_spNcpumoe, so(92, {}, 0.0, QStringLiteral("GPU"), QStringLiteral("Keep all MoE expert layers on GPU (0)"), 8.0), "force_n_cpu_moe"),
         tip("For Mixture-of-Experts models, moves expert layers to system RAM when VRAM is limited. More CPU expert layers "
             "save VRAM but are usually slower.",
             "Passed as --n-cpu-moe. It affects MoE expert tensors rather than the dense shared layers controlled by "
@@ -424,7 +457,7 @@ void ExpertPanel::buildWidgets()
     m_spExpertUsed->setSpecialValueText(QStringLiteral("Default (0)"));
     connect(m_spExpertUsed, &QSpinBox::valueChanged, this,
             [this] { onEdit(QStringLiteral("force_expert_used_count")); });
-    add(QStringLiteral("Active experts"), m_spExpertUsed,
+    add(QStringLiteral("Active experts"), slider(m_spExpertUsed, so(108, {}, 0.0, QStringLiteral("Auto"), QStringLiteral("Use the model's GGUF default active expert count"), 8.0), "force_expert_used_count"),
         tip("Overrides how many routed experts a Mixture-of-Experts model activates per token. Fewer experts can speed up "
             "generation; more experts can improve quality at higher compute cost.",
             "Passed as --override-kv <arch>.expert_used_count=int:N when N > 0 (0 leaves the GGUF default untouched). Only "
@@ -441,7 +474,7 @@ void ExpertPanel::buildWidgets()
     m_spIndexerTopK->setGroupSeparatorShown(true);
     m_spIndexerTopK->setSpecialValueText(QStringLiteral("Default (0)"));
     connect(m_spIndexerTopK, &QSpinBox::valueChanged, this, &ExpertPanel::onIndexerTopKChanged);
-    add(QStringLiteral("Sparse attn top-k"), m_spIndexerTopK,
+    add(QStringLiteral("Sparse attn top-k"), slider(m_spIndexerTopK, so(116, {128, 256, 512, 1024, 1536, 2048, 3072, 4096, 6144, 8192, 12288, 16384, 24576, 32768, 49152, 65536, 98304, 131072, 196608, 262144, 524288, 1048576}, 0.0, QStringLiteral("Auto"), QStringLiteral("Use the model's GGUF default sparse-attention top-k"), 4096.0, false, 4), "force_indexer_top_k"),
         tip("Increases or reduces how many context tokens sparse-attention models (such as Qwen4 QSA, DeepSeek DSA, or "
             "GLM5-Next) attend to per query. Higher values improve long-context recall at some speed and HIP "
             "compute-buffer cost.",
@@ -456,7 +489,7 @@ void ExpertPanel::buildWidgets()
     m_spYarnAttn->setSpecialValueText(QStringLiteral("Auto"));
     connect(m_spYarnAttn, &QDoubleSpinBox::valueChanged, this,
             [this] { onEdit(QStringLiteral("force_yarn_attn_factor")); });
-    add(QStringLiteral("YaRN attn factor"), m_spYarnAttn,
+    add(QStringLiteral("YaRN attn factor"), slider(m_spYarnAttn, so(92, {}, 0.0, QStringLiteral("Auto"), QStringLiteral("Leave --yarn-attn-factor at llama.cpp's default"), 1.10), "force_yarn_attn_factor"),
         tip("Adjusts the attention magnitude scaling used at extended contexts. Auto lets llama.cpp choose the model's "
             "default scaling.",
             "Passed as --yarn-attn-factor F when F > 0 (Auto omits the flag). Scales sqrt(t) / attention magnitude across "
@@ -493,13 +526,13 @@ void ExpertPanel::buildWidgets()
         return sp;
     };
     m_spMoeDeviceMib = mibSpin();
-    add(QStringLiteral("Device cache (VRAM)"), m_spMoeDeviceMib,
+    add(QStringLiteral("Device cache (VRAM)"), slider(m_spMoeDeviceMib, so(116, {512, 1024, 2048, 3072, 4096, 6144, 8192, 12288, 16384, 24576, 32768, 49152, 65536, 98304, 131072}, 0.0, QStringLiteral("Auto"), QStringLiteral("Let AutoTuner size the VRAM expert cache (0 MiB)"), 4096.0), "moe_cache"),
         tip("VRAM reserved for recently used experts that otherwise live in system RAM. Auto sizes it from the VRAM left "
             "after the placement plan.",
             "Passed as --moe-cache-mib. Editable in Manual mode; Auto (0) lets AutoTuner calculate it. A value above the "
             "safe VRAM headroom is reduced before launch and the change is logged."));
     m_spMoeHostMib = mibSpin();
-    add(QStringLiteral("Host cache (RAM)"), m_spMoeHostMib,
+    add(QStringLiteral("Host cache (RAM)"), slider(m_spMoeHostMib, so(116, {1024, 2048, 4096, 8192, 12288, 16384, 24576, 32768, 49152, 65536, 98304, 131072, 196608, 262144}, 0.0, QStringLiteral("Auto"), QStringLiteral("Let AutoTuner size the RAM expert cache (0 MiB)"), 8192.0), "moe_cache"),
         tip("RAM cache for experts read on demand from the GGUF file. Only used when RAM is tight, the model is on an "
             "SSD/NVMe drive and enough safe RAM remains.",
             "Passed as --moe-cache-host-mib on llama.cpp builds that expose it. Editable in Manual mode; Auto (0) lets "
@@ -512,24 +545,24 @@ void ExpertPanel::buildWidgets()
 
     section(QStringLiteral("Threads & batching"));
     m_spThreads = spin(1, 256);
-    add(QStringLiteral("threads"), m_spThreads,
+    add(QStringLiteral("threads"), slider(m_spThreads, so(92), ""),
         tip("Sets how many CPU threads generate tokens. AutoTuner normally picks a sensible value for your processor.",
             "Passed as --threads / -t for the token-generation phase. Too few threads can bottleneck CPU work; too many can "
             "increase scheduling, cache, and hybrid-core overhead without improving speed."));
     m_spBatchThreads = spin(1, 256);
-    add(QStringLiteral("batch threads"), m_spBatchThreads,
+    add(QStringLiteral("batch threads"), slider(m_spBatchThreads, so(92), ""),
         tip("Sets CPU parallelism while the initial prompt is processed. A good value can reduce time to the first "
             "generated token.",
             "Passed as --threads-batch / -tb. Prompt ingestion can use different parallelism from token generation; "
             "excessive threads may hurt on hybrid CPUs or when several servers share the machine."));
     m_spBatch = spin(1, 16384, 64);
-    add(QStringLiteral("batch"), m_spBatch,
+    add(QStringLiteral("batch"), slider(m_spBatch, so(92, {32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384}), ""),
         tip("Controls how many prompt tokens llama.cpp may prepare together. Larger batches can process prompts faster but "
             "need more temporary memory.",
             "Passed as --batch-size / -b. This is the logical maximum batch and must be at least as large as the physical "
             "micro-batch. Very high values can increase compute-buffer VRAM/RAM or fail on constrained backends."));
     m_spUbatch = spin(1, 16384, 64);
-    add(QStringLiteral("ubatch"), m_spUbatch,
+    add(QStringLiteral("ubatch"), slider(m_spUbatch, so(92, {32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384}), ""),
         tip("Sets the smaller chunks actually sent through the model during prompt processing. Smaller chunks use less "
             "peak memory; larger chunks may be faster.",
             "Passed as --ubatch-size / -ub. llama.cpp divides the logical batch into these physical micro-batches. It should "
@@ -548,7 +581,7 @@ void ExpertPanel::buildWidgets()
             "Enables a manual --parallel / -np override. llama-server uses continuous batching and allocates a KV window "
             "per slot, so total KV memory scales with slot count. Off delegates the count to the chosen performance target "
             "(one slot by default)."));
-    add(QStringLiteral("parallel slots"), m_spParallel,
+    add(QStringLiteral("parallel slots"), slider(m_spParallel, so(92), "force_n_parallel"),
         tip("Chooses the exact number of simultaneous request slots after the parallel override is enabled.",
             "Passed as --parallel N. Each slot receives its own context/KV-cache capacity, so raising N can reduce the "
             "context that fits or cause memory pressure. AutoTuner suggests 3 with at least 24 GiB free on the largest GPU "
@@ -635,7 +668,7 @@ void ExpertPanel::buildWidgets()
     m_spSleepIdle = spin(-1, 86400, 60);
     m_spSleepIdle->setValue(-1);
     m_spSleepIdle->setSpecialValueText(QStringLiteral("Disabled (-1)"));
-    add(QStringLiteral("Idle sleep (s)"), m_spSleepIdle,
+    add(QStringLiteral("Idle sleep (s)"), slider(m_spSleepIdle, so(116, {0, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400, 28800, 86400}, -1.0, QStringLiteral("Off"), QStringLiteral("Keep server awake permanently (-1)"), 600.0), ""),
         tip("Puts the server to sleep after this many idle seconds to release resources until the next request arrives. "
             "-1 disables sleeping.",
             "Passed as --sleep-idle-seconds N when N >= 0. Setting -1 omits the flag and keeps the server permanently "
@@ -656,7 +689,7 @@ void ExpertPanel::buildWidgets()
             "from requested versus native context and emits the corresponding rope-scaling arguments. Turning it off keeps "
             "the native positional scale."));
     m_spRopeFactor = dspin(1.0, 32.0, 0.5, 1);
-    add(QStringLiteral("RoPE factor"), m_spRopeFactor,
+    add(QStringLiteral("RoPE factor"), slider(m_spRopeFactor, so(92), ""),
         tip("Sets how far the model's positional range is stretched. 1.0 means no extension; higher values target "
             "proportionally longer context.",
             "Used as the YaRN/RoPE scale factor when scaling is active. A factor that is too low cannot cover the requested "
@@ -665,36 +698,36 @@ void ExpertPanel::buildWidgets()
 
     section(QStringLiteral("Sampling"));
     m_spTemp = dspin(0.0, 5.0, 0.05, 2);
-    add(QStringLiteral("temperature"), m_spTemp,
+    add(QStringLiteral("temperature"), slider(m_spTemp, so(92), ""),
         tip("Controls randomness. Lower values are more predictable; higher values are more varied but can become less "
             "reliable.",
             "Passed as --temp and rescales token logits before sampling. 0 is effectively deterministic in common llama.cpp "
             "sampling paths; the best nonzero value depends on the model and the other samplers."));
     m_spTopK = spin(0, 1000);
-    add(QStringLiteral("top_k"), m_spTopK,
+    add(QStringLiteral("top_k"), slider(m_spTopK, so(92, {}, 0.0, QStringLiteral("Off"), QStringLiteral("Disable top-k filtering (0)"), 40.0), ""),
         tip("Limits each next-token choice to the K most likely candidates. Smaller values are more focused; 0 disables "
             "this filter.",
             "Passed as --top-k. The sampler removes every token outside the top K before later probability filters run. "
             "Very small K can make output repetitive; large K approaches an unrestricted candidate set."));
     m_spTopP = dspin(0.0, 1.0, 0.01, 3);
-    add(QStringLiteral("top_p"), m_spTopP,
+    add(QStringLiteral("top_p"), slider(m_spTopP, so(92), ""),
         tip("Keeps the smallest group of likely tokens whose combined chance reaches this value. Lower values are safer and "
             "narrower.",
             "Passed as --top-p for nucleus sampling. At 1.0 it removes almost nothing; lower thresholds dynamically trim the "
             "probability tail. It interacts with temperature, top-k, and min-p in sampler order."));
     m_spMinP = dspin(0.0, 1.0, 0.01, 3);
-    add(QStringLiteral("min_p"), m_spMinP,
+    add(QStringLiteral("min_p"), slider(m_spMinP, so(92), ""),
         tip("Drops tokens that are far less likely than the current best choice. Higher values make output more focused.",
             "Passed as --min-p. A candidate must meet a probability floor relative to the highest-probability token, making "
             "the filter adapt to model confidence. 0 disables it; excessive values can reduce diversity."));
     m_spRep = dspin(0.5, 2.5, 0.01, 3);
-    add(QStringLiteral("repeat_penalty"), m_spRep,
+    add(QStringLiteral("repeat_penalty"), slider(m_spRep, so(92), ""),
         tip("Discourages the model from repeating recent words or patterns. 1.0 means no penalty; slightly higher values "
             "reduce loops.",
             "Passed as --repeat-penalty and modifies logits for tokens found in the repeat window. Values that are too high "
             "can damage code, names, formatting, and intentional repetition."));
     m_spPresence = dspin(-2.0, 2.0, 0.1, 2);
-    add(QStringLiteral("presence_penalty"), m_spPresence,
+    add(QStringLiteral("presence_penalty"), slider(m_spPresence, so(92), ""),
         tip("Encourages introducing new tokens instead of reusing ones already present. Positive values increase novelty; "
             "0 leaves it neutral.",
             "Passed as --presence-penalty. Unlike a count-based frequency penalty, it applies based on whether a token "
@@ -705,7 +738,7 @@ void ExpertPanel::buildWidgets()
     m_spDraftNMax = spin(0, 64);
     m_spDraftNMax->setSpecialValueText(QStringLiteral("Profil (auto)"));
     connect(m_spDraftNMax, &QSpinBox::valueChanged, this, [this] { onEdit(QStringLiteral("force_draft_n_max")); });
-    add(QStringLiteral("draft n-max"), m_spDraftNMax,
+    add(QStringLiteral("draft n-max"), slider(m_spDraftNMax, so(108, {}, 0.0, QStringLiteral("Auto"), QStringLiteral("Use profile draft_max default (0)"), 3.0), "force_draft_n_max"),
         tip("Limits how many tokens the faster draft path may propose per step. 0 uses the tested model profile; larger "
             "values are not automatically faster.",
             "Passed as --spec-draft-n-max N when an external -md drafter or embedded MTP head is active. 0 uses draft_max "
@@ -719,7 +752,7 @@ void ExpertPanel::buildWidgets()
             "llama.cpp's default (greedy)."));
     m_spSpecDraftUbatch = spin(0, 16384, 64);
     m_spSpecDraftUbatch->setSpecialValueText(QStringLiteral("Auto (0)"));
-    add(QStringLiteral("draft ubatch"), m_spSpecDraftUbatch,
+    add(QStringLiteral("draft ubatch"), slider(m_spSpecDraftUbatch, so(108, {64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384}, 0.0, QStringLiteral("Auto"), QStringLiteral("Leave draft ubatch at Auto (0)"), 512.0), ""),
         tip("Caps the physical micro-batch size of the speculative draft context to save VRAM. 0 leaves AutoTuner or "
             "llama.cpp in charge.",
             "Passed as --spec-draft-n-ubatch N on llama.cpp b11629+ when N > 0. Smaller values reduce draft compute-buffer "
@@ -750,7 +783,7 @@ void ExpertPanel::buildWidgets()
     m_spThinkBudget->setValue(-1);
     m_spThinkBudget->setGroupSeparatorShown(true);
     m_spThinkBudget->setSpecialValueText(QString::fromUtf8("\u221e (-1)"));
-    add(QStringLiteral("Think budget"), m_spThinkBudget,
+    add(QStringLiteral("Think budget"), slider(m_spThinkBudget, so(116, {0, 128, 256, 512, 1024, 1536, 2048, 3072, 4096, 6144, 8192, 12288, 16384, 24576, 32768, 49152, 65536, 131072, 262144, 524288, 1048576}, -1.0, QString::fromUtf8("\u221e"), QStringLiteral("Unlimited thinking budget (-1, omits --reasoning-budget)"), 4096.0, true), ""),
         tip("Caps how many tokens a reasoning model may spend thinking before it must answer. -1 leaves it unlimited; 0 "
             "asks it to skip thinking.",
             "Positive values emit --reasoning-budget N on compatible llama.cpp builds. -1 emits no budget flag. This budget "
@@ -761,11 +794,11 @@ void ExpertPanel::buildWidgets()
     m_spThinkBudgetMin->setSpecialValueText(QStringLiteral("Off (-1)"));
     m_spThinkBudgetMin->setGroupSeparatorShown(true);
     m_spThinkBudgetMin->setEnabled(false);
-    add(QStringLiteral("Think budget (min)"), m_spThinkBudgetMin,
+    add(QStringLiteral("Think budget (min)"), slider(m_spThinkBudgetMin, so(116, {0, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072}, -1.0, QStringLiteral("Off"), QStringLiteral("Disable minimum thinking floor (-1)"), 512.0), ""),
         tip("Sets a minimum thinking-token floor when supported by a fork binary. Disabled on mainline llama.cpp, which "
             "only enforces an upper cap.",
             "Passed as --reasoning-budget-min N only when the selected llama-server binary advertises "
-            "--reasoning-budget-min in --help. Mainline llama.cpp b13030 does not implement a hard minimum floor; use "
+            "--reasoning-budget-min in --help. Mainline llama.cpp b13044 does not implement a hard minimum floor; use "
             "Effort (high / xhigh / max) to encourage deeper thinking."));
     m_leThinkBudgetMsg = new QLineEdit;
     m_leThinkBudgetMsg->setPlaceholderText(
@@ -1034,6 +1067,7 @@ void ExpertPanel::populateFromCfg(const tuning::TunedConfig &cfg)
     m_leExtra->setText(tuning::formatExtraCliFlags(freeFlags));
     m_populating = wasPopulating;
     updateOverrideWidgets();
+    refreshSliders();
 }
 
 void ExpertPanel::onKvQuantChanged(const QString &kind, const QString &value)
@@ -1043,10 +1077,45 @@ void ExpertPanel::onKvQuantChanged(const QString &kind, const QString &value)
     onEdit(kind);
 }
 
-void ExpertPanel::onEdit(const QString &kind)
+void ExpertPanel::refreshSliders()
+{
+    for (SliderSpinRow *sliderRow : std::as_const(m_sliderRows)) {
+        sliderRow->refreshRange();
+        sliderRow->syncFromSpin();
+    }
+}
+
+void ExpertPanel::onSliderReleased(const QString &kind)
 {
     if (m_populating || m_mode != QLatin1String("auto"))
         return;
+    m_dragTimer->stop();
+    m_pendingDragKind.clear();
+    onEdit(kind, true);
+}
+
+void ExpertPanel::flushDragRecompute()
+{
+    const QString kind = m_pendingDragKind;
+    m_pendingDragKind.clear();
+    if (!kind.isEmpty() && !m_populating && m_mode == QLatin1String("auto"))
+        onEdit(kind, true);
+}
+
+void ExpertPanel::onEdit(const QString &kind, bool forceImmediate)
+{
+    if (m_populating || m_mode != QLatin1String("auto"))
+        return;
+    if (!forceImmediate) {
+        // A slider drag is recomputed at most every 120 ms so the memory plan follows smoothly.
+        const SliderSpinRow *sliderRow = m_dragRows.value(kind);
+        if (sliderRow && sliderRow->isDragging()) {
+            m_pendingDragKind = kind;
+            if (!m_dragTimer->isActive())
+                m_dragTimer->start();
+            return;
+        }
+    }
     const std::string k = kind.toStdString();
     if (kind == QLatin1String("user_ctx"))
         m_userPins[k] = m_spCtx->value();
@@ -1382,6 +1451,7 @@ void ExpertPanel::updateOverrideWidgets()
                : QString::fromUtf8("Effort steers depth down/up (off / low / high / xhigh). Think budget caps maximum "
                                    "tokens (0 = off, \u221e = unlimited); mainline llama.cpp has no hard minimum floor "
                                    "flag."));
+    refreshSliders();
     m_populating = wasPopulating;
 }
 

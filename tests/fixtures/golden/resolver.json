@@ -12,6 +12,29 @@
    "dflash.selector_top_k": 4
   }
  },
+ "model_cases": {
+  "plain": {
+   "general.architecture": "llama"
+  },
+  "floor": {
+   "general.architecture": "glm5-next"
+  }
+ },
+ "profile_cases": {
+  "none": null,
+  "gated": {
+   "display_name": "Gated",
+   "min_llama_build": 11000
+  },
+  "too-new": {
+   "display_name": "TooNew",
+   "min_llama_build": 99999
+  },
+  "blocked": {
+   "display_name": "Blocked",
+   "runtime_block_reason": "not validated yet"
+  }
+ },
  "files": [
   "ws/llama.cpp/build/bin/Release/llama-server.exe",
   "ws/b10678_vulkan_llama.cpp/build/bin/Release/llama-server.exe",
@@ -62,7 +85,22 @@
   "container": "ws",
   "ternary": "ws/2b_b8840_vulkan_llama.cpp",
   "missing": "ws/does_not_exist_llama.cpp",
-  "relative": "../../../../../../../../ws/ik_llama.cpp"
+  "relative": "../../../../../../../../ws/ik_llama.cpp",
+  "saved": null,
+  "saved-fork": null,
+  "saved-env": "d1/d2/d3/d4/d5/d6/d7/llama.cpp"
+ },
+ "saved": {
+  "saved": [
+   "ws"
+  ],
+  "saved-fork": [
+   "ws/b11249_vulkan_llama.cpp",
+   "ws"
+  ],
+  "saved-env": [
+   "ws"
+  ]
  },
  "results": {
   "none": {
@@ -228,6 +266,10 @@
      "<ROOT>\\ws\\b10678_hip_llama.cpp"
     ],
     [
+     "b11249_vulkan_llama.cpp",
+     "<ROOT>\\ws\\b11249_vulkan_llama.cpp"
+    ],
+    [
      "b11249_hip_llama.cpp",
      "<ROOT>\\ws\\b11249_hip_llama.cpp"
     ],
@@ -309,7 +351,7 @@
     ],
     [
      "<ROOT>\\ws\\b10000_hip_llama.cpp",
-     11
+     12
     ],
     [
      "<ROOT>\\ws\\2b_b1_vulkan_llama.cpp",
@@ -317,7 +359,7 @@
     ],
     [
      "<ROOT>\\ws\\zz_llama.cpp",
-     9
+     11
     ]
    ],
    "in_fork": [
@@ -364,6 +406,10 @@
     [
      "<ROOT>\\ws\\b10678_hip_llama.cpp",
      "<ROOT>\\ws\\b10678_hip_llama.cpp\\build\\bin\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\b11249_vulkan_llama.cpp",
+     "<ROOT>\\ws\\b11249_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
     ],
     [
      "<ROOT>\\ws\\b11249_hip_llama.cpp",
@@ -449,6 +495,10 @@
      "<ROOT>\\ws\\b10678_vulkan_llama.cpp"
     ],
     [
+     "b10678_hip_llama.cpp",
+     "<ROOT>\\ws\\b10678_hip_llama.cpp"
+    ],
+    [
      "b11249_vulkan_llama.cpp",
      "<ROOT>\\ws\\b11249_vulkan_llama.cpp"
     ],
@@ -530,11 +580,11 @@
     ],
     [
      "<ROOT>\\ws\\b10678_hip_llama.cpp",
-     11
+     10
     ],
     [
      "<ROOT>\\ws\\b10000_hip_llama.cpp",
-     11
+     12
     ],
     [
      "<ROOT>\\ws\\2b_b1_vulkan_llama.cpp",
@@ -542,7 +592,7 @@
     ],
     [
      "<ROOT>\\ws\\zz_llama.cpp",
-     10
+     11
     ]
    ],
    "in_fork": [
@@ -585,6 +635,10 @@
     [
      "<ROOT>\\ws\\b10678_vulkan_llama.cpp",
      "<ROOT>\\ws\\b10678_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\b10678_hip_llama.cpp",
+     "<ROOT>\\ws\\b10678_hip_llama.cpp\\build\\bin\\llama-server.exe"
     ],
     [
      "<ROOT>\\ws\\b11249_vulkan_llama.cpp",
@@ -901,6 +955,200 @@
      "missing/llama-server.exe",
      "<ROOT>\\ws\\2b_b10743_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
     ]
+   ],
+   "compatible_model": [
+    [
+     "plain",
+     "none",
+     "ws/b10678_vulkan_llama.cpp/build/bin/Release/llama-server.exe",
+     "<ROOT>\\ws\\b10678_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "plain",
+     "none",
+     "ws/2b_b8840_vulkan_llama.cpp/build/bin/Release/llama-server.exe",
+     "<ROOT>\\ws\\2b_b8840_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "plain",
+     "none",
+     "ws/1b_llama.cpp/llama-server.exe",
+     "<ROOT>\\ws\\1b_llama.cpp\\llama-server.exe"
+    ],
+    [
+     "plain",
+     "none",
+     "missing/llama-server.exe",
+     "<ROOT>\\missing\\llama-server.exe"
+    ],
+    [
+     "plain",
+     "gated",
+     "ws/b10678_vulkan_llama.cpp/build/bin/Release/llama-server.exe",
+     "<ROOT>\\ws\\b11249_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "plain",
+     "gated",
+     "ws/2b_b8840_vulkan_llama.cpp/build/bin/Release/llama-server.exe",
+     "<ROOT>\\ws\\b11249_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "plain",
+     "gated",
+     "ws/1b_llama.cpp/llama-server.exe",
+     "<ROOT>\\ws\\1b_llama.cpp\\llama-server.exe"
+    ],
+    [
+     "plain",
+     "gated",
+     "missing/llama-server.exe",
+     "<ROOT>\\missing\\llama-server.exe"
+    ],
+    [
+     "plain",
+     "too-new",
+     "ws/b10678_vulkan_llama.cpp/build/bin/Release/llama-server.exe",
+     "<ROOT>\\ws\\tq_0.3.0_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "plain",
+     "too-new",
+     "ws/2b_b8840_vulkan_llama.cpp/build/bin/Release/llama-server.exe",
+     "<ROOT>\\ws\\tq_0.3.0_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "plain",
+     "too-new",
+     "ws/1b_llama.cpp/llama-server.exe",
+     "<ROOT>\\ws\\1b_llama.cpp\\llama-server.exe"
+    ],
+    [
+     "plain",
+     "too-new",
+     "missing/llama-server.exe",
+     "<ROOT>\\missing\\llama-server.exe"
+    ],
+    [
+     "plain",
+     "blocked",
+     "ws/b10678_vulkan_llama.cpp/build/bin/Release/llama-server.exe",
+     null
+    ],
+    [
+     "plain",
+     "blocked",
+     "ws/2b_b8840_vulkan_llama.cpp/build/bin/Release/llama-server.exe",
+     null
+    ],
+    [
+     "plain",
+     "blocked",
+     "ws/1b_llama.cpp/llama-server.exe",
+     null
+    ],
+    [
+     "plain",
+     "blocked",
+     "missing/llama-server.exe",
+     null
+    ],
+    [
+     "floor",
+     "none",
+     "ws/b10678_vulkan_llama.cpp/build/bin/Release/llama-server.exe",
+     "<ROOT>\\ws\\tq_0.3.0_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "floor",
+     "none",
+     "ws/2b_b8840_vulkan_llama.cpp/build/bin/Release/llama-server.exe",
+     "<ROOT>\\ws\\tq_0.3.0_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "floor",
+     "none",
+     "ws/1b_llama.cpp/llama-server.exe",
+     "<ROOT>\\ws\\1b_llama.cpp\\llama-server.exe"
+    ],
+    [
+     "floor",
+     "none",
+     "missing/llama-server.exe",
+     "<ROOT>\\missing\\llama-server.exe"
+    ],
+    [
+     "floor",
+     "gated",
+     "ws/b10678_vulkan_llama.cpp/build/bin/Release/llama-server.exe",
+     "<ROOT>\\ws\\tq_0.3.0_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "floor",
+     "gated",
+     "ws/2b_b8840_vulkan_llama.cpp/build/bin/Release/llama-server.exe",
+     "<ROOT>\\ws\\tq_0.3.0_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "floor",
+     "gated",
+     "ws/1b_llama.cpp/llama-server.exe",
+     "<ROOT>\\ws\\1b_llama.cpp\\llama-server.exe"
+    ],
+    [
+     "floor",
+     "gated",
+     "missing/llama-server.exe",
+     "<ROOT>\\missing\\llama-server.exe"
+    ],
+    [
+     "floor",
+     "too-new",
+     "ws/b10678_vulkan_llama.cpp/build/bin/Release/llama-server.exe",
+     "<ROOT>\\ws\\tq_0.3.0_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "floor",
+     "too-new",
+     "ws/2b_b8840_vulkan_llama.cpp/build/bin/Release/llama-server.exe",
+     "<ROOT>\\ws\\tq_0.3.0_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "floor",
+     "too-new",
+     "ws/1b_llama.cpp/llama-server.exe",
+     "<ROOT>\\ws\\1b_llama.cpp\\llama-server.exe"
+    ],
+    [
+     "floor",
+     "too-new",
+     "missing/llama-server.exe",
+     "<ROOT>\\missing\\llama-server.exe"
+    ],
+    [
+     "floor",
+     "blocked",
+     "ws/b10678_vulkan_llama.cpp/build/bin/Release/llama-server.exe",
+     null
+    ],
+    [
+     "floor",
+     "blocked",
+     "ws/2b_b8840_vulkan_llama.cpp/build/bin/Release/llama-server.exe",
+     null
+    ],
+    [
+     "floor",
+     "blocked",
+     "ws/1b_llama.cpp/llama-server.exe",
+     null
+    ],
+    [
+     "floor",
+     "blocked",
+     "missing/llama-server.exe",
+     null
+    ]
    ]
   },
   "ternary": {
@@ -947,6 +1195,10 @@
     [
      "2b_b10743_hip_llama.cpp",
      "<ROOT>\\ws\\2b_b10743_hip_llama.cpp"
+    ],
+    [
+     "2b_b8840_vulkan_llama.cpp",
+     "<ROOT>\\ws\\2b_b8840_vulkan_llama.cpp"
     ],
     [
      "d_b9600_llama.cpp",
@@ -1050,11 +1302,11 @@
     ],
     [
      "<ROOT>\\ws\\b10678_hip_llama.cpp",
-     9
+     10
     ],
     [
      "<ROOT>\\ws\\b10000_hip_llama.cpp",
-     11
+     12
     ],
     [
      "<ROOT>\\ws\\2b_b1_vulkan_llama.cpp",
@@ -1062,7 +1314,7 @@
     ],
     [
      "<ROOT>\\ws\\zz_llama.cpp",
-     10
+     11
     ]
    ],
    "in_fork": [
@@ -1085,6 +1337,10 @@
     [
      "<ROOT>\\ws\\2b_b10743_hip_llama.cpp",
      "<ROOT>\\ws\\2b_b10743_hip_llama.cpp\\build\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\2b_b8840_vulkan_llama.cpp",
+     "<ROOT>\\ws\\2b_b8840_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
     ],
     [
      "<ROOT>\\ws\\d_b9600_llama.cpp",
@@ -1331,6 +1587,685 @@
     [
      "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp",
      "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp\\build\\bin\\llama-server.exe"
+    ]
+   ]
+  },
+  "saved": {
+   "roots": [
+    "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp",
+    "<ROOT>\\ws",
+    "<ROOT>\\ws\\1b_llama.cpp",
+    "<ROOT>\\ws\\2b_b10743_vulkan_llama.cpp",
+    "<ROOT>\\ws\\2b_b10743_hip_llama.cpp",
+    "<ROOT>\\ws\\2b_b8840_vulkan_llama.cpp",
+    "<ROOT>\\ws\\bat_llama.cpp",
+    "<ROOT>\\ws\\d_b9600_llama.cpp",
+    "<ROOT>\\ws\\elf_llama.cpp",
+    "<ROOT>\\ws\\ik_llama.cpp",
+    "<ROOT>\\ws\\0.5.0_hip_llama.cpp",
+    "<ROOT>\\ws\\b10678_vulkan_llama.cpp",
+    "<ROOT>\\ws\\b10678_hip_llama.cpp",
+    "<ROOT>\\ws\\b11249_vulkan_llama.cpp",
+    "<ROOT>\\ws\\b11249_hip_llama.cpp",
+    "<ROOT>\\ws\\llama.cpp",
+    "<ROOT>\\ws\\llama-3-8b-model",
+    "<ROOT>\\ws\\llama-b9150-bin-win-vulkan-x64",
+    "<ROOT>\\ws\\m_llama.cpp",
+    "<ROOT>\\ws\\src_llama.cpp",
+    "<ROOT>\\ws\\tq_0.3.0_vulkan_llama.cpp"
+   ],
+   "forks": [
+    [
+     "llama.cpp",
+     "<ROOT>\\ws\\llama.cpp"
+    ],
+    [
+     "llama.cpp",
+     "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp"
+    ],
+    [
+     "1b_llama.cpp",
+     "<ROOT>\\ws\\1b_llama.cpp"
+    ],
+    [
+     "2b_b10743_vulkan_llama.cpp",
+     "<ROOT>\\ws\\2b_b10743_vulkan_llama.cpp"
+    ],
+    [
+     "2b_b10743_hip_llama.cpp",
+     "<ROOT>\\ws\\2b_b10743_hip_llama.cpp"
+    ],
+    [
+     "2b_b8840_vulkan_llama.cpp",
+     "<ROOT>\\ws\\2b_b8840_vulkan_llama.cpp"
+    ],
+    [
+     "d_b9600_llama.cpp",
+     "<ROOT>\\ws\\d_b9600_llama.cpp"
+    ],
+    [
+     "ik_llama.cpp",
+     "<ROOT>\\ws\\ik_llama.cpp"
+    ],
+    [
+     "0.5.0_hip_llama.cpp",
+     "<ROOT>\\ws\\0.5.0_hip_llama.cpp"
+    ],
+    [
+     "b10678_vulkan_llama.cpp",
+     "<ROOT>\\ws\\b10678_vulkan_llama.cpp"
+    ],
+    [
+     "b10678_hip_llama.cpp",
+     "<ROOT>\\ws\\b10678_hip_llama.cpp"
+    ],
+    [
+     "b11249_vulkan_llama.cpp",
+     "<ROOT>\\ws\\b11249_vulkan_llama.cpp"
+    ],
+    [
+     "b11249_hip_llama.cpp",
+     "<ROOT>\\ws\\b11249_hip_llama.cpp"
+    ],
+    [
+     "llama-b9150-bin-win-vulkan-x64",
+     "<ROOT>\\ws\\llama-b9150-bin-win-vulkan-x64"
+    ],
+    [
+     "m_llama.cpp",
+     "<ROOT>\\ws\\m_llama.cpp"
+    ],
+    [
+     "tq_0.3.0_vulkan_llama.cpp",
+     "<ROOT>\\ws\\tq_0.3.0_vulkan_llama.cpp"
+    ]
+   ],
+   "resolve": {
+    "llama-server": "<ROOT>\\path\\llama-server.exe",
+    "llama-server.exe": "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp\\build\\bin\\llama-server.exe",
+    "2b_llama/llama-server": "<ROOT>\\ws\\2b_b10743_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe",
+    "2b_hip_llama/llama-server": "<ROOT>\\ws\\2b_b10743_hip_llama.cpp\\build\\llama-server.exe",
+    "2b_vulkan_llama/llama-server": "<ROOT>\\ws\\2b_b10743_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe",
+    "1b_llama/llama-server": "<ROOT>\\ws\\1b_llama.cpp\\llama-server.exe",
+    "ik_llama.cpp/llama-server": "<ROOT>\\ws\\ik_llama.cpp\\build\\bin\\Release\\llama-server.exe",
+    "tq_llama/llama-server": "<ROOT>\\ws\\tq_0.3.0_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe",
+    "llama/llama-server": "<ROOT>\\ws\\b11249_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe",
+    "d_llama/llama-diffusion-gemma-server": "<ROOT>\\ws\\d_b9600_llama.cpp\\build\\bin\\Release\\llama-server.exe",
+    "tools/llama-server.exe": "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\work\\run\\tools\\llama-server.exe",
+    "tools\\llama-server.exe": "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\work\\run\\tools\\llama-server.exe",
+    "custom-server": "custom-server",
+    "custom-server.exe": "custom-server.exe",
+    "nonexistent_llama/llama-server": "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp\\build\\bin\\llama-server.exe",
+    "<ROOT>/ws/1b_llama.cpp/llama-server.exe": "<ROOT>\\ws\\1b_llama.cpp\\llama-server.exe",
+    "<ROOT>/ws/nothing.exe": "<ROOT>/ws/nothing.exe",
+    "bat_llama/llama-server.bat": "<ROOT>\\ws\\bat_llama.cpp\\llama-server.bat",
+    "elf_llama/llama-server": "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp\\build\\bin\\llama-server.exe",
+    "": "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp\\build\\bin\\llama-server.exe"
+   },
+   "diffusion": [
+    [
+     "llama-diffusion-cli",
+     "diffusion-gemma",
+     "<ROOT>\\path\\llama-diffusion-cli.exe"
+    ],
+    [
+     "llama-diffusion-cli",
+     "llada",
+     "<ROOT>\\path\\llama-diffusion-cli.exe"
+    ],
+    [
+     "llama-diffusion-gemma-server",
+     "diffusion-gemma",
+     "<ROOT>\\ws\\d_b9600_llama.cpp\\build\\bin\\Release\\llama-diffusion-gemma-server.exe"
+    ],
+    [
+     "d_llama/llama-diffusion-gemma-cli",
+     null,
+     "<ROOT>\\ws\\d_b9600_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "",
+     "dream",
+     "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp\\build\\bin\\llama-server.exe"
+    ],
+    [
+     "m_llama/llama-diffusion-cli",
+     null,
+     "<ROOT>\\ws\\m_llama.cpp\\build\\bin\\Debug\\llama-server.exe"
+    ]
+   ],
+   "default_index": [
+    [
+     null,
+     0
+    ],
+    [
+     "<ROOT>\\ws\\b10678_hip_llama.cpp",
+     10
+    ],
+    [
+     "<ROOT>\\ws\\b10000_hip_llama.cpp",
+     12
+    ],
+    [
+     "<ROOT>\\ws\\2b_b1_vulkan_llama.cpp",
+     3
+    ],
+    [
+     "<ROOT>\\ws\\zz_llama.cpp",
+     11
+    ]
+   ],
+   "in_fork": [
+    [
+     "<ROOT>\\ws\\llama.cpp",
+     "<ROOT>\\ws\\llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp",
+     "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp\\build\\bin\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\1b_llama.cpp",
+     "<ROOT>\\ws\\1b_llama.cpp\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\2b_b10743_vulkan_llama.cpp",
+     "<ROOT>\\ws\\2b_b10743_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\2b_b10743_hip_llama.cpp",
+     "<ROOT>\\ws\\2b_b10743_hip_llama.cpp\\build\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\2b_b8840_vulkan_llama.cpp",
+     "<ROOT>\\ws\\2b_b8840_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\d_b9600_llama.cpp",
+     "<ROOT>\\ws\\d_b9600_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\ik_llama.cpp",
+     "<ROOT>\\ws\\ik_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\0.5.0_hip_llama.cpp",
+     "<ROOT>\\ws\\0.5.0_hip_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\b10678_vulkan_llama.cpp",
+     "<ROOT>\\ws\\b10678_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\b10678_hip_llama.cpp",
+     "<ROOT>\\ws\\b10678_hip_llama.cpp\\build\\bin\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\b11249_vulkan_llama.cpp",
+     "<ROOT>\\ws\\b11249_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\b11249_hip_llama.cpp",
+     "<ROOT>\\ws\\b11249_hip_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\llama-b9150-bin-win-vulkan-x64",
+     "<ROOT>\\ws\\llama-b9150-bin-win-vulkan-x64\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\m_llama.cpp",
+     "<ROOT>\\ws\\m_llama.cpp\\build\\bin\\Debug\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\tq_0.3.0_vulkan_llama.cpp",
+     "<ROOT>\\ws\\tq_0.3.0_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ]
+   ]
+  },
+  "saved-fork": {
+   "roots": [
+    "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp",
+    "<ROOT>\\ws\\b11249_vulkan_llama.cpp",
+    "<ROOT>\\ws",
+    "<ROOT>\\ws\\1b_llama.cpp",
+    "<ROOT>\\ws\\2b_b10743_vulkan_llama.cpp",
+    "<ROOT>\\ws\\2b_b10743_hip_llama.cpp",
+    "<ROOT>\\ws\\2b_b8840_vulkan_llama.cpp",
+    "<ROOT>\\ws\\bat_llama.cpp",
+    "<ROOT>\\ws\\d_b9600_llama.cpp",
+    "<ROOT>\\ws\\elf_llama.cpp",
+    "<ROOT>\\ws\\ik_llama.cpp",
+    "<ROOT>\\ws\\0.5.0_hip_llama.cpp",
+    "<ROOT>\\ws\\b10678_vulkan_llama.cpp",
+    "<ROOT>\\ws\\b10678_hip_llama.cpp",
+    "<ROOT>\\ws\\b11249_hip_llama.cpp",
+    "<ROOT>\\ws\\llama.cpp",
+    "<ROOT>\\ws\\llama-3-8b-model",
+    "<ROOT>\\ws\\llama-b9150-bin-win-vulkan-x64",
+    "<ROOT>\\ws\\m_llama.cpp",
+    "<ROOT>\\ws\\src_llama.cpp",
+    "<ROOT>\\ws\\tq_0.3.0_vulkan_llama.cpp"
+   ],
+   "forks": [
+    [
+     "llama.cpp",
+     "<ROOT>\\ws\\llama.cpp"
+    ],
+    [
+     "llama.cpp",
+     "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp"
+    ],
+    [
+     "1b_llama.cpp",
+     "<ROOT>\\ws\\1b_llama.cpp"
+    ],
+    [
+     "2b_b10743_vulkan_llama.cpp",
+     "<ROOT>\\ws\\2b_b10743_vulkan_llama.cpp"
+    ],
+    [
+     "2b_b10743_hip_llama.cpp",
+     "<ROOT>\\ws\\2b_b10743_hip_llama.cpp"
+    ],
+    [
+     "2b_b8840_vulkan_llama.cpp",
+     "<ROOT>\\ws\\2b_b8840_vulkan_llama.cpp"
+    ],
+    [
+     "d_b9600_llama.cpp",
+     "<ROOT>\\ws\\d_b9600_llama.cpp"
+    ],
+    [
+     "ik_llama.cpp",
+     "<ROOT>\\ws\\ik_llama.cpp"
+    ],
+    [
+     "0.5.0_hip_llama.cpp",
+     "<ROOT>\\ws\\0.5.0_hip_llama.cpp"
+    ],
+    [
+     "b10678_vulkan_llama.cpp",
+     "<ROOT>\\ws\\b10678_vulkan_llama.cpp"
+    ],
+    [
+     "b10678_hip_llama.cpp",
+     "<ROOT>\\ws\\b10678_hip_llama.cpp"
+    ],
+    [
+     "b11249_vulkan_llama.cpp",
+     "<ROOT>\\ws\\b11249_vulkan_llama.cpp"
+    ],
+    [
+     "b11249_hip_llama.cpp",
+     "<ROOT>\\ws\\b11249_hip_llama.cpp"
+    ],
+    [
+     "llama-b9150-bin-win-vulkan-x64",
+     "<ROOT>\\ws\\llama-b9150-bin-win-vulkan-x64"
+    ],
+    [
+     "m_llama.cpp",
+     "<ROOT>\\ws\\m_llama.cpp"
+    ],
+    [
+     "tq_0.3.0_vulkan_llama.cpp",
+     "<ROOT>\\ws\\tq_0.3.0_vulkan_llama.cpp"
+    ]
+   ],
+   "resolve": {
+    "llama-server": "<ROOT>\\path\\llama-server.exe",
+    "llama-server.exe": "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp\\build\\bin\\llama-server.exe",
+    "2b_llama/llama-server": "<ROOT>\\ws\\2b_b10743_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe",
+    "2b_hip_llama/llama-server": "<ROOT>\\ws\\2b_b10743_hip_llama.cpp\\build\\llama-server.exe",
+    "2b_vulkan_llama/llama-server": "<ROOT>\\ws\\2b_b10743_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe",
+    "1b_llama/llama-server": "<ROOT>\\ws\\1b_llama.cpp\\llama-server.exe",
+    "ik_llama.cpp/llama-server": "<ROOT>\\ws\\ik_llama.cpp\\build\\bin\\Release\\llama-server.exe",
+    "tq_llama/llama-server": "<ROOT>\\ws\\tq_0.3.0_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe",
+    "llama/llama-server": "<ROOT>\\ws\\b11249_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe",
+    "d_llama/llama-diffusion-gemma-server": "<ROOT>\\ws\\d_b9600_llama.cpp\\build\\bin\\Release\\llama-server.exe",
+    "tools/llama-server.exe": "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\work\\run\\tools\\llama-server.exe",
+    "tools\\llama-server.exe": "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\work\\run\\tools\\llama-server.exe",
+    "custom-server": "custom-server",
+    "custom-server.exe": "custom-server.exe",
+    "nonexistent_llama/llama-server": "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp\\build\\bin\\llama-server.exe",
+    "<ROOT>/ws/1b_llama.cpp/llama-server.exe": "<ROOT>\\ws\\1b_llama.cpp\\llama-server.exe",
+    "<ROOT>/ws/nothing.exe": "<ROOT>/ws/nothing.exe",
+    "bat_llama/llama-server.bat": "<ROOT>\\ws\\bat_llama.cpp\\llama-server.bat",
+    "elf_llama/llama-server": "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp\\build\\bin\\llama-server.exe",
+    "": "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp\\build\\bin\\llama-server.exe"
+   },
+   "diffusion": [
+    [
+     "llama-diffusion-cli",
+     "diffusion-gemma",
+     "<ROOT>\\path\\llama-diffusion-cli.exe"
+    ],
+    [
+     "llama-diffusion-cli",
+     "llada",
+     "<ROOT>\\path\\llama-diffusion-cli.exe"
+    ],
+    [
+     "llama-diffusion-gemma-server",
+     "diffusion-gemma",
+     "<ROOT>\\ws\\d_b9600_llama.cpp\\build\\bin\\Release\\llama-diffusion-gemma-server.exe"
+    ],
+    [
+     "d_llama/llama-diffusion-gemma-cli",
+     null,
+     "<ROOT>\\ws\\d_b9600_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "",
+     "dream",
+     "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp\\build\\bin\\llama-server.exe"
+    ],
+    [
+     "m_llama/llama-diffusion-cli",
+     null,
+     "<ROOT>\\ws\\m_llama.cpp\\build\\bin\\Debug\\llama-server.exe"
+    ]
+   ],
+   "default_index": [
+    [
+     null,
+     0
+    ],
+    [
+     "<ROOT>\\ws\\b10678_hip_llama.cpp",
+     10
+    ],
+    [
+     "<ROOT>\\ws\\b10000_hip_llama.cpp",
+     12
+    ],
+    [
+     "<ROOT>\\ws\\2b_b1_vulkan_llama.cpp",
+     3
+    ],
+    [
+     "<ROOT>\\ws\\zz_llama.cpp",
+     11
+    ]
+   ],
+   "in_fork": [
+    [
+     "<ROOT>\\ws\\llama.cpp",
+     "<ROOT>\\ws\\llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp",
+     "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp\\build\\bin\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\1b_llama.cpp",
+     "<ROOT>\\ws\\1b_llama.cpp\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\2b_b10743_vulkan_llama.cpp",
+     "<ROOT>\\ws\\2b_b10743_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\2b_b10743_hip_llama.cpp",
+     "<ROOT>\\ws\\2b_b10743_hip_llama.cpp\\build\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\2b_b8840_vulkan_llama.cpp",
+     "<ROOT>\\ws\\2b_b8840_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\d_b9600_llama.cpp",
+     "<ROOT>\\ws\\d_b9600_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\ik_llama.cpp",
+     "<ROOT>\\ws\\ik_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\0.5.0_hip_llama.cpp",
+     "<ROOT>\\ws\\0.5.0_hip_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\b10678_vulkan_llama.cpp",
+     "<ROOT>\\ws\\b10678_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\b10678_hip_llama.cpp",
+     "<ROOT>\\ws\\b10678_hip_llama.cpp\\build\\bin\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\b11249_vulkan_llama.cpp",
+     "<ROOT>\\ws\\b11249_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\b11249_hip_llama.cpp",
+     "<ROOT>\\ws\\b11249_hip_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\llama-b9150-bin-win-vulkan-x64",
+     "<ROOT>\\ws\\llama-b9150-bin-win-vulkan-x64\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\m_llama.cpp",
+     "<ROOT>\\ws\\m_llama.cpp\\build\\bin\\Debug\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\tq_0.3.0_vulkan_llama.cpp",
+     "<ROOT>\\ws\\tq_0.3.0_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ]
+   ]
+  },
+  "saved-env": {
+   "roots": [
+    "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp"
+   ],
+   "forks": [
+    [
+     "llama.cpp",
+     "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp"
+    ],
+    [
+     "llama.cpp",
+     "<ROOT>\\ws\\llama.cpp"
+    ],
+    [
+     "1b_llama.cpp",
+     "<ROOT>\\ws\\1b_llama.cpp"
+    ],
+    [
+     "2b_b10743_vulkan_llama.cpp",
+     "<ROOT>\\ws\\2b_b10743_vulkan_llama.cpp"
+    ],
+    [
+     "2b_b10743_hip_llama.cpp",
+     "<ROOT>\\ws\\2b_b10743_hip_llama.cpp"
+    ],
+    [
+     "2b_b8840_vulkan_llama.cpp",
+     "<ROOT>\\ws\\2b_b8840_vulkan_llama.cpp"
+    ],
+    [
+     "d_b9600_llama.cpp",
+     "<ROOT>\\ws\\d_b9600_llama.cpp"
+    ],
+    [
+     "ik_llama.cpp",
+     "<ROOT>\\ws\\ik_llama.cpp"
+    ],
+    [
+     "0.5.0_hip_llama.cpp",
+     "<ROOT>\\ws\\0.5.0_hip_llama.cpp"
+    ],
+    [
+     "b10678_vulkan_llama.cpp",
+     "<ROOT>\\ws\\b10678_vulkan_llama.cpp"
+    ],
+    [
+     "b10678_hip_llama.cpp",
+     "<ROOT>\\ws\\b10678_hip_llama.cpp"
+    ],
+    [
+     "b11249_vulkan_llama.cpp",
+     "<ROOT>\\ws\\b11249_vulkan_llama.cpp"
+    ],
+    [
+     "b11249_hip_llama.cpp",
+     "<ROOT>\\ws\\b11249_hip_llama.cpp"
+    ],
+    [
+     "llama-b9150-bin-win-vulkan-x64",
+     "<ROOT>\\ws\\llama-b9150-bin-win-vulkan-x64"
+    ],
+    [
+     "m_llama.cpp",
+     "<ROOT>\\ws\\m_llama.cpp"
+    ],
+    [
+     "tq_0.3.0_vulkan_llama.cpp",
+     "<ROOT>\\ws\\tq_0.3.0_vulkan_llama.cpp"
+    ]
+   ],
+   "resolve": {
+    "llama-server": "<ROOT>\\path\\llama-server.exe",
+    "llama-server.exe": "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp\\build\\bin\\llama-server.exe",
+    "2b_llama/llama-server": "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp\\build\\bin\\llama-server.exe",
+    "2b_hip_llama/llama-server": "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp\\build\\bin\\llama-server.exe",
+    "2b_vulkan_llama/llama-server": "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp\\build\\bin\\llama-server.exe",
+    "1b_llama/llama-server": "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp\\build\\bin\\llama-server.exe",
+    "ik_llama.cpp/llama-server": "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp\\build\\bin\\llama-server.exe",
+    "tq_llama/llama-server": "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp\\build\\bin\\llama-server.exe",
+    "llama/llama-server": "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp\\build\\bin\\llama-server.exe",
+    "d_llama/llama-diffusion-gemma-server": "d_llama/llama-diffusion-gemma-server",
+    "tools/llama-server.exe": "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\work\\run\\tools\\llama-server.exe",
+    "tools\\llama-server.exe": "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\work\\run\\tools\\llama-server.exe",
+    "custom-server": "custom-server",
+    "custom-server.exe": "custom-server.exe",
+    "nonexistent_llama/llama-server": "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp\\build\\bin\\llama-server.exe",
+    "<ROOT>/ws/1b_llama.cpp/llama-server.exe": "<ROOT>\\ws\\1b_llama.cpp\\llama-server.exe",
+    "<ROOT>/ws/nothing.exe": "<ROOT>/ws/nothing.exe",
+    "bat_llama/llama-server.bat": "bat_llama/llama-server.bat",
+    "elf_llama/llama-server": "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp\\build\\bin\\llama-server.exe",
+    "": "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp\\build\\bin\\llama-server.exe"
+   },
+   "diffusion": [
+    [
+     "llama-diffusion-cli",
+     "diffusion-gemma",
+     "<ROOT>\\path\\llama-diffusion-cli.exe"
+    ],
+    [
+     "llama-diffusion-cli",
+     "llada",
+     "<ROOT>\\path\\llama-diffusion-cli.exe"
+    ],
+    [
+     "llama-diffusion-gemma-server",
+     "diffusion-gemma",
+     "<ROOT>\\path\\llama-diffusion-cli.exe"
+    ],
+    [
+     "d_llama/llama-diffusion-gemma-cli",
+     null,
+     "<ROOT>\\path\\llama-diffusion-cli.exe"
+    ],
+    [
+     "",
+     "dream",
+     "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp\\build\\bin\\llama-server.exe"
+    ],
+    [
+     "m_llama/llama-diffusion-cli",
+     null,
+     "<ROOT>\\path\\llama-diffusion-cli.exe"
+    ]
+   ],
+   "default_index": [
+    [
+     null,
+     0
+    ],
+    [
+     "<ROOT>\\ws\\b10678_hip_llama.cpp",
+     10
+    ],
+    [
+     "<ROOT>\\ws\\b10000_hip_llama.cpp",
+     12
+    ],
+    [
+     "<ROOT>\\ws\\2b_b1_vulkan_llama.cpp",
+     3
+    ],
+    [
+     "<ROOT>\\ws\\zz_llama.cpp",
+     11
+    ]
+   ],
+   "in_fork": [
+    [
+     "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp",
+     "<ROOT>\\d1\\d2\\d3\\d4\\d5\\d6\\d7\\llama.cpp\\build\\bin\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\llama.cpp",
+     "<ROOT>\\ws\\llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\1b_llama.cpp",
+     "<ROOT>\\ws\\1b_llama.cpp\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\2b_b10743_vulkan_llama.cpp",
+     "<ROOT>\\ws\\2b_b10743_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\2b_b10743_hip_llama.cpp",
+     "<ROOT>\\ws\\2b_b10743_hip_llama.cpp\\build\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\2b_b8840_vulkan_llama.cpp",
+     "<ROOT>\\ws\\2b_b8840_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\d_b9600_llama.cpp",
+     "<ROOT>\\ws\\d_b9600_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\ik_llama.cpp",
+     "<ROOT>\\ws\\ik_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\0.5.0_hip_llama.cpp",
+     "<ROOT>\\ws\\0.5.0_hip_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\b10678_vulkan_llama.cpp",
+     "<ROOT>\\ws\\b10678_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\b10678_hip_llama.cpp",
+     "<ROOT>\\ws\\b10678_hip_llama.cpp\\build\\bin\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\b11249_vulkan_llama.cpp",
+     "<ROOT>\\ws\\b11249_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\b11249_hip_llama.cpp",
+     "<ROOT>\\ws\\b11249_hip_llama.cpp\\build\\bin\\Release\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\llama-b9150-bin-win-vulkan-x64",
+     "<ROOT>\\ws\\llama-b9150-bin-win-vulkan-x64\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\m_llama.cpp",
+     "<ROOT>\\ws\\m_llama.cpp\\build\\bin\\Debug\\llama-server.exe"
+    ],
+    [
+     "<ROOT>\\ws\\tq_0.3.0_vulkan_llama.cpp",
+     "<ROOT>\\ws\\tq_0.3.0_vulkan_llama.cpp\\build\\bin\\Release\\llama-server.exe"
     ]
    ]
   }

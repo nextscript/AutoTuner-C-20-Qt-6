@@ -916,7 +916,7 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     // in F16 even with quantized -ctk/-ctv. qwen4exp is excluded: the native
     // port keeps its own measured Qwen4 planning unchanged.
     const bool embeddedMtpActive =
-        draftModel == nullptr && model.hasEmbeddedMtp() && !qwen4expMtpDraftUnusable(model) && !isQwen4exp;
+        draftModel == nullptr && model.hasEmbeddedMtp() && !embeddedMtpDraftUnusable(model) && !isQwen4exp;
     const auto [mtpKMb, mtpVMb] =
         embeddedMtpActive ? embeddedMtpKvPartsMb(model, baseKMb, baseVMb) : std::pair<double, double>{0.0, 0.0};
     const double fK = kvQuantFactor(cacheK);
@@ -1570,6 +1570,7 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     cfg.estimatedModelRamGb = modelRam;
     cfg.mappedModelRamGb = mappedModelRamGb;
     cfg.mappedModelResidentGb = mappedModelResidentGb;
+    cfg.pleResidentEligible = isQwen4exp && readLazyTableGb > 0;
     cfg.estimatedKvGb = estimatedKvGb;
     cfg.fullOffload = fullOff;
     cfg.unifiedMemory = unifiedMemory;

@@ -83,7 +83,7 @@ void MainWindow::applyThemeDefinition(const themes::ThemeDefinition &theme)
     for (QSplitter *s : m_splitters)
         splitterSizes.append({s, s->sizes()});
     m_theme->applyDefinition(app, theme, m_fontSize);
-    applyMonoFont(m_configPreview);
+    m_configPreview->refreshTheme();
     applyMonoFont(m_logPanel);
     for (QWidget *view : {static_cast<QWidget *>(m_modelList), static_cast<QWidget *>(m_modelTree)})
         if (auto *area = qobject_cast<QAbstractScrollArea *>(view))

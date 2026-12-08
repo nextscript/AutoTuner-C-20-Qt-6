@@ -127,6 +127,14 @@ QString asciiSafe(const QString &value)
         case 0x1F9E0: out += QStringLiteral("[T]"); continue;
         case 0x1F6E0: out += QStringLiteral("[U]"); continue;
         case 0x2550: out += QLatin1Char('='); continue;
+        case 0x2248: out += QLatin1Char('~'); continue;          // ≈
+        case 0x2264: out += QStringLiteral("<="); continue;      // ≤
+        case 0x2265: out += QStringLiteral(">="); continue;      // ≥
+        case 0x00D7: out += QLatin1Char('x'); continue;          // ×
+        case 0x2713: out += QStringLiteral("OK"); continue;      // ✓
+        case 0x2717: out += QLatin1Char('X'); continue;          // ✗
+        case 0x2139: out += QStringLiteral("INFO:"); continue;   // ℹ
+        case 0x1F4A1: out += QStringLiteral("TIP:"); continue;   // 💡
         default: break;
         }
         if (cp < 0x80) {

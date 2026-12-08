@@ -12,6 +12,7 @@
 #include "tuning/MoeDiskCache.h"
 #include "tuning/TunedConfig.h"
 
+#include <cmath>
 #include <QTest>
 
 using namespace autotuner;
@@ -359,6 +360,109 @@ private slots:
         TunedConfig pinned = c;
         pinned.loadMode = QStringLiteral("none");
         QVERIFY(!moeDirectIoNote(pinned, 16.0, 13030));
+    }
+
+    // 5.7.5: PR #33612 note - b13042+ pins mmap'd host experts on Windows CUDA with -lm auto.
+    void hostPinNote()
+    {
+        TunedConfig c = moeConfig();
+        c.moeDeviceCacheMib = 4096;
+        c.noMmap = false;
+        c.mlock = false;
+        c.loadMode = QStringLiteral("auto");
+        c.ngl = 999;
+        hardware::SystemInfo sys;
+        sys.osName = QStringLiteral("Windows");
+        sys.totalRamGb = 64.0;
+        hardware::GpuInfo gpu;
+        gpu.runtimeBackend = QStringLiteral("CUDA");
+        sys.gpus << gpu;
+        const auto note = moeHostPinNote(c, sys, 13042);
+        QVERIFY(note.has_value());
+        QVERIFY(note->startsWith(QLatin1String("[MoE Cache] b13042+ (PR #33612)")));
+        QVERIFY(note->contains(QLatin1String("up to ~28.0 GiB"))); // 64 / 2 - 4
+        QVERIFY(!moeHostPinNote(c, sys, 13041));
+        QVERIFY(!moeHostPinNote(c, sys, std::nullopt));
+        hardware::SystemInfo linuxSys = sys;
+        linuxSys.osName = QStringLiteral("Linux");
+        QVERIFY(!moeHostPinNote(c, linuxSys, 13044));
+        hardware::SystemInfo vulkan = sys;
+        vulkan.gpus[0].runtimeBackend = QStringLiteral("vulkan");
+        QVERIFY(!moeHostPinNote(c, vulkan, 13044));
+        TunedConfig noDevice = c;
+        noDevice.moeDeviceCacheMib = 0;
+        QVERIFY(!moeHostPinNote(noDevice, sys, 13044));
+        TunedConfig mmapMode = c;
+        mmapMode.loadMode = QStringLiteral("mmap");
+        QVERIFY(!moeHostPinNote(mmapMode, sys, 13044));
+        TunedConfig cpuOnly = c;
+        cpuOnly.ngl = 0;
+        QVERIFY(!moeHostPinNote(cpuOnly, sys, 13044));
+    }
+
+    // 5.7.5 resident PLE table: only with enough free RAM, b12977+, not on HIP, load mode auto.
+    void residentPle()
+    {
+        TunedConfig base = moeConfig();
+        base.pleResidentEligible = true;
+        base.mappedModelRamGb = 10.7;
+        base.mappedModelResidentGb = 0.5;
+        base.estimatedModelRamGb = 9.0;
+        base.estimatedModelVramGb = 10.1;
+        base.moeDeviceCacheMib = 7168;
+        base.moeHostCacheMib = 0;
+        base.diskMoeCacheEnabled = false;
+        base.promptCacheRamGb = 8.0;
+        base.runtimeRamOverheadGb = 5.7;
+        base.visionRamGb = 0.0;
+        base.kvRamGb = 0.0;
+        base.recurrentStateRamGb = 0.0;
+        base.unifiedMemory = false;
+        base.mlock = false;
+        base.noMmap = false;
+        base.adaptiveMemory = false;
+        base.loadMode = QStringLiteral("auto");
+        hardware::SystemInfo sys;
+        sys.osName = QStringLiteral("Windows");
+        sys.totalRamGb = 64.0;
+        sys.freeRamGb = 53.0;
+        hardware::GpuInfo gpu;
+        gpu.runtimeBackend = QStringLiteral("cuda");
+        sys.gpus << gpu;
+
+        TunedConfig c = base;
+        const auto note = planResidentPle(c, sys, 13011);
+        QVERIFY(note.has_value());
+        QVERIFY(note->startsWith(QLatin1String("[PLE] Per-layer embedding table (10.7 GiB)")));
+        QVERIFY(c.pleResidentInRam);
+        QCOMPARE(c.loadMode, QStringLiteral("none"));
+        QVERIFY(c.noMmap);
+        QCOMPARE(c.mappedModelRamGb, 0.0);
+        QCOMPARE(c.mappedModelResidentGb, 0.0);
+        QVERIFY(std::abs(c.estimatedModelRamGb - 19.7) < 1e-9);
+        QVERIFY(!planResidentPle(c, sys, 13011)); // idempotent
+        QVERIFY(c.pleResidentInRam);
+
+        auto rejected = [&](auto change, int build = 13011, double freeGb = 53.0) {
+            TunedConfig x = base;
+            hardware::SystemInfo s = sys;
+            s.freeRamGb = freeGb;
+            change(x, s);
+            const QString modeBefore = x.loadMode;
+            const bool none = !planResidentPle(x, s, build).has_value();
+            return none && !x.pleResidentInRam && x.loadMode == modeBefore && x.mappedModelRamGb == 10.7;
+        };
+        auto nothing = [](TunedConfig &, hardware::SystemInfo &) {};
+        QVERIFY(rejected(nothing, 12976));                      // older build
+        QVERIFY(rejected(nothing, 13011, 48.0));                // 9+10.1+10.7+8+5.7+6.4 = 49.9 > 48 - 2
+        QVERIFY(!rejected(nothing, 13011, 52.0));               // fits with the 2 GiB cushion
+        QVERIFY(rejected([](TunedConfig &x, hardware::SystemInfo &) { x.pleResidentEligible = false; }));
+        QVERIFY(rejected([](TunedConfig &x, hardware::SystemInfo &) { x.loadMode = QStringLiteral("mmap"); }));
+        QVERIFY(rejected([](TunedConfig &x, hardware::SystemInfo &) { x.unifiedMemory = true; }));
+        QVERIFY(rejected([](TunedConfig &x, hardware::SystemInfo &) { x.moeHostCacheMib = 4096; }));
+        QVERIFY(rejected([](TunedConfig &, hardware::SystemInfo &s) { s.gpus[0].runtimeBackend = QStringLiteral("HIP"); }));
+        TunedConfig unknown = base;
+        QVERIFY(!planResidentPle(unknown, sys, std::nullopt));  // unknown build
     }
 
     void launchRevalidation()

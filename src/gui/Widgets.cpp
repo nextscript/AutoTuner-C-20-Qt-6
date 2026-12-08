@@ -5,17 +5,24 @@
 #include "tuning/ModelOverrides.h"
 
 #include <QApplication>
+#include <QDoubleSpinBox>
+#include <QEvent>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
+#include <QPushButton>
 #include <QResizeEvent>
+#include <QSlider>
+#include <QSpinBox>
 #include <QToolTip>
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
 
 namespace autotuner::gui {
 
@@ -602,6 +609,311 @@ void ResponsiveSystemBar::resizeEvent(QResizeEvent *event)
 {
     reflow(columnsForWidth(event->size().width()));
     QWidget::resizeEvent(event);
+}
+
+// ---------------------------------------------------------------------------
+// SliderSpinRow
+
+SliderSpinRow::SliderSpinRow(QAbstractSpinBox *spin, const Options &options, QWidget *parent)
+    : QWidget(parent), m_spin(spin)
+{
+    init(options);
+}
+
+SliderSpinRow::SliderSpinRow(QAbstractSpinBox *spin, int spinWidth, QWidget *parent) : QWidget(parent), m_spin(spin)
+{
+    Options options;
+    options.spinWidth = spinWidth;
+    init(options);
+}
+
+void SliderSpinRow::init(const Options &o)
+{
+    setProperty("transparentBg", true);
+    m_isDouble = qobject_cast<QDoubleSpinBox *>(m_spin) != nullptr;
+    m_hasSteps = !o.steps.isEmpty();
+    m_baseSteps = o.steps;
+    m_specialValue = o.specialValue;
+    m_specialAtEnd = o.specialAtEnd && o.specialValue.has_value();
+    m_stepAlign = std::max(1, o.stepAlign);
+    if (o.defaultRestore)
+        m_lastFinite = *o.defaultRestore;
+    else if (m_isDouble || !m_hasSteps)
+        m_lastFinite = 1.0;
+    else
+        m_lastFinite = double(o.steps.at(std::min<qsizetype>(3, o.steps.size() - 1)));
+
+    auto *outer = new QHBoxLayout(this);
+    outer->setContentsMargins(0, 0, 0, 0);
+    outer->setSpacing(6);
+
+    m_slider = new QSlider(Qt::Horizontal);
+    m_slider->setFocusPolicy(Qt::NoFocus);
+    m_slider->setMinimumWidth(90);
+    m_slider->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    outer->addWidget(m_slider, 1);
+
+    if (o.spinWidth > 0) {
+        m_spin->setMinimumWidth(o.spinWidth);
+        m_spin->setMaximumWidth(std::max(o.spinWidth + 36, 155));
+    }
+    outer->addWidget(m_spin, 0);
+
+    if (o.specialValue && !o.specialLabel.isEmpty()) {
+        auto *btn = new QPushButton(o.specialLabel);
+        btn->setCheckable(true);
+        btn->setProperty("themeRole", QStringLiteral("infToggle"));
+        btn->setCursor(Qt::PointingHandCursor);
+        btn->setMinimumWidth(o.specialLabel.size() <= 2 ? 30 : 46);
+        if (!o.specialTooltip.isEmpty())
+            btn->setToolTip(o.specialTooltip);
+        connect(btn, &QPushButton::toggled, this, &SliderSpinRow::onSpecialToggled);
+        outer->addWidget(btn, 0);
+        m_specialBtn = btn;
+    }
+
+    connect(m_slider, &QSlider::valueChanged, this, &SliderSpinRow::onSliderChanged);
+    if (auto *ds = qobject_cast<QDoubleSpinBox *>(m_spin))
+        connect(ds, &QDoubleSpinBox::valueChanged, this, [this] {
+            if (!m_syncing)
+                syncFromSpin();
+        });
+    else if (auto *is = qobject_cast<QSpinBox *>(m_spin))
+        connect(is, &QSpinBox::valueChanged, this, [this] {
+            if (!m_syncing)
+                syncFromSpin();
+        });
+    m_spin->installEventFilter(this);
+
+    refreshRange();
+    syncFromSpin();
+    syncEnabledFromSpin();
+}
+
+bool SliderSpinRow::isDragging() const
+{
+    return m_slider->isSliderDown();
+}
+
+void SliderSpinRow::setRowToolTip(const QString &tip)
+{
+    setToolTip(tip);
+    m_slider->setToolTip(tip);
+    m_spin->setToolTip(tip);
+    if (m_specialBtn && m_specialBtn->toolTip().isEmpty())
+        m_specialBtn->setToolTip(tip);
+}
+
+bool SliderSpinRow::eventFilter(QObject *obj, QEvent *event)
+{
+    if (obj == m_spin && event->type() == QEvent::EnabledChange)
+        syncEnabledFromSpin();
+    return QWidget::eventFilter(obj, event);
+}
+
+void SliderSpinRow::syncEnabledFromSpin()
+{
+    const bool on = m_spin->isEnabled();
+    m_slider->setEnabled(on);
+    if (m_specialBtn)
+        m_specialBtn->setEnabled(on);
+}
+
+void SliderSpinRow::bounds(double &lo, double &hi, double &step) const
+{
+    if (const auto *ds = qobject_cast<QDoubleSpinBox *>(m_spin)) {
+        lo = ds->minimum();
+        hi = ds->maximum();
+        step = std::max(1e-6, ds->singleStep());
+    } else if (const auto *is = qobject_cast<QSpinBox *>(m_spin)) {
+        lo = is->minimum();
+        hi = is->maximum();
+        step = std::max(1, is->singleStep());
+    } else {
+        lo = 0.0;
+        hi = 100.0;
+        step = 1.0;
+    }
+}
+
+double SliderSpinRow::spinValue() const
+{
+    if (const auto *ds = qobject_cast<QDoubleSpinBox *>(m_spin))
+        return ds->value();
+    if (const auto *is = qobject_cast<QSpinBox *>(m_spin))
+        return is->value();
+    return 0.0;
+}
+
+void SliderSpinRow::setSpinValue(double value)
+{
+    if (auto *ds = qobject_cast<QDoubleSpinBox *>(m_spin))
+        ds->setValue(value);
+    else if (auto *is = qobject_cast<QSpinBox *>(m_spin))
+        is->setValue(int(std::lround(value)));
+}
+
+bool SliderSpinRow::isSpecial(double value) const
+{
+    return m_specialValue && std::abs(value - *m_specialValue) < 1e-6;
+}
+
+void SliderSpinRow::refreshRange()
+{
+    double lo, hi, step;
+    bounds(lo, hi, step);
+    m_seenLo = lo;
+    m_seenHi = hi;
+    m_seenStep = step;
+    m_syncing = true;
+    if (m_hasSteps) {
+        const int loI = int(std::lround(lo)), hiI = int(std::lround(hi));
+        const std::optional<int> spec = m_specialValue ? std::optional<int>(int(std::lround(*m_specialValue))) : std::nullopt;
+        QList<int> ticks;
+        for (const int t : m_baseSteps)
+            if (t >= loI && t <= hiI && (!spec || t != *spec) && !ticks.contains(t))
+                ticks << t;
+        std::sort(ticks.begin(), ticks.end());
+        if ((!spec || hiI != *spec) && (ticks.isEmpty() || ticks.last() < hiI)) {
+            const int alignedHi = m_stepAlign > 1 ? (hiI / m_stepAlign) * m_stepAlign : hiI;
+            if (alignedHi >= loI && (ticks.isEmpty() || alignedHi > ticks.last()))
+                ticks << alignedHi;
+        }
+        if (ticks.isEmpty())
+            ticks << std::max(loI, 0);
+        if (spec) {
+            if (m_specialAtEnd)
+                ticks << *spec;
+            else
+                ticks.prepend(*spec);
+        }
+        m_activeSteps = ticks;
+        m_slider->setRange(0, std::max(0, int(ticks.size()) - 1));
+        m_slider->setSingleStep(1);
+        m_slider->setPageStep(std::max(1, int(ticks.size()) / 5));
+    } else if (m_isDouble) {
+        const int count = std::clamp(int(std::lround((hi - lo) / step)), 1, 1000);
+        m_sliderMaxLinear = count;
+        m_slider->setRange(0, count);
+        m_slider->setSingleStep(1);
+        m_slider->setPageStep(std::max(1, count / 10));
+    } else {
+        const int loI = int(std::lround(lo)), hiI = int(std::lround(hi));
+        const long long span = std::max<long long>(1, (long long)hiI - loI);
+        if (span <= 1000) {
+            m_sliderMaxLinear = int(span);
+            m_slider->setRange(loI, hiI);
+            m_slider->setSingleStep(std::max(1, int(std::lround(step))));
+            m_slider->setPageStep(std::max(1, int(span) / 10));
+        } else {
+            m_sliderMaxLinear = 1000;
+            m_slider->setRange(0, 1000);
+            m_slider->setSingleStep(1);
+            m_slider->setPageStep(50);
+        }
+    }
+    m_syncing = false;
+}
+
+void SliderSpinRow::syncFromSpin()
+{
+    double lo, hi, step;
+    bounds(lo, hi, step);
+    if (lo != m_seenLo || hi != m_seenHi || step != m_seenStep)
+        refreshRange();
+    const double val = spinValue();
+    const bool special = isSpecial(val);
+    if (!special)
+        m_lastFinite = val;
+    m_syncing = true;
+    if (m_specialBtn)
+        m_specialBtn->setChecked(special);
+    if (m_hasSteps && !m_activeSteps.isEmpty()) {
+        int idx = 0;
+        if (special) {
+            idx = m_specialAtEnd ? int(m_activeSteps.size()) - 1 : 0;
+        } else {
+            const std::optional<int> spec =
+                m_specialValue ? std::optional<int>(int(std::lround(*m_specialValue))) : std::nullopt;
+            double best = std::numeric_limits<double>::infinity();
+            for (int i = 0; i < m_activeSteps.size(); ++i) {
+                if (spec && m_activeSteps.at(i) == *spec)
+                    continue;
+                const double d = std::abs(m_activeSteps.at(i) - val);
+                if (d < best) {
+                    best = d;
+                    idx = i;
+                }
+            }
+        }
+        m_slider->setValue(idx);
+    } else if (m_isDouble) {
+        const double span = std::max(1e-9, hi - lo);
+        const int pos = int(std::lround(((val - lo) / span) * m_sliderMaxLinear));
+        m_slider->setValue(std::clamp(pos, 0, m_sliderMaxLinear));
+    } else {
+        const int loI = int(std::lround(lo)), hiI = int(std::lround(hi));
+        const long long span = std::max<long long>(1, (long long)hiI - loI);
+        if (span <= 1000)
+            m_slider->setValue(std::clamp(int(std::lround(val)), loI, hiI));
+        else
+            m_slider->setValue(std::clamp(int(std::lround(((val - loI) / double(span)) * 1000.0)), 0, 1000));
+    }
+    m_syncing = false;
+}
+
+void SliderSpinRow::onSliderChanged(int pos)
+{
+    if (m_syncing)
+        return;
+    double lo, hi, step;
+    bounds(lo, hi, step);
+    double target = 0.0;
+    if (m_hasSteps && !m_activeSteps.isEmpty()) {
+        target = m_activeSteps.at(std::clamp(pos, 0, int(m_activeSteps.size()) - 1));
+    } else if (m_isDouble) {
+        const double raw = lo + (double(pos) / std::max(1, m_sliderMaxLinear)) * (hi - lo);
+        target = std::round(std::round(raw / step) * step * 10000.0) / 10000.0;
+        target = std::clamp(target, lo, hi);
+    } else {
+        const int loI = int(std::lround(lo)), hiI = int(std::lround(hi));
+        const long long span = std::max<long long>(1, (long long)hiI - loI);
+        if (span <= 1000) {
+            target = pos;
+        } else {
+            const double raw = loI + (pos / 1000.0) * double(span);
+            const long long st = std::max<long long>(m_stepAlign, std::llround(step));
+            target = double(std::clamp<long long>(std::llround(raw / double(st)) * st, loI, hiI));
+        }
+    }
+    m_syncing = true;
+    const bool special = isSpecial(target);
+    if (!special)
+        m_lastFinite = target;
+    if (m_specialBtn)
+        m_specialBtn->setChecked(special);
+    m_syncing = false;
+    setSpinValue(target);
+}
+
+void SliderSpinRow::onSpecialToggled(bool checked)
+{
+    if (m_syncing || !m_specialValue)
+        return;
+    double lo, hi, step;
+    bounds(lo, hi, step);
+    if (checked) {
+        setSpinValue(*m_specialValue);
+    } else {
+        double restore = m_lastFinite;
+        if (isSpecial(restore))
+            restore = m_isDouble ? 1.0 : 2048.0;
+        restore = std::clamp(restore, lo, hi);
+        if (isSpecial(restore)) // the range holds nothing but the special value
+            restore = std::clamp(*m_specialValue + step, lo, hi);
+        setSpinValue(restore);
+    }
+    syncFromSpin();
 }
 
 } // namespace autotuner::gui

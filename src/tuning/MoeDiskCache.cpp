@@ -460,6 +460,65 @@ std::optional<QString> moeDirectIoNote(const TunedConfig &config, double freeRam
                           "(~64 MiB pinned host ring/GPU; override via LLAMA_MOE_CACHE_DIRECT_IO=0|1).");
 }
 
+std::optional<QString> moeHostPinNote(const TunedConfig &config, const hardware::SystemInfo &system,
+                                      std::optional<int> buildNumber)
+{
+    if (config.moeDeviceCacheMib <= 0 || config.noMmap || !buildNumber || *buildNumber < 13042)
+        return std::nullopt;
+    if (effectiveLoadMode(config).value_or(QStringLiteral("auto")) != QLatin1String("auto"))
+        return std::nullopt;
+    if (!system.osName.trimmed().toLower().startsWith(QLatin1String("win")))
+        return std::nullopt;
+    // detect_execution_backend(system, ngl) == "cuda": every GPU reports the CUDA runtime.
+    if (system.gpus.isEmpty() || config.ngl <= 0)
+        return std::nullopt;
+    for (const hardware::GpuInfo &gpu : system.gpus)
+        if (gpu.runtimeBackend.value_or(QString()).trimmed().toLower() != QLatin1String("cuda"))
+            return std::nullopt;
+    const double pinCapGb = std::max(0.0, system.totalRamGb / 2.0 - 4.0);
+    return QStringLiteral("[MoE Cache] b13042+ (PR #33612) pins mmap'd host experts in place on Windows CUDA with -lm auto "
+                          "(up to ~%1 GiB; disable with -lm mmap, --no-host, or GGML_CUDA_REGISTER_HOST=0).")
+        .arg(QString::number(pinCapGb, 'f', 1));
+}
+
+std::optional<QString> planResidentPle(TunedConfig &config, const hardware::SystemInfo &system,
+                                       std::optional<int> buildNumber)
+{
+    if (config.pleResidentInRam) // already planned for this launch
+        return std::nullopt;
+    const double tableGb = config.mappedModelRamGb;
+    if (!config.pleResidentEligible || tableGb <= 0 || config.unifiedMemory || config.mlock || config.adaptiveMemory)
+        return std::nullopt;
+    if (!buildNumber || *buildNumber < kPleResidentMinBuild)
+        return std::nullopt;
+    if (effectiveLoadMode(config).value_or(QStringLiteral("auto")) != QLatin1String("auto"))
+        return std::nullopt; // an explicit load mode is the user's decision
+    if (config.moeHostCacheMib > 0 || config.diskMoeCacheEnabled)
+        return std::nullopt; // disk-backed experts are read from the mapped GGUF
+    // Windows ROCm/HIP: --load-mode none --lazy-mode off fails in pinned host allocations.
+    for (const hardware::GpuInfo &gpu : system.gpus)
+        if (gpu.runtimeBackend.value_or(QString()).trimmed().toLower() == QLatin1String("hip"))
+            return std::nullopt;
+    // With a device cache the launch plan may keep every expert in host memory: count all weights.
+    const double hostWeightsGb =
+        config.estimatedModelRamGb + (config.isMoe && config.moeDeviceCacheMib > 0 ? config.estimatedModelVramGb : 0.0);
+    const double reserveGb = std::max(4.0, system.totalRamGb * 0.10);
+    const double hostTotalGb = hostWeightsGb + tableGb + config.visionRamGb + config.promptCacheRamGb
+                               + config.runtimeRamOverheadGb + config.recurrentStateRamGb + config.kvRamGb + reserveGb;
+    if (hostTotalGb > system.freeRamGb - kPleResidentRamCushionGb)
+        return std::nullopt;
+    config.pleResidentInRam = true;
+    config.loadMode = QStringLiteral("none");
+    config.noMmap = true;
+    config.estimatedModelRamGb += tableGb;
+    config.mappedModelRamGb = 0.0;
+    config.mappedModelResidentGb = 0.0;
+    return QStringLiteral("[PLE] Per-layer embedding table (%1 GiB) kept resident in host RAM (--lazy-mode off --load-mode "
+                          "none -ot per_layer_token_embd=CPU) to avoid page faults; needs ~%2 of %3 GiB free RAM.")
+        .arg(QString::number(tableGb, 'f', 1), QString::number(hostTotalGb, 'f', 1),
+             QString::number(system.freeRamGb, 'f', 1));
+}
+
 QStringList resolveMoeCacheForLaunch(TunedConfig &config, const hardware::SystemInfo &system, const QString &modelPath,
                                      const QString &binary, const MoeCacheEnvironment &env)
 {
@@ -480,6 +539,9 @@ QStringList resolveMoeCacheForLaunch(TunedConfig &config, const hardware::System
         const MoeCachePlan plan = calculateMoeCachePlan(mode, fresh, config, storage, caps);
         if (!config.isMoe) {
             applyMoeCachePlan(config, plan);
+            if (env.buildNumber)
+                if (const auto note = planResidentPle(config, fresh, env.buildNumber(binary)))
+                    lines << *note;
             return lines;
         }
         lines << plan.log;
@@ -498,8 +560,14 @@ QStringList resolveMoeCacheForLaunch(TunedConfig &config, const hardware::System
         for (const QString &adj : plan.adjustments)
             lines << QStringLiteral("[MoE Cache] %1").arg(adj);
         applyMoeCachePlan(config, plan);
+        if (env.buildNumber)
+            if (const auto note = planResidentPle(config, fresh, env.buildNumber(binary)))
+                lines << *note;
         if (config.moeDeviceCacheMib > 0 && config.moeHostCacheMib == 0 && env.buildNumber)
             if (const auto note = moeDirectIoNote(config, fresh.freeRamGb, env.buildNumber(binary)))
+                lines << *note;
+        if (config.moeDeviceCacheMib > 0 && env.buildNumber)
+            if (const auto note = moeHostPinNote(config, fresh, env.buildNumber(binary)))
                 lines << *note;
     } catch (const std::exception &exc) {
         config.moeDeviceCacheMib = 0;

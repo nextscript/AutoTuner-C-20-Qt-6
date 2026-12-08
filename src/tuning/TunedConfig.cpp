@@ -77,6 +77,10 @@ Json TunedConfig::toJson() const
     j["memory_disable_draft"] = memoryDisableDraft;
     j["memory_adjustments"] = list(memoryAdjustments);
     j["load_mode"] = py::s(loadMode);
+    if (pleResidentEligible)
+        j["ple_resident_eligible"] = true;
+    if (pleResidentInRam)
+        j["ple_resident_in_ram"] = true;
     j["mlock"] = mlock;
     j["no_mmap"] = noMmap;
     j["numa"] = optS(numa);
@@ -188,6 +192,8 @@ TunedConfig TunedConfig::fromJson(const Json &j)
     c.memoryDisableDraft = b("memory_disable_draft", false);
     c.memoryAdjustments = getList(j, "memory_adjustments");
     c.loadMode = s("load_mode", QStringLiteral("auto"));
+    c.pleResidentEligible = j.contains("ple_resident_eligible") && py::truthy(j["ple_resident_eligible"]);
+    c.pleResidentInRam = j.contains("ple_resident_in_ram") && py::truthy(j["ple_resident_in_ram"]);
     c.mlock = b("mlock", false);
     c.noMmap = b("no_mmap", false);
     c.numa = getOptS(j, "numa");

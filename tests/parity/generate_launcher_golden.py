@@ -121,6 +121,13 @@ CASES = [
     dict(name="dry-cpu", argv=[*M, *S, "--model", "Llama-3-8B", "--dry-run", "--force-mlock"], system="cpu"),
     dict(name="dry-dual", argv=[*M, *S, "--model", "Qwen3.6-27B-Q4", "--dry-run", "-y"], system="dual"),
     dict(name="dry-abbrev", argv=[*M, *S, "--mod", "Llama-3-8B", "--dry", "--perf", "safe"]),
+    # 5.7.4: parallel slots and reasoning options
+    dict(name="dry-parallel", argv=[*M, *S, "--model", "Llama-3-8B", "--dry-run", "--parallel", "3"]),
+    dict(name="dry-np", argv=[*M, *S, "--model", "Llama-3-8B", "--dry-run", "-np", "2"]),
+    dict(name="dry-reasoning-off", argv=[*M, *S, "--model", "Llama-3-8B", "--dry-run", "--reasoning", "off"]),
+    dict(name="dry-reasoning-effort", argv=[*M, *S, "--model", "Llama-3-8B", "--dry-run", "--reasoning", "high",
+                                            "--reasoning-budget", "2048", "--reasoning-budget-min", "512"]),
+    dict(name="err-reasoning", argv=["--reasoning", "bogus"]),
     # launch path (binary missing -> 127)
     dict(name="launch-missing", argv=[*M, *S, "--model", "Llama-3-8B", "--yes"]),
     # --gui (qt_log_viewer): accepted with dry runs, ignored for diffusion,

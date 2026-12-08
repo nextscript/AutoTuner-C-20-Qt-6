@@ -38,6 +38,10 @@ struct ResolverContext {
     std::function<void(const QString &line)> debug;
     // os.name == "nt"
     bool windows = true;
+    // _saved_llama_build_roots(): the enabled llama.cpp build folders, the fork
+    // container and the saved fork (plus its parent) from the application
+    // settings, in that order. Entries that do not exist are skipped.
+    QStringList savedBuildRoots;
 
     // Application folder, current directory, real LLAMA_CPP_DIR and PATH.
     static ResolverContext native();
@@ -79,6 +83,13 @@ QString resolveServerBinary(const QString &userValue, const ResolverContext &ctx
 std::optional<QString> serverBinaryInFork(const QString &root, bool windows);
 std::optional<QString> findCompatibleDraftServer(const gguf::ModelEntry *draftModel, const QString &preferredBinary,
                                                  const ResolverContext &ctx,
+                                                 const std::optional<QList<Fork>> &discoveredForks = std::nullopt,
+                                                 const tuning::RuntimeProbe &probe = tuning::RuntimeProbe::native());
+// _find_compatible_model_server: `preferredBinary` when it passes check_model_build and
+// check_profile_build, else the first discovered sibling build that does (same backend first,
+// mainline before special forks, newest first). nullopt when none does or the profile is blocked.
+std::optional<QString> findCompatibleModelServer(const gguf::ModelEntry &model, const profiles::ModelProfile *profile,
+                                                 const QString &preferredBinary, const ResolverContext &ctx,
                                                  const std::optional<QList<Fork>> &discoveredForks = std::nullopt,
                                                  const tuning::RuntimeProbe &probe = tuning::RuntimeProbe::native());
 QString resolveDiffusionBinary(const QString &userValue, const QString &arch, const ResolverContext &ctx);

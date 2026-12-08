@@ -303,6 +303,18 @@ private slots:
         const QString wantErr = withOwnVersion(replaceWrapped(replaceWrapped(q(c["err"]), recordedModelsPath(), models_),
                                                               recordedSettingsPath(), settings_));
         const int wantCode = c["code"].get<int>();
+        // Recording aid: AUTOTUNER_LAUNCHER_DUMP=<dir> writes every transcript in the form of the golden file
+        // (placeholders, recorded paths where a path is hard-wrapped).
+        if (const QString dump = qEnvironmentVariable("AUTOTUNER_LAUNCHER_DUMP"); !dump.isEmpty()) {
+            QDir().mkpath(dump);
+            for (const auto &[suffix, text] : {std::pair{QStringLiteral("out"), out}, std::pair{QStringLiteral("err"), err}}) {
+                QFile f(QDir(dump).filePath(name + QLatin1Char('.') + suffix));
+                if (f.open(QIODevice::WriteOnly))
+                    f.write(replaceWrapped(replaceWrapped(text, models_, recordedModelsPath()), settings_,
+                                           recordedSettingsPath())
+                                .toUtf8());
+            }
+        }
 
         const bool argparseError = wantErr.contains(QStringLiteral("auto_tuner: error:"));
         QCOMPARE(proc.exitCode(), wantCode);

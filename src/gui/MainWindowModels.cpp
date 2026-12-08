@@ -1742,6 +1742,7 @@ void MainWindow::renderCfgToPreview(const gguf::ModelEntry &entry, const profile
         lines << QStringLiteral("KV in RAM       : on (--no-kv-offload)  [slower gen, max context]");
     if (cfg.ropeScaling)
         lines << QString::fromUtf8("RoPE scaling    : on (factor %1×)").arg(f1(cfg.ropeScaleFactor));
+    const qsizetype overrideStart = lines.size();
     {
         // 5.7.3: modeled overrides and the reasoning budget.
         const QLocale en(QLocale::English);
@@ -1784,6 +1785,7 @@ void MainWindow::renderCfgToPreview(const gguf::ModelEntry &entry, const profile
             lines << QStringLiteral("Reasoning       : ") + parts.join(QStringLiteral("  "));
         }
     }
+    const QStringList overrideLines = lines.mid(overrideStart);
     const Json &s = cfg.sampling;
     lines << QStringLiteral("Sampling        : temp=%1  top_k=%2  top_p=%3  min_p=%4  rep=%5")
                  .arg(sampleStr(s, "temperature"), sampleStr(s, "top_k"), sampleStr(s, "top_p"), sampleStr(s, "min_p"),
@@ -1839,13 +1841,215 @@ void MainWindow::renderCfgToPreview(const gguf::ModelEntry &entry, const profile
     if (cfg.warning && !cfg.warning->isEmpty())
         lines << QString::fromUtf8("  ⚠ %1").arg(*cfg.warning);
     const long long nativeCtx = entry.nativeContext() ? entry.nativeContext() : 32768;
-    if (!cfg.noKvOffload && sys.totalVramGb() <= 16.5 && sys.freeRamGb >= 16
-        && cfg.ctx < std::max<long long>(32768, std::min<long long>(nativeCtx, 131072)))
+    const bool spareRamTip = !cfg.noKvOffload && sys.totalVramGb() <= 16.5 && sys.freeRamGb >= 16
+                             && cfg.ctx < std::max<long long>(32768, std::min<long long>(nativeCtx, 131072));
+    if (spareRamTip)
         lines << QString::fromUcs4(U"  \U0001F4A1 Spare RAM available: Performance → low_vram moves the KV cache into RAM "
                                    U"for larger context (slower n_decode). The Performance test stores a separate measured "
                                    U"profile for it.");
     lines << bar;
-    m_configPreview->setPlainText(lines.join(QLatin1Char('\n')));
+
+    // ── Structured summary for the card preview ──────────────────────────
+    const auto T = [](const char *s) { return gui::tr(QString::fromUtf8(s)); };
+    const QString onTxt = T("On"), offTxt = T("Off");
+    const QString dot = QString::fromUtf8("  \u00b7  ");
+    ConfigSummary sum;
+    sum.modelName = entry.name;
+    sum.settingsProfile = m_settingProfileCombo->currentText();
+    sum.perfTarget = currentPerformanceTargetName();
+    sum.mode = currentMode();
+    sum.profileName = profile.displayName;
+    sum.profileFile = profile.sourceFile.value_or(QString());
+    sum.requiresBinary = profile.serverBinary.value_or(QString());
+    sum.profileNotes = notes;
+
+    if (entry.mmproj) {
+        const QString place = cfg.noMmprojOffload ? QStringLiteral("RAM") : QStringLiteral("VRAM");
+        const QString name = fileName(*entry.mmproj);
+        sum.featureChips.append({useVision,
+                                 useVision ? QString::fromUcs4(U"\U0001F441 Vision (%1) \u00b7 %2").arg(place, name)
+                                           : QStringLiteral("Vision: %1").arg(offTxt),
+                                 QStringLiteral("%1 (%2)").arg(name, place)});
+    }
+    if (m_currentDraft)
+        sum.featureChips.append({useDraft,
+                                 useDraft ? QString::fromUtf8("\u26a1 Draft \u00b7 %1").arg(m_currentDraft->name)
+                                          : QStringLiteral("Draft: %1").arg(offTxt),
+                                 m_currentDraft->name});
+    if (entry.ple) {
+        const bool present = QFileInfo(*entry.ple).isFile();
+        const Json *tableJson = py::get(entry.metadata, "__read_lazy_tensor_bytes__");
+        const qint64 table = tableJson ? py::toInt(*tableJson).value_or(0) : 0;
+        sum.featureChips.append(
+            {present, QString::fromUtf8("Engram \u00b7 %1").arg(fileName(*entry.ple)),
+             present ? QStringLiteral("%1 (--ple, table %2 read lazily; replaces the embedded table)")
+                           .arg(fileName(*entry.ple), gguf::formatGiB(table))
+                     : QStringLiteral("%1 missing - start blocked").arg(fileName(*entry.ple))});
+        if (!present)
+            sum.callouts.append({QStringLiteral("error"),
+                                 QString::fromUtf8("\u26a0  Engram: %1 missing - start blocked").arg(fileName(*entry.ple))});
+    }
+    if (useNgram)
+        sum.featureChips.append({true, QString::fromUcs4(U"\U0001F501 n-gram"), QStringLiteral("ngram-mod (self-speculative)")});
+    sum.featureChips.append({usePromptCache,
+                             QString::fromUcs4(U"\U0001F4BE %1: %2").arg(T("Prompt cache"), usePromptCache ? cacheLabel : offTxt),
+                             QStringLiteral("host-RAM cache (-cram) [%1]").arg(cacheLabel)
+                                 + (useVision ? QStringLiteral(" (Vision requires b10045+)") : QString())});
+
+    QString placeShort, placeSub;
+    if (cfg.fullOffload) {
+        placeShort = QStringLiteral("GPU Full");
+        placeSub = QStringLiteral("%1 layers").arg(layers);
+    } else if (cfg.isMoe && cfg.nCpuMoe && *cfg.nCpuMoe) {
+        placeShort = QStringLiteral("MoE Hybrid");
+        placeSub = QStringLiteral("%1/%2 CPU exp.").arg(*cfg.nCpuMoe).arg(layers);
+    } else if (cfg.ngl > 0) {
+        placeShort = QStringLiteral("Hybrid");
+        placeSub = QStringLiteral("%1/%2 GPU layers").arg(cfg.ngl).arg(layers);
+    } else {
+        placeShort = QStringLiteral("CPU Only");
+        placeSub = QStringLiteral("%1 layers").arg(layers);
+    }
+    const bool turboKv = tuning::isTurboKvType(cfg.cacheK) || tuning::isTurboKvType(cfg.cacheV);
+    const bool asymKv = !cfg.kvQuantStrategy.isEmpty() && cfg.kvQuantStrategy != QLatin1String("symmetric");
+    QStringList kvSub{cfg.noKvOffload ? QStringLiteral("RAM") : (asymKv ? cfg.kvQuantStrategy : QStringLiteral("VRAM"))};
+    if (turboKv)
+        kvSub << QStringLiteral("TurboQuant");
+    const QString sep = QString::fromUtf8(" \u00b7 ");
+    sum.heroMetrics = {
+        {T("Context"), thousands(cfg.ctx),
+         cfg.ropeScaling ? QString::fromUtf8("tokens \u00b7 RoPE %1\u00d7").arg(f1(cfg.ropeScaleFactor)) : QStringLiteral("tokens")},
+        {T("Placement"), placeShort, placeSub},
+        {T("KV cache"), cfg.cacheK == cfg.cacheV ? cfg.cacheK : QStringLiteral("%1 / %2").arg(cfg.cacheK, cfg.cacheV),
+         kvSub.join(sep)},
+        {T("Compute"), QStringLiteral("%1 / %2").arg(cfg.batch).arg(cfg.ubatch),
+         QString::fromUtf8("%1 thr \u00b7 FA %2 \u00b7 %3\u00d7").arg(cfg.threads).arg(cfg.flashAttn ? onTxt : offTxt).arg(cfg.nParallel)},
+    };
+
+    QString kvDetail = QString::fromUtf8("K=%1  \u00b7  V=%2").arg(cfg.cacheK, cfg.cacheV);
+    if (asymKv)
+        kvDetail += QStringLiteral("  [%1]").arg(cfg.kvQuantStrategy);
+    if (turboKv)
+        kvDetail += QStringLiteral("  [TurboQuant fork required]");
+    sum.runtimeRows = {
+        {T("Placement"), placement, QString()},
+        {T("KV cache"), kvDetail, QString()},
+        {T("Threads"), QStringLiteral("%1  (batch: %2)").arg(cfg.threads).arg(cfg.batchThreads), QString()},
+        {T("Batch / ubatch"), QStringLiteral("%1 / %2").arg(cfg.batch).arg(cfg.ubatch), QString()},
+        {T("Parallel slots"), QString::number(cfg.nParallel) + (cfg.nParallelForced ? QStringLiteral(" (manual)") : QString()),
+         QString()},
+        {T("Flash attention"), cfg.flashAttn ? QString::fromUtf8("\u25cf %1").arg(onTxt) : QString::fromUtf8("\u25cb %1").arg(offTxt),
+         cfg.flashAttn ? QStringLiteral("success") : QString()},
+        {T("HTTP diagnostics"),
+         QString::fromUtf8("metrics=%1  \u00b7  slots=%2").arg(cfg.metricsEnabled ? onTxt : offTxt, cfg.slotsApiEnabled ? onTxt : offTxt),
+         QString()},
+    };
+    if (cfg.isMoe) {
+        const QString moeMode = cfg.moeCacheMode.isEmpty() ? QStringLiteral("auto") : cfg.moeCacheMode;
+        QStringList parts{moeMode};
+        if (moeMode == QLatin1String("manual")) {
+            auto req = [](const std::optional<long long> &v) {
+                return v ? QStringLiteral("%1 MiB").arg(*v) : QStringLiteral("auto");
+            };
+            parts << QStringLiteral("GPU %1").arg(req(cfg.requestedMoeDeviceCacheMib))
+                  << QStringLiteral("Host %1").arg(req(cfg.requestedMoeHostCacheMib));
+        }
+        if (moeMode != QLatin1String("off"))
+            parts << QStringLiteral("device/host tiers planned at launch");
+        sum.runtimeRows.append({T("MoE cache"), parts.join(dot), QString()});
+    }
+    if (const auto lm = tuning::effectiveLoadMode(cfg))
+        sum.runtimeRows.append({T("Load mode"), *lm, QString()});
+    if (cfg.noKvOffload)
+        sum.runtimeRows.append({T("KV in RAM"),
+                                QString::fromUtf8("%1 (--no-kv-offload) \u2014 slower gen, max context").arg(onTxt),
+                                QStringLiteral("warning")});
+    if (cfg.ropeScaling)
+        sum.runtimeRows.append(
+            {T("RoPE scaling"), QString::fromUtf8("%1 (factor %2\u00d7)").arg(onTxt, f1(cfg.ropeScaleFactor)), QString()});
+    for (const QString &line : std::as_const(overrideLines)) {
+        // "Active experts  : 4 (default 8/128)" -> key / value of the 5.7.3 override rows
+        const qsizetype colon = line.indexOf(QStringLiteral(": "));
+        QString key = line.left(colon).trimmed();
+        if (key == QLatin1String("Sparse attn topk"))
+            key = QStringLiteral("Sparse attn top-k");
+        QString value = line.mid(colon + 2);
+        if (key == QLatin1String("Reasoning"))
+            value.replace(QStringLiteral("  "), dot);
+        sum.runtimeRows.append({gui::tr(key), value, QString()});
+    }
+
+    sum.samplingPills = {{QStringLiteral("temp"), sampleStr(s, "temperature")},
+                         {QStringLiteral("top_k"), sampleStr(s, "top_k")},
+                         {QStringLiteral("top_p"), sampleStr(s, "top_p")},
+                         {QStringLiteral("min_p"), sampleStr(s, "min_p")},
+                         {QStringLiteral("rep"), sampleStr(s, "repeat_penalty")}};
+
+    auto approx = [](double v, int decimals = 1) { return QStringLiteral("~%1 GB").arg(fixedN(v, decimals)); };
+    auto mem = [&](const char *key, const char *label, double v, const QString &detail = QString()) {
+        sum.memoryRows.append({QString::fromLatin1(key), QString::fromLatin1(label), approx(v), detail});
+    };
+    mem("model", "Model GPU", cfg.estimatedModelVramGb, QStringLiteral("free VRAM: %1 GB").arg(f1(sys.freeVramGb())));
+    if (cfg.visionVramGb > 0.05)
+        mem("vision_draft", "Vision GPU", cfg.visionVramGb);
+    if (cfg.visionRamGb > 0.05)
+        mem("vision_draft", "Vision RAM", cfg.visionRamGb);
+    if (cfg.draftVramGb > 0.05)
+        mem("vision_draft", "Draft GPU", cfg.draftVramGb);
+    if (cfg.kvRamGb > 0.05)
+        mem("kv", "KV cache", cfg.estimatedKvGb, QStringLiteral("VRAM %1 + RAM %2").arg(f1(cfg.kvVramGb), f1(cfg.kvRamGb)));
+    else
+        mem("kv", "KV cache", cfg.estimatedKvGb);
+    if (recurrent > 0.005)
+        sum.memoryRows.append({QStringLiteral("kv"), QStringLiteral("Recurrent state"), approx(recurrent, 2),
+                               QStringLiteral("GPU %1 / RAM %2")
+                                   .arg(fixedN(cfg.recurrentStateVramGb, 2), fixedN(cfg.recurrentStateRamGb, 2))});
+    if (cfg.runtimeVramOverheadGb > 0.05)
+        mem("compute", "Runtime GPU", cfg.runtimeVramOverheadGb);
+    if (cfg.runtimeRamOverheadGb > 0.05)
+        mem("compute", "Runtime RAM", cfg.runtimeRamOverheadGb);
+    if (cfg.batchVramOverheadGb > 0.05)
+        mem("compute", "Batch GPU", cfg.batchVramOverheadGb);
+    if (cfg.computeVramGb > 0.05)
+        mem("compute", "Compute GPU", cfg.computeVramGb);
+    if (cfg.computeRamGb > 0.05)
+        mem("compute", "Compute RAM", cfg.computeRamGb);
+    mem("model", "Model CPU", cfg.estimatedModelRamGb);
+    if (cfg.mappedModelRamGb > 0.05)
+        mem("lazy", "Lazy mmap", cfg.mappedModelRamGb, QStringLiteral("active budget %1 GB").arg(f1(mappedResident)));
+    if (cfg.promptCacheRamGb > 0.05)
+        mem("prompt", "Prompt RAM", cfg.promptCacheRamGb);
+
+    auto tone = [](double used, double cap) {
+        if (cap > 0 && used > cap)
+            return QStringLiteral("error");
+        return cap > 0 && used / cap >= 0.88 ? QStringLiteral("warning") : QStringLiteral("success");
+    };
+    if (cfg.unifiedMemory) {
+        const double used = totalGpu + totalCpu;
+        const double cap = std::min(sys.freeRamGb, sys.freeVramGb());
+        sum.memoryTotals.append({T("Unified total"), approx(used), QStringLiteral("of %1 GB addressable").arg(f1(cap))});
+        sum.memoryFootnote = QStringLiteral("GPU and CPU allocations share this one physical pool.");
+        sum.memorySummaryBadge = QStringLiteral("~%1 / %2 GB").arg(f1(used), f1(cap));
+        sum.memorySummaryTone = tone(used, cap);
+    } else {
+        const double cap = sys.freeVramGb();
+        sum.memoryTotals.append({T("Total GPU"), approx(totalGpu),
+                                 QString::fromUtf8("of %1 GB free  \u00b7  free RAM: %2 GB").arg(f1(cap), f1(sys.freeRamGb))});
+        if (totalCpu > cfg.estimatedModelRamGb + 0.05)
+            sum.memoryTotals.append({T("Total CPU"), approx(totalCpu), QString()});
+        sum.memorySummaryBadge = QStringLiteral("GPU ~%1 / %2 GB").arg(f1(totalGpu), f1(cap));
+        sum.memorySummaryTone = tone(totalGpu, cap);
+    }
+    if (cfg.warning && !cfg.warning->isEmpty())
+        sum.callouts.append({QStringLiteral("warning"), QString::fromUtf8("\u26a0  %1").arg(*cfg.warning)});
+    if (spareRamTip)
+        sum.callouts.append({QStringLiteral("info"),
+                             QString::fromUcs4(U"\U0001F4A1 Spare RAM available: Performance \u2192 low_vram moves the KV cache "
+                                               U"into RAM for larger context (slower n_decode). The Performance test stores a "
+                                               U"separate measured profile for it.")});
+
+    m_configPreview->setConfigSummary(sum, lines.join(QLatin1Char('\n')));
     m_memoryBar->updateMemory(cfg, m_system);
 }
 

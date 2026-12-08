@@ -32,9 +32,9 @@ constexpr int kFixedNextnBuild = 10749;
 constexpr int kNemotronLatentMtpBuild = 11025;
 constexpr int kMinQwen4expMtpBuild = 11330;
 // Legacy qwen4exp preview MTP (Qwen3.8-Flash-Next, tokenizer.ggml.pre != "qwen4") still aborts with
-// GGML_ASSERT(buffer) at draft context init through b13030. Official Qwen4 GGUFs
+// GGML_ASSERT(buffer) at draft context init through b13044. Official Qwen4 GGUFs
 // (tokenizer.ggml.pre == "qwen4") were live-verified on b12977 and keep embedded draft-mtp.
-constexpr int kQwen4expMtpHeadVerifiedBuild = 13030;
+constexpr int kQwen4expMtpHeadVerifiedBuild = 13044;
 // Official Qwen4 on the shared qwen4exp loader incl. dense FFN layers (n_expert == 0): b12969 (PR #33626).
 constexpr int kMinQwen4Build = 12969;
 constexpr int kMinMainlinePrismHadamardBuild = 11556;
@@ -55,8 +55,8 @@ constexpr int kMinInkling2DsparkBuild = 12720;
 // Inkling 2 Mini DFlash2 drafters with dflash.selector_softcap_after_correction: b12785 (PR #33073).
 constexpr int kMinInkling2Dflash2Build = 12785;
 // Multi-stream DFlash drafters (dflash.target_hidden_size != embedding_length): mainline dflash.cpp
-// ignores target_hidden_size and aborts on fc.weight (reproduced through b13030).
-constexpr int kDflashTargetHiddenSizeVerifiedBuild = 13030;
+// ignores target_hidden_size and aborts on fc.weight (reproduced through b13044).
+constexpr int kDflashTargetHiddenSizeVerifiedBuild = 13044;
 constexpr int kMinGemmaDflashBuild = 11132;
 constexpr int kMinMimo2MtpSidecarBuild = 11195;
 constexpr int kMinLing3VlBuild = 11156;
@@ -351,7 +351,7 @@ QString rocmfpxBlockReason(const ModelEntry &model, const QString &binary, const
                             "charlie12345/ROCmFPX). The selected binary and its llama library carry no ROCmFP loader: "
                             "mainline llama.cpp rejects the file as 'invalid ggml type ")
            + offending
-           + QStringLiteral(". should be in [0, 43)' (upstream PR #24185 is still open). Select a ROCmFPX llama-server "
+           + QStringLiteral(". should be in [0, 44)' (upstream PR #24185 is still open). Select a ROCmFPX llama-server "
                             "build, or use a standard quantization of the same model (Q4_K_M / Q8_0 and similar) on "
                             "mainline.");
 }
@@ -438,6 +438,46 @@ QString qwen4expMtpBlockReason(const ModelEntry &model, std::optional<int> detec
                             "Use b%2+ or a Qwen3.8 Flash Next GGUF without the MTP block.")
                  .arg(*detected)
                  .arg(kMinQwen4expMtpBuild);
+}
+
+// _sensenova_legacy_mhc_block_reason: SenseNova-Loop v1 GGUFs (sensenova_loop.mhc.*) on builds that
+// only read the canonical sensenova_loop.hyper_connection.* keys (PR #32588 commit b7146929e).
+QString sensenovaLegacyMhcBlockReason(const ModelEntry &model, const QString &binary, const RuntimeProbe &probe)
+{
+    const Json &md = model.metadata;
+    QString arch = model.architecture();
+    if (arch.isEmpty())
+        arch = s(py::get(md, "general.architecture"));
+    if (arch.trimmed().toLower() != QLatin1String("sensenova_loop"))
+        return {};
+    if (!py::contains(md, "sensenova_loop.mhc.start") || py::contains(md, "sensenova_loop.hyper_connection.start"))
+        return {};
+    if (probe.hasMarkers(binary, {QStringLiteral("sensenova_loop"), QStringLiteral("hyper_connection.start")})
+        && !probe.hasMarkers(binary, {QStringLiteral("mhc.start")}))
+        return model.name
+               + QStringLiteral(" is a legacy SenseNova-Loop v1 GGUF using sensenova_loop.mhc.* metadata keys, which PR "
+                                "#32588 commit b7146929e replaced with canonical sensenova_loop.hyper_connection.* keys "
+                                "(key not found: sensenova_loop.hyper_connection.start). Use a v2 GGUF conversion (e.g. "
+                                "SenseNova-Loop-9B-v2-BF16.gguf) or a build from PR #32588 commit 8056233bc.");
+    return {};
+}
+
+// _raon1nano_mtp_block_reason: *_MTP.gguf (520 tensors) on PR #32200 builds without the MTP block.
+QString raon1nanoMtpBlockReason(const ModelEntry &model, const QString &binary, std::optional<int> detected,
+                                const RuntimeProbe &probe)
+{
+    if (model.architecture().trimmed().toLower() != QLatin1String("raon1nano") || !model.hasEmbeddedMtp())
+        return {};
+    if (!detected || *detected > kQwen4expMtpHeadVerifiedBuild)
+        return {};
+    if (probe.hasMarkers(binary, {QStringLiteral("raon1nano")})
+        && !probe.hasMarkers(binary, {QStringLiteral("raon-1 nano mtp has a single block")}))
+        return model.name
+               + QStringLiteral(" embeds a trailing Raon-1 Nano MTP block (blk.24, 520 tensors), which upstream PR #32200 "
+                                "does not register yet (done_getting_tensors: expected 520, got 497). Use KRAFTON's "
+                                "official fork (krafton-ai/llama.cpp, raon-1-nano branch; recipes "
+                                "raon1nano_{vulkan,hip}_llama_build.ps1) or a non-MTP GGUF.");
+    return {};
 }
 
 QString mmprojProjectorType(const ModelEntry &model, const RuntimeProbe &probe)
@@ -783,6 +823,20 @@ bool qwen4expMtpDraftUnusable(const gguf::ModelEntry &model)
     return s(py::get(model.metadata, "tokenizer.ggml.pre")).trimmed().toLower() != QLatin1String("qwen4");
 }
 
+bool embeddedMtpDraftUnusable(const gguf::ModelEntry &model)
+{
+    if (!model.hasEmbeddedMtp())
+        return false;
+    if (qwen4expMtpDraftUnusable(model))
+        return true;
+    // Architectures whose loader marks the trailing NextN blocks TENSOR_SKIP and has no
+    // LLM_GRAPH_TYPE_DECODER_MTP graph (mainline b13044): --spec-type draft-mtp fails the context
+    // init with "invalid unordered_map<K, T> key" (e.g. GLM-OCR, glm4.nextn_predict_layers = 1).
+    static const QSet<QString> skipOnly{QStringLiteral("bailingmoe2"), QStringLiteral("dots3note"),
+                                        QStringLiteral("exaone-moe"), QStringLiteral("exaone4"), QStringLiteral("glm4")};
+    return skipOnly.contains(model.architecture().trimmed().toLower());
+}
+
 QString modelRuntimeBlockReason(const gguf::ModelEntry &model)
 {
     const Json &md = model.metadata;
@@ -862,6 +916,8 @@ PreflightResult checkModelBuild(const gguf::ModelEntry &model, const QString &bi
         return {false, b, std::nullopt};
     if (QString b = ling3VlMropeBlockReason(model, binary, probe); !b.isEmpty())
         return {false, b, std::nullopt};
+    if (QString b = sensenovaLegacyMhcBlockReason(model, binary, probe); !b.isEmpty())
+        return {false, b, probe.buildNumber(binary)};
     if (QString b = metadataBuildFloorReason(model, binary, probe); !b.isEmpty())
         return {false, b, probe.buildNumber(binary)};
     if (const QString fork = forkOnlyDecisionTypes().value(decisionModelType(model)); !fork.isEmpty())
@@ -881,6 +937,8 @@ PreflightResult checkModelBuild(const gguf::ModelEntry &model, const QString &bi
         return {false, b, detected};
     if (QString b = qwen4expMtpBlockReason(model, detected); !b.isEmpty())
         return {false, b, detected};
+    if (QString b = raon1nanoMtpBlockReason(model, binary, detected, probe); !b.isEmpty())
+        return {false, b, detected};
     if (qwen4expMtpDraftUnusable(model))
         return {true,
                 QStringLiteral("%1: the embedded qwen4exp MTP head is not used. llama.cpp aborts with "
@@ -888,6 +946,13 @@ PreflightResult checkModelBuild(const gguf::ModelEntry &model, const QString &bi
                                "Vulkan); the model runs without MTP and n-gram speculation stays available.")
                     .arg(model.name)
                     .arg(kQwen4expMtpHeadVerifiedBuild),
+                detected};
+    if (embeddedMtpDraftUnusable(model))
+        return {true,
+                QStringLiteral("%1: embedded %2 NextN/MTP tensors are skipped by llama.cpp (no "
+                               "LLM_GRAPH_TYPE_DECODER_MTP graph; passing --spec-type draft-mtp fails with invalid "
+                               "unordered_map<K, T> key). The model runs without draft-mtp.")
+                    .arg(model.name, model.architecture().trimmed().toLower()),
                 detected};
     if (!detected || *detected < kBrokenNextnBuildStart || *detected >= kFixedNextnBuild)
         return {true, QString(), detected};
@@ -1199,7 +1264,8 @@ PreflightResult checkDraftModelBuild(const gguf::ModelEntry *draftModel, const Q
                 embd = *elv;
             }
         }
-        if (targetHidden > 0 && embd > 0 && targetHidden != embd) {
+        if (targetHidden > 0 && embd > 0 && targetHidden != embd
+            && !probe.hasMarkers(binary, {QStringLiteral("dflash 'target_hidden_size' must be positive")})) {
             const auto detected = probe.buildNumber(binary);
             if (detected)
                 return {false,
@@ -1214,6 +1280,78 @@ PreflightResult checkDraftModelBuild(const gguf::ModelEntry *draftModel, const Q
                             .arg(embd)
                             .arg(kDflashTargetHiddenSizeVerifiedBuild),
                         detected};
+        }
+    }
+
+    // DFlash drafts with a custom decoder architecture (dflash.decoder_arch = "laguna": extra attn_gate /
+    // enc.aux_norm tensors, 76 vs 69). Mainline through b13044 aborts with "wrong number of tensors".
+    if (spec == QStringLiteral("dflash") || spec == QStringLiteral("dspark")) {
+        const Json *da = py::get(draftMd, "dflash.decoder_arch");
+        const QString decoderArch = (da == nullptr || !py::truthy(*da)) ? QString() : py::q(py::str(*da)).trimmed().toLower();
+        static const QSet<QString> known{QStringLiteral("dflash"), QStringLiteral("qwen"), QStringLiteral("qwen3"),
+                                         QStringLiteral("qwen35"), QStringLiteral("default")};
+        if (!decoderArch.isEmpty() && !known.contains(decoderArch) && !probe.hasMarkers(binary, {QStringLiteral("decoder_arch")})) {
+            if (const auto detected = probe.buildNumber(binary))
+                return {false,
+                        QStringLiteral("The DFlash draft %1 requires custom decoder architecture dflash.decoder_arch='%2' "
+                                       "(e.g. extra attn_gate / enc.aux_norm tensors). The selected llama.cpp build (b%3) "
+                                       "lacks decoder_arch support and fails with 'wrong number of tensors'. Run without "
+                                       "this draft or use a build that supports it.")
+                            .arg(draftFile, decoderArch)
+                            .arg(*detected),
+                        detected};
+        }
+    }
+
+    // DFlash/DSpark/EAGLE-3 drafts whose target_layers point outside the target's [0, n_layer] range
+    // (sentinel 1000 in SenseNova-Loop-9B-DFlash2): llama.cpp asserts lid <= n_layer and aborts.
+    if (target != nullptr
+        && (spec == QStringLiteral("dflash") || spec == QStringLiteral("dspark") || spec == QStringLiteral("eagle3"))) {
+        const QString draftArch = s(py::get(draftMd, "general.architecture")).trimmed();
+        const Json *rawLayers = nullptr;
+        for (const QString &key : {draftArch + QStringLiteral(".target_layers"), QStringLiteral("dflash.target_layers"),
+                                   QStringLiteral("eagle3.target_layers")}) {
+            const Json *v = py::get(draftMd, py::s(key));
+            if (v != nullptr && py::truthy(*v)) {
+                rawLayers = v;
+                break;
+            }
+        }
+        if (rawLayers != nullptr && rawLayers->is_array() && !rawLayers->empty()) {
+            const Json &tgtMd = target->metadata;
+            QString tgtArch = target->architecture();
+            if (tgtArch.isEmpty())
+                tgtArch = s(py::get(tgtMd, "general.architecture"));
+            tgtArch = tgtArch.trimmed();
+            long long tgtBlocks = 0, tgtNextn = 0;
+            {
+                const Json *bc = py::get(tgtMd, py::s(tgtArch + QStringLiteral(".block_count")));
+                const Json *nn = py::get(tgtMd, py::s(tgtArch + QStringLiteral(".nextn_predict_layers")));
+                const auto bv = bc != nullptr && py::truthy(*bc) ? py::toInt(*bc) : std::optional<long long>(target->nLayers());
+                const auto nv = nn != nullptr && py::truthy(*nn) ? py::toInt(*nn) : std::optional<long long>(0);
+                if (bv && nv) {
+                    tgtBlocks = *bv;
+                    tgtNextn = *nv;
+                }
+            }
+            const long long tgtNLayer = tgtBlocks > 0 ? tgtBlocks - std::max<long long>(0, tgtNextn) : 0;
+            if (tgtNLayer > 0) {
+                QStringList bad;
+                for (const auto &lid : *rawLayers) {
+                    const auto v = py::toInt(lid);
+                    if (v && (*v < 0 || *v > tgtNLayer))
+                        bad << QString::number(*v);
+                }
+                if (!bad.isEmpty())
+                    return {false,
+                            QStringLiteral("The %1 draft %2 requests target layer index(es) [%3], outside %4's valid range "
+                                           "[0, %5]. llama.cpp aborts with GGML_ASSERT(lid <= model.hparams.n_layer()) "
+                                           "during context init. Run without this draft (or use embedded MTP when "
+                                           "available).")
+                                .arg(*spec, draftFile, bad.join(QStringLiteral(", ")), target->name)
+                                .arg(tgtNLayer),
+                            probe.buildNumber(binary)};
+            }
         }
     }
 
