@@ -1,0 +1,253 @@
+[
+ {
+  "path": "nanbeige/Nanbeige4.3-3B-BF16.gguf",
+  "name": "Nanbeige4.3-3B-BF16",
+  "group": "nanbeige",
+  "size_bytes": 928,
+  "mmproj": null,
+  "mmproj_candidates": [],
+  "draft": null,
+  "folder_mmprojs": [],
+  "folder_drafts": [],
+  "part_paths": [
+   "nanbeige/Nanbeige4.3-3B-BF16.gguf"
+  ],
+  "architecture": "nanbeige",
+  "n_layers": 6,
+  "native_context": 524288,
+  "n_attention_layers": 12,
+  "is_hybrid": false,
+  "is_diffusion": false,
+  "supports_rope_scale": false,
+  "supports_thinking": false,
+  "supports_tool_use": false,
+  "has_embedded_mtp": false,
+  "is_standalone_drafter": false,
+  "drafter_spec_type": null,
+  "read_lazy_size_bytes": 0,
+  "ple_shard": null,
+  "recommended_sampling": {},
+  "metadata": {
+   "general.architecture": "nanbeige",
+   "nanbeige.block_count": 6,
+   "nanbeige.context_length": 524288,
+   "nanbeige.num_loops": 2,
+   "__mtp_scan__": "absent",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 5,
+   "__min_block_index__": 0,
+   "__root_tensors__": [
+    "token_embd.weight",
+    "output.weight"
+   ],
+   "__ggml_types__": [
+    1
+   ]
+  },
+  "mmproj_compatible": {}
+ },
+ {
+  "path": "ple/Llama-3-8B-Q4_K_M.gguf",
+  "name": "Llama-3-8B-Q4_K_M",
+  "group": "ple",
+  "size_bytes": 544,
+  "mmproj": null,
+  "mmproj_candidates": [],
+  "draft": null,
+  "folder_mmprojs": [],
+  "folder_drafts": [],
+  "part_paths": [
+   "ple/Llama-3-8B-Q4_K_M.gguf"
+  ],
+  "architecture": "llama",
+  "n_layers": 2,
+  "native_context": 4096,
+  "n_attention_layers": 2,
+  "is_hybrid": false,
+  "is_diffusion": false,
+  "supports_rope_scale": false,
+  "supports_thinking": false,
+  "supports_tool_use": false,
+  "has_embedded_mtp": false,
+  "is_standalone_drafter": false,
+  "drafter_spec_type": null,
+  "read_lazy_size_bytes": 0,
+  "ple_shard": null,
+  "recommended_sampling": {},
+  "metadata": {
+   "general.architecture": "llama",
+   "llama.block_count": 2,
+   "llama.context_length": 4096,
+   "__mtp_scan__": "absent",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 1,
+   "__min_block_index__": 0,
+   "__root_tensors__": [
+    "token_embd.weight",
+    "output.weight"
+   ],
+   "__ggml_types__": [
+    1
+   ]
+  },
+  "mmproj_compatible": {}
+ },
+ {
+  "path": "ple2/Gemma-4-E4B-it-Q4_K_M.gguf",
+  "name": "Gemma-4-E4B-it-Q4_K_M",
+  "group": "ple2",
+  "size_bytes": 4800,
+  "mmproj": null,
+  "mmproj_candidates": [],
+  "draft": null,
+  "folder_mmprojs": [],
+  "folder_drafts": [],
+  "part_paths": [
+   "ple2/Gemma-4-E4B-it-Q4_K_M.gguf"
+  ],
+  "architecture": "gemma4",
+  "n_layers": 2,
+  "native_context": 4096,
+  "n_attention_layers": 2,
+  "is_hybrid": false,
+  "is_diffusion": false,
+  "supports_rope_scale": false,
+  "supports_thinking": true,
+  "supports_tool_use": false,
+  "has_embedded_mtp": false,
+  "is_standalone_drafter": false,
+  "drafter_spec_type": null,
+  "read_lazy_size_bytes": 4192,
+  "ple_shard": "ple2/gemma-4-e4b-it-ple-bf16.gguf",
+  "recommended_sampling": {},
+  "metadata": {
+   "general.architecture": "gemma4",
+   "gemma4.block_count": 2,
+   "gemma4.context_length": 4096,
+   "gemma4.embedding_length_per_layer_input": 256,
+   "__mtp_scan__": "absent",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 1,
+   "__min_block_index__": 0,
+   "__root_tensors__": [
+    "token_embd.weight",
+    "output.weight"
+   ],
+   "__ggml_types__": [
+    1
+   ],
+   "__read_lazy_tensor_bytes__": 4192
+  },
+  "mmproj_compatible": {},
+  "ple_candidates": [
+   "ple2/gemma-4-e4b-it-ple-bf16.gguf"
+  ]
+ },
+ {
+  "path": "scout/Llama-4-Scout-17B-16E-Instruct-Q4_K_M.gguf",
+  "name": "Llama-4-Scout-17B-16E-Instruct-Q4_K_M",
+  "group": "scout",
+  "size_bytes": 544,
+  "mmproj": "scout/mmproj- Llama-4-Scout-17B-16E-Instruct-BF16.gguf",
+  "mmproj_candidates": [
+   "scout/mmproj- Llama-4-Scout-17B-16E-Instruct-BF16.gguf"
+  ],
+  "draft": null,
+  "folder_mmprojs": [
+   "scout/mmproj- Llama-4-Scout-17B-16E-Instruct-BF16.gguf"
+  ],
+  "folder_drafts": [],
+  "part_paths": [
+   "scout/Llama-4-Scout-17B-16E-Instruct-Q4_K_M.gguf"
+  ],
+  "architecture": "llama4",
+  "n_layers": 2,
+  "native_context": 4096,
+  "n_attention_layers": 2,
+  "is_hybrid": false,
+  "is_diffusion": false,
+  "supports_rope_scale": false,
+  "supports_thinking": false,
+  "supports_tool_use": false,
+  "has_embedded_mtp": false,
+  "is_standalone_drafter": false,
+  "drafter_spec_type": null,
+  "read_lazy_size_bytes": 0,
+  "ple_shard": null,
+  "recommended_sampling": {},
+  "metadata": {
+   "general.architecture": "llama4",
+   "llama4.block_count": 2,
+   "llama4.context_length": 4096,
+   "__mtp_scan__": "absent",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 1,
+   "__min_block_index__": 0,
+   "__root_tensors__": [
+    "token_embd.weight",
+    "output.weight"
+   ],
+   "__ggml_types__": [
+    1
+   ]
+  },
+  "mmproj_compatible": {
+   "scout/mmproj- Llama-4-Scout-17B-16E-Instruct-BF16.gguf": true
+  }
+ },
+ {
+  "path": "ple/Qwen4-35B-A3B-IQ3_S-00001-of-00002.gguf",
+  "name": "Qwen4-35B-A3B-IQ3_S",
+  "group": "ple",
+  "size_bytes": 5056,
+  "mmproj": null,
+  "mmproj_candidates": [],
+  "draft": null,
+  "folder_mmprojs": [],
+  "folder_drafts": [],
+  "part_paths": [
+   "ple/Qwen4-35B-A3B-IQ3_S-00001-of-00002.gguf"
+  ],
+  "architecture": "qwen4exp",
+  "n_layers": 4,
+  "native_context": 262144,
+  "n_attention_layers": 1,
+  "is_hybrid": true,
+  "is_diffusion": false,
+  "supports_rope_scale": true,
+  "supports_thinking": false,
+  "supports_tool_use": false,
+  "has_embedded_mtp": false,
+  "is_standalone_drafter": false,
+  "drafter_spec_type": null,
+  "read_lazy_size_bytes": 4224,
+  "ple_shard": "ple/Qwen4-35B-A3B-ngram-Q8_0.gguf",
+  "recommended_sampling": {},
+  "metadata": {
+   "general.architecture": "qwen4exp",
+   "qwen4exp.block_count": 4,
+   "qwen4exp.context_length": 262144,
+   "split.count": 2,
+   "split.no": 0,
+   "split.tensors.count": 12,
+   "tokenizer.ggml.pre": "qwen4",
+   "__mtp_scan__": "inconclusive",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 3,
+   "__min_block_index__": 0,
+   "__root_tensors__": [
+    "token_embd.weight",
+    "output.weight"
+   ],
+   "__ggml_types__": [
+    1
+   ],
+   "__read_lazy_tensor_bytes__": 4224
+  },
+  "mmproj_compatible": {},
+  "ple_candidates": [
+   "ple/Qwen4-35B-A3B-ngram-Q8_0.gguf",
+   "ple/ngram/Qwen4-35B-A3B-ngram-BF16.gguf"
+  ]
+ }
+]

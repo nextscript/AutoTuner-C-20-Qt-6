@@ -38,6 +38,8 @@ std::optional<gguf::ModelEntry> entry(const Json &spec)
     if (spec.contains("mmproj"))
         e.mmproj = QStringLiteral("/models/") + py::q(spec["mmproj"].get<std::string>());
     e.partPaths = {e.path};
+    if (spec.contains("ple_shard"))
+        e.pleShard = QStringLiteral("/models/") + py::q(spec["ple_shard"].get<std::string>());
     return e;
 }
 
@@ -152,6 +154,14 @@ private slots:
             QCOMPARE(singleBatchPromptTokens(*model), c["single_batch"].get<int>());
             QCOMPARE(isEschaModel(&*model), c["escha"].get<bool>());
             QCOMPARE(py::s(modelRuntimeBlockReason(*model)), c["block_reason"].get<std::string>());
+            QCOMPARE(isKolibri11Model(*model), c["kolibri11"].get<bool>());
+            QCOMPARE(isOfficialQwen4Model(*model), c["official_qwen4"].get<bool>());
+            const std::pair<const char *, int> combos[] = {{"hip", 99}, {"HIP ", 1}, {"hip", 0},
+                                                           {"vulkan", 99}, {"cuda", 99}, {"cpu", 0}};
+            Json hip = Json::array();
+            for (const auto &[backend, ngl] : combos)
+                hip.push_back(qwen4HipDisableGraphsNeeded(*model, QString::fromLatin1(backend), ngl));
+            QVERIFY2(hip == c["hip_graphs"], (c.dump() + " " + hip.dump()).c_str());
         }
         for (const auto &c : g["draft_n_max"]) {
             profiles::ModelProfile p;

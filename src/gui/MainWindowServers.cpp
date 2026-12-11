@@ -22,6 +22,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDateTime>
+#include <QDir>
 #include <QFileInfo>
 #include <QHostAddress>
 #include <QHostInfo>
@@ -300,6 +301,41 @@ std::shared_ptr<ServerRecord> MainWindow::launchServerImpl(bool interactive)
     gguf::ModelEntry entry = *m_currentEntry;
     if (!useVision)
         entry.mmproj.reset();
+    // 5.7.7: fail fast when a model file (split shard or paired PLE shard) was
+    // deleted or moved since the last scan, instead of letting llama-server
+    // exit at once with code 1. A missing projector or drafter is dropped.
+    {
+        QStringList missing;
+        for (const QString &p : entry.partPaths.isEmpty() ? QStringList{entry.path} : entry.partPaths)
+            if (!QFileInfo(p).isFile())
+                missing << QDir::toNativeSeparators(p);
+        if (!missing.isEmpty()) {
+            launchWarning(QStringLiteral("Model file not found on disk"),
+                          QStringLiteral("Model file no longer exists on disk: %1. Refresh the model list in AutoTuner "
+                                         "to remove stale entries.")
+                              .arg(missing.mid(0, 3).join(QStringLiteral(", "))));
+            return nullptr;
+        }
+        if (entry.pleShard && !entry.ple && !QFileInfo(*entry.pleShard).isFile()) {
+            launchWarning(QStringLiteral("Paired PLE shard not found on disk"),
+                          QStringLiteral("External PLE/n-gram shard no longer exists on disk: %1. Refresh the model "
+                                         "list in AutoTuner.")
+                              .arg(QDir::toNativeSeparators(*entry.pleShard)));
+            return nullptr;
+        }
+        if (entry.mmproj && !QFileInfo(*entry.mmproj).isFile()) {
+            log(QStringLiteral("[Warning] Paired mmproj file no longer exists on disk: %1; launching without vision.")
+                    .arg(QDir::toNativeSeparators(*entry.mmproj)));
+            entry.mmproj.reset();
+            useVision = false;
+        }
+        if (useDraft && m_currentDraft && !QFileInfo(m_currentDraft->path).isFile()) {
+            log(QStringLiteral("[Warning] Paired draft model no longer exists on disk: %1; launching without external "
+                               "draft.")
+                    .arg(QDir::toNativeSeparators(m_currentDraft->path)));
+            useDraft = false;
+        }
+    }
     const profiles::ModelProfile profile = profiles::matchProfile(entry.name, m_profiles, entry.architecture());
     const bool isDiffusionCli = profile.runner == QLatin1String("llama-diffusion-cli")
                                 || (entry.isDiffusion() && profile.runner != QLatin1String("llama-diffusion-gemma-server"));

@@ -9,6 +9,8 @@
 #include <QLocale>
 #include <QSaveFile>
 #include <QTcpServer>
+#include <QThreadPool>
+#include <QtConcurrent/QtConcurrentMap>
 #include <QTcpSocket>
 #include <QUrl>
 #include <QUrlQuery>
@@ -363,17 +365,24 @@ QList<ApiRuntime> ControlApiServer::runtimes(bool probe) const
         std::lock_guard lock(m_catalogueLock);
         values = m_runtimes;
     }
-    if (probe && m_probe) {
-        QList<ApiRuntime> probed;
-        for (const ApiRuntime &r : values) {
+    if (probe && m_probe && !values.isEmpty()) {
+        auto probeOne = [this](const ApiRuntime &r) -> ApiRuntime {
             try {
-                probed << m_probe(r);
+                return m_probe(r);
             } catch (const std::exception &exc) {
                 log(QStringLiteral("runtime probe failed for %1: %2").arg(r.id, QString::fromStdString(exc.what())));
-                probed << r;
+                return r;
             }
+        };
+        if (values.size() == 1) {
+            values = {probeOne(values.first())};
+        } else {
+            // 5.7.7: probe the builds in parallel (up to 8 at a time); a cold
+            // probe of many builds otherwise ran into client timeouts.
+            QThreadPool pool;
+            pool.setMaxThreadCount(int(std::min<qsizetype>(8, values.size())));
+            values = QtConcurrent::blockingMapped(&pool, values, probeOne);
         }
-        values = probed;
     }
     return values;
 }

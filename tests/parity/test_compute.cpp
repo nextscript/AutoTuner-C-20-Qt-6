@@ -1,6 +1,7 @@
 // Parity of computeConfigCore (tuner._compute_config) against golden/compute.json.
 
 #include "tuning/ComputeConfig.h"
+#include "tuning/Preflight.h"
 
 #include <QFile>
 #include <QTest>
@@ -239,6 +240,83 @@ private slots:
                 cfg.tensorSplit = py::q(c["ts"].get<std::string>());
             QVERIFY2(splitDeviceCount(cfg) == c["count"].get<int>(), c.dump().c_str());
         }
+    }
+
+    // Native checks of the 5.7.6 / 5.7.7 rules (tuner.py 8db9fb4), on golden models and systems.
+    void qwen4HipDisablesGraphs()
+    {
+        try {
+            qwen4HipDisablesGraphsImpl();
+        } catch (const std::exception &e) {
+            QFAIL(e.what());
+        }
+    }
+
+    void kolibri11ForcesSingleSlot()
+    {
+        try {
+            kolibri11ForcesSingleSlotImpl();
+        } catch (const std::exception &e) {
+            QFAIL(e.what());
+        }
+    }
+
+private:
+    void qwen4HipDisablesGraphsImpl()
+    {
+        const Json &g = golden();
+        auto envOf = [](const TunedConfig &cfg) {
+            for (const auto &[k, v] : cfg.envOverrides)
+                if (k == QLatin1String("GGML_CUDA_DISABLE_GRAPHS"))
+                    return v;
+            return QString();
+        };
+        ComputeArgs a;
+        a.model = modelOf(g["models"]["qwen4exp"]);
+        a.model.name = QStringLiteral("Qwen4-35B-A3B-Q4_K_M");
+        a.model.metadata["tokenizer.ggml.pre"] = "qwen4";
+        a.profile = profileOf(g["profiles"]["rope"]);
+        a.isWindowsOverride = true;
+        a.memlockLimitGbOverride = std::optional<double>();
+        a.system = systemOf(g["systems"]["dual-hip"]);
+        QCOMPARE(executionBackend(a.system, 99), QStringLiteral("hip"));
+        QCOMPARE(envOf(computeConfigCore(a)), QStringLiteral("1"));
+        a.system = systemOf(g["systems"]["dual-vk"]);
+        QVERIFY(envOf(computeConfigCore(a)).isEmpty());
+        QCOMPARE(executionBackend(systemOf(g["systems"]["cpu"]), 99), QStringLiteral("cpu"));
+        QCOMPARE(executionBackend(systemOf(g["systems"]["dual-hip"]), 0), QStringLiteral("cpu"));
+        QCOMPARE(executionBackend(systemOf(g["systems"]["dual-nohip"]), 99), QStringLiteral("unknown"));
+        QVERIFY(!qwen4HipDisableGraphsNeeded(a.model, QStringLiteral("hip"), 0));
+        // Legacy Qwen3.8-Flash-Next (same loader, other pre-tokenizer) is excluded.
+        a.system = systemOf(g["systems"]["dual-hip"]);
+        a.model.name = QStringLiteral("Qwen3.8-Flash-Next-Q4_K_M");
+        a.model.metadata["tokenizer.ggml.pre"] = "qwen35";
+        QVERIFY(envOf(computeConfigCore(a)).isEmpty());
+    }
+
+    void kolibri11ForcesSingleSlotImpl()
+    {
+        const Json &g = golden();
+        ComputeArgs a;
+        a.model = modelOf(g["models"]["dense8b"]);
+        Json md = Json::object();
+        for (auto it = a.model.metadata.begin(); it != a.model.metadata.end(); ++it) {
+            std::string key = it.key();
+            if (key.rfind("llama.", 0) == 0)
+                key = "kolibri1." + key.substr(6);
+            md[key] = it.value();
+        }
+        md["general.architecture"] = "kolibri1";
+        a.model.metadata = md;
+        a.model.name = QStringLiteral("Bienenelfe-1.1-Q4_K_M");
+        a.profile = profileOf(g["profiles"]["matched"]);
+        a.system = systemOf(g["systems"]["nv16"]);
+        a.isWindowsOverride = true;
+        a.memlockLimitGbOverride = std::optional<double>();
+        a.forceNParallel = 4;
+        QCOMPARE(computeConfig(a).nParallel, 4LL); // Kolibri-1 v1.0
+        a.model.metadata["kolibri1.leading_dense_block_count"] = 3;
+        QCOMPARE(computeConfig(a).nParallel, 1LL);
     }
 };
 

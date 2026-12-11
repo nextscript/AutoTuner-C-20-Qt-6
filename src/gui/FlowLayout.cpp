@@ -77,8 +77,7 @@ void FlowLayout::clearWidgets()
 {
     while (QLayoutItem *item = takeAt(0)) {
         if (QWidget *w = item->widget()) {
-            w->hide();
-            w->setParent(nullptr);
+            w->hide(); // 5.7.6: stays parented until deleted (no orphan top-level window)
             w->deleteLater();
         }
         delete item;

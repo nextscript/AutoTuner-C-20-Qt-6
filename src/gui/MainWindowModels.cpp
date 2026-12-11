@@ -291,8 +291,13 @@ void MainWindow::applyFork(int index)
     log(QStringLiteral("[Fork] → %1").arg(fileName(path)));
     const bool changed = !previous || settings::normcase(settings::pyResolve(*previous))
                                           != settings::normcase(settings::pyResolve(path));
-    if (changed && m_system)
-        QTimer::singleShot(0, this, &MainWindow::sysinfoAsync);
+    if (changed && m_system) {
+        m_sysinfoRefreshPreviewPending = true;
+        if (m_sysinfoBusy)
+            m_sysinfoRequeue = true;
+        else
+            QTimer::singleShot(0, this, &MainWindow::sysinfoAsync);
+    }
 }
 
 void MainWindow::browseForkFolder()
@@ -750,8 +755,21 @@ void MainWindow::sysinfoAsync()
     }));
 }
 
+namespace {
+QStringList backendSignature(const hardware::SystemInfo &s)
+{
+    QStringList sig = s.runtimeBackends();
+    sig << QStringLiteral("|");
+    for (const auto &g : s.gpus)
+        sig << g.runtimeBackend.value_or(QString()) + QLatin1Char('/') + g.name;
+    return sig;
+}
+} // namespace
+
 void MainWindow::updateSysinfoLabels(const hardware::SystemInfo &s)
 {
+    const std::optional<QStringList> prevSig = m_system ? std::optional(backendSignature(*m_system)) : std::nullopt;
+    const QStringList newSig = backendSignature(s);
     m_system = s;
     if (s.hasUnifiedMemory()) {
         m_vramLbl->setText(QStringLiteral("Unified: %1 / %2 GB accelerator-addressable")
@@ -796,6 +814,18 @@ void MainWindow::updateSysinfoLabels(const hardware::SystemInfo &s)
                  names.join(QStringLiteral(", "))));
     populateGpuCombo(s);
     updateBenchmarkButton();
+
+    if (m_sysinfoRequeue) {
+        m_sysinfoRequeue = false;
+        QTimer::singleShot(0, this, &MainWindow::sysinfoAsync);
+    } else {
+        const bool refresh = m_sysinfoRefreshPreviewPending || (prevSig && *prevSig != newSig);
+        m_sysinfoRefreshPreviewPending = false;
+        if (refresh && m_currentEntry) {
+            refreshSettingProfileSelector();
+            refreshConfigPreview();
+        }
+    }
 }
 
 QStringList MainWindow::activeModelPaths() const
@@ -1280,7 +1310,8 @@ void MainWindow::showConfig(const gguf::ModelEntry &entryIn)
     refreshSettingProfileSelector();
     const auto profile = profileFor(*m_currentEntry);
     autoSelectFork(profile);
-    updateConfigText(*m_currentEntry, profile);
+    if (!m_deferControlPreview)
+        updateConfigText(*m_currentEntry, profile);
     enableLaunchWhenIdle();
 }
 
@@ -1687,7 +1718,12 @@ void MainWindow::renderCfgToPreview(const gguf::ModelEntry &entry, const profile
                       ? QStringLiteral("Engram  : %1  [--ple, table %2 read lazily (RAM use estimated); replaces the embedded table]")
                             .arg(fileName(*entry.ple), gguf::formatGiB(table))
                       : QStringLiteral("Engram  : %1  [%2 missing - start blocked]").arg(fileName(*entry.ple), cross));
+    } else if (entry.pleShard) {
+        lines << QStringLiteral("PLE     : %1  [--ple]").arg(fileName(*entry.pleShard));
     }
+    if (std::any_of(cfg.envOverrides.begin(), cfg.envOverrides.end(),
+                    [](const auto &kv) { return kv.first == QLatin1String("GGML_CUDA_DISABLE_GRAPHS"); }))
+        lines << QStringLiteral("HIP Grph: Off (GGML_CUDA_DISABLE_GRAPHS=1)");
     if (useNgram)
         lines << QStringLiteral("n-gram  : ngram-mod (self-speculative)  [%1]").arg(check);
     const QString cacheLabel = cfg.promptCacheRamMib == -1 ? QStringLiteral("unlimited")
@@ -1888,7 +1924,16 @@ void MainWindow::renderCfgToPreview(const gguf::ModelEntry &entry, const profile
         if (!present)
             sum.callouts.append({QStringLiteral("error"),
                                  QString::fromUtf8("\u26a0  Engram: %1 missing - start blocked").arg(fileName(*entry.ple))});
+    } else if (entry.pleShard) {
+        sum.featureChips.append({true, QString::fromUcs4(U"\U0001F9E9 PLE (--ple) \u00b7 %1").arg(fileName(*entry.pleShard)),
+                                 QStringLiteral("External PLE/n-gram shard loaded via --ple: %1")
+                                     .arg(QDir::toNativeSeparators(*entry.pleShard))});
     }
+    if (std::any_of(cfg.envOverrides.begin(), cfg.envOverrides.end(),
+                    [](const auto &kv) { return kv.first == QLatin1String("GGML_CUDA_DISABLE_GRAPHS"); }))
+        sum.featureChips.append({true, QString::fromUcs4(U"\U0001F6E1 %1").arg(T("HIP Graphs: Off")),
+                                 QStringLiteral("GGML_CUDA_DISABLE_GRAPHS=1 (temporary Qwen4 HIP/ROCm stability "
+                                                "workaround for amdhip64_7.dll+0x11897f)")});
     if (useNgram)
         sum.featureChips.append({true, QString::fromUcs4(U"\U0001F501 n-gram"), QStringLiteral("ngram-mod (self-speculative)")});
     sum.featureChips.append({usePromptCache,

@@ -277,6 +277,62 @@
    "diffusion": {}
   },
   {
+   "display_name": "Bienenelfe 1 / 1.1 75B-A3.4B (Aleph Alpha)",
+   "patterns": [
+    "bienenelfe-1.1",
+    "bienenelfe-1_1",
+    "bienenelfe-1",
+    "bienenelfe_1",
+    "bienenelfe"
+   ],
+   "arch_fallback": [],
+   "max_context": 262144,
+   "sampling": {
+    "chat": {
+     "temperature": 1.0,
+     "top_k": 128,
+     "top_p": 0.99,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0
+    },
+    "coding": {
+     "temperature": 1.0,
+     "top_k": 128,
+     "top_p": 0.99,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 11709,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja"
+   ],
+   "notes": "Aleph Alpha Bienenelfe 1 and 1.1 (Apache-2.0): 75B total / 3.44B active MoE reasoning models for German and English on the kolibri1 architecture (sliding-window + global sparse attention, 262,144 native context, up to 1M extrapolated). Bienenelfe 1.0 works on mainline llama.cpp b11709+ (PR #30673); Bienenelfe 1.1 (Kolibri 1.1) adds a 2-layer dense FFN prefix, cross-layer K/V sharing, sparse lightning-indexer full attention, and GGML_OP_ROUND_NVFP4 QAT rounding, which require open PR #32891 (hirschsn/llama.cpp sh/kolibri-1.1, built via kolibri11_*_llama_build.ps1 as k11_b*_{hip,vulkan}_llama.cpp) and single-KV-stream (--parallel 1; live-verified on dual-RDNA4 at 148k ctx: 66.7 tok/s decode / 128 tok/s prefill on HIP, 66.5 tok/s decode on Vulkan). Official sampling from the Bienenelfe 1.1 card is temperature 1.0, top_p 0.99, top_k 128 with --jinja; supports explicit reasoning_effort levels (none/low/medium/high) or enable_thinking=false via chat template kwargs. Official GGUFs (including GSQ-RCO quants) are published in Aleph-Alpha/Bienenelfe-1.1-GGUF.\n",
+   "source_file": "bienenelfe.yaml",
+   "server_binary": null,
+   "draft_max": 16,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "throughput",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
    "display_name": "Ternary-Bonsai 2 27B (PrismML, 1.72-bit)",
    "patterns": [
     "ternary-bonsai-2-27b",
@@ -952,7 +1008,9 @@
     "vllm-decision2",
     "vllm-d3",
     "decision-2.0",
-    "decision-2_0"
+    "decision-2_0",
+    "nemotron-3.5-decision",
+    "nemotron-decision"
    ],
    "arch_fallback": [
     "vllm-decision2"
@@ -1756,6 +1814,69 @@
    "diffusion": {}
   },
   {
+   "display_name": "ERNIE 5.5 Flash (Baidu, 280B-A14B MoE, 1M)",
+   "patterns": [
+    "ernie-5.5",
+    "ernie5.5",
+    "ernie-5_5",
+    "ernie5_5",
+    "ernie-5-5"
+   ],
+   "arch_fallback": [
+    "ernie5_5"
+   ],
+   "max_context": 1048576,
+   "sampling": {
+    "chat": {
+     "temperature": 1.0,
+     "top_k": 0,
+     "top_p": 0.95,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    },
+    "coding": {
+     "temperature": 1.0,
+     "top_k": 0,
+     "top_p": 0.95,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 0,
+   "required_runtime_markers": [
+    "ernie5_5"
+   ],
+   "runtime_block_reason": "",
+   "arch_authoritative": true,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja",
+    "--reasoning-preserve"
+   ],
+   "notes": "Baidu ERNIE 5.5 Flash (Preview & Base, Apache-2.0): 280B total / 14B active hybrid MoE (43 layers: 37 HCA + 6 MLA-DSA sparse-attention layers with top-2048 indexer, 512 routed experts / 10 active + 1 shared, 1,048,576 native context). Supports thinking on by default (toggle with enable_thinking=false and reasoning_effort low/medium/high) plus ECHO MTP / DSpark speculative drafting. Isolated from ernie-4_5.yaml via explicit patterns and arch_authoritative. Mainline llama.cpp through b13077 does not include ernie5_5 yet (open PR #33875); AutoTuner checks for the ernie5_5 runtime marker so PR builds or a future mainline merge unlock automatically.\n",
+   "source_file": "ernie-5_5.yaml",
+   "server_binary": null,
+   "draft_max": 3,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-map-k4v",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "throughput",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
    "display_name": "EXAONE 4.5 (LG AI Research)",
    "patterns": [
     "exaone-4.5",
@@ -1865,8 +1986,10 @@
    "diffusion": {}
   },
   {
-   "display_name": "Flint 40B-A2.5B (Recursive)",
+   "display_name": "Flint / Flint v1.1 40B-A2.5B (Recursive)",
    "patterns": [
+    "flint-v1",
+    "flint_v1",
     "flint-int4",
     "flint-nvfp4",
     "flint-q",
@@ -2132,6 +2255,129 @@
    "ngram_k4v_min_hits": 1,
    "rope_scale_enabled": false,
    "rope_scale_max_ctx": 524288,
+   "rope_scale_factor": 4.0,
+   "performance_target": "throughput",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
+   "display_name": "GigaChat 3.5 Ultra / Omni (Sber / ai-sage, 432B-A28B MoE)",
+   "patterns": [
+    "gigachat3.5",
+    "gigachat-3.5",
+    "gigachat3_5",
+    "gigachat-3_5",
+    "gigachat35"
+   ],
+   "arch_fallback": [
+    "gigachat35"
+   ],
+   "max_context": 262144,
+   "sampling": {
+    "chat": {
+     "temperature": 0.7,
+     "top_k": 0,
+     "top_p": 0.95,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    },
+    "coding": {
+     "temperature": 0.3,
+     "top_k": 0,
+     "top_p": 0.95,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 0,
+   "required_runtime_markers": [
+    "gigachat35"
+   ],
+   "runtime_block_reason": "",
+   "arch_authoritative": true,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja"
+   ],
+   "notes": "Sber / ai-sage GigaChat 3.5 Ultra and Omni (MIT): 432B total / 28B active hybrid MoE combining GatedDeltaNet linear attention with periodic full MLA attention and gated four-norm RMSNorm layers. Official GGUFs are published in ai-sage/GigaChat3.5-432B-A28B-GGUF. Mainline llama.cpp through b13077 does not include gigachat35 yet (open PRs #25342 / #32816 / #32973); AutoTuner checks for the gigachat35 runtime marker so PR builds or a future mainline merge unlock automatically. Datacenter-scale checkpoint requiring large host RAM or multi-GPU setups.\n",
+   "source_file": "gigachat-3_5.yaml",
+   "server_binary": null,
+   "draft_max": 2,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "throughput",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
+   "display_name": "GigaChat 4 (Sber / ai-sage, 37B-A4B & 708B-A41B MoE, 1M)",
+   "patterns": [
+    "gigachat4",
+    "gigachat-4",
+    "gigachat_4"
+   ],
+   "arch_fallback": [
+    "gigachat4"
+   ],
+   "max_context": 1048576,
+   "sampling": {
+    "chat": {
+     "temperature": 1.0,
+     "top_k": 0,
+     "top_p": 1.0,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    },
+    "coding": {
+     "temperature": 0.6,
+     "top_k": 0,
+     "top_p": 0.95,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 0,
+   "required_runtime_markers": [
+    "gigachat4"
+   ],
+   "runtime_block_reason": "",
+   "arch_authoritative": true,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja",
+    "--reasoning-preserve"
+   ],
+   "notes": "Sber / ai-sage GigaChat 4 (37B-A4B with 192/8+1 experts and 708B-A41B flagship): hybrid 3:1 GatedDeltaNet + DeepSeek Sparse Attention (DSA) MoE family with 1,048,576-token context and unified instant/reasoning modes (toggle per request via chat_template_kwargs.reasoning). Official GGUFs (ai-sage/GigaChat4-37B-A4B-GGUF) ship with an embedded recurrent MTP head (--spec-type draft-mtp --spec-draft-n-max 3, compatible with ngram-map-k4v). Mainline llama.cpp through b13077 does not include gigachat4 yet (open PR #32767); AutoTuner checks for the gigachat4 runtime marker so PR builds or a future mainline merge unlock automatically.\n",
+   "source_file": "gigachat-4.yaml",
+   "server_binary": null,
+   "draft_max": 3,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-map-k4v",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
    "rope_scale_factor": 4.0,
    "performance_target": "throughput",
    "runner": "",
@@ -2654,6 +2900,67 @@
    "diffusion": {}
   },
   {
+   "display_name": "Granite Docling v2 (IBM, 2B / 500M Document VLM)",
+   "patterns": [
+    "granite-docling-v2",
+    "granite_docling_v2",
+    "granite-docling",
+    "granite_docling"
+   ],
+   "arch_fallback": [
+    "granite_docling"
+   ],
+   "max_context": 131072,
+   "sampling": {
+    "chat": {
+     "temperature": 0.0,
+     "top_k": 1,
+     "top_p": 1.0,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    },
+    "coding": {
+     "temperature": 0.0,
+     "top_k": 1,
+     "top_p": 1.0,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    }
+   },
+   "recommended_kv_quant": "f16",
+   "flash_attn": null,
+   "min_llama_build": 0,
+   "required_runtime_markers": [
+    "granite_docling"
+   ],
+   "runtime_block_reason": "",
+   "arch_authoritative": true,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja"
+   ],
+   "notes": "IBM Granite Docling v2 (2B and 500M, Apache-2.0): compact vision-language document-conversion models pairing a Granite 4.0 language backbone with a 27-layer SigLIP2 vision encoder (131,072 context) to convert page images into structured DocLang/DocTags markup. Official inference uses greedy decoding (temperature 0.0, top_k 1, F16 KV cache) with --jinja. Mainline llama.cpp support is tracked in upstream issues #33596 and #33607 (not yet merged as of b13077); AutoTuner checks for the granite_docling runtime marker so future mainline or fork builds unlock automatically.\n",
+   "source_file": "granite-docling-v2.yaml",
+   "server_binary": null,
+   "draft_max": 0,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
    "display_name": "Granite Embedding Multilingual R2 (IBM)",
    "patterns": [
     "granite-embedding-311m-multilingual-r2",
@@ -2761,6 +3068,65 @@
    "diffusion": {}
   },
   {
+   "display_name": "Granite Vision 5.0 / 4.0 (IBM Multimodal)",
+   "patterns": [
+    "granite-vision-5.0",
+    "granite-vision-5_0",
+    "granite-vision-5",
+    "granite_vision_5",
+    "granite-4.0-3b-vision",
+    "granite4-vision"
+   ],
+   "arch_fallback": [],
+   "max_context": 131072,
+   "sampling": {
+    "chat": {
+     "temperature": 0.2,
+     "top_k": 40,
+     "top_p": 0.9,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    },
+    "coding": {
+     "temperature": 0.0,
+     "top_k": 1,
+     "top_p": 1.0,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 9532,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja"
+   ],
+   "notes": "IBM Granite Vision 5.0 4B (and Granite 4.0 3B Vision, Apache-2.0): compact multimodal vision-language models for document understanding, charts, tables, and visual Q&A (granite backbone + SigLIP vision projector, 131,072 native context). Mainline llama.cpp supports the Granite4Vision projector since b9532 (PR #23545; official GGUFs in ibm-granite/granite-vision-5.0-4b-GGUF verified on b11798+). Pair with its mmproj-model-bf16.gguf projector and --jinja. Uses low-temperature grounded sampling (chat 0.2, coding/document extraction deterministic 0.0 matching IBM's llama-cli example).\n",
+   "source_file": "granite-vision-5.yaml",
+   "server_binary": null,
+   "draft_max": 16,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
    "display_name": "Grok-2 (xAI)",
    "patterns": [
     "grok-2",
@@ -2799,6 +3165,64 @@
    "source_file": "grok.yaml",
    "server_binary": null,
    "draft_max": 16,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "throughput",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
+   "display_name": "GroveMoE (InclusionAI, Mainline grovemoe)",
+   "patterns": [
+    "grovemoe",
+    "grove-moe",
+    "grove_moe"
+   ],
+   "arch_fallback": [
+    "grovemoe"
+   ],
+   "max_context": 40960,
+   "sampling": {
+    "chat": {
+     "temperature": 0.7,
+     "top_k": 20,
+     "top_p": 0.8,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    },
+    "coding": {
+     "temperature": 0.6,
+     "top_k": 20,
+     "top_p": 0.8,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 13065,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": true,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja"
+   ],
+   "notes": "InclusionAI GroveMoE (grovemoe architecture: 48-layer sparse MoE with 128 experts / 8 active plus adjugate experts, 40,960 native context). Requires llama.cpp b13065+ (PR #33071), which fixes adjugate-expert input handling and routing weights for accurate generation. Sampling follows the official GroveMoE-Inst generation_config.json (temperature 0.7 chat / 0.6 coding, top_p 0.8, top_k 20) with --jinja enabled.\n",
+   "source_file": "grovemoe.yaml",
+   "server_binary": null,
+   "draft_max": 2,
    "draft_p_min": 0.75,
    "ngram_method": "ngram-mod",
    "ngram_n_match": 24,
@@ -3946,6 +4370,72 @@
    "diffusion": {}
   },
   {
+   "display_name": "Ling 3.1 / 3.2 Flash & Air (InclusionAI, BailingMoE3)",
+   "patterns": [
+    "ling-3.2-flash",
+    "ling3.2-flash",
+    "ling-3.2-air",
+    "ling3.2-air",
+    "ling-3.2",
+    "ling3.2",
+    "ling-3.1-flash",
+    "ling3.1-flash",
+    "ling-3.1",
+    "ling3.1",
+    "lingsante-3.1",
+    "lingsante-3"
+   ],
+   "arch_fallback": [],
+   "max_context": 262144,
+   "sampling": {
+    "chat": {
+     "temperature": 1.0,
+     "top_k": 20,
+     "top_p": 0.95,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    },
+    "coding": {
+     "temperature": 1.0,
+     "top_k": 20,
+     "top_p": 0.95,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 11156,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja",
+    "--reasoning-preserve"
+   ],
+   "notes": "InclusionAI Ling 3.2 Flash (560B total / 25B active, 72 layers: 63 KDA + 9 Gated MLA, 4 leading dense layers, 512 routed experts / 8 active + 1 shared), Ling 3.2 Air (127B, 42 layers, 512/8 experts), Ling 3.1 Flash, and medical LingSante 3.1 Flash on llama.cpp's bailingmoe3 hybrid-linear MoE loader. Ling 3.2 Flash and Air are native multimodal (text, image, and video via the qwen3_moe_vit / ling3vl projector), requiring llama.cpp b11156+ (PR #29151) for M-RoPE and vision support plus the b11063 Bailing V3 chat/tool parser. Native context is 262,144 tokens, extensible to 1M via optional YaRN 4x (rope_scale). Official sampling from generation_config.json is temperature 1.0, top_p 0.95, top_k 20 with thinking enabled by default (disable per request via enable_thinking=false) and --jinja + --reasoning-preserve. Checkpoints include MTP weights compatible with embedded draft-mtp (up to 3 draft tokens with ngram-map-k4v). Note: upstream llama.cpp issue #33079 tracks a long-context RoPE pair-ordering bug on Ling 3.x VL GGUFs; watch for repetition past ~15k tokens until fixed upstream. MIT license.\n",
+   "source_file": "ling-3_2.yaml",
+   "server_binary": null,
+   "draft_max": 3,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-map-k4v",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "throughput",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
    "display_name": "Ling / Ring 2.x (InclusionAI, BailingMoE)",
    "patterns": [
     "ling-mini",
@@ -4161,6 +4651,65 @@
    "diffusion": {}
   },
   {
+   "display_name": "Mage-VL / Mage-VL-Cowork (Microsoft)",
+   "patterns": [
+    "mage-vl-cowork",
+    "mage_vl_cowork",
+    "magevl-cowork",
+    "mage-vl",
+    "mage_vl",
+    "magevl"
+   ],
+   "arch_fallback": [],
+   "max_context": 32768,
+   "sampling": {
+    "chat": {
+     "temperature": 0.7,
+     "top_k": 0,
+     "top_p": 0.8,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    },
+    "coding": {
+     "temperature": 0.0,
+     "top_k": 1,
+     "top_p": 1.0,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 12192,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja"
+   ],
+   "notes": "Microsoft Mage-VL and Mage-VL-Cowork (Apache-2.0): desktop GUI agent and video/image vision-language models (LlavaOnevision2 / magevl multimodal projector). Mainline llama.cpp supports the magevl projector since b12192 (PR #31819 for Mage-VL-Cowork; PR #34077 adds base Mage-VL conversion). Defaults to the official 32,768-token active visual context window (the backbone supports up to 262,144 tokens if raised manually) and Microsoft's OSWorld-Verified sampling (chat temperature 0.7 / top_p 0.8; deterministic temperature 0.0 in coding mode) with --jinja enabled for structured <think> + Action + tool-call turns.\n",
+   "source_file": "mage-vl.yaml",
+   "server_binary": null,
+   "draft_max": 16,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
    "display_name": "Maple-Preview 20B-A1B (DeepGrove, ternary MoE)",
    "patterns": [
     "maple-preview",
@@ -4217,6 +4766,62 @@
    "rope_scale_max_ctx": 1048576,
    "rope_scale_factor": 4.0,
    "performance_target": "",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
+   "display_name": "MedGemma 2 / CellGemma (Google, Gemma 4 Medical & Bio)",
+   "patterns": [
+    "medgemma-2",
+    "medgemma2",
+    "medgemma_2",
+    "cellgemma"
+   ],
+   "arch_fallback": [],
+   "max_context": 262144,
+   "sampling": {
+    "chat": {
+     "temperature": 1.0,
+     "top_k": 64,
+     "top_p": 0.95,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0
+    },
+    "coding": {
+     "temperature": 1.0,
+     "top_k": 64,
+     "top_p": 0.95,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 0,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [
+    "--samplers",
+    "temperature;top_p;top_k"
+   ],
+   "notes": "Google MedGemma 2 (E4B dense multimodal text+image+audio and 26B-A4B MoE text+image, 128k validated context, up to 256k on 26B) and CellGemma (E4B), built on the mainline gemma4 architecture. Uses Google's official sampling defaults (temperature 1.0, top_p 0.95, top_k 64, repeat_penalty 1.0) with the Gemma 4 sampler chain (temperature;top_p;top_k) for both chat and coding so clinical and biomedical workflows never inherit Gemma 4's higher coding temperature (1.5). Thinking mode is off by default and can be triggered via enable_thinking=true or <|think|> in the system prompt.\n",
+   "source_file": "medgemma-2.yaml",
+   "server_binary": null,
+   "draft_max": 2,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 524288,
+   "rope_scale_factor": 4.0,
+   "performance_target": "throughput",
    "runner": "",
    "diffusion": {}
   },
@@ -4632,7 +5237,7 @@
    "arch_fallback": [
     "minicpm5_moe"
    ],
-   "max_context": 131072,
+   "max_context": 524288,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -4659,11 +5264,11 @@
    "extra_args": [
     "--jinja"
    ],
-   "notes": "OpenBMB MiniCPM5 MoE (minicpm5_moe architecture, llama.cpp b12847+, PR #32644): gated-attention sparse MoE with leading dense layers, shared experts, and 131,072-token native context. Supports Think/No-Think via the chat template (--jinja is enabled by default) and optional DSpark drafters. Sampling follows OpenBMB's MiniCPM5 defaults (chat 0.7 / coding Think 1.0, top_p 0.95) with repeat_penalty 1.05 to curb loops on quantized GGUFs. arch_authoritative keeps MiniCPM5 MoE isolated from the dense MiniCPM5-1B and MiniCPM5-2B profiles.\n",
+   "notes": "OpenBMB MiniCPM5 MoE (minicpm5_moe architecture, llama.cpp b12847+, PR #32644): gated-attention sparse MoE with leading dense layers, shared experts, and 524,288-token native context (verified in MiniCPM5-15B-A2.5B-Q8_0.gguf). Supports Think/No-Think via the chat template (--jinja is enabled by default) and optional DSpark drafters (e.g. MiniCPM5-15B-A2.5B-DSpark.gguf). Sampling follows OpenBMB's MiniCPM5 defaults (chat 0.7 / coding Think 1.0, top_p 0.95) with repeat_penalty 1.05 to curb loops on quantized GGUFs. arch_authoritative keeps MiniCPM5 MoE isolated from the dense MiniCPM5-1B and MiniCPM5-2B profiles.\n",
    "source_file": "minicpm5-moe.yaml",
    "server_binary": null,
-   "draft_max": 2,
-   "draft_p_min": 0.75,
+   "draft_max": 7,
+   "draft_p_min": 0.0,
    "ngram_method": "ngram-mod",
    "ngram_n_match": 24,
    "ngram_n_min": 48,
@@ -5258,6 +5863,66 @@
    ],
    "notes": "Compact 3B non-embedding-parameter looped Transformer for reasoning, coding, agents, and XML tool calls. The model card advertises 262,144 context and recommends temp 0.6/top-p 0.95/top-k 20 for reasoning and temp 1.0 for agent use. Preserved thinking is useful for multi-turn tools; disable it manually when minimizing KV history matters more than continuity.\n",
    "source_file": "nanbeige-4_2.yaml",
+   "server_binary": null,
+   "draft_max": 2,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "throughput",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
+   "display_name": "Nanbeige 4.3 3B",
+   "patterns": [
+    "nanbeige4.3-3b",
+    "nanbeige-4.3-3b",
+    "nanbeige4_3-3b",
+    "nanbeige4.3",
+    "nanbeige-4.3",
+    "nanbeige4_3"
+   ],
+   "arch_fallback": [],
+   "max_context": 524288,
+   "sampling": {
+    "chat": {
+     "temperature": 0.6,
+     "top_k": 20,
+     "top_p": 0.95,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    },
+    "coding": {
+     "temperature": 1.0,
+     "top_k": 20,
+     "top_p": 0.95,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 10153,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja",
+    "--reasoning-preserve"
+   ],
+   "notes": "Nanbeige 4.3 3B: compact 3B non-embedding looped Transformer (22 physical blocks x 2 loops = 44 logical KV cache layers, nanbeige architecture) with 524,288 native context (verified in Nanbeige4.3-3B-BF16.gguf). AutoTuner expands nanbeige.num_loops into the KV cache layer budget so long contexts never OOM on single-card allocations. Sampling uses the official defaults (temp 0.6 / top_p 0.95 / top_k 20 for reasoning/chat, temp 1.0 for agentic coding and tool use) with --jinja and --reasoning-preserve.\n",
+   "source_file": "nanbeige-4_3.yaml",
    "server_binary": null,
    "draft_max": 2,
    "draft_p_min": 0.75,
@@ -6405,7 +7070,7 @@
     "--jinja",
     "--reasoning-preserve"
    ],
-   "notes": "Official profile for Alibaba Qwen4 checkpoints (starting with Qwen4-35B-A3B, Apache-2.0, plus future dense and MoE Qwen4 releases) on llama.cpp's shared qwen4exp loader. Requires mainline llama.cpp b12969+ (PR #33626, included in stable v1.1.1 / b12977) for the tiktoken-based qwen4 pre-tokenizer (ignore_merges), compact <think>...</think> parser, <|im_start|>tool role delimiter, reasoning_effort=off support, and dense FFN (n_expert=0) layers. Qwen4-35B-A3B pairs 40 hybrid MoE trunk layers (30 Gated DeltaNet + 10 Qwen Sparse Attention, 256 routed experts with 8 active + 1 shared expert, 1M native context) with a ~20.5B per-layer n-gram embedding (PLE / engram) table and an optional embedded MTP block (block 40, live-verified on v1.1.1 Vulkan and HIP with draft_max=2: 88-95% draft acceptance, up to +47% faster decode). AutoTuner keeps the giant PLE table on-demand via --lazy-mode on, reserves active-row RAM separately from resident weights, and uses ubatch 512, as measured QSA buffers grow only mildly with context x ubatch. Uses official thinking defaults (temp 1.0, top_p 0.95, top_k 20, presence 0.0) with --jinja and --reasoning-preserve; supported reasoning_effort values are xhigh, high (default), low and off (no medium). For non-thinking chat use --reasoning off with temp 0.7, top_p 0.8, top_k 20 and presence_penalty 1.5 (min_p 0.01 helps ultra-small quants avoid loops). Vision uses the Qwen3-VL ViT projector (mmproj-F32/BF16/F16.gguf); add --image-min-tokens 1024 for grounding tasks if needed. On AMD RDNA4, Vulkan v1.1.1+ is recommended (native kv_rows FA, fastest decode, stable multimodal + MTP); on Windows ROCm HIP, disable MTP during vision sessions if intermittent driver resets occur.\n",
+   "notes": "Official profile for Alibaba Qwen4 checkpoints (starting with Qwen4-35B-A3B, Apache-2.0, plus future dense and MoE Qwen4 releases) on llama.cpp's shared qwen4exp loader. Requires mainline llama.cpp b12969+ (PR #33626, included in stable v1.1.1 / b12977) for the tiktoken-based qwen4 pre-tokenizer (ignore_merges), compact <think>...</think> parser, <|im_start|>tool role delimiter, reasoning_effort=off support, and dense FFN (n_expert=0) layers. Qwen4-35B-A3B pairs 40 hybrid MoE trunk layers (30 Gated DeltaNet + 10 Qwen Sparse Attention, 256 routed experts with 8 active + 1 shared expert, 1M native context) with a ~20.5B per-layer n-gram embedding (PLE / engram) table and an optional embedded MTP block (block 40, live-verified on v1.1.1 Vulkan and HIP with draft_max=2: 88-95% draft acceptance, up to +47% faster decode). AutoTuner keeps the giant PLE table on-demand via --lazy-mode on, reserves active-row RAM separately from resident weights, and uses ubatch 512, as measured QSA buffers grow only mildly with context x ubatch. Uses official thinking defaults (temp 1.0, top_p 0.95, top_k 20, presence 0.0) with --jinja and --reasoning-preserve; supported reasoning_effort values are xhigh, high (default), low and off (no medium). For non-thinking chat use --reasoning off with temp 0.7, top_p 0.8, top_k 20 and presence_penalty 1.5 (min_p 0.01 helps ultra-small quants avoid loops). Vision uses the Qwen3-VL ViT projector (mmproj-F32/BF16/F16.gguf); add --image-min-tokens 1024 for grounding tasks if needed. Split checkpoints that ship the shared n-gram table separately (e.g. ISTA-DASLab GSQ-RCO *-00001-of-00002.gguf + Qwen4-35B-A3B-ngram-Q8_0/BF16.gguf) are auto-paired via --ple (llama.cpp b12233+, PR #31185) without renaming files. On AMD RDNA4, Vulkan v1.1.1+ is recommended (native kv_rows FA, fastest decode, resident PLE in RAM, stable multimodal + MTP); on ROCm/HIP builds (verified through b13145, incl. Qwen4-35B-A3B-UD-Q6_K_XL and Qwen4-35B-A3B-Cyber-IQ4_XS), AutoTuner automatically sets GGML_CUDA_DISABLE_GRAPHS=1 as a temporary stability workaround against random amdhip64_7.dll+0x11897f HIP-graph crashes (not needed on Vulkan).\n",
    "source_file": "qwen4.yaml",
    "server_binary": null,
    "draft_max": 2,
@@ -6825,8 +7490,12 @@
    "diffusion": {}
   },
   {
-   "display_name": "Spark X2.5 (XHToken)",
+   "display_name": "Spark X2.5 / X2.6 (XHToken)",
    "patterns": [
+    "spark-x2.6",
+    "spark-x2_6",
+    "spark2.6",
+    "spark2_6",
     "spark-x2.5",
     "spark-x2_5",
     "spark2.5",
@@ -6865,7 +7534,7 @@
     "--jinja",
     "--reasoning-preserve"
    ],
-   "notes": "Spark-X2.5-1.7B and Spark-X2.5-4B use the spark2_5 architecture added in llama.cpp b10828 (PR #27868), fused QKV and head-wise sigmoid attention gates. Use the embedded Spark2.5 template for reasoning/tool calls, not a Qwen template. Native context is 1,048,576 tokens; available RAM/VRAM determines the actual safe window. Q8 KV is preferred; no speculative MTP head is assumed. Layer/head counts and the 3:1 sliding/full-attention pattern come from GGUF, not a fixed 1.7B assumption. Both sizes share the official sampling defaults. Sources: https://huggingface.co/XHToken/Spark-X2.5-4B and https://github.com/ggml-org/llama.cpp/pull/27868.\n",
+   "notes": "Spark-X2.5 and Spark-X2.6 (1.7B and 4B) share the spark2_5 architecture added in llama.cpp b10828 (PR #27868), with fused QKV and head-wise sigmoid attention gates. Use the embedded Spark template for reasoning/tool calls, not a Qwen template. Native context is 1,048,576 tokens; available RAM/VRAM determines the actual safe window. Q8 KV is preferred; Spark-X2.6 DSpark draft support is tracked in open PR #31372 / issue #31985. Layer/head counts and the 3:1 sliding/full-attention pattern come from GGUF, not a fixed 1.7B assumption. All sizes share the official sampling defaults (temp 1.0, top_p 0.95). Sources: https://huggingface.co/XHToken/Spark-X2.6-4B and https://github.com/ggml-org/llama.cpp/pull/27868.\n",
    "source_file": "spark2_5.yaml",
    "server_binary": null,
    "draft_max": 16,
@@ -6881,6 +7550,68 @@
    "rope_scale_max_ctx": 1048576,
    "rope_scale_factor": 4.0,
    "performance_target": "",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
+   "display_name": "Step 5 Preview (StepFun, 600B-A27B MoE, 1M)",
+   "patterns": [
+    "step-5",
+    "step5-",
+    "step_5"
+   ],
+   "arch_fallback": [
+    "step5",
+    "step5_vl"
+   ],
+   "max_context": 1048576,
+   "sampling": {
+    "chat": {
+     "temperature": 1.0,
+     "top_k": 0,
+     "top_p": 0.95,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    },
+    "coding": {
+     "temperature": 1.0,
+     "top_k": 0,
+     "top_p": 0.95,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 0,
+   "required_runtime_markers": [
+    "step5"
+   ],
+   "runtime_block_reason": "",
+   "arch_authoritative": true,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja",
+    "--reasoning-preserve"
+   ],
+   "notes": "StepFun Step 5 Preview: 600B total / 27B active sparse MoE model with up to 1,048,576-token context for long-horizon coding, tool use, and reasoning (Step5ForConditionalGeneration / step5_vl). Official inference settings are temperature 1.0, top_p 0.95, top_k 0 with --jinja and --reasoning-preserve. Mainline llama.cpp through b13077 does not include a step5 loader yet; AutoTuner checks for the step5 runtime marker so a future mainline merge or fork build unlocks automatically. Datacenter-scale checkpoint requiring large host RAM or multi-GPU hardware.\n",
+   "source_file": "step-5.yaml",
+   "server_binary": null,
+   "draft_max": 2,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "throughput",
    "runner": "",
    "diffusion": {}
   },
@@ -6945,6 +7676,7 @@
    "patterns": [
     "trinity-nano",
     "trinity-mini",
+    "trinity-large",
     "dolphin-x1",
     "afmoe"
    ],
@@ -7046,6 +7778,62 @@
    ],
    "notes": "OCR/document model. Use AutoTuner's OCR workflow so images are normalized, PDFs are rendered page-by-page, and Word/Office files are converted through LibreOffice before they are sent to llama-server. The verified prompt is \"document parsing.\"; \"Free OCR.\" can return immediate EOS on Unlimited-OCR.\n",
    "source_file": "unlimited-ocr.yaml",
+   "server_binary": null,
+   "draft_max": 0,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "balanced",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
+   "display_name": "Unlimited-SVG (Baidu, 3.3B-A0.5B Image-to-SVG)",
+   "patterns": [
+    "unlimited-svg",
+    "unlimited_svg",
+    "unlimited svg"
+   ],
+   "arch_fallback": [],
+   "max_context": 32768,
+   "sampling": {
+    "chat": {
+     "temperature": 0.2,
+     "top_k": 0,
+     "top_p": 1.0,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    },
+    "coding": {
+     "temperature": 0.0,
+     "top_k": 1,
+     "top_p": 1.0,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    }
+   },
+   "recommended_kv_quant": "f16",
+   "flash_attn": false,
+   "min_llama_build": 10287,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja"
+   ],
+   "notes": "Baidu Unlimited-SVG (MIT): compact ~3.3B total / ~0.5B active MoE image-to-SVG vision-language model built on the DeepSeek-OCR (SAM + CLIP) encoder and DeepSeek-V2 MoE decoder (32,768 context; complex SVGs often exceed 10,000 tokens). Runs on mainline llama.cpp b10287+ (DEEPSEEK2OCR; upstream PRs #33436/#33456 add conversion and single 2048px view without tiling). Keeps F16 KV cache and Flash Attention off for geometric accuracy. Official sampling uses temperature 0.0 for deterministic SVG (coding mode) or 0.0–0.3 for icons/diagrams (chat default 0.2; raise to 0.5–0.8 for natural photos), top_p 1.0, repeat_penalty 1.0.\n",
+   "source_file": "unlimited-svg.yaml",
    "server_binary": null,
    "draft_max": 0,
    "draft_p_min": 0.75,
@@ -7465,6 +8253,66 @@
    "name": "totally-unknown-model.gguf",
    "arch": "bailing_hybrid",
    "match": "bailingmoe2-5.yaml"
+  },
+  {
+   "name": "Some-bienenelfe-1.1-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "bienenelfe.yaml"
+  },
+  {
+   "name": "Some-bienenelfe-1.1-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "bienenelfe.yaml"
+  },
+  {
+   "name": "Some-bienenelfe-1.1-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-bienenelfe-1.1-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "bienenelfe.yaml"
+  },
+  {
+   "name": "Some-bienenelfe-1_1-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "bienenelfe.yaml"
+  },
+  {
+   "name": "Some-bienenelfe-1_1-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "bienenelfe.yaml"
+  },
+  {
+   "name": "Some-bienenelfe-1_1-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-bienenelfe-1_1-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "bienenelfe.yaml"
+  },
+  {
+   "name": "Some-bienenelfe-1-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "bienenelfe.yaml"
+  },
+  {
+   "name": "Some-bienenelfe-1-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "bienenelfe.yaml"
+  },
+  {
+   "name": "Some-bienenelfe-1-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-bienenelfe-1-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "bienenelfe.yaml"
   },
   {
    "name": "Some-ternary-bonsai-2-27b-Model-Q4_K_M.gguf",
@@ -8797,6 +9645,71 @@
    "match": "ernie-4_5.yaml"
   },
   {
+   "name": "Some-ernie-5.5-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "ernie-5_5.yaml"
+  },
+  {
+   "name": "Some-ernie-5.5-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "qwen3_5-3_6.yaml"
+  },
+  {
+   "name": "Some-ernie-5.5-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-ernie-5.5-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "ernie-5_5.yaml"
+  },
+  {
+   "name": "Some-ernie5.5-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "ernie-5_5.yaml"
+  },
+  {
+   "name": "Some-ernie5.5-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "qwen3_5-3_6.yaml"
+  },
+  {
+   "name": "Some-ernie5.5-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-ernie5.5-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "ernie-5_5.yaml"
+  },
+  {
+   "name": "Some-ernie-5_5-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "ernie-5_5.yaml"
+  },
+  {
+   "name": "Some-ernie-5_5-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "qwen3_5-3_6.yaml"
+  },
+  {
+   "name": "Some-ernie-5_5-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-ernie-5_5-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "ernie-5_5.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "ernie5_5",
+   "match": "ernie-5_5.yaml"
+  },
+  {
    "name": "Some-exaone-4.5-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "exaone-4_5.yaml"
@@ -8917,62 +9830,62 @@
    "match": "fastcontext-1_0-4b.yaml"
   },
   {
-   "name": "Some-flint-int4-Model-Q4_K_M.gguf",
+   "name": "Some-flint-v1-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "flint.yaml"
   },
   {
-   "name": "Some-flint-int4-Model-Q4_K_M.gguf",
+   "name": "Some-flint-v1-Model-Q4_K_M.gguf",
    "arch": "qwen35",
    "match": "flint.yaml"
   },
   {
-   "name": "Some-flint-int4-Model-Q4_K_M.gguf",
+   "name": "Some-flint-v1-Model-Q4_K_M.gguf",
    "arch": "deepseek41",
    "match": "deepseek-v4_1.yaml"
   },
   {
-   "name": "Some-flint-int4-Model-Q4_K_M.gguf",
+   "name": "Some-flint-v1-Model-Q4_K_M.gguf",
    "arch": "llama",
    "match": "flint.yaml"
   },
   {
-   "name": "Some-flint-nvfp4-Model-Q4_K_M.gguf",
+   "name": "Some-flint_v1-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "flint.yaml"
   },
   {
-   "name": "Some-flint-nvfp4-Model-Q4_K_M.gguf",
+   "name": "Some-flint_v1-Model-Q4_K_M.gguf",
    "arch": "qwen35",
    "match": "flint.yaml"
   },
   {
-   "name": "Some-flint-nvfp4-Model-Q4_K_M.gguf",
+   "name": "Some-flint_v1-Model-Q4_K_M.gguf",
    "arch": "deepseek41",
    "match": "deepseek-v4_1.yaml"
   },
   {
-   "name": "Some-flint-nvfp4-Model-Q4_K_M.gguf",
+   "name": "Some-flint_v1-Model-Q4_K_M.gguf",
    "arch": "llama",
    "match": "flint.yaml"
   },
   {
-   "name": "Some-flint-q-Model-Q4_K_M.gguf",
+   "name": "Some-flint-int4-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "flint.yaml"
   },
   {
-   "name": "Some-flint-q-Model-Q4_K_M.gguf",
+   "name": "Some-flint-int4-Model-Q4_K_M.gguf",
    "arch": "qwen35",
    "match": "flint.yaml"
   },
   {
-   "name": "Some-flint-q-Model-Q4_K_M.gguf",
+   "name": "Some-flint-int4-Model-Q4_K_M.gguf",
    "arch": "deepseek41",
    "match": "deepseek-v4_1.yaml"
   },
   {
-   "name": "Some-flint-q-Model-Q4_K_M.gguf",
+   "name": "Some-flint-int4-Model-Q4_K_M.gguf",
    "arch": "llama",
    "match": "flint.yaml"
   },
@@ -9170,6 +10083,136 @@
    "name": "Some-gemma4-Model-Q4_K_M.gguf",
    "arch": "llama",
    "match": "gemma-4.yaml"
+  },
+  {
+   "name": "Some-gigachat3.5-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "gigachat-3_5.yaml"
+  },
+  {
+   "name": "Some-gigachat3.5-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "qwen3_5-3_6.yaml"
+  },
+  {
+   "name": "Some-gigachat3.5-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-gigachat3.5-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "gigachat-3_5.yaml"
+  },
+  {
+   "name": "Some-gigachat-3.5-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "gigachat-3_5.yaml"
+  },
+  {
+   "name": "Some-gigachat-3.5-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "qwen3_5-3_6.yaml"
+  },
+  {
+   "name": "Some-gigachat-3.5-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-gigachat-3.5-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "gigachat-3_5.yaml"
+  },
+  {
+   "name": "Some-gigachat3_5-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "gigachat-3_5.yaml"
+  },
+  {
+   "name": "Some-gigachat3_5-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "qwen3_5-3_6.yaml"
+  },
+  {
+   "name": "Some-gigachat3_5-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-gigachat3_5-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "gigachat-3_5.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "gigachat35",
+   "match": "gigachat-3_5.yaml"
+  },
+  {
+   "name": "Some-gigachat4-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "gigachat-4.yaml"
+  },
+  {
+   "name": "Some-gigachat4-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "qwen3_5-3_6.yaml"
+  },
+  {
+   "name": "Some-gigachat4-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-gigachat4-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "gigachat-4.yaml"
+  },
+  {
+   "name": "Some-gigachat-4-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "gigachat-4.yaml"
+  },
+  {
+   "name": "Some-gigachat-4-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "qwen3_5-3_6.yaml"
+  },
+  {
+   "name": "Some-gigachat-4-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-gigachat-4-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "gigachat-4.yaml"
+  },
+  {
+   "name": "Some-gigachat_4-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "gigachat-4.yaml"
+  },
+  {
+   "name": "Some-gigachat_4-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "qwen3_5-3_6.yaml"
+  },
+  {
+   "name": "Some-gigachat_4-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-gigachat_4-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "gigachat-4.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "gigachat4",
+   "match": "gigachat-4.yaml"
   },
   {
    "name": "Some-glm-4.7-Model-Q4_K_M.gguf",
@@ -9717,6 +10760,71 @@
    "match": "granite-4_2.yaml"
   },
   {
+   "name": "Some-granite-docling-v2-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "granite-docling-v2.yaml"
+  },
+  {
+   "name": "Some-granite-docling-v2-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "qwen3_5-3_6.yaml"
+  },
+  {
+   "name": "Some-granite-docling-v2-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-granite-docling-v2-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "granite-docling-v2.yaml"
+  },
+  {
+   "name": "Some-granite_docling_v2-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "granite-docling-v2.yaml"
+  },
+  {
+   "name": "Some-granite_docling_v2-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "qwen3_5-3_6.yaml"
+  },
+  {
+   "name": "Some-granite_docling_v2-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-granite_docling_v2-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "granite-docling-v2.yaml"
+  },
+  {
+   "name": "Some-granite-docling-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "granite-docling-v2.yaml"
+  },
+  {
+   "name": "Some-granite-docling-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "qwen3_5-3_6.yaml"
+  },
+  {
+   "name": "Some-granite-docling-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-granite-docling-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "granite-docling-v2.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "granite_docling",
+   "match": "granite-docling-v2.yaml"
+  },
+  {
    "name": "Some-granite-embedding-311m-multilingual-r2-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "granite-embedding-r2.yaml"
@@ -9842,6 +10950,66 @@
    "match": "granite-switch-4_1.yaml"
   },
   {
+   "name": "Some-granite-vision-5.0-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "granite-vision-5.yaml"
+  },
+  {
+   "name": "Some-granite-vision-5.0-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "granite-vision-5.yaml"
+  },
+  {
+   "name": "Some-granite-vision-5.0-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-granite-vision-5.0-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "granite-vision-5.yaml"
+  },
+  {
+   "name": "Some-granite-vision-5_0-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "granite-vision-5.yaml"
+  },
+  {
+   "name": "Some-granite-vision-5_0-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "granite-vision-5.yaml"
+  },
+  {
+   "name": "Some-granite-vision-5_0-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-granite-vision-5_0-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "granite-vision-5.yaml"
+  },
+  {
+   "name": "Some-granite-vision-5-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "granite-vision-5.yaml"
+  },
+  {
+   "name": "Some-granite-vision-5-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "granite-vision-5.yaml"
+  },
+  {
+   "name": "Some-granite-vision-5-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-granite-vision-5-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "granite-vision-5.yaml"
+  },
+  {
    "name": "Some-grok-2-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "grok.yaml"
@@ -9905,6 +11073,71 @@
    "name": "totally-unknown-model.gguf",
    "arch": "grok",
    "match": "grok.yaml"
+  },
+  {
+   "name": "Some-grovemoe-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "grovemoe.yaml"
+  },
+  {
+   "name": "Some-grovemoe-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "grovemoe.yaml"
+  },
+  {
+   "name": "Some-grovemoe-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-grovemoe-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "grovemoe.yaml"
+  },
+  {
+   "name": "Some-grove-moe-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "grovemoe.yaml"
+  },
+  {
+   "name": "Some-grove-moe-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "grovemoe.yaml"
+  },
+  {
+   "name": "Some-grove-moe-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-grove-moe-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "grovemoe.yaml"
+  },
+  {
+   "name": "Some-grove_moe-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "grovemoe.yaml"
+  },
+  {
+   "name": "Some-grove_moe-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "grovemoe.yaml"
+  },
+  {
+   "name": "Some-grove_moe-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-grove_moe-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "grovemoe.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "grovemoe",
+   "match": "grovemoe.yaml"
   },
   {
    "name": "Some-hunyuan-a13b-Model-Q4_K_M.gguf",
@@ -11142,6 +12375,66 @@
    "match": "ling-3_0-vl.yaml"
   },
   {
+   "name": "Some-ling-3.2-flash-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "ling-3_2.yaml"
+  },
+  {
+   "name": "Some-ling-3.2-flash-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "ling-3_2.yaml"
+  },
+  {
+   "name": "Some-ling-3.2-flash-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-ling-3.2-flash-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "ling-3_2.yaml"
+  },
+  {
+   "name": "Some-ling3.2-flash-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "ling-3_2.yaml"
+  },
+  {
+   "name": "Some-ling3.2-flash-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "ling-3_2.yaml"
+  },
+  {
+   "name": "Some-ling3.2-flash-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-ling3.2-flash-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "ling-3_2.yaml"
+  },
+  {
+   "name": "Some-ling-3.2-air-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "ling-3_2.yaml"
+  },
+  {
+   "name": "Some-ling-3.2-air-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "ling-3_2.yaml"
+  },
+  {
+   "name": "Some-ling-3.2-air-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-ling-3.2-air-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "ling-3_2.yaml"
+  },
+  {
    "name": "Some-ling-mini-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "ling-ring.yaml"
@@ -11332,6 +12625,66 @@
    "match": "llm-jp-4_1.yaml"
   },
   {
+   "name": "Some-mage-vl-cowork-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "mage-vl.yaml"
+  },
+  {
+   "name": "Some-mage-vl-cowork-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "mage-vl.yaml"
+  },
+  {
+   "name": "Some-mage-vl-cowork-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-mage-vl-cowork-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "mage-vl.yaml"
+  },
+  {
+   "name": "Some-mage_vl_cowork-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "mage-vl.yaml"
+  },
+  {
+   "name": "Some-mage_vl_cowork-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "mage-vl.yaml"
+  },
+  {
+   "name": "Some-mage_vl_cowork-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-mage_vl_cowork-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "mage-vl.yaml"
+  },
+  {
+   "name": "Some-magevl-cowork-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "mage-vl.yaml"
+  },
+  {
+   "name": "Some-magevl-cowork-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "mage-vl.yaml"
+  },
+  {
+   "name": "Some-magevl-cowork-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-magevl-cowork-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "mage-vl.yaml"
+  },
+  {
    "name": "Some-maple-preview-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "maple.yaml"
@@ -11395,6 +12748,66 @@
    "name": "totally-unknown-model.gguf",
    "arch": "maple",
    "match": "maple.yaml"
+  },
+  {
+   "name": "Some-medgemma-2-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "medgemma-2.yaml"
+  },
+  {
+   "name": "Some-medgemma-2-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "medgemma-2.yaml"
+  },
+  {
+   "name": "Some-medgemma-2-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-medgemma-2-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "medgemma-2.yaml"
+  },
+  {
+   "name": "Some-medgemma2-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "medgemma-2.yaml"
+  },
+  {
+   "name": "Some-medgemma2-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "medgemma-2.yaml"
+  },
+  {
+   "name": "Some-medgemma2-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-medgemma2-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "medgemma-2.yaml"
+  },
+  {
+   "name": "Some-medgemma_2-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "medgemma-2.yaml"
+  },
+  {
+   "name": "Some-medgemma_2-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "medgemma-2.yaml"
+  },
+  {
+   "name": "Some-medgemma_2-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-medgemma_2-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "medgemma-2.yaml"
   },
   {
    "name": "Some-mellum2.1-Model-Q4_K_M.gguf",
@@ -12440,6 +13853,66 @@
    "name": "totally-unknown-model.gguf",
    "arch": "nanbeige",
    "match": "nanbeige-4_2.yaml"
+  },
+  {
+   "name": "Some-nanbeige4.3-3b-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "nanbeige-4_3.yaml"
+  },
+  {
+   "name": "Some-nanbeige4.3-3b-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "nanbeige-4_3.yaml"
+  },
+  {
+   "name": "Some-nanbeige4.3-3b-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-nanbeige4.3-3b-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "nanbeige-4_3.yaml"
+  },
+  {
+   "name": "Some-nanbeige-4.3-3b-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "nanbeige-4_3.yaml"
+  },
+  {
+   "name": "Some-nanbeige-4.3-3b-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "nanbeige-4_3.yaml"
+  },
+  {
+   "name": "Some-nanbeige-4.3-3b-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-nanbeige-4.3-3b-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "nanbeige-4_3.yaml"
+  },
+  {
+   "name": "Some-nanbeige4_3-3b-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "nanbeige-4_3.yaml"
+  },
+  {
+   "name": "Some-nanbeige4_3-3b-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "nanbeige-4_3.yaml"
+  },
+  {
+   "name": "Some-nanbeige4_3-3b-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-nanbeige4_3-3b-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "nanbeige-4_3.yaml"
   },
   {
    "name": "Some-nemotron-3-nano-omni-Model-Q4_K_M.gguf",
@@ -13967,62 +15440,62 @@
    "match": "smollm3.yaml"
   },
   {
-   "name": "Some-spark-x2.5-Model-Q4_K_M.gguf",
+   "name": "Some-spark-x2.6-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "spark2_5.yaml"
   },
   {
-   "name": "Some-spark-x2.5-Model-Q4_K_M.gguf",
+   "name": "Some-spark-x2.6-Model-Q4_K_M.gguf",
    "arch": "qwen35",
    "match": "spark2_5.yaml"
   },
   {
-   "name": "Some-spark-x2.5-Model-Q4_K_M.gguf",
+   "name": "Some-spark-x2.6-Model-Q4_K_M.gguf",
    "arch": "deepseek41",
    "match": "deepseek-v4_1.yaml"
   },
   {
-   "name": "Some-spark-x2.5-Model-Q4_K_M.gguf",
+   "name": "Some-spark-x2.6-Model-Q4_K_M.gguf",
    "arch": "llama",
    "match": "spark2_5.yaml"
   },
   {
-   "name": "Some-spark-x2_5-Model-Q4_K_M.gguf",
+   "name": "Some-spark-x2_6-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "spark2_5.yaml"
   },
   {
-   "name": "Some-spark-x2_5-Model-Q4_K_M.gguf",
+   "name": "Some-spark-x2_6-Model-Q4_K_M.gguf",
    "arch": "qwen35",
    "match": "spark2_5.yaml"
   },
   {
-   "name": "Some-spark-x2_5-Model-Q4_K_M.gguf",
+   "name": "Some-spark-x2_6-Model-Q4_K_M.gguf",
    "arch": "deepseek41",
    "match": "deepseek-v4_1.yaml"
   },
   {
-   "name": "Some-spark-x2_5-Model-Q4_K_M.gguf",
+   "name": "Some-spark-x2_6-Model-Q4_K_M.gguf",
    "arch": "llama",
    "match": "spark2_5.yaml"
   },
   {
-   "name": "Some-spark2.5-Model-Q4_K_M.gguf",
+   "name": "Some-spark2.6-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "spark2_5.yaml"
   },
   {
-   "name": "Some-spark2.5-Model-Q4_K_M.gguf",
+   "name": "Some-spark2.6-Model-Q4_K_M.gguf",
    "arch": "qwen35",
    "match": "spark2_5.yaml"
   },
   {
-   "name": "Some-spark2.5-Model-Q4_K_M.gguf",
+   "name": "Some-spark2.6-Model-Q4_K_M.gguf",
    "arch": "deepseek41",
    "match": "deepseek-v4_1.yaml"
   },
   {
-   "name": "Some-spark2.5-Model-Q4_K_M.gguf",
+   "name": "Some-spark2.6-Model-Q4_K_M.gguf",
    "arch": "llama",
    "match": "spark2_5.yaml"
   },
@@ -14032,6 +15505,76 @@
    "match": "spark2_5.yaml"
   },
   {
+   "name": "Some-step-5-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "step-5.yaml"
+  },
+  {
+   "name": "Some-step-5-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "qwen3_5-3_6.yaml"
+  },
+  {
+   "name": "Some-step-5-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-step-5-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "step-5.yaml"
+  },
+  {
+   "name": "Some-step5--Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "step-5.yaml"
+  },
+  {
+   "name": "Some-step5--Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "qwen3_5-3_6.yaml"
+  },
+  {
+   "name": "Some-step5--Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-step5--Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "step-5.yaml"
+  },
+  {
+   "name": "Some-step_5-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "step-5.yaml"
+  },
+  {
+   "name": "Some-step_5-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "qwen3_5-3_6.yaml"
+  },
+  {
+   "name": "Some-step_5-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-step_5-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "step-5.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "step5",
+   "match": "step-5.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "step5_vl",
+   "match": "step-5.yaml"
+  },
+  {
    "name": "Some-step-3.7-flash-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "step35.yaml"
@@ -14132,22 +15675,22 @@
    "match": "trinity-afmoe.yaml"
   },
   {
-   "name": "Some-dolphin-x1-Model-Q4_K_M.gguf",
+   "name": "Some-trinity-large-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "trinity-afmoe.yaml"
   },
   {
-   "name": "Some-dolphin-x1-Model-Q4_K_M.gguf",
+   "name": "Some-trinity-large-Model-Q4_K_M.gguf",
    "arch": "qwen35",
    "match": "trinity-afmoe.yaml"
   },
   {
-   "name": "Some-dolphin-x1-Model-Q4_K_M.gguf",
+   "name": "Some-trinity-large-Model-Q4_K_M.gguf",
    "arch": "deepseek41",
    "match": "deepseek-v4_1.yaml"
   },
   {
-   "name": "Some-dolphin-x1-Model-Q4_K_M.gguf",
+   "name": "Some-trinity-large-Model-Q4_K_M.gguf",
    "arch": "llama",
    "match": "trinity-afmoe.yaml"
   },
@@ -14190,6 +15733,66 @@
    "name": "Some-unlimited ocr-Model-Q4_K_M.gguf",
    "arch": "llama",
    "match": "unlimited-ocr.yaml"
+  },
+  {
+   "name": "Some-unlimited-svg-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "unlimited-svg.yaml"
+  },
+  {
+   "name": "Some-unlimited-svg-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "unlimited-svg.yaml"
+  },
+  {
+   "name": "Some-unlimited-svg-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-unlimited-svg-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "unlimited-svg.yaml"
+  },
+  {
+   "name": "Some-unlimited_svg-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "unlimited-svg.yaml"
+  },
+  {
+   "name": "Some-unlimited_svg-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "unlimited-svg.yaml"
+  },
+  {
+   "name": "Some-unlimited_svg-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-unlimited_svg-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "unlimited-svg.yaml"
+  },
+  {
+   "name": "Some-unlimited svg-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "unlimited-svg.yaml"
+  },
+  {
+   "name": "Some-unlimited svg-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "unlimited-svg.yaml"
+  },
+  {
+   "name": "Some-unlimited svg-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-unlimited svg-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "unlimited-svg.yaml"
   },
   {
    "name": "Some-vibethinker-Model-Q4_K_M.gguf",

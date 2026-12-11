@@ -253,6 +253,74 @@ private slots:
         QVERIFY_THROWS_EXCEPTION(tuning::CommandBuildError,
                                  tuning::buildCommand(e, cfg, prof, opt, probeWith(QSet<QString>{QStringLiteral("--ple")})));
     }
+
+    // 5.7.6: a PLE / n-gram shard paired by the scanner is passed as --ple
+    // unless the user passes --ple / --shard; an Engram selection wins.
+    void pairedShardCommand()
+    {
+        QTemporaryDir tmp;
+        const QString model = tmp.path() + QStringLiteral("/Qwen4-35B-A3B-IQ3_S-00001-of-00002.gguf");
+        const QString shard = tmp.path() + QStringLiteral("/Qwen4-35B-A3B-ngram-Q8_0.gguf");
+        const QString engram = tmp.path() + QStringLiteral("/engram/Qwen4-35B-A3B-engram-IQ4_NL.gguf_file");
+        QVERIFY(writeModel(model));
+        QVERIFY(writeEngram(shard, 4096, kQ8_0));
+        QVERIFY(writeEngram(engram, 4096, kIQ4_NL));
+        gguf::ModelEntry e;
+        e.path = model;
+        e.name = QStringLiteral("Qwen4-35B-A3B-IQ3_S");
+        e.metadata = modelMeta(4096, "llama");
+        e.pleShard = shard;
+        tuning::TunedConfig cfg;
+        cfg.sampling = Json{{"temperature", 0.7}, {"top_k", 20},          {"top_p", 0.8},
+                            {"min_p", 0.0},       {"repeat_penalty", 1.0}, {"presence_penalty", 0.0}};
+        const profiles::ModelProfile prof;
+        tuning::BuildCommandOptions opt;
+        opt.serverBinary = QStringLiteral("llama-server");
+        const auto probe = probeWith(QSet<QString>{QStringLiteral("--ple")});
+
+        const auto paired = tuning::buildCommand(e, cfg, prof, opt, probe);
+        QCOMPARE(paired.count(QStringLiteral("--ple")), 1);
+        QCOMPARE(QDir::fromNativeSeparators(paired[indexOf(paired, QStringLiteral("--ple")) + 1]), shard);
+        QCOMPARE(*e.launchPle(), shard);
+
+        opt.extraArgs = QStringList{QStringLiteral("--shard=") + shard};
+        const auto user = tuning::buildCommand(e, cfg, prof, opt, probe);
+        QCOMPARE(indexOf(user, QStringLiteral("--ple")), -1);
+        opt.extraArgs.reset();
+
+        e.ple = engram;
+        const auto withEngram = tuning::buildCommand(e, cfg, prof, opt, probe);
+        QCOMPARE(withEngram.count(QStringLiteral("--ple")), 1);
+        QCOMPARE(QDir::fromNativeSeparators(withEngram[indexOf(withEngram, QStringLiteral("--ple")) + 1]), engram);
+        e.ple.reset();
+
+        QVERIFY(QFile::remove(shard));
+        QVERIFY_THROWS_EXCEPTION(tuning::CommandBuildError, tuning::buildCommand(e, cfg, prof, opt, probe));
+        QVERIFY(e.toJson().contains("ple_shard"));
+    }
+
+    // An Engram selection replaces the paired table; None restores it.
+    void engramReplacesPairedShardTable()
+    {
+        gguf::ModelEntry e;
+        e.path = QStringLiteral("x-00001-of-00002.gguf");
+        e.name = QStringLiteral("x");
+        e.sizeBytes = 20'000 + 6'000; // model shard + paired table
+        e.metadata = modelMeta(4096);
+        e.metadata["__read_lazy_tensor_bytes__"] = 6'000;
+        e.pleShard = QStringLiteral("/m/x-ngram-Q8_0.gguf");
+        gguf::EngramCandidate c;
+        c.absolutePath = QStringLiteral("/m/engram/e.gguf_file");
+        c.fileSizeBytes = 3'000;
+        c.tableBytes = 2'500;
+        gguf::applyEngramSelection(e, &c);
+        QCOMPARE(e.sizeBytes, qint64(20'000 + 2'500));
+        QCOMPARE(*e.launchPle(), c.absolutePath);
+        gguf::applyEngramSelection(e, nullptr);
+        QCOMPARE(e.sizeBytes, qint64(26'000));
+        QCOMPARE(e.readLazySizeBytes(), qint64(6'000));
+        QCOMPARE(*e.launchPle(), *e.pleShard);
+    }
 };
 
 QTEST_GUILESS_MAIN(EngramTest)

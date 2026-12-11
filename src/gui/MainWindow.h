@@ -460,6 +460,12 @@ private:
     bool m_scanRunning = false;
     bool m_hwDetectRunning = false;
     bool m_sysinfoBusy = false;
+    // 5.7.6: a fork change while a probe runs queues another one; the preview
+    // follows the new backend once the probe of the selected build is done.
+    bool m_sysinfoRequeue = false;
+    bool m_sysinfoRefreshPreviewPending = false;
+    // 5.7.7: Control API switch: the preview is rebuilt after the launch's fresh memory probe.
+    bool m_deferControlPreview = false;
     bool m_settingProfileRefreshing = false;
     QString m_configError;
     int m_fontSize = 10;

@@ -356,7 +356,9 @@ void MainWindow::handleControlRequest(const std::shared_ptr<control::ControlRequ
         m_controlApiRecord.reset();
         if (process && !process->hasStopped()) {
             const gguf::ModelEntry e = *entry;
-            waitForControlProcess(request, process, steadyMs() + 15000, [this, request, e] { launchControlEntry(request, e); });
+            // 5.7.7: large multi-GPU / host-offloaded models can take more than
+            // 15 s to release their GPU allocations on Windows.
+            waitForControlProcess(request, process, steadyMs() + 45000, [this, request, e] { launchControlEntry(request, e); });
             return;
         }
     } else {
@@ -392,17 +394,26 @@ void MainWindow::launchControlEntry(const std::shared_ptr<control::ControlReques
 {
     if (request->done())
         return;
+    // 5.7.7: the preview is rebuilt after launchServerImpl probed fresh
+    // VRAM/RAM, so the readings taken while the previous model was still
+    // unloading do not produce a spurious memory warning.
+    m_deferControlPreview = true;
     showConfig(entry);
+    m_deferControlPreview = false;
     selectModelPath(entry.path, m_modelViewMode == QLatin1String("tree"));
     std::shared_ptr<ServerRecord> record;
     try {
         record = launchServerImpl(false);
     } catch (const std::exception &exc) {
         log(QStringLiteral("[Control API] Launch raised %1").arg(QString::fromStdString(exc.what())));
+        if (m_currentEntry && m_currentEntry->path == entry.path)
+            refreshConfigPreview();
         request->fail(QStringLiteral("AutoTuner could not start the requested model: %1").arg(QString::fromStdString(exc.what())),
                       500, QStringLiteral("launch_exception"));
         return;
     }
+    if (m_currentEntry && m_currentEntry->path == entry.path)
+        refreshConfigPreview();
     if (!record) {
         request->fail(m_lastLaunchError.isEmpty() ? QStringLiteral("AutoTuner could not start the requested model.")
                                                   : m_lastLaunchError,

@@ -145,8 +145,9 @@ void ConfigPreviewWidget::clearCards()
     m_copyBtn = nullptr;
     while (QLayoutItem *item = m_root->takeAt(0)) {
         if (QWidget *w = item->widget()) {
+            // 5.7.6: no setParent(nullptr): a parentless dying card could
+            // surface as a top-level window during a live theme repolish.
             w->hide();
-            w->setParent(nullptr);
             w->deleteLater();
         }
         delete item;

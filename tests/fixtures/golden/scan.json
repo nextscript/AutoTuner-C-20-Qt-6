@@ -25,6 +25,7 @@
   "is_standalone_drafter": false,
   "drafter_spec_type": null,
   "read_lazy_size_bytes": 0,
+  "ple_shard": null,
   "recommended_sampling": {},
   "metadata": {
    "general.architecture": "llama",
@@ -92,6 +93,7 @@
   "is_standalone_drafter": false,
   "drafter_spec_type": null,
   "read_lazy_size_bytes": 0,
+  "ple_shard": null,
   "recommended_sampling": {},
   "metadata": {
    "general.architecture": "qwen3",
@@ -141,6 +143,7 @@
   "is_standalone_drafter": false,
   "drafter_spec_type": null,
   "read_lazy_size_bytes": 0,
+  "ple_shard": null,
   "recommended_sampling": {},
   "metadata": {
    "general.architecture": "lfm2",
@@ -188,6 +191,7 @@
   "is_standalone_drafter": false,
   "drafter_spec_type": null,
   "read_lazy_size_bytes": 0,
+  "ple_shard": null,
   "recommended_sampling": {},
   "metadata": {},
   "mmproj_compatible": {}
@@ -218,6 +222,7 @@
   "is_standalone_drafter": false,
   "drafter_spec_type": null,
   "read_lazy_size_bytes": 0,
+  "ple_shard": null,
   "recommended_sampling": {},
   "metadata": {
    "general.architecture": "llama",
@@ -262,6 +267,7 @@
   "is_standalone_drafter": false,
   "drafter_spec_type": null,
   "read_lazy_size_bytes": 0,
+  "ple_shard": null,
   "recommended_sampling": {},
   "metadata": {},
   "mmproj_compatible": {}
@@ -292,6 +298,7 @@
   "is_standalone_drafter": false,
   "drafter_spec_type": null,
   "read_lazy_size_bytes": 0,
+  "ple_shard": null,
   "recommended_sampling": {},
   "metadata": {},
   "mmproj_compatible": {}
@@ -325,6 +332,7 @@
   "is_standalone_drafter": false,
   "drafter_spec_type": null,
   "read_lazy_size_bytes": 0,
+  "ple_shard": null,
   "recommended_sampling": {},
   "metadata": {
    "general.architecture": "nemotron_h",
@@ -370,6 +378,7 @@
   "is_standalone_drafter": false,
   "drafter_spec_type": null,
   "read_lazy_size_bytes": 0,
+  "ple_shard": null,
   "recommended_sampling": {},
   "metadata": {
    "general.architecture": "llada",
@@ -418,6 +427,7 @@
   "is_standalone_drafter": false,
   "drafter_spec_type": null,
   "read_lazy_size_bytes": 0,
+  "ple_shard": null,
   "recommended_sampling": {},
   "metadata": {
    "general.architecture": "gemma4",
@@ -476,6 +486,7 @@
   "is_standalone_drafter": false,
   "drafter_spec_type": null,
   "read_lazy_size_bytes": 0,
+  "ple_shard": null,
   "recommended_sampling": {},
   "metadata": {
    "general.architecture": "gemma4",
@@ -531,6 +542,7 @@
   "is_standalone_drafter": false,
   "drafter_spec_type": null,
   "read_lazy_size_bytes": 0,
+  "ple_shard": null,
   "recommended_sampling": {},
   "metadata": {
    "general.architecture": "laguna",
@@ -577,6 +589,7 @@
   "is_standalone_drafter": false,
   "drafter_spec_type": null,
   "read_lazy_size_bytes": 0,
+  "ple_shard": null,
   "recommended_sampling": {},
   "metadata": {
    "general.architecture": "llama",
@@ -631,6 +644,7 @@
   "is_standalone_drafter": false,
   "drafter_spec_type": null,
   "read_lazy_size_bytes": 0,
+  "ple_shard": null,
   "recommended_sampling": {},
   "metadata": {
    "general.architecture": "qwen35",
@@ -681,6 +695,7 @@
   "is_standalone_drafter": false,
   "drafter_spec_type": null,
   "read_lazy_size_bytes": 0,
+  "ple_shard": null,
   "recommended_sampling": {},
   "metadata": {
    "general.architecture": "qwen35moe",
@@ -728,6 +743,7 @@
   "is_standalone_drafter": false,
   "drafter_spec_type": null,
   "read_lazy_size_bytes": 0,
+  "ple_shard": null,
   "recommended_sampling": {
    "temperature": 0.6000000238418579,
    "top_k": 20.0
@@ -788,6 +804,7 @@
   "is_standalone_drafter": false,
   "drafter_spec_type": null,
   "read_lazy_size_bytes": 0,
+  "ple_shard": null,
   "recommended_sampling": {},
   "metadata": {
    "general.architecture": "qwen4exp",
@@ -849,6 +866,7 @@
   "is_standalone_drafter": false,
   "drafter_spec_type": null,
   "read_lazy_size_bytes": 0,
+  "ple_shard": null,
   "recommended_sampling": {},
   "metadata": {
    "general.architecture": "qwen4exp",
@@ -904,6 +922,7 @@
   "is_standalone_drafter": false,
   "drafter_spec_type": null,
   "read_lazy_size_bytes": 0,
+  "ple_shard": null,
   "recommended_sampling": {},
   "metadata": {
    "general.architecture": "qwen4exp",
@@ -961,6 +980,7 @@
   "is_standalone_drafter": false,
   "drafter_spec_type": null,
   "read_lazy_size_bytes": 0,
+  "ple_shard": null,
   "recommended_sampling": {
    "min_p": 0.0,
    "top_p": 0.949999988079071
@@ -1028,6 +1048,7 @@
   "is_standalone_drafter": false,
   "drafter_spec_type": null,
   "read_lazy_size_bytes": 0,
+  "ple_shard": null,
   "recommended_sampling": {},
   "metadata": {
    "general.architecture": "qwen35moe",

@@ -85,16 +85,23 @@ private slots:
             a["is_draft_nosize"] = isDraftFilename(n, std::nullopt);
             const auto split = splitGgufKey(n);
             a["split"] = split ? Json::array({py::s(split->base), split->part, split->total}) : Json(nullptr);
+            a["is_ple_shard"] = isPleShardFilename(n);
+            a["ple_base_stem"] = py::s(pleShardBaseStem(n));
             for (auto f = g.begin(); f != g.end(); ++f)
                 QVERIFY2(a[f.key()] == f.value(),
                          (it.key() + " / " + f.key() + diff(f.value(), a[f.key()]).toStdString()).c_str());
         }
     }
 
-    void scan()
+    void scan() { checkScan("scan.json", kFixtures + QStringLiteral("/gguf")); }
+
+    // 5.7.6 / 5.7.7: PLE / n-gram shard pairing, Nanbeige loops, "mmproj- " names.
+    void scanExtra() { checkScan("scan_extra.json", kFixtures + QStringLiteral("/gguf-extra")); }
+
+private:
+    void checkScan(const char *goldenName, const QString &root)
     {
-        const Json golden = loadGolden("scan.json");
-        const QString root = kFixtures + QStringLiteral("/gguf");
+        const Json golden = loadGolden(goldenName);
         const auto entries = gguf::scanModels(root);
         QCOMPARE(qsizetype(entries.size()), qsizetype(golden.size()));
         for (qsizetype i = 0; i < entries.size(); ++i) {
@@ -125,6 +132,7 @@ private slots:
         }
     }
 
+private slots:
     void profiles()
     {
         const Json golden = loadGolden("profiles.json");

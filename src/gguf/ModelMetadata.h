@@ -33,6 +33,12 @@ bool isAllSlidingWindow(const Json &md);                // metadata_is_all_slidi
 bool supportsThinking(const Json &md, const std::string &filename = {});
 bool supportsToolUse(const Json &md, const std::string &filename = {});
 
+// 5.7.6: a GGUF holding only the external per_layer_token_embd.weight table
+// (metadata_is_ple_only_shard, llama_model_loader is_ple_only, PR #31185).
+bool isPleOnlyShard(const Json &md);
+// 5.7.6: _model_declares_read_lazy_table (TENSOR_READ_LAZY archs, PLE/engram keys).
+bool declaresReadLazyTable(const Json &md);
+
 bool isDrafterArch(const std::string &lowerArch); // arch in _DRAFTER_ARCHS
 bool isRecurrentArch(const std::string &lowerArch); // arch in _RECURRENT_ARCHS
 std::string architectureOf(const Json &md);       // str(md.get("general.architecture","") or "")

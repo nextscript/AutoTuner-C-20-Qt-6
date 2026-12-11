@@ -14,7 +14,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "30b-a3b-thing"
  },
  "Big-Model-Q4_K_M-00001-of-00002.gguf": {
   "strip_quant": "Big-Model-Q4_K_M-00001-of-00002",
@@ -33,7 +35,9 @@
    "Big-Model-Q4_K_M",
    1,
    2
-  ]
+  ],
+  "is_ple_shard": false,
+  "ple_base_stem": "big-model-q4-k-m-00001-of-00002"
  },
  "Big-Model-Q4_K_M-00002-of-00002.gguf": {
   "strip_quant": "Big-Model-Q4_K_M-00002-of-00002",
@@ -52,7 +56,9 @@
    "Big-Model-Q4_K_M",
    2,
    2
-  ]
+  ],
+  "is_ple_shard": false,
+  "ple_base_stem": "big-model-q4-k-m-00002-of-00002"
  },
  "Escha-Qwen3.8-27B-headQ4.gguf": {
   "strip_quant": "Escha-Qwen3.8-27B-headQ4",
@@ -69,7 +75,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "escha-qwen3-8-27b-headq4"
  },
  "LFM2.5-Audio-1.5B-Q8_0.gguf": {
   "strip_quant": "LFM2.5-Audio-1.5B",
@@ -86,7 +94,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "lfm2-5-audio-1-5b-q8-0"
  },
  "LFM2.5-Audio-1.5B-f32.mmproj": {
   "strip_quant": "LFM2.5-Audio-1.5B",
@@ -103,7 +113,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "lfm2-5-audio-1-5b-f32"
  },
  "LLaDA-8B-Q4_K_M.gguf": {
   "strip_quant": "LLaDA-8B",
@@ -120,7 +132,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "llada-8b-q4-k-m"
  },
  "Laguna-XS-Q8_0.gguf": {
   "strip_quant": "Laguna-XS",
@@ -135,7 +149,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "laguna-xs-q8-0"
  },
  "Llama-3-8B-Instruct-Q4_K_M.gguf": {
   "strip_quant": "Llama-3-8B-Instruct",
@@ -152,7 +168,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "llama-3-8b-instruct-q4-k-m"
  },
  "MMPROJ-UPPER-F32.GGUF": {
   "strip_quant": "MMPROJ-UPPER",
@@ -167,7 +185,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "mmproj-upper-f32"
  },
  "MMPROJ.BF16.gguf": {
   "strip_quant": "MMPROJ",
@@ -182,7 +202,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "mmproj-bf16"
  },
  "Mixtral-Tiny-Q4_K_M.gguf": {
   "strip_quant": "Mixtral-Tiny",
@@ -197,7 +219,26 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "mixtral-tiny-q4-k-m"
+ },
+ "Model mmproj F16.gguf": {
+  "strip_quant": "Model mmproj F16",
+  "canonical_sep": "model mmproj f16-gguf",
+  "normalize_model": "model mmproj f16",
+  "is_mmproj": false,
+  "normalize_mmproj": "model f16",
+  "precision": 2,
+  "strip_keep_variant": "Model mmproj F16",
+  "draft_match_base": "model mmproj f16",
+  "size_labels": [],
+  "is_draft_small": false,
+  "is_draft_large": false,
+  "is_draft_nosize": false,
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "model mmproj f16"
  },
  "Model-BF16-f16.gguf": {
   "strip_quant": "Model",
@@ -212,7 +253,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "model-bf16-f16"
  },
  "Model-UD-i1-IQ2_XXS.gguf": {
   "strip_quant": "Model",
@@ -227,7 +270,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "model-ud-i1-iq2-xxs"
  },
  "Nemotron-3-Nano-30B-A3B-Q4_K_M.gguf": {
   "strip_quant": "Nemotron-3-Nano-30B-A3B",
@@ -244,7 +289,26 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "nemotron-3-nano-30b-a3b-q4-k-m"
+ },
+ "PLE-bf16.gguf": {
+  "strip_quant": "PLE",
+  "canonical_sep": "ple-bf16-gguf",
+  "normalize_model": "ple",
+  "is_mmproj": false,
+  "normalize_mmproj": "ple",
+  "precision": 1,
+  "strip_keep_variant": "PLE",
+  "draft_match_base": "ple",
+  "size_labels": [],
+  "is_draft_small": false,
+  "is_draft_large": false,
+  "is_draft_nosize": false,
+  "split": null,
+  "is_ple_shard": true,
+  "ple_base_stem": ""
  },
  "Qwen3-0.6B-draft-Q8_0.gguf": {
   "strip_quant": "Qwen3-0.6B-draft",
@@ -261,7 +325,9 @@
   "is_draft_small": true,
   "is_draft_large": false,
   "is_draft_nosize": true,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "qwen3-0-6b-draft-q8-0"
  },
  "Qwen3-32B-Assistant-Q4_K_M.gguf": {
   "strip_quant": "Qwen3-32B-Assistant",
@@ -278,7 +344,9 @@
   "is_draft_small": true,
   "is_draft_large": false,
   "is_draft_nosize": true,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "qwen3-32b-assistant-q4-k-m"
  },
  "Qwen3-32B-Q4_K_M.gguf": {
   "strip_quant": "Qwen3-32B",
@@ -295,7 +363,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "qwen3-32b-q4-k-m"
  },
  "Qwen3.5-122B-A10B-UD-Q3_K_XL-00002-of-00003.gguf": {
   "strip_quant": "Qwen3.5-122B-A10B-UD-Q3_K_XL-00002-of-00003",
@@ -316,7 +386,9 @@
    "Qwen3.5-122B-A10B-UD-Q3_K_XL",
    2,
    3
-  ]
+  ],
+  "is_ple_shard": false,
+  "ple_base_stem": "qwen3-5-122b-a10b-ud-q3-k-xl-00002-of-00003"
  },
  "Qwen3.6-27B-MTP-Q4_K_M.gguf": {
   "strip_quant": "Qwen3.6-27B-MTP",
@@ -333,7 +405,9 @@
   "is_draft_small": true,
   "is_draft_large": false,
   "is_draft_nosize": true,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "qwen3-6-27b-mtp-q4-k-m"
  },
  "Qwen3.6-27B-Q4_K_M.gguf": {
   "strip_quant": "Qwen3.6-27B",
@@ -350,7 +424,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "qwen3-6-27b-q4-k-m"
  },
  "Qwen3.6-27B-UD-Q3_K_XL.gguf": {
   "strip_quant": "Qwen3.6-27B",
@@ -367,7 +443,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "qwen3-6-27b-ud-q3-k-xl"
  },
  "Qwen4-35B-A3B-UD-Q6_K_XL.gguf": {
   "strip_quant": "Qwen4-35B-A3B",
@@ -384,7 +462,28 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "qwen4-35b-a3b-ud-q6-k-xl"
+ },
+ "Qwen4-35B-A3B-ngram-Q8_0.gguf": {
+  "strip_quant": "Qwen4-35B-A3B-ngram",
+  "canonical_sep": "qwen4-35b-a3b-ngram-q8-0-gguf",
+  "normalize_model": "qwen4-35b-a3b-ngram",
+  "is_mmproj": false,
+  "normalize_mmproj": "qwen4-35b-a3b-ngram",
+  "precision": 0,
+  "strip_keep_variant": "Qwen4-35B-A3B-ngram",
+  "draft_match_base": "qwen4-35b-a3b-ngram",
+  "size_labels": [
+   "35b-a3b"
+  ],
+  "is_draft_small": false,
+  "is_draft_large": false,
+  "is_draft_nosize": false,
+  "split": null,
+  "is_ple_shard": true,
+  "ple_base_stem": "qwen4-35b-a3b"
  },
  "Qwen4-9B-Q4_K_M.gguf": {
   "strip_quant": "Qwen4-9B",
@@ -401,7 +500,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "qwen4-9b-q4-k-m"
  },
  "Tensors-Cut-Q4_K_M.gguf": {
   "strip_quant": "Tensors-Cut",
@@ -416,7 +517,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "tensors-cut-q4-k-m"
  },
  "Thing-Q6_K_XL-4.5bpw.gguf": {
   "strip_quant": "Thing",
@@ -431,7 +534,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "thing-q6-k-xl-4-5bpw"
  },
  "Truncated-Q4_K_M.gguf": {
   "strip_quant": "Truncated",
@@ -446,7 +551,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "truncated-q4-k-m"
  },
  "Version1-Q4_K_M.gguf": {
   "strip_quant": "Version1",
@@ -461,7 +568,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "version1-q4-k-m"
  },
  "Vocab-Model-F16.gguf": {
   "strip_quant": "Vocab-Model",
@@ -476,7 +585,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "vocab-model-f16"
  },
  "a-mmproj.gguf": {
   "strip_quant": "a-mmproj",
@@ -491,7 +602,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "a-mmproj"
  },
  "dflash-Nemotron-3.5-Bolt-74B-A9B.gguf": {
   "strip_quant": "dflash-Nemotron-3.5-Bolt-74B-A9B",
@@ -508,7 +621,9 @@
   "is_draft_small": true,
   "is_draft_large": false,
   "is_draft_nosize": true,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "dflash-nemotron-3-5-bolt-74b-a9b"
  },
  "gemma-4-12B-helper-head.gguf": {
   "strip_quant": "gemma-4-12B-helper-head",
@@ -525,7 +640,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "gemma-4-12b-helper-head"
  },
  "gemma-4-12B-it-qat-UD-Q4_K_XL.gguf": {
   "strip_quant": "gemma-4-12B-it-qat",
@@ -542,7 +659,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "gemma-4-12b-it-qat-ud-q4-k-xl"
  },
  "gemma-4-12b-it-qat-q4_0.gguf": {
   "strip_quant": "gemma-4-12b-it-qat",
@@ -559,7 +678,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "gemma-4-12b-it-qat-q4-0"
  },
  "lilicorr-Nemotron-3-Nano-30B-A3B.gguf": {
   "strip_quant": "lilicorr-Nemotron-3-Nano-30B-A3B",
@@ -576,7 +697,28 @@
   "is_draft_small": true,
   "is_draft_large": false,
   "is_draft_nosize": true,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "lilicorr-nemotron-3-nano-30b-a3b"
+ },
+ "mmproj- Llama-4-Scout-17B-16E-Instruct-BF16.gguf": {
+  "strip_quant": "mmproj- Llama-4-Scout-17B-16E-Instruct",
+  "canonical_sep": "mmproj- llama-4-scout-17b-16e-instruct-bf16-gguf",
+  "normalize_model": "mmproj- llama-4-scout-17b-16e-instruct",
+  "is_mmproj": true,
+  "normalize_mmproj": "llama-4-scout-17b-16e-instruct",
+  "precision": 1,
+  "strip_keep_variant": "mmproj- Llama-4-Scout-17B-16E-Instruct",
+  "draft_match_base": "mmproj- llama-4-scout-17b-16e-instruct",
+  "size_labels": [
+   "17b"
+  ],
+  "is_draft_small": false,
+  "is_draft_large": false,
+  "is_draft_nosize": false,
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "mmproj- llama-4-scout-17b-16e-instruct-bf16"
  },
  "mmproj-BF16.gguf": {
   "strip_quant": "mmproj",
@@ -591,7 +733,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "mmproj-bf16"
  },
  "mmproj-F16.gguf": {
   "strip_quant": "mmproj",
@@ -606,7 +750,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "mmproj-f16"
  },
  "mmproj-F32.gguf": {
   "strip_quant": "mmproj",
@@ -621,7 +767,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "mmproj-f32"
  },
  "mmproj-Other-Model-F16.gguf": {
   "strip_quant": "mmproj-Other-Model",
@@ -636,7 +784,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "mmproj-other-model-f16"
  },
  "mmproj-Q8_0.gguf": {
   "strip_quant": "mmproj",
@@ -651,7 +801,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "mmproj-q8-0"
  },
  "mmproj-Qwen3.6-27B-BF16.gguf": {
   "strip_quant": "mmproj-Qwen3.6-27B",
@@ -668,7 +820,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "mmproj-qwen3-6-27b-bf16"
  },
  "mmproj-Qwen3.6-27B-F16.gguf": {
   "strip_quant": "mmproj-Qwen3.6-27B",
@@ -685,7 +839,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "mmproj-qwen3-6-27b-f16"
  },
  "mmproj-Qwen3.6-27B-f32.gguf": {
   "strip_quant": "mmproj-Qwen3.6-27B",
@@ -702,7 +858,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "mmproj-qwen3-6-27b-f32"
  },
  "mmproj-Qwen4-9B-F16.gguf": {
   "strip_quant": "mmproj-Qwen4-9B",
@@ -719,7 +877,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "mmproj-qwen4-9b-f16"
  },
  "mmproj-f32.gguf": {
   "strip_quant": "mmproj",
@@ -734,7 +894,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "mmproj-f32"
  },
  "mmproj.gguf": {
   "strip_quant": "mmproj",
@@ -749,7 +911,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "mmproj"
  },
  "mmproj_f16.gguf": {
   "strip_quant": "mmproj",
@@ -764,7 +928,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "mmproj-f16"
  },
  "mmproj_model.gguf": {
   "strip_quant": "mmproj_model",
@@ -779,7 +945,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "mmproj-model"
  },
  "model-0.8b-v2.gguf": {
   "strip_quant": "model-0.8b-v2",
@@ -796,7 +964,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "model-0-8b-v2"
  },
  "mtp-gemma-4-12B-it-qat-UD.gguf": {
   "strip_quant": "mtp-gemma-4-12B-it-qat-UD",
@@ -813,7 +983,9 @@
   "is_draft_small": true,
   "is_draft_large": true,
   "is_draft_nosize": true,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "mtp-gemma-4-12b-it-qat-ud"
  },
  "my-model-Q4_K_M.gguf": {
   "strip_quant": "my-model",
@@ -828,7 +1000,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "my-model-q4-k-m"
  },
  "not-a-gguf.gguf": {
   "strip_quant": "not-a-gguf",
@@ -843,7 +1017,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "not-a-gguf"
  },
  "qwen3.5-30b-a3b-assistant-q4_k_m.gguf": {
   "strip_quant": "qwen3.5-30b-a3b-assistant",
@@ -860,7 +1036,9 @@
   "is_draft_small": true,
   "is_draft_large": false,
   "is_draft_nosize": true,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "qwen3-5-30b-a3b-assistant-q4-k-m"
  },
  "qwen3.6-35b-a3b-mxfp4-moe-mmproj-f16.gguf": {
   "strip_quant": "qwen3.6-35b-a3b-mxfp4-moe-mmproj",
@@ -877,7 +1055,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "qwen3-6-35b-a3b-mxfp4-moe-mmproj-f16"
  },
  "qwen3.6-35b-a3b-mxfp4_moe.gguf": {
   "strip_quant": "qwen3.6-35b-a3b",
@@ -894,7 +1074,9 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "qwen3-6-35b-a3b-mxfp4-moe"
  },
  "x-NVFP4.gguf": {
   "strip_quant": "x",
@@ -909,7 +1091,26 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "x-nvfp4"
+ },
+ "x-ple.gguf": {
+  "strip_quant": "x-ple",
+  "canonical_sep": "x-ple-gguf",
+  "normalize_model": "x-ple",
+  "is_mmproj": false,
+  "normalize_mmproj": "x-ple",
+  "precision": 0,
+  "strip_keep_variant": "x-ple",
+  "draft_match_base": "x-ple",
+  "size_labels": [],
+  "is_draft_small": false,
+  "is_draft_large": false,
+  "is_draft_nosize": false,
+  "split": null,
+  "is_ple_shard": true,
+  "ple_base_stem": "x"
  },
  "y.F8_E4M3.gguf": {
   "strip_quant": "y",
@@ -924,6 +1125,8 @@
   "is_draft_small": false,
   "is_draft_large": false,
   "is_draft_nosize": false,
-  "split": null
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "y-f8-e4m3"
  }
 }

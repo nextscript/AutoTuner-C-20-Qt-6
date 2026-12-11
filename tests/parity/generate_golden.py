@@ -27,6 +27,7 @@ NATIVE = HERE.parent.parent
 REPO = python_repo()
 FIXTURES = NATIVE / "tests" / "fixtures"
 MODELS = FIXTURES / "gguf"
+EXTRA = FIXTURES / "gguf-extra"
 GOLDEN = FIXTURES / "golden"
 
 os.environ["AUTOTUNER_METADATA_CACHE"] = "off"
@@ -214,11 +215,46 @@ def build_fixtures():
     write_gguf(m / "assist" / "Qwen3-0.6B-draft-Q8_0.gguf", arch_kv("qwen3", 2), blk_tensors(2))
 
 
+def build_extra_fixtures():
+    """5.7.6 / 5.7.7 fixtures in their own root (gguf-extra), so the model menus
+    of the launcher and support transcripts stay unchanged."""
+    if EXTRA.exists():
+        shutil.rmtree(EXTRA)
+    x = EXTRA
+    # 5.7.6: external PLE / n-gram table shards (--ple). A split qwen4exp model
+    # whose shard 2 is absent pairs the same-folder Q8_0 table before the BF16
+    # one in ngram/; a gemma4 single file pairs "-ple-bf16"; a llama model in
+    # the same folder pairs nothing; a table with a conflicting size label is
+    # skipped.
+    ple_table = [("per_layer_token_embd.weight", 8, 4096)]
+    write_gguf(x / "ple" / "Qwen4-35B-A3B-IQ3_S-00001-of-00002.gguf",
+               arch_kv("qwen4exp", 4, 262144, [("split.count", U16, 2), ("split.no", U16, 0),
+                                               ("split.tensors.count", I32, 12),
+                                               ("tokenizer.ggml.pre", STR, "qwen4")]),
+               blk_tensors(4))
+    write_gguf(x / "ple" / "Qwen4-35B-A3B-ngram-Q8_0.gguf", [("split.tensors.count", I32, 12)], ple_table)
+    write_gguf(x / "ple" / "ngram" / "Qwen4-35B-A3B-ngram-BF16.gguf", [], [("per_layer_token_embd.weight", 30, 8192)])
+    write_gguf(x / "ple" / "Qwen4-9B-ngram-Q8_0.gguf", [], ple_table)
+    write_gguf(x / "ple" / "Llama-3-8B-Q4_K_M.gguf", arch_kv("llama", 2), blk_tensors(2))
+    write_gguf(x / "ple2" / "Gemma-4-E4B-it-Q4_K_M.gguf",
+               arch_kv("gemma4", 2, extra=[("gemma4.embedding_length_per_layer_input", U32, 256)]), blk_tensors(2))
+    write_gguf(x / "ple2" / "gemma-4-e4b-it-ple-bf16.gguf", [], ple_table)
+    # 5.7.7: Nanbeige 4.3 load-time loops (22 -> 44 KV layers) and a projector
+    # with whitespace after the mmproj- prefix.
+    write_gguf(x / "nanbeige" / "Nanbeige4.3-3B-BF16.gguf",
+               arch_kv("nanbeige", 6, 524288, [("nanbeige.num_loops", U32, 2)]), blk_tensors(6))
+    write_gguf(x / "scout" / "Llama-4-Scout-17B-16E-Instruct-Q4_K_M.gguf", arch_kv("llama4", 2), blk_tensors(2))
+    write_gguf(x / "scout" / "mmproj- Llama-4-Scout-17B-16E-Instruct-BF16.gguf",
+               [("general.architecture", STR, "clip"), ("clip.projector_type", STR, "llama4")])
+
+
 # ---------------------------------------------------------------------------
 # Golden outputs
 
 def rel(p) -> str:
-    return Path(p).relative_to(MODELS).as_posix()
+    p = Path(p)
+    root = EXTRA if p.is_relative_to(EXTRA) else MODELS
+    return p.relative_to(root).as_posix()
 
 
 def entry_json(e: "scanner.ModelEntry") -> dict:
@@ -246,6 +282,7 @@ def entry_json(e: "scanner.ModelEntry") -> dict:
         "is_standalone_drafter": e.is_standalone_drafter,
         "drafter_spec_type": e.drafter_spec_type,
         "read_lazy_size_bytes": e.read_lazy_size_bytes,
+        "ple_shard": rel(e.ple_shard) if e.ple_shard else None,
         "recommended_sampling": dict(sorted(e.recommended_sampling.items())),
         "metadata": e.metadata,
         "mmproj_compatible": {rel(c): scanner.is_mmproj_compatible(e.path, c, model_md=e.metadata)
@@ -253,9 +290,15 @@ def entry_json(e: "scanner.ModelEntry") -> dict:
     }
 
 
-def golden_scan():
-    entries = scanner.scan_models(MODELS)
-    return [entry_json(e) for e in entries]
+def golden_scan(root=MODELS):
+    entries = scanner.scan_models(root)
+    out = []
+    for e in entries:
+        j = entry_json(e)
+        if e.ple_shard:
+            j["ple_candidates"] = [rel(p) for p in e.ple_candidates]
+        out.append(j)
+    return out
 
 
 def golden_metadata():
@@ -272,7 +315,8 @@ def golden_naming():
         "Model-BF16-f16.gguf", "mmproj_model.gguf", "a-mmproj.gguf", "MMPROJ-UPPER-F32.GGUF",
         "Qwen3.5-122B-A10B-UD-Q3_K_XL-00002-of-00003.gguf", "qwen3.5-30b-a3b-assistant-q4_k_m.gguf",
         "30b_a3b-thing.gguf", "model-0.8b-v2.gguf", "mmproj-F32.gguf", "MMPROJ.BF16.gguf", "mmproj_f16.gguf",
-        "mmproj.gguf"})
+        "mmproj.gguf", "mmproj- Llama-4-Scout-17B-16E-Instruct-BF16.gguf", "Model mmproj F16.gguf",
+        "Qwen4-35B-A3B-ngram-Q8_0.gguf", "x-ple.gguf", "PLE-bf16.gguf"})
     out = {}
     for n in names:
         split = scanner._split_gguf_key(n)
@@ -290,6 +334,8 @@ def golden_naming():
             "is_draft_large": scanner._is_draft_filename(n, 4 * 1024**3),
             "is_draft_nosize": scanner._is_draft_filename(n, None),
             "split": list(split) if split else None,
+            "is_ple_shard": scanner._is_ple_shard_filename(n),
+            "ple_base_stem": scanner._ple_shard_base_stem(n),
         }
     return out
 
@@ -350,6 +396,7 @@ def golden_themes():
 
 def main():
     build_fixtures()
+    build_extra_fixtures()
     (FIXTURES / "empty-user-languages").mkdir(parents=True, exist_ok=True)
     (FIXTURES / "empty-user-themes").mkdir(parents=True, exist_ok=True)
     for d in ("empty-user-languages", "empty-user-themes"):
@@ -357,6 +404,7 @@ def main():
     GOLDEN.mkdir(parents=True, exist_ok=True)
     outputs = {
         "scan.json": golden_scan(),
+        "scan_extra.json": golden_scan(EXTRA),
         "metadata.json": golden_metadata(),
         "naming.json": golden_naming(),
         "profiles.json": golden_profiles(),

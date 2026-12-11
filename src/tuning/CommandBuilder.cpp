@@ -442,6 +442,29 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
                                                 .toStdString());
         }
         cmd << QStringLiteral("--ple") << pathArg(ple);
+    } else if (model.pleShard) {
+        // 5.7.6: external PLE / n-gram shard paired by the scanner, unless the
+        // profile or the Extra CLI flags already pass --ple / --shard.
+        bool userSupplied = false;
+        const QStringList *const sources[] = {&profile.extraArgs, &config.extraCliFlags,
+                                               options.extraArgs ? &*options.extraArgs : nullptr};
+        for (const QStringList *src : sources) {
+            if (src == nullptr)
+                continue;
+            for (const QString &tok : *src) {
+                const QString key = tok.section(QLatin1Char('='), 0, 0);
+                if (key == QLatin1String("--ple") || key == QLatin1String("--shard"))
+                    userSupplied = true;
+            }
+        }
+        if (!userSupplied) {
+            if (!QFileInfo(*model.pleShard).isFile())
+                throw CommandBuildError(QStringLiteral("External PLE/n-gram shard no longer exists on disk: %1. "
+                                                       "Refresh the model list in AutoTuner.")
+                                            .arg(pathArg(*model.pleShard))
+                                            .toStdString());
+            cmd << QStringLiteral("--ple") << pathArg(*model.pleShard);
+        }
     }
     if (model.architecture().trimmed().toLower() == QLatin1String("kolibri1"))
         cmd << kolibriMainlineOverrides(model, serverBinary.isEmpty() ? std::nullopt : probe.buildNumber(serverBinary));
@@ -634,17 +657,21 @@ QStringList buildDiffusionServerCommand(const gguf::ModelEntry &model, const Tun
                                         std::optional<bool> enableSlotsApi)
 {
     const Json diff = py::truthy(profile.diffusion) ? profile.diffusion : Json::object();
-    QStringList cmd{serverBinary,
-                    QStringLiteral("-m"),
-                    pathArg(model.path),
-                    QStringLiteral("-c"),
-                    QString::number(config.ctx),
-                    QStringLiteral("-ngl"),
-                    QString::number(config.ngl),
-                    QStringLiteral("-b"),
-                    QString::number(config.batch),
-                    QStringLiteral("-ub"),
-                    QString::number(config.ubatch)};
+    QStringList cmd{serverBinary, QStringLiteral("-m"), pathArg(model.path)};
+    if (model.pleShard) { // 5.7.6: paired PLE / n-gram shard unless passed by the user
+        QStringList user = profile.extraArgs + config.extraCliFlags;
+        if (extraArgs)
+            user << *extraArgs;
+        const bool supplied = std::any_of(user.begin(), user.end(), [](const QString &tok) {
+            const QString key = tok.section(QLatin1Char('='), 0, 0);
+            return key == QLatin1String("--ple") || key == QLatin1String("--shard");
+        });
+        if (!supplied)
+            cmd << QStringLiteral("--ple") << pathArg(*model.pleShard);
+    }
+    cmd << QStringLiteral("-c") << QString::number(config.ctx) << QStringLiteral("-ngl") << QString::number(config.ngl)
+        << QStringLiteral("-b") << QString::number(config.batch) << QStringLiteral("-ub")
+        << QString::number(config.ubatch);
     cmd << QStringLiteral("--perf");
     if (config.tensorSplit && !config.tensorSplit->isEmpty())
         cmd << QStringLiteral("--tensor-split") << *config.tensorSplit;

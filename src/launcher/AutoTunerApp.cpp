@@ -758,6 +758,22 @@ void printConfig(const ModelEntry &model, const ModelProfile &profile, const Tun
         print(QStringLiteral("  Tensor split    : %1").arg(*cfg.tensorSplit));
     if (cfg.mainGpu)
         print(QStringLiteral("  Main GPU        : %1").arg(*cfg.mainGpu));
+    if (model.pleShard && !model.ple)
+        print(QStringLiteral("  PLE shard (--ple): %1").arg(fileNameOf(*model.pleShard)));
+    {
+        QList<std::pair<QString, QString>> env;
+        for (const auto &kv : cfg.envOverrides)
+            if (kv.first != QLatin1String("CUDA_VISIBLE_DEVICES") && kv.first != QLatin1String("HIP_VISIBLE_DEVICES")
+                && kv.first != QLatin1String("GGML_VK_VISIBLE_DEVICES")
+                && kv.first != QLatin1String("ONEAPI_DEVICE_SELECTOR"))
+                env << kv;
+        std::sort(env.begin(), env.end());
+        QStringList rendered;
+        for (const auto &kv : env)
+            rendered << kv.first + QLatin1Char('=') + kv.second;
+        if (!rendered.isEmpty())
+            print(QStringLiteral("  Env overrides   : %1").arg(rendered.join(QStringLiteral(", "))));
+    }
     const Json &s = cfg.sampling;
     print(QStringLiteral("  Sampling        : temp=%1 top_k=%2 top_p=%3 min_p=%4 rep=%5")
               .arg(sampleStr(s, "temperature"), sampleStr(s, "top_k"), sampleStr(s, "top_p"), sampleStr(s, "min_p"),

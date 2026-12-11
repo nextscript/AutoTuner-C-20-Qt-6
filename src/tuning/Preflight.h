@@ -55,6 +55,13 @@ bool isEschaModel(const gguf::ModelEntry *model);
 QString decisionModelType(const gguf::ModelEntry &model);
 int singleBatchPromptTokens(const gguf::ModelEntry &model);
 QStringList kolibriMainlineOverrides(const gguf::ModelEntry &model, std::optional<int> build);
+// 5.7.7 is_kolibri11_model: Kolibri-1.1 / Bienenelfe-1.1 (PR #32891 runtime, --parallel 1).
+bool isKolibri11Model(const gguf::ModelEntry &model);
+// 5.7.6 _is_official_qwen4_model / qwen4_hip_disable_graphs_needed: temporary
+// GGML_CUDA_DISABLE_GRAPHS=1 for official Qwen4 on ROCm/HIP (verified through b13145).
+bool isOfficialQwen4Model(const gguf::ModelEntry &model);
+bool qwen4HipDisableGraphsNeeded(const gguf::ModelEntry &model, const QString &backend, int ngl);
+constexpr int kQwen4HipDisableGraphsVerifiedBuild = 13145;
 QStringList mtpSidecarMissingRootTensors(const gguf::ModelEntry *target, const gguf::ModelEntry *draftModel,
                                          const RuntimeProbe &probe = RuntimeProbe::native());
 bool isGemmaBackboneDflash(const gguf::ModelEntry *draftModel);

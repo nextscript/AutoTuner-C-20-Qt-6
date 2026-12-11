@@ -73,6 +73,23 @@ MODELS = {
                                                        "qwen35.feed_forward_length": 17408, **COMPLETE}},
     "kolibri": {"name": "Kolibri-1", "md": {"general.architecture": "kolibri1", "tokenizer.ggml.pre": "kolibri1",
                                             "kolibri1.expert_gating_func": 5}},
+    # 5.7.7: Kolibri-1.1 / Bienenelfe-1.1 (PR #32891 runtime marker "kolibri-1.1").
+    "kolibri11": {"name": "Bienenelfe-1.1-Q4_K_M", "md": {"general.architecture": "kolibri1",
+                                                          "kolibri1.leading_dense_block_count": 3}},
+    "kolibri11-kvmap": {"name": "Bienenelfe-1.1-IQ4", "md": {"general.architecture": "kolibri1",
+                                                             "kolibri1.attention.kv_source_map": [0, 0, 2]}},
+    "kolibri11-zero": {"name": "Kolibri-1-Q8", "md": {"general.architecture": "kolibri1",
+                                                      "kolibri1.leading_dense_block_count": 0}},
+    # 5.7.6: external PLE / n-gram shard (--ple, b12233+) and a split model whose table shard is missing.
+    "ple-paired": {"name": "Qwen4-35B-A3B-GSQ-RCO-IQ3_S", "ple_shard": "Qwen4-35B-A3B-ngram-Q8_0.gguf",
+                   "md": {"general.architecture": "qwen4exp", "tokenizer.ggml.pre": "qwen4", "split.count": 2,
+                          "__read_lazy_tensor_bytes__": 600}},
+    "ple-missing": {"name": "Qwen4-35B-A3B-GSQ-RCO-IQ3_S", "md": {"general.architecture": "qwen4exp",
+                                                                   "tokenizer.ggml.pre": "qwen4", "split.count": 2}},
+    "ple-missing-gemma": {"name": "Gemma-4-E4B", "md": {"general.architecture": "llama", "split.count": "3",
+                                                        "llama.embedding_length_per_layer_input": 256}},
+    "ple-complete": {"name": "Qwen4-35B-A3B-Q4", "md": {"general.architecture": "qwen4exp", "split.count": 1}},
+    "qwen4-name": {"name": "Qwen4-35B-A3B-Cyber-IQ4_XS", "md": {"general.architecture": "qwen4exp"}},
     "kimi-k3": {"name": "Kimi-K3", "md": {"general.architecture": "kimi-k3"}},
     "laya": {"name": "Laya", "md": {"general.architecture": "modern-bert", "modern-bert.attention.causal": False}},
     # 5.6.5 / 5.6.6: early Inkling 2 Mini layouts, new architecture and projector floors
@@ -207,6 +224,12 @@ RUNTIMES = [
     # 5.7.5: "markers" may also be the list of capability markers the runtime carries
     {"build": 13044, "markers": False, "version": "version: 1.1.1-dev (build 13044, commit d9fdc03b8)"},
     {"build": 13045, "markers": False, "version": "version: 13045 (330e9e899)"},
+    # 5.7.6 / 5.7.7: --ple floor, the LLAMA_ARG_SHARD marker, the Kolibri-1.1 fork, b13145 / b13146.
+    {"build": 12232, "markers": False, "version": "version: 12232 (1111111)"},
+    {"build": 12232, "markers": ["llama_arg_shard"], "version": "version: 12232 (2222222)"},
+    {"build": 12933, "markers": ["kolibri-1.1"], "version": "version: 12933 (37cd00f7c)"},
+    {"build": 13145, "markers": False, "version": "version: 13145 (3333333)"},
+    {"build": 13146, "markers": False, "version": "version: 13146 (4444444)"},
     {"build": 12952, "markers": ["sensenova_loop", "hyper_connection.start"], "version": "version: 12952 (b7146929e)"},
     {"build": 11909, "markers": ["raon1nano"], "version": "version: 11909 (pr32200)"},
     {"build": 11910, "markers": ["raon1nano", "raon-1 nano mtp has a single block",
@@ -229,7 +252,8 @@ def entry(spec):
     path = Path("/models") / (spec["name"] + ".gguf")
     return scanner.ModelEntry(path=path, name=spec["name"], group=".", size_bytes=1000, metadata=dict(spec["md"]),
                               mmproj=Path("/models") / spec["mmproj"] if spec.get("mmproj") else None,
-                              part_paths=[path])
+                              part_paths=[path],
+                              ple_shard=Path("/models") / spec["ple_shard"] if spec.get("ple_shard") else None)
 
 
 def install(rt, side_md):
@@ -239,6 +263,8 @@ def install(rt, side_md):
     tuner._runtime_has_required_markers = lambda binary, markers: (
         all(str(m).strip().lower() in present for m in markers) if isinstance(present, list) else present)
     scanner.read_gguf_metadata = lambda path: dict(side_md.get(Path(path).name, {}))
+    # No real binary: the --help capability probe is "not probed" (build/marker fallback).
+    tuner.probe_runtime_capabilities = lambda binary: tuner.RuntimeCapabilities()
 
 
 def triple(result):
@@ -265,6 +291,11 @@ def main():
                 "single_batch": tuner.single_batch_prompt_tokens(model),
                 "escha": tuner.is_escha_model(model),
                 "block_reason": tuner._model_runtime_block_reason(model),
+                "kolibri11": tuner.is_kolibri11_model(model),
+                "official_qwen4": tuner._is_official_qwen4_model(model),
+                "hip_graphs": [tuner.qwen4_hip_disable_graphs_needed(model, backend, ngl)
+                               for backend, ngl in (("hip", 99), ("HIP ", 1), ("hip", 0), ("vulkan", 99),
+                                                    ("cuda", 99), ("cpu", 0))],
             })
         for dkey, dspec in DRAFTS.items():
             for tkey, tspec in (("none", None), ("qwen35", TARGET_QWEN35), ("kimi", MODELS["kimi-k3"]),

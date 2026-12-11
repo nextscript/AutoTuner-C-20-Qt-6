@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.24)
 
 # AutoTuner native port (C++20 / Qt 6).
 # Lives beside the Python project; never touches the Python sources.
-project(AutoTunerNative VERSION 5.8.0 LANGUAGES CXX)
+project(AutoTunerNative VERSION 5.8.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

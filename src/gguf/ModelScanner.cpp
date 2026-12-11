@@ -12,6 +12,7 @@
 #include <QRegularExpression>
 
 #include <algorithm>
+#include <tuple>
 
 namespace autotuner::gguf {
 
@@ -171,8 +172,9 @@ bool isMmprojFilename(const QString &name)
 
 QString normalizeMmproj(const QString &filename)
 {
-    static const RE prefix(QStringLiteral("^mmproj[-_.]"), CI);
-    static const RE embedded(QStringLiteral("[-_.]mmproj(?=[-_.]|$)"), CI);
+    // 5.7.7: whitespace after the prefix ("mmproj- Llama-4-Scout-...") too.
+    static const RE prefix(QStringLiteral("^mmproj[-_.\\s]+"), CI);
+    static const RE embedded(QStringLiteral("[-_.\\s]mmproj(?=[-_.\\s]|$)"), CI);
     QString base = stripQuant(filename);
     base.replace(prefix, QString());
     base.replace(embedded, QString());
@@ -180,7 +182,7 @@ QString normalizeMmproj(const QString &filename)
     // "mmproj"; treat them as generic so metadata matching can pair them.
     if (base.compare(QLatin1String("mmproj"), Qt::CaseInsensitive) == 0)
         base.clear();
-    return rstripChars(base.toLower(), QStringLiteral(".-_"));
+    return stripChars(base.toLower(), QStringLiteral(" .-_\t"));
 }
 
 int mmprojPrecisionScore(const QString &name)
@@ -278,6 +280,90 @@ std::optional<QString> findMmproj(const QString &modelPath, const QStringList &c
     if (ranked.isEmpty())
         return std::nullopt;
     return ranked.first();
+}
+
+const RE &pleShardFilenamePattern()
+{
+    static const RE re(
+        QStringLiteral("(?:^|[-_.])(?:ngram|ple)(?:[-_.](?:bf16|f16|f32|q\\d+[a-z0-9_]*|iq\\d+[a-z0-9_]*))?\\.gguf$"), CI);
+    return re;
+}
+
+bool isPleShardFilename(const QString &filename)
+{
+    return pleShardFilenamePattern().match(filename).hasMatch();
+}
+
+QString pleShardBaseStem(const QString &filename)
+{
+    const auto m = pleShardFilenamePattern().match(filename);
+    const QString stem = m.hasMatch() ? filename.left(m.capturedStart()) : QFileInfo(filename).completeBaseName();
+    return canonicalSep(stem);
+}
+
+int plePrecisionRank(const QString &path)
+{
+    const QString low = fileName(path).toLower();
+    if (low.contains(QLatin1String("bf16")))
+        return 0;
+    if (low.contains(QLatin1String("f16")) || low.contains(QLatin1String("fp16")))
+        return 1;
+    if (low.contains(QLatin1String("f32")) || low.contains(QLatin1String("fp32")))
+        return 2;
+    if (low.contains(QLatin1String("q8_0")) || low.contains(QLatin1String("q8")))
+        return 3;
+    return 4;
+}
+
+QStringList findPleCandidates(const QString &modelPath, const Json &modelMd, const QStringList &candidates,
+                              const QHash<QString, Json> &metadataByPath)
+{
+    if (candidates.isEmpty() || !declaresReadLazyTable(modelMd))
+        return {};
+    {
+        const Json *v = py::get(modelMd, "__read_lazy_tensor_bytes__");
+        const long long existing = (v == nullptr || !py::truthy(*v)) ? 0 : py::toInt(*v).value_or(0);
+        if (existing > 0)
+            return {};
+    }
+    const QString modelStem = canonicalSep(stripQuantKeepVariant(fileName(modelPath)));
+    auto splitTensors = [](const Json &md) -> std::optional<long long> {
+        const Json *v = py::get(md, "split.tensors.count");
+        if (v == nullptr || v->is_null())
+            return std::nullopt;
+        return py::toInt(*v);
+    };
+    const auto modelSplit = splitTensors(modelMd);
+    struct Scored {
+        int prefixRank, dirRank, precision, negCp;
+        QString key;
+        QString path;
+    };
+    std::vector<Scored> scored;
+    for (const QString &cand : candidates) {
+        const auto candSplit = splitTensors(metadataByPath.value(cand, Json::object()));
+        if (modelSplit && candSplit && *modelSplit != *candSplit)
+            continue;
+        if (sizeLabelsConflict(fileName(modelPath), fileName(cand)))
+            continue;
+        const QString candStem = pleShardBaseStem(fileName(cand));
+        const int cp = (!modelStem.isEmpty() && !candStem.isEmpty()) ? commonPrefixLen(modelStem, candStem) : 0;
+        const int len = int(candStem.size());
+        const bool prefixOk = !candStem.isEmpty() && cp >= std::min(len, std::max(5, len / 2));
+        const bool splitMatch = modelSplit && candSplit && *modelSplit == *candSplit;
+        if (!prefixOk && !(splitMatch && candidates.size() == 1))
+            continue;
+        const int dirRank = parentKey(cand) == parentKey(modelPath) ? 0 : 1;
+        scored.push_back({prefixOk ? 0 : 1, dirRank, plePrecisionRank(cand), -cp, fileName(cand).toLower(), cand});
+    }
+    std::stable_sort(scored.begin(), scored.end(), [](const Scored &a, const Scored &b) {
+        return std::tie(a.prefixRank, a.dirRank, a.precision, a.negCp, a.key)
+               < std::tie(b.prefixRank, b.dirRank, b.precision, b.negCp, b.key);
+    });
+    QStringList out;
+    for (const auto &s : scored)
+        out << s.path;
+    return out;
 }
 
 QString stripQuantKeepVariant(const QString &filename)
@@ -566,6 +652,7 @@ QList<ModelEntry> scanModels(const QString &rootIn, const ScanOptions &options)
         Json md;
     };
     std::vector<SingleMeta> singleMeta;
+    QStringList pleShards;
     QStringList sortedSingles = singleModels;
     std::stable_sort(sortedSingles.begin(), sortedSingles.end(), pathLess);
     for (const QString &m : sortedSingles) {
@@ -584,8 +671,51 @@ QList<ModelEntry> scanModels(const QString &rootIn, const ScanOptions &options)
                 drafts << m;
             continue;
         }
+        // 5.7.6: standalone PLE / n-gram table shards are never models; they
+        // pair onto a target via --ple.
+        if ((py::truthy(md) && isPleOnlyShard(md))
+            || (!options.readMetadata && naming::isPleShardFilename(fileName(m)))) {
+            pleShards << m;
+            continue;
+        }
         singleMeta.push_back({m, size, md});
     }
+
+    // Shards beside the model, or in an ngram/ or ple/ subfolder next to it.
+    QMap<QString, QStringList> pleByParent;
+    {
+        QStringList sorted = pleShards;
+        std::stable_sort(sorted.begin(), sorted.end(),
+                         [](const QString &a, const QString &b) { return fileName(a).toLower() < fileName(b).toLower(); });
+        for (const QString &p : sorted) {
+            pleByParent[parentKey(p)].append(p);
+            const QString dirName = QFileInfo(parentOf(p)).fileName().toLower();
+            if (dirName == QLatin1String("ngram") || dirName == QLatin1String("ple"))
+                pleByParent[parentKey(parentOf(p))].append(p);
+        }
+    }
+    // Pairs the best shard onto an entry and folds its size into the entry.
+    auto pairPle = [&](ModelEntry &e, const QString &pairingPath, Json &md, const QString &parent) {
+        if (!options.readMetadata)
+            return;
+        const QStringList matched =
+            naming::findPleCandidates(pairingPath, md, pleByParent.value(parent), metadataByPath);
+        if (matched.isEmpty())
+            return;
+        const QString &paired = matched.first();
+        qint64 pleSize = fileSizes.contains(paired) ? fileSizes.value(paired) : QFileInfo(paired).size();
+        const Json pleMd = metadataByPath.value(paired, Json::object());
+        long long pleLazy = 0;
+        if (const Json *v = py::get(pleMd, "__read_lazy_tensor_bytes__"); v != nullptr && py::truthy(*v))
+            pleLazy = py::toInt(*v).value_or(0);
+        if (pleLazy <= 0)
+            pleLazy = pleSize;
+        e.sizeBytes += pleSize;
+        if (pleLazy > 0)
+            md["__read_lazy_tensor_bytes__"] = pleSize ? std::min<long long>(pleLazy, pleSize) : pleLazy;
+        e.pleShard = paired;
+        e.pleCandidates = matched;
+    };
 
     const QMap<QString, QStringList> draftByParent = byParent(drafts);
     QList<ModelEntry> entries;
@@ -598,12 +728,14 @@ QList<ModelEntry> scanModels(const QString &rootIn, const ScanOptions &options)
         e.name = QFileInfo(sm.path).completeBaseName();
         e.group = groupFor(root, sm.path);
         e.sizeBytes = sm.size;
-        e.mmproj = naming::findMmproj(sm.path, localMmprojs, &sm.md);
-        e.mmprojCandidates = naming::findMmprojCandidates(sm.path, localMmprojs, &sm.md);
+        Json md = sm.md;
+        pairPle(e, sm.path, md, parent);
+        e.mmproj = naming::findMmproj(sm.path, localMmprojs, &md);
+        e.mmprojCandidates = naming::findMmprojCandidates(sm.path, localMmprojs, &md);
         e.draft = naming::findDraft(sm.path, localDrafts);
         e.folderMmprojs = localMmprojs;
         e.folderDrafts = localDrafts;
-        e.metadata = sm.md;
+        e.metadata = md;
         e.partPaths = {sm.path};
         entries << e;
     }
@@ -618,13 +750,8 @@ QList<ModelEntry> scanModels(const QString &rootIn, const ScanOptions &options)
             const QString part1 = primaryOf(g);
             const Json primaryMd = metadataByPath.value(part1, Json::object());
             const bool declaresNextn = declaresNextnPositive(primaryMd);
-            const std::string arch = py::lower(architectureOf(primaryMd));
             // b13007 TENSOR_READ_LAZY architectures plus PLE / engram keys (5.7.2).
-            bool lazyTable = arch == "qwen4exp" || arch == "gemma4" || arch == "deepseek41" || arch == "hy_v4_flash";
-            for (auto it = primaryMd.begin(); !lazyTable && it != primaryMd.end(); ++it)
-                if (py::endsWith(it.key(), ".embedding_length_per_layer_input")
-                    || it.key().find(".ple.") != std::string::npos || it.key().find(".engram.") != std::string::npos)
-                    lazyTable = true;
+            const bool lazyTable = declaresReadLazyTable(primaryMd);
             if (declaresNextn || lazyTable)
                 for (const QString &p : g.parts)
                     if (p != part1)
@@ -728,6 +855,7 @@ QList<ModelEntry> scanModels(const QString &rootIn, const ScanOptions &options)
         e.name = g.base;
         e.group = groupFor(root, part1);
         e.sizeBytes = totalSize;
+        pairPle(e, pairingPath, md, g.parent);
         e.mmproj = naming::findMmproj(pairingPath, localMmprojs, &md);
         e.mmprojCandidates = naming::findMmprojCandidates(pairingPath, localMmprojs, &md);
         e.draft = naming::findDraft(pairingPath, localDrafts);

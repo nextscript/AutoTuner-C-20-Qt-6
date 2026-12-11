@@ -19,7 +19,9 @@ const std::set<std::string> kHybridArchs = {
     "falcon_h1", "falcon-h1", "granitehybrid", "deepseek4", "plamo2", "zamba2", "lfm2", "lfm2moe", "lfm3",
     "zaya1", "zonos3", "inkling2", "inkling2_loop", "raon1", "raon1nano", "sensenova_loop",
     "metis16", "clover_moe", "deepseek41", "qwen3next", "kimi-linear", "kimi_linear", "kimi-k3", "kimi_k3",
-    "kimi-k31", "glm5next", "glm5-next", "hyv4", "hy_v4", "hy_v4_flash", "qwen35", "qwen35moe", "qwen4exp", "minimax-01",
+    "kimi-k31", "glm5next", "glm5-next", "hyv4", "hy_v4", "hy_v4_flash", "qwen35", "qwen35moe", "qwen4exp",
+    "ernie5_5", "gigachat4", "gigachat35", // 5.7.6: PR #33875 / #32767 / #25342
+    "minimax-01",
     "minimax_01", "rwkv6", "rwkv7",
 };
 
@@ -295,11 +297,54 @@ std::optional<long long> intOrZero(const Json &md, const std::string &key)
 }
 } // namespace
 
+bool isPleOnlyShard(const Json &md)
+{
+    if (!py::truthy(md))
+        return false;
+    if (!py::strip(architectureOf(md)).empty())
+        return false;
+    const Json *complete = py::get(md, "__tensor_scan_complete__");
+    if (complete == nullptr || !complete->is_boolean() || !complete->get<bool>())
+        return false;
+    const Json *roots = py::get(md, "__root_tensors__");
+    if (roots == nullptr || !roots->is_array() || roots->size() != 1 || !(*roots)[0].is_string()
+        || (*roots)[0].get<std::string>() != "per_layer_token_embd.weight")
+        return false;
+    const Json *mb = py::get(md, "__max_block_index__");
+    const long long maxBlock = mb == nullptr ? -1 : py::toInt(*mb).value_or(-1);
+    return maxBlock < 0;
+}
+
+bool declaresReadLazyTable(const Json &md)
+{
+    if (!py::truthy(md))
+        return false;
+    const std::string arch = py::strip(py::lower(architectureOf(md)));
+    if (arch == "qwen4exp" || arch == "gemma4" || arch == "deepseek41" || arch == "hy_v4_flash")
+        return true;
+    for (auto it = md.begin(); it != md.end(); ++it)
+        if (py::endsWith(it.key(), ".embedding_length_per_layer_input") || it.key().find(".ple.") != std::string::npos
+            || it.key().find(".engram.") != std::string::npos)
+            return true;
+    return false;
+}
+
 std::optional<LoopParams> loopParams(const Json &md)
 {
     if (!py::truthy(md))
         return std::nullopt;
     const std::string arch = py::strip(py::lower(architectureOf(md)));
+    if (arch == "nanbeige") {
+        // 5.7.7: llama_model_nanbeige expands nanbeige.num_loops over every block.
+        const long long nPhys = layerCount(md);
+        if (nPhys <= 0)
+            return std::nullopt;
+        const Json *v = py::get(md, "nanbeige.num_loops");
+        const auto loops = (v == nullptr || !py::truthy(*v)) ? std::optional<long long>(1) : py::toInt(*v);
+        if (!loops || *loops < 2)
+            return std::nullopt;
+        return LoopParams{nPhys, 0, nPhys, *loops};
+    }
     if (arch != "inkling2_loop")
         return std::nullopt;
     const long long nPhys = layerCount(md);
@@ -408,7 +453,7 @@ long long attentionLayerCount(const Json &md)
     }
 
     if (!isHybridArchitecture(md))
-        return total;
+        return effectiveLayerCount(md); // full attention, incl. looped KV slots (5.7.7)
 
     const Json *recurrent = nullptr;
     const std::string recKey = arch + ".attention.recurrent_layers";

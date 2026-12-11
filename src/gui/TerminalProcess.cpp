@@ -172,19 +172,50 @@ void TerminalProcess::stop()
 #endif
     }
     pendingStops().insert(this);
-    // Kill escalation after the 10 s grace period (Python: proc.wait(timeout=10)).
-    QTimer::singleShot(10000, this, [this, proc] {
-        if (proc->state() != QProcess::NotRunning) {
-#ifdef Q_OS_WIN
-            proc->kill();
-#else
-            ::kill(-pid_t(proc->processId()), SIGKILL);
-#endif
-            proc->waitForFinished(2000);
-        }
+    // Kill escalation (5.7.7): 5 s grace on Windows (10 s elsewhere) -> kill ->
+    // 5 s -> on Windows taskkill /T /F of the whole tree -> 15 s. Non-blocking:
+    // every step is a timer, the GUI keeps running while large models unload.
+    auto finish = [this, proc] {
         if (proc->state() == QProcess::NotRunning)
             m_stopped = true;
         pendingStops().remove(this);
+    };
+#ifdef Q_OS_WIN
+    constexpr int graceMs = 5000;
+#else
+    constexpr int graceMs = 10000;
+#endif
+    QTimer::singleShot(graceMs, this, [this, proc, finish] {
+        if (proc->state() == QProcess::NotRunning) {
+            finish();
+            return;
+        }
+        const qint64 pid = proc->processId();
+#ifdef Q_OS_WIN
+        proc->kill();
+#else
+        ::kill(-pid_t(pid), SIGKILL);
+#endif
+        QTimer::singleShot(5000, this, [this, proc, finish, pid] {
+            if (proc->state() == QProcess::NotRunning) {
+                finish();
+                return;
+            }
+#ifdef Q_OS_WIN
+            if (pid > 0) {
+                QProcess taskkill;
+                taskkill.setProgram(QStringLiteral("taskkill"));
+                taskkill.setArguments({QStringLiteral("/PID"), QString::number(pid), QStringLiteral("/T"),
+                                       QStringLiteral("/F")});
+                taskkill.setCreateProcessArgumentsModifier(
+                    [](QProcess::CreateProcessArguments *a) { a->flags |= CREATE_NO_WINDOW; });
+                taskkill.startDetached();
+            }
+#else
+            Q_UNUSED(pid);
+#endif
+            QTimer::singleShot(15000, this, finish);
+        });
     });
     if (proc->state() == QProcess::NotRunning) {
         m_stopped = true;

@@ -3,6 +3,7 @@
 
 #include "gguf/ModelEntry.h"
 
+#include <QHash>
 #include <QList>
 #include <QMap>
 #include <QSet>
@@ -53,6 +54,12 @@ struct SplitKey {
     int total = 0;
 };
 std::optional<SplitKey> splitGgufKey(const QString &filename);
+// 5.7.6: external PLE / n-gram table shards (_is_ple_shard_filename,
+// _ple_shard_base_stem, _find_ple_candidates).
+bool isPleShardFilename(const QString &filename);
+QString pleShardBaseStem(const QString &filename);
+QStringList findPleCandidates(const QString &modelPath, const Json &modelMd, const QStringList &candidates,
+                              const QHash<QString, Json> &metadataByPath);
 } // namespace naming
 
 } // namespace autotuner::gguf

@@ -218,6 +218,8 @@ private slots:
         w.findChild<QPushButton *>(QStringLiteral("previewCopy"))->click();
         QCOMPARE(QApplication::clipboard()->text(), QStringLiteral("plain summary"));
         w.refreshTheme();
+        // Replaced cards stay parented (hidden) until their deferred delete runs.
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
         QCOMPARE(w.findChildren<QFrame *>(QStringLiteral("heroTile")).size(), 2);
         QCOMPARE(blendHex(QStringLiteral("#ffffff"), QStringLiteral("#000000"), 0.5), QStringLiteral("#808080"));
     }

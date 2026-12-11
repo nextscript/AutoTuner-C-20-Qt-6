@@ -22,6 +22,13 @@ struct ModelEntry {
     // Native-only: external per-layer embedding file passed as --ple (see
     // EngramScanner.h). Serialised only when set.
     std::optional<QString> ple;
+    // 5.7.6 (scanner ple_shard / ple_candidates): an external PLE / n-gram
+    // table shard (e.g. Qwen4-35B-A3B-ngram-Q8_0.gguf) paired automatically
+    // when the model's own shards lack per_layer_token_embd.weight. Its size
+    // is part of sizeBytes and of the read-lazy table. An Engram selection
+    // (`ple`) replaces it. Serialised only when set.
+    std::optional<QString> pleShard;
+    QStringList pleCandidates;
     QStringList folderMmprojs;
     QStringList folderDrafts;
     Json metadata = Json::object();
@@ -35,6 +42,8 @@ struct ModelEntry {
     int partCount() const { return partPaths.isEmpty() ? 1 : int(partPaths.size()); }
     bool hasVision() const { return mmproj.has_value(); }
     bool hasDraft() const { return draft.has_value(); }
+    // File passed as --ple: the Engram selection, else the paired shard.
+    std::optional<QString> launchPle() const { return ple ? ple : pleShard; }
     long long nLayers() const;
     long long nativeContext() const;
     QString architecture() const;

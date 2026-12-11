@@ -72,6 +72,8 @@ TunedConfig computeConfigCore(const ComputeArgs &args);
 // compute_config: adaptive-memory plan or core + _finalize_runtime_buffers
 // with the multi-GPU context back-off. Throws like the core.
 TunedConfig computeConfig(const ComputeArgs &args);
+// detect_execution_backend: cpu, vulkan, cuda, hip, metal, sycl or unknown.
+QString executionBackend(const hardware::SystemInfo &system, long long ngl);
 
 // Scheduler compute buffers (tuner.py, measured on b11371)
 inline constexpr double kComputeMaskCopiesVram[2] = {2.0, 10.0};

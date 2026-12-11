@@ -469,6 +469,9 @@ const QSet<QString> &knownMoeArchs()
         QStringLiteral("inkling2_loop"), QStringLiteral("kolibri1"), QStringLiteral("mistral-large4"),
         QStringLiteral("muse-spark"), QStringLiteral("raon1"), QStringLiteral("xing4_0"), QStringLiteral("zaya1"), QStringLiteral("qwen2moe"), QStringLiteral("qwen3moe"),
         QStringLiteral("qwen3vlmoe"), QStringLiteral("qwen35moe"), QStringLiteral("qwen4exp"), QStringLiteral("step35"),
+        // 5.7.6: ERNIE 5.5 Flash, GigaChat 4 / 3.5, Step 5 (Preview / VL).
+        QStringLiteral("ernie5_5"), QStringLiteral("gigachat35"), QStringLiteral("gigachat4"), QStringLiteral("step5"),
+        QStringLiteral("step5_vl"),
     };
     return knownMoe;
 }

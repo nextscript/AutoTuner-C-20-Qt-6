@@ -37,6 +37,27 @@
 
 namespace autotuner::tuning {
 
+// detect_execution_backend: cpu, vulkan, cuda, hip, metal, sycl or unknown.
+QString executionBackend(const hardware::SystemInfo &system, long long ngl)
+{
+    if (system.gpus.isEmpty() || ngl <= 0)
+        return QStringLiteral("cpu");
+    QSet<QString> backends;
+    for (const auto &gpu : system.gpus) {
+        QString raw = gpu.runtimeBackend.value_or(QString()).trimmed().toLower();
+        if (raw == QLatin1String("rocm"))
+            raw = QStringLiteral("hip");
+        if (raw.isEmpty())
+            return QStringLiteral("unknown");
+        backends.insert(raw);
+    }
+    static const QSet<QString> known = {QStringLiteral("vulkan"), QStringLiteral("cuda"), QStringLiteral("hip"),
+                                        QStringLiteral("metal"), QStringLiteral("sycl")};
+    if (backends.size() == 1 && known.contains(*backends.begin()))
+        return *backends.begin();
+    return QStringLiteral("unknown");
+}
+
 namespace {
 
 using hardware::GpuInfo;
@@ -378,8 +399,12 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     const double vramSafetyGb = a.vramSafetyGb ? *a.vramSafetyGb : perfTarget.denseVramSafetyGb;
 
     const bool nParallelForced = a.forceNParallel.has_value();
-    const long long nParallel = a.forceNParallel ? std::max<long long>(1, *a.forceNParallel)
-                                                 : std::max<long long>(1, perfTarget.nParallel);
+    long long nParallel = a.forceNParallel ? std::max<long long>(1, *a.forceNParallel)
+                                           : std::max<long long>(1, perfTarget.nParallel);
+    // 5.7.7: PR #32891's Kolibri-1.1 sparse attention graph asserts a single KV
+    // stream (GGML_ASSERT(k->ne[3] == 1)).
+    if (isKolibri11Model(model) && nParallel != 1)
+        nParallel = 1;
 
     const bool hasGpu = !system.gpus.isEmpty() && system.totalVramGb() > 1;
     const bool unifiedMemory = system.hasUnifiedMemory();
@@ -1438,7 +1463,12 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
             primaryDevice = backend + QString::number(*pg.hipIndex); // --device keeps original ordinals
         } else if (mainGpu && backendRe.match(backend).hasMatch()) {
             primaryDevice = backend + QString::number(*mainGpu);
-        } else if (cfg.envOverrides.isEmpty()) {
+        } else if (std::none_of(cfg.envOverrides.begin(), cfg.envOverrides.end(), [](const auto &kv) {
+                       return kv.first == QLatin1String("CUDA_VISIBLE_DEVICES")
+                              || kv.first == QLatin1String("HIP_VISIBLE_DEVICES")
+                              || kv.first == QLatin1String("GGML_VK_VISIBLE_DEVICES")
+                              || kv.first == QLatin1String("ONEAPI_DEVICE_SELECTOR");
+                   })) {
             const QString runtimeDevice = pg.runtimeDevice.value_or(QString()).trimmed();
             if (deviceRe.match(runtimeDevice).hasMatch())
                 primaryDevice = runtimeDevice;
@@ -1448,6 +1478,12 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
         if (draftModel)
             draftDevice = primaryDevice;
     }
+
+    // 5.7.6: temporary ROCm/HIP stability workaround for official Qwen4
+    // (verified through b13145): HIP graph capture/replay crashes at random in
+    // amdhip64_7.dll+0x11897f on Windows. Vulkan/CUDA/CPU are unaffected.
+    if (qwen4HipDisableGraphsNeeded(model, executionBackend(system, ngl), int(ngl)))
+        cfg.setEnv(QStringLiteral("GGML_CUDA_DISABLE_GRAPHS"), QStringLiteral("1"));
 
     // ---- (4d) NUMA
     std::optional<QString> numa;

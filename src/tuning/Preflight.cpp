@@ -32,9 +32,11 @@ constexpr int kFixedNextnBuild = 10749;
 constexpr int kNemotronLatentMtpBuild = 11025;
 constexpr int kMinQwen4expMtpBuild = 11330;
 // Legacy qwen4exp preview MTP (Qwen3.8-Flash-Next, tokenizer.ggml.pre != "qwen4") still aborts with
-// GGML_ASSERT(buffer) at draft context init through b13044. Official Qwen4 GGUFs
+// GGML_ASSERT(buffer) at draft context init through b13145. Official Qwen4 GGUFs
 // (tokenizer.ggml.pre == "qwen4") were live-verified on b12977 and keep embedded draft-mtp.
-constexpr int kQwen4expMtpHeadVerifiedBuild = 13044;
+constexpr int kQwen4expMtpHeadVerifiedBuild = 13145;
+// External PLE / n-gram shards via --ple / --shard: b12233 (PR #31185).
+constexpr int kMinPleShardBuild = 12233;
 // Official Qwen4 on the shared qwen4exp loader incl. dense FFN layers (n_expert == 0): b12969 (PR #33626).
 constexpr int kMinQwen4Build = 12969;
 constexpr int kMinMainlinePrismHadamardBuild = 11556;
@@ -55,8 +57,8 @@ constexpr int kMinInkling2DsparkBuild = 12720;
 // Inkling 2 Mini DFlash2 drafters with dflash.selector_softcap_after_correction: b12785 (PR #33073).
 constexpr int kMinInkling2Dflash2Build = 12785;
 // Multi-stream DFlash drafters (dflash.target_hidden_size != embedding_length): mainline dflash.cpp
-// ignores target_hidden_size and aborts on fc.weight (reproduced through b13044).
-constexpr int kDflashTargetHiddenSizeVerifiedBuild = 13044;
+// ignores target_hidden_size and aborts on fc.weight (reproduced through b13145).
+constexpr int kDflashTargetHiddenSizeVerifiedBuild = 13145;
 constexpr int kMinGemmaDflashBuild = 11132;
 constexpr int kMinMimo2MtpSidecarBuild = 11195;
 constexpr int kMinLing3VlBuild = 11156;
@@ -459,6 +461,59 @@ QString sensenovaLegacyMhcBlockReason(const ModelEntry &model, const QString &bi
                                 "#32588 commit b7146929e replaced with canonical sensenova_loop.hyper_connection.* keys "
                                 "(key not found: sensenova_loop.hyper_connection.start). Use a v2 GGUF conversion (e.g. "
                                 "SenseNova-Loop-9B-v2-BF16.gguf) or a build from PR #32588 commit 8056233bc.");
+    return {};
+}
+
+// _kolibri11_block_reason: Kolibri-1.1 / Bienenelfe-1.1 needs the PR #32891 runtime.
+QString kolibri11BlockReason(const ModelEntry &model, const QString &binary, const RuntimeProbe &probe)
+{
+    if (!isKolibri11Model(model))
+        return {};
+    if (probe.hasMarkers(binary, {QStringLiteral("kolibri-1.1")}))
+        return {};
+    const auto detected = probe.buildNumber(binary);
+    const QString ver = detected ? QStringLiteral("b%1").arg(*detected) : QStringLiteral("the selected build");
+    return model.name
+           + QStringLiteral(" uses Kolibri-1.1 / Bienenelfe-1.1 extensions (dense FFN prefix, cross-layer K/V sharing, "
+                            "sparse indexer + NVFP4 QAT) which %1 does not include. Use a PR #32891 build "
+                            "(hirschsn/llama.cpp sh/kolibri-1.1, e.g. k11_b*_hip_llama.cpp or k11_b*_vulkan_llama.cpp).")
+                 .arg(ver);
+}
+
+// _ple_shard_block_reason: --ple support for a paired shard, or a split model
+// that declares a PLE table whose n-gram shard is missing on disk.
+QString pleShardBlockReason(const ModelEntry &model, const QString &binary, const RuntimeProbe &probe)
+{
+    if (model.pleShard) {
+        std::optional<QSet<QString>> flags;
+        if (probe.supportedFlags)
+            flags = probe.supportedFlags(binary);
+        const auto detected = probe.buildNumber(binary);
+        bool supports = false;
+        if (flags && !flags->isEmpty())
+            supports = flags->contains(QStringLiteral("--ple")) || flags->contains(QStringLiteral("--shard"));
+        else
+            supports = !detected || *detected >= kMinPleShardBuild
+                       || probe.hasMarkers(binary, {QStringLiteral("LLAMA_ARG_SHARD")});
+        if (!supports) {
+            const QString ver = detected ? QStringLiteral("b%1").arg(*detected) : QStringLiteral("this build");
+            return QStringLiteral("%1 pairs external PLE/n-gram shard '%2' via --ple, which %3 does not support. Use "
+                                  "llama.cpp b%4+ (PR #31185) or rename/symlink the shard to '%1-00002-of-00002.gguf'.")
+                .arg(model.name, QFileInfo(*model.pleShard).fileName(), ver)
+                .arg(kMinPleShardBuild);
+        }
+        return {};
+    }
+    const Json &md = model.metadata;
+    const Json *sc = py::get(md, "split.count");
+    const long long splitCount = (sc == nullptr || !py::truthy(*sc)) ? 0 : py::toInt(*sc).value_or(0);
+    if (splitCount > model.partCount() && gguf::declaresReadLazyTable(md) && model.readLazySizeBytes() == 0)
+        return QStringLiteral("%1 is shard 1 of %2 and is missing its per-layer n-gram embedding shard (e.g. "
+                              "'*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-%3.gguf'). Place the n-gram "
+                              "GGUF in the same folder (or an 'ngram/' subfolder) and rescan.")
+            .arg(model.name)
+            .arg(splitCount)
+            .arg(splitCount, 5, 10, QLatin1Char('0'));
     return {};
 }
 
@@ -918,6 +973,10 @@ PreflightResult checkModelBuild(const gguf::ModelEntry &model, const QString &bi
         return {false, b, std::nullopt};
     if (QString b = sensenovaLegacyMhcBlockReason(model, binary, probe); !b.isEmpty())
         return {false, b, probe.buildNumber(binary)};
+    if (QString b = kolibri11BlockReason(model, binary, probe); !b.isEmpty())
+        return {false, b, probe.buildNumber(binary)};
+    if (QString b = pleShardBlockReason(model, binary, probe); !b.isEmpty())
+        return {false, b, probe.buildNumber(binary)};
     if (QString b = metadataBuildFloorReason(model, binary, probe); !b.isEmpty())
         return {false, b, probe.buildNumber(binary)};
     if (const QString fork = forkOnlyDecisionTypes().value(decisionModelType(model)); !fork.isEmpty())
@@ -1062,6 +1121,46 @@ int resolveDraftNMax(const profiles::ModelProfile &profile, const gguf::ModelEnt
         return int(base);
     }
     return int(std::max<long long>(1, profile.draftMax != 0 ? profile.draftMax : 2));
+}
+
+bool isKolibri11Model(const gguf::ModelEntry &model)
+{
+    const Json &md = model.metadata;
+    QString arch = model.architecture();
+    if (arch.isEmpty())
+        arch = s(py::get(md, "general.architecture"));
+    if (arch.trimmed().toLower() != QLatin1String("kolibri1"))
+        return false;
+    const Json *lead = py::get(md, "kolibri1.leading_dense_block_count");
+    const long long denseLead = (lead == nullptr || !py::truthy(*lead)) ? 0 : py::toInt(*lead).value_or(0);
+    if (denseLead > 0)
+        return true;
+    for (const char *key : {"kolibri1.attention.indexer.types", "kolibri1.attention.kv_source_map",
+                            "kolibri1.attention.indexer.candidate_block_size",
+                            "kolibri1.attention.indexer.candidate_top_k_blocks"}) {
+        const Json *v = py::get(md, key);
+        if (v != nullptr && !v->is_null())
+            return true;
+    }
+    return false;
+}
+
+bool isOfficialQwen4Model(const gguf::ModelEntry &model)
+{
+    if (model.architecture().trimmed().toLower() != QLatin1String("qwen4exp"))
+        return false;
+    if (s(py::get(model.metadata, "tokenizer.ggml.pre")).trimmed().toLower() == QLatin1String("qwen4"))
+        return true;
+    const QString n = model.name.toLower();
+    for (const char *tok : {"qwen4-", "qwen4_", "qwen4.", "qwen-4"})
+        if (n.contains(QLatin1String(tok)))
+            return true;
+    return false;
+}
+
+bool qwen4HipDisableGraphsNeeded(const gguf::ModelEntry &model, const QString &backend, int ngl)
+{
+    return ngl > 0 && backend.trimmed().toLower() == QLatin1String("hip") && isOfficialQwen4Model(model);
 }
 
 QStringList kolibriMainlineOverrides(const gguf::ModelEntry &model, std::optional<int> build)
