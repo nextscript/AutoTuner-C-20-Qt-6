@@ -933,6 +933,7 @@ void ExpertPanel::configureForModel(const tuning::TunedConfig &cfg, const hardwa
     m_profileMax = profileMax;
     m_recompute = std::move(recomputeFn);
     m_userPins = Json::object();
+    m_keptValues = Json::object();
     populateFromCfg(cfg);
 }
 
@@ -1235,6 +1236,11 @@ Json ExpertPanel::widgetsToValues() const
     v["spec_draft_sampling"] = m_cbSpecDraftSampling->currentData().toString().toStdString();
     v["spec_draft_n_ubatch"] = m_spSpecDraftUbatch->value();
     v["extras"] = m_leExtra->text().trimmed().toStdString();
+    // Values without a control here stay in the profile. A changed draft depth
+    // is a wish for speculation.
+    for (auto it = m_keptValues.begin(); it != m_keptValues.end(); ++it)
+        if (it.key() != "speculation_disabled" || m_spDraftNMax->value() == m_keptDraftNMax)
+            v[it.key()] = it.value();
     return v;
 }
 
@@ -1294,6 +1300,11 @@ void ExpertPanel::restoreFromSnapshot(const Json &snap)
         m_btnManual->setChecked(mode == QLatin1String("manual"));
         if (py::truthy(vals) && base)
             populateFromCfg(tuning::expertCfgFromValues(*base, vals));
+        m_keptValues = Json::object();
+        for (const char *key : {"draft_p_min", "speculation_disabled", "process_priority"})
+            if (vals.contains(key))
+                m_keptValues[key] = vals[key];
+        m_keptDraftNMax = m_spDraftNMax->value();
     } catch (...) {
         m_populating = false;
         throw;

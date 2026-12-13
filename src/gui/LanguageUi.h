@@ -42,4 +42,9 @@ private:
 // localization.translate(): the active manager's translation, else identity.
 QString tr(const QString &source);
 
+// Translates messages that were composed elsewhere from a template ("%1 is
+// locked at %2"): the template is looked up among the pack's keys, and the
+// inserted parts are translated the same way. Unknown text stays as it is.
+QString trFormatted(const QString &text);
+
 } // namespace autotuner::gui

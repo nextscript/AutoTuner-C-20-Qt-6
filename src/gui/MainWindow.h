@@ -17,6 +17,7 @@
 #include "settings/AppSettings.h"
 #include "themes/Theme.h"
 #include "tuning/Benchmark.h"
+#include "tuning/Optimizer.h"
 #include "tuning/ComputeConfig.h"
 #include "tuning/TunedConfig.h"
 
@@ -64,6 +65,7 @@ class LanguageManager;
 class ResponsiveSystemBar;
 class MemoryBreakdownWidget;
 class PerformanceTuneDialog;
+class OptimizerProgressDialog;
 class OcrProgressDialog;
 class TerminalProcess;
 class ThemeManager;
@@ -240,6 +242,8 @@ private:
     std::shared_ptr<ServerRecord> selectedServerRecord() const;
     void refreshConfigPreview();
     profiles::ModelProfile profileFor(const gguf::ModelEntry &entry) const;
+    tuning::ComputeArgs autoComputeArgs(const gguf::ModelEntry &entry, const profiles::ModelProfile &profile,
+                                        const Json &forceOverrides, const QString &performanceTarget) const;
     std::optional<tuning::TunedConfig> buildAutoConfig(const gguf::ModelEntry &entry,
                                                        const profiles::ModelProfile &profile, const Json &forceOverrides,
                                                        const QString &performanceTarget = {});
@@ -384,6 +388,24 @@ private:
     void onPerformanceTuningThreadFinished();
     bool stopBenchmarkForQuit(); // false: the user kept it running / it is still stopping
 
+    // ---- advanced optimization (MainWindowOptimizer.cpp)
+    tuning::bench::BenchmarkRunnerOptions optimizerLaunchOptions(const gguf::ModelEntry &entry,
+                                                                 const profiles::ModelProfile &profile,
+                                                                 const tuning::TunedConfig &cfg) const;
+    void startAdvancedOptimization();
+    void runAdvancedOptimization(const std::shared_ptr<tuning::opt::OptimizerRunner> &runner, bool resume);
+    void cancelAdvancedOptimization();
+    void closeOptimizerProgress();
+    void onAdvancedOptimizationFinished(const std::shared_ptr<tuning::opt::OptimizerRunner> &runner, const Json &record,
+                                        const QString &error);
+    void showOptimizerResult(const Json &record, std::optional<tuning::TunedConfig> config);
+    std::optional<Json> optimizedLaunchData(const Json &record, const tuning::TunedConfig &config, QWidget *parent);
+    bool saveOptimizedProfile(const Json &record, const tuning::TunedConfig &config, QWidget *parent);
+    // "optimizer" block of the selected settings profile (config, build, identity).
+    std::optional<Json> optimizedProfile(const gguf::ModelEntry &entry) const;
+    QStringList optimizedChanges(const Json &meta, const gguf::ModelEntry &entry, const QString &binary) const;
+    QString optimizedMemoryProblem(const Json &meta) const;
+
     // ---- OCR workflow (MainWindowOcr.cpp)
     void openOcrWorkflow();
     void onModelActivated(const std::optional<gguf::ModelEntry> &entry);
@@ -506,6 +528,10 @@ private:
     QThread *m_benchmarkThread = nullptr;
     std::shared_ptr<tuning::bench::BenchmarkSuiteRunner> m_benchmarkSuite;
     PerformanceTuneDialog *m_benchmarkDialog = nullptr;
+    std::shared_ptr<tuning::opt::OptimizerRunner> m_optimizer; // runs on m_benchmarkThread
+    OptimizerProgressDialog *m_optimizerDialog = nullptr;
+    tuning::opt::OptimizerRunner::Hooks m_optimizerHooks; // replaced in tests only
+    std::optional<Json> m_launchOnce; // confirmed result for exactly the next launch
     QHash<QString, BenchmarkCheckpoint> m_benchmarkCheckpoints;
     QHash<QWidget *, bool> m_benchmarkLockedStates;
     QPushButton *m_btnOcr = nullptr;

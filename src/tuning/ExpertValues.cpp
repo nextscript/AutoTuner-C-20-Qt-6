@@ -323,6 +323,16 @@ TunedConfig &applyExpertValues(TunedConfig &cfg, const Json &vals)
         };
         requested("moe_device_cache_mib", cfg.requestedMoeDeviceCacheMib);
         requested("moe_host_cache_mib", cfg.requestedMoeHostCacheMib);
+        // Native-only fields written by the advanced optimization.
+        if (vals.contains("draft_p_min")) {
+            const auto v = vals["draft_p_min"].is_null() ? std::nullopt : py::toFloat(vals["draft_p_min"]);
+            cfg.draftPMin = v && *v >= 0.0 && *v <= 1.0 ? v : std::nullopt;
+        }
+        if (vals.contains("speculation_disabled"))
+            cfg.speculationDisabled = py::truthy(vals["speculation_disabled"]);
+        if (vals.contains("process_priority") && vals["process_priority"].is_string())
+            cfg.processPriority =
+                normalizeProcessPriority(QString::fromStdString(vals["process_priority"].get<std::string>()));
     }
     // Python wraps the whole block in `try: ... except Exception: pass`; a bad
     // value stops the remaining assignments but keeps the earlier ones.

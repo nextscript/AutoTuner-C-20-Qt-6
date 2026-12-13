@@ -233,6 +233,10 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
             draftModelStore.reset();
         }
     }
+    if (config.speculationDisabled) {
+        enableSpeculative = enableNgram = false;
+        draftModelStore.reset();
+    }
     const gguf::ModelEntry *draftModel = draftModelStore ? &*draftModelStore : nullptr;
 
     QString blocked = profile.runtimeBlockReason;
@@ -323,7 +327,7 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
     const long long draftNMaxForced = config.draftNMax;
     const int draftVal = resolveDraftNMax(profile, draftModel,
                                           draftNMaxForced != 0 ? std::optional<long long>(draftNMaxForced) : std::nullopt);
-    const double draftPMin = resolveDraftPMin(profile, draftModel);
+    const double draftPMin = config.draftPMin ? *config.draftPMin : resolveDraftPMin(profile, draftModel);
     const bool visionLoaded = model.mmproj.has_value();
     bool visionBlocksExternal = visionLoaded;
     if (visionLoaded && enableSpeculative && draftModel != nullptr) {

@@ -227,6 +227,10 @@ private slots:
         const QString name = q(c["name"]);
         if (name == QLatin1String("dry-cpu") && runningElevated())
             QSKIP("recorded without administrator rights; an elevated process honours --force-mlock");
+#ifndef AUTOTUNER_WITH_LOG_VIEWER
+        if (name == QLatin1String("gui-start-fails"))
+            QSKIP("built without the GUI: --gui has no log viewer to start");
+#endif
         const QString dataDir = tmp_.filePath(QStringLiteral("data-") + name);
         QVERIFY(QDir().mkpath(dataDir));
         const QString sysFile = QDir::toNativeSeparators(

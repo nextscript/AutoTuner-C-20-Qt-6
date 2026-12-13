@@ -833,6 +833,15 @@ public:
         m_started = true;
     }
 
+    qint64 pid() override
+    {
+        qint64 value = 0;
+        if (m_started)
+            QMetaObject::invokeMethod(
+                m_context, [&] { value = m_process->pid(); }, Qt::BlockingQueuedConnection);
+        return value;
+    }
+
     std::optional<int> exitCode() override
     {
         std::lock_guard lock(m_mutex);
@@ -1044,7 +1053,8 @@ HttpReply httpRequest(int port, const QString &method, const QString &path, cons
 
 HttpReply httpRequest(const QString &host, int port, const QString &method, const QString &path,
                       const QByteArray *body, double timeoutS, const std::function<bool()> &abort,
-                      const QList<std::pair<QByteArray, QByteArray>> &extraHeaders)
+                      const QList<std::pair<QByteArray, QByteArray>> &extraHeaders,
+                      const std::function<void(const QByteArray &)> &onBody)
 {
     QTcpSocket socket;
     const int sliceMs = 50;
@@ -1140,6 +1150,8 @@ HttpReply httpRequest(const QString &host, int port, const QString &method, cons
             while (buffer.size() < size + 2)
                 if (!readMore())
                     throw std::runtime_error("IncompleteRead");
+            if (onBody)
+                onBody(buffer.left(size));
             out += buffer.left(size);
             buffer.remove(0, size + 2);
         }
@@ -1149,9 +1161,15 @@ HttpReply httpRequest(const QString &host, int port, const QString &method, cons
             if (!readMore())
                 throw std::runtime_error("IncompleteRead");
         reply.body = buffer.left(*contentLength);
+        if (onBody)
+            onBody(reply.body);
     } else {
-        while (readMore()) {
-        }
+        qsizetype reported = 0;
+        do {
+            if (onBody && buffer.size() > reported)
+                onBody(buffer.mid(reported));
+            reported = buffer.size();
+        } while (readMore());
         reply.body = buffer;
     }
     return reply;
@@ -1411,59 +1429,67 @@ Json BenchmarkRunner::measurementPayload(long long context, std::optional<int> p
     return p;
 }
 
+BenchmarkLaunch prepareBenchmarkLaunch(const BenchmarkRunnerOptions &o, const TunedConfig &config, int port,
+                                       const QString &alias, const RuntimeProbe &probe)
+{
+    BenchmarkLaunch out;
+    out.config = config;
+    TunedConfig &cfg = out.config;
+    if (o.system) {
+        // Same order as the launch: KV types first, then the MoE caches.
+        const auto help = llama::probeHelpText(o.runtimeBinary);
+        const auto kvCaps = help ? llama::parseKvCacheCapabilities(*help) : llama::KvCacheCapabilities{};
+        for (const QString &note : resolveKvCacheTypesForLaunch(cfg, kvCaps, o.system->runtimeBackends()))
+            out.notes << QStringLiteral("[KV cache] %1").arg(note);
+        out.notes << consolidateExpertsForDeviceCache(cfg, *o.system, o.model, o.runtimeBinary);
+        out.notes << resolveMoeCacheForLaunch(cfg, *o.system, o.model.path, o.runtimeBinary);
+    }
+    QStringList &cmd = out.command;
+    try {
+        BuildCommandOptions opts;
+        if (o.enableSpeculative && o.draftModel)
+            opts.draftModel = o.draftModel;
+        opts.serverBinary = o.runtimeBinary;
+        opts.host = QStringLiteral("127.0.0.1");
+        opts.port = port;
+        opts.extraArgs = QStringList{QStringLiteral("-a"), alias};
+        opts.useThinking = o.useThinking;
+        opts.enableSpeculative = o.enableSpeculative;
+        opts.enableNgram = o.enableNgram;
+        opts.enablePromptCache = o.enablePromptCache;
+        opts.promptCacheRamMib = o.promptCacheRamMib;
+        opts.enableMetrics = false;
+        opts.enableSlotsApi = false;
+        cmd = buildCommand(o.model, cfg, o.profile, opts, probe);
+    } catch (const std::invalid_argument &exc) {
+        throw BenchmarkFailure(QStringLiteral("Incompatible memory-plan settings: %1").arg(QString::fromUtf8(exc.what())));
+    }
+    if (const auto r = checkProfileBuild(o.profile, cmd.first(), probe); !r.allowed)
+        throw BenchmarkFailure(r.message.isEmpty() ? QStringLiteral("selected llama.cpp build is too old") : r.message);
+    if (const auto r = checkModelBuild(o.model, cmd.first(), probe); !r.allowed)
+        throw BenchmarkFailure(r.message.isEmpty() ? QStringLiteral("selected llama.cpp build is incompatible") : r.message);
+    std::tie(cmd, out.adjustments) = prepareCommandForBinary(cmd, probe);
+    for (const QString &adj : out.adjustments)
+        if (adj.startsWith(QLatin1String("draft-mtp disabled")))
+            throw BenchmarkFailure(QStringLiteral("Cannot benchmark the requested MTP variant because ") + adj);
+    return out;
+}
+
 CandidateResult BenchmarkRunner::benchmarkCandidate(const BenchmarkCandidate &candidate)
 {
     if (m_hooks.benchmarkCandidate)
         return m_hooks.benchmarkCandidate(candidate);
     checkCancelled();
-    TunedConfig cfg = candidate.apply(m_o.baseConfig);
-    QStringList runtimeNotes;
-    if (m_o.system) {
-        // Same order as the launch: KV types first, then the MoE caches.
-        const auto help = llama::probeHelpText(m_o.runtimeBinary);
-        const auto kvCaps = help ? llama::parseKvCacheCapabilities(*help) : llama::KvCacheCapabilities{};
-        for (const QString &note : resolveKvCacheTypesForLaunch(cfg, kvCaps, m_o.system->runtimeBackends()))
-            runtimeNotes << QStringLiteral("[KV cache] %1").arg(note);
-        runtimeNotes << consolidateExpertsForDeviceCache(cfg, *m_o.system, m_o.model, m_o.runtimeBinary);
-        runtimeNotes << resolveMoeCacheForLaunch(cfg, *m_o.system, m_o.model.path, m_o.runtimeBinary);
-    }
     const int port = m_hooks.freePort();
     const QString alias = QStringLiteral("autotuner-bench-%1-%2").arg(m_hooks.pid()).arg(port);
     const RuntimeProbe probe = m_hooks.runtimeProbe ? *m_hooks.runtimeProbe : RuntimeProbe::native();
-    QStringList cmd;
-    try {
-        BuildCommandOptions opts;
-        if (m_o.enableSpeculative && m_o.draftModel)
-            opts.draftModel = m_o.draftModel;
-        opts.serverBinary = m_o.runtimeBinary;
-        opts.host = QStringLiteral("127.0.0.1");
-        opts.port = port;
-        opts.extraArgs = QStringList{QStringLiteral("-a"), alias};
-        opts.useThinking = m_o.useThinking;
-        opts.enableSpeculative = m_o.enableSpeculative;
-        opts.enableNgram = m_o.enableNgram;
-        opts.enablePromptCache = m_o.enablePromptCache;
-        opts.promptCacheRamMib = m_o.promptCacheRamMib;
-        opts.enableMetrics = false;
-        opts.enableSlotsApi = false;
-        cmd = buildCommand(m_o.model, cfg, m_o.profile, opts, probe);
-    } catch (const std::invalid_argument &exc) {
-        throw BenchmarkFailure(QStringLiteral("Incompatible memory-plan settings: %1").arg(QString::fromUtf8(exc.what())));
-    }
-    if (const auto r = checkProfileBuild(m_o.profile, cmd.first(), probe); !r.allowed)
-        throw BenchmarkFailure(r.message.isEmpty() ? QStringLiteral("selected llama.cpp build is too old") : r.message);
-    if (const auto r = checkModelBuild(m_o.model, cmd.first(), probe); !r.allowed)
-        throw BenchmarkFailure(r.message.isEmpty() ? QStringLiteral("selected llama.cpp build is incompatible") : r.message);
-    QStringList adjustments;
-    std::tie(cmd, adjustments) = prepareCommandForBinary(cmd, probe);
-    for (const QString &adj : adjustments)
-        if (adj.startsWith(QLatin1String("draft-mtp disabled")))
-            throw BenchmarkFailure(QStringLiteral("Cannot benchmark the requested MTP variant because ") + adj);
+    const BenchmarkLaunch launch = prepareBenchmarkLaunch(m_o, candidate.apply(m_o.baseConfig), port, alias, probe);
+    const TunedConfig &cfg = launch.config;
 
-    std::unique_ptr<BenchmarkProcess> process = m_hooks.processFactory(cmd, cfg.envOverrides);
+    std::unique_ptr<BenchmarkProcess> process = m_hooks.processFactory(launch.command, cfg.envOverrides);
     CandidateResult result;
     result.candidate = candidate;
-    result.runtimeNotes = runtimeNotes;
+    result.runtimeNotes = launch.notes;
     auto finish = [&] {
         try {
             const QStringList logs = process->takeLogs();

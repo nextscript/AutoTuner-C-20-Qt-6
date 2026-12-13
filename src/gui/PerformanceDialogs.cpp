@@ -206,6 +206,15 @@ PerformanceTuneSetupDialog::PerformanceTuneSetupDialog(const QString &modelName,
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     if (QPushButton *ok = buttons->button(QDialogButtonBox::Ok))
         ok->setText(QStringLiteral("Prepare performance test"));
+    advancedButton = new QPushButton(QString::fromUtf8("Advanced optimization…"));
+    advancedButton->setToolTip(QStringLiteral("Searches step by step for the best tested configuration of the selected model "
+                                              "within your limits."));
+    advancedButton->setAutoDefault(false);
+    buttons->addButton(advancedButton, QDialogButtonBox::ActionRole);
+    connect(advancedButton, &QPushButton::clicked, this, [this] {
+        advancedRequested = true;
+        QDialog::accept();
+    });
     connect(buttons, &QDialogButtonBox::accepted, this, &PerformanceTuneSetupDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     layout->addWidget(buttons);

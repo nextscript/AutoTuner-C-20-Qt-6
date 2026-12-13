@@ -123,10 +123,22 @@ struct TunedConfig {
     QString moeCacheReason;
     QString moeStorageType;
 
+    // ---- Advanced optimization (native-only, serialised only when set).
+    // draftPMin: --spec-draft-p-min instead of the profile value.
+    // speculationDisabled: no MTP, drafter or n-gram flags at all.
+    // processPriority: "" (unchanged) | "normal" | "above_normal" | "high";
+    // applied to the own server process on Windows, never realtime.
+    std::optional<double> draftPMin;
+    bool speculationDisabled = false;
+    QString processPriority;
+
     void setEnv(const QString &key, const QString &value);
     Json toJson() const;
     static TunedConfig fromJson(const Json &j);
 };
+
+// "normal", "above_normal", "high"; everything else (realtime included) -> "".
+QString normalizeProcessPriority(const QString &value);
 
 // effective_load_mode
 std::optional<QString> effectiveLoadMode(const TunedConfig &config);

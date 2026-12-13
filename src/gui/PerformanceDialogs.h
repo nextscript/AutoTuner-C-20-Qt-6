@@ -51,6 +51,8 @@ public:
     QCheckBox *tryBestSettings = nullptr;
     QCheckBox *allModels = nullptr;
     QCheckBox *rerunAllModels = nullptr;
+    QPushButton *advancedButton = nullptr;
+    bool advancedRequested = false; // accepted through the button above
 
 private:
     void updateRuntimeOptionStates();

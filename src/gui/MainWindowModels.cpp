@@ -1538,12 +1538,9 @@ void MainWindow::refreshConfigPreview()
         updateConfigText(*m_currentEntry, profileFor(*m_currentEntry));
 }
 
-std::optional<tuning::TunedConfig> MainWindow::buildAutoConfig(const gguf::ModelEntry &entry,
-                                                               const profiles::ModelProfile &profile,
-                                                               const Json &forceOverrides, const QString &performanceTarget)
+tuning::ComputeArgs MainWindow::autoComputeArgs(const gguf::ModelEntry &entry, const profiles::ModelProfile &profile,
+                                                const Json &forceOverrides, const QString &performanceTarget) const
 {
-    if (!m_system)
-        return std::nullopt;
     const bool useVision = visionEnabled();
     const bool useDraft = draftEnabled();
     tuning::ComputeArgs a;
@@ -1565,6 +1562,16 @@ std::optional<tuning::TunedConfig> MainWindow::buildAutoConfig(const gguf::Model
             a.gpuPriorities.append({QString::fromStdString(it.key()), py::toInt(it.value()).value_or(1)});
     a.forceGpu = settings::getForcedGpu().value_or(QString());
     applyForceOverrides(a, forceOverrides);
+    return a;
+}
+
+std::optional<tuning::TunedConfig> MainWindow::buildAutoConfig(const gguf::ModelEntry &entry,
+                                                               const profiles::ModelProfile &profile,
+                                                               const Json &forceOverrides, const QString &performanceTarget)
+{
+    if (!m_system)
+        return std::nullopt;
+    const tuning::ComputeArgs a = autoComputeArgs(entry, profile, forceOverrides, performanceTarget);
     m_configError.clear();
     try {
         return tuning::computeConfig(a);
@@ -1625,6 +1632,11 @@ std::optional<tuning::TunedConfig> MainWindow::effectiveConfig(const gguf::Model
                                                               currentDrafterProfileKey());
     if (!override || !py::truthy(*override))
         return base;
+    // Confirmed by the advanced optimization: exactly the measured values. The
+    // launch checks build, files and hardware.
+    if (const Json *optimized = py::get(*override, "optimizer"); optimized != nullptr && optimized->is_object())
+        if (const Json *config = py::get(*optimized, "config"); config != nullptr && config->is_object())
+            return tuning::opt::relaunchConfigFromJson(*config);
     if (!measuredSnapshotMatchesEnvironment(*override, *base)) {
         log(QStringLiteral("[Performance] Ignoring stale measured profile for %1 [%2]; binary/backend/search environment "
                            "changed.")

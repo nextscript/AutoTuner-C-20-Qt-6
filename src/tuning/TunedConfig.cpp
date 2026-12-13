@@ -166,6 +166,12 @@ Json TunedConfig::toJson() const
         j["moe_cache_reason"] = py::s(moeCacheReason);
     if (!moeStorageType.isEmpty())
         j["moe_storage_type"] = py::s(moeStorageType);
+    if (draftPMin)
+        j["draft_p_min"] = *draftPMin;
+    if (speculationDisabled)
+        j["speculation_disabled"] = true;
+    if (!processPriority.isEmpty())
+        j["process_priority"] = py::s(processPriority);
     return j;
 }
 
@@ -271,7 +277,17 @@ TunedConfig TunedConfig::fromJson(const Json &j)
     c.diskMoeCacheEnabled = b("disk_moe_cache_enabled", false);
     c.moeCacheReason = s("moe_cache_reason", {});
     c.moeStorageType = s("moe_storage_type", {});
+    if (j.contains("draft_p_min") && !j["draft_p_min"].is_null())
+        c.draftPMin = py::toFloat(j["draft_p_min"]);
+    c.speculationDisabled = b("speculation_disabled", false);
+    c.processPriority = normalizeProcessPriority(s("process_priority", {}));
     return c;
+}
+
+QString normalizeProcessPriority(const QString &value)
+{
+    const QString v = value.trimmed().toLower();
+    return v == QLatin1String("normal") || v == QLatin1String("above_normal") || v == QLatin1String("high") ? v : QString();
 }
 
 std::optional<QString> effectiveLoadMode(const TunedConfig &config)

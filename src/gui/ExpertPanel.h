@@ -128,6 +128,8 @@ private:
     void toggleExtraFlagPreset(const QStringList &presetTokens, bool checked);
 
     RecomputeFn m_recompute;
+    Json m_keptValues = Json::object(); // profile values without a control
+    int m_keptDraftNMax = 0;
     Json m_userPins = Json::object();
     std::optional<tuning::TunedConfig> m_lastCfg;
     std::optional<hardware::SystemInfo> m_system;

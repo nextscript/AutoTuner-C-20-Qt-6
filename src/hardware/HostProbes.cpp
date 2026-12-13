@@ -16,7 +16,11 @@
 #include <QThread>
 #include <QVariant>
 
+#include <algorithm>
+#include <bit>
 #include <cstddef>
+#include <functional>
+#include <map>
 #include <set>
 
 #ifdef Q_OS_WIN
@@ -994,6 +998,199 @@ SystemInfo detectSystem(const QString &llamaBinary)
     static QMutex mutex;
     QMutexLocker lock(&mutex);
     return detectSystemWith(nativeHostProbes(), llamaBinary);
+}
+
+QList<GpuInfo> sampleGpuMemory(const QList<GpuInfo> &known, QString *source)
+{
+    if (known.isEmpty())
+        return {};
+    auto hasVendor = [&known](QLatin1String vendor) {
+        return std::any_of(known.begin(), known.end(),
+                           [vendor](const GpuInfo &g) { return g.vendor.toLower() == vendor; });
+    };
+    QStringList tools;
+    QList<GpuInfo> fresh;
+    if (hasVendor(QLatin1String("nvidia"))) {
+        const auto found = detectNvidia();
+        if (!found.isEmpty())
+            tools << (QStandardPaths::findExecutable(QStringLiteral("nvidia-smi")).isEmpty() ? QStringLiteral("NVML")
+                                                                                            : QStringLiteral("nvidia-smi"));
+        fresh += found;
+    }
+    if (hasVendor(QLatin1String("amd"))) {
+        const auto found = detectAmdRocm();
+        if (!found.isEmpty())
+            tools << QStringLiteral("rocm-smi");
+        fresh += found;
+    }
+    QList<bool> used(fresh.size(), false);
+    QList<GpuInfo> out;
+#ifdef Q_OS_WIN
+    std::optional<QHash<QString, double>> wmi;
+#endif
+#ifdef Q_OS_LINUX
+    std::optional<QList<GpuInfo>> drm;
+#endif
+    for (const GpuInfo &g : known) {
+        GpuInfo now = g;
+        bool ok = false;
+        // The same name twice (two identical cards) consumes the readings in order.
+        for (qsizetype i = 0; i < fresh.size() && !ok; ++i)
+            if (!used[i] && fresh[i].name.compare(g.name, Qt::CaseInsensitive) == 0 && fresh[i].totalVramMb > 0) {
+                used[i] = ok = true;
+                now.totalVramMb = fresh[i].totalVramMb;
+                now.freeVramMb = fresh[i].freeVramMb;
+            }
+        if (!ok && g.unifiedMemory) {
+            if (const auto vm = memoryStatus()) {
+                now.freeVramMb = std::min<long long>(g.totalVramMb, vm->availableBytes / (1024 * 1024));
+                ok = true;
+                tools << QStringLiteral("system memory");
+            }
+        }
+#ifdef Q_OS_WIN
+        if (!ok) {
+            if (!wmi)
+                wmi = windowsWmiUsedMap();
+            const auto it = wmi->constFind(g.name.toLower());
+            if (it != wmi->cend() && g.totalVramMb > 0) {
+                now.freeVramMb = std::max<long long>(0, g.totalVramMb - (long long)*it);
+                ok = true;
+                tools << QStringLiteral("WMI");
+            }
+        }
+#endif
+#ifdef Q_OS_LINUX
+        if (!ok) {
+            if (!drm)
+                drm = detectLinuxDrm({});
+            for (const GpuInfo &d : *drm)
+                if (d.name.compare(g.name, Qt::CaseInsensitive) == 0 && d.totalVramMb > 0) {
+                    now.freeVramMb = d.freeVramMb;
+                    ok = true;
+                    tools << QStringLiteral("sysfs");
+                    break;
+                }
+        }
+#endif
+        if (!ok)
+            return {};
+        out << now;
+    }
+    tools.removeDuplicates();
+    if (source)
+        *source = tools.join(QStringLiteral(", "));
+    return out;
+}
+
+QString gpuDriverVersion()
+{
+    if (QStandardPaths::findExecutable(QStringLiteral("nvidia-smi")).isEmpty())
+        return {};
+    const auto out = runTool(QStringLiteral("nvidia-smi"), {QStringLiteral("--query-gpu=driver_version"),
+                                                             QStringLiteral("--format=csv,noheader")});
+    return out ? out->split(QLatin1Char('\n')).value(0).trimmed() : QString();
+}
+
+QList<int> cpuCoreClasses()
+{
+    std::map<int, int, std::greater<int>> classes; // higher = faster
+#if defined(Q_OS_WIN)
+    DWORD len = 0;
+    GetLogicalProcessorInformationEx(RelationProcessorCore, nullptr, &len);
+    if (len == 0)
+        return {};
+    std::vector<char> buf(len);
+    if (!GetLogicalProcessorInformationEx(RelationProcessorCore,
+                                          reinterpret_cast<PSYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX>(buf.data()), &len))
+        return {};
+    for (DWORD off = 0; off < len;) {
+        auto *info = reinterpret_cast<PSYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX>(buf.data() + off);
+        if (info->Relationship == RelationProcessorCore)
+            for (WORD g = 0; g < info->Processor.GroupCount; ++g)
+                classes[info->Processor.EfficiencyClass] += int(std::popcount(quint64(info->Processor.GroupMask[g].Mask)));
+        off += info->Size;
+    }
+#elif defined(Q_OS_LINUX)
+    std::map<long long, int, std::greater<long long>> byClock;
+    const QDir cpuDir(QStringLiteral("/sys/devices/system/cpu"));
+    for (const QString &cpu : cpuDir.entryList({QStringLiteral("cpu[0-9]*")}, QDir::Dirs)) {
+        auto value = readIntFile(cpuDir.filePath(cpu) + QStringLiteral("/cpu_capacity"));
+        if (!value)
+            value = readIntFile(cpuDir.filePath(cpu) + QStringLiteral("/cpufreq/cpuinfo_max_freq"));
+        if (value)
+            ++byClock[*value];
+    }
+    long long top = 0; // boost bins of one class differ by a few percent only
+    int cls = 0;
+    for (const auto &[clock, count] : byClock) {
+        if (top == 0 || double(clock) < double(top) * 0.85) {
+            top = clock;
+            --cls;
+        }
+        classes[cls] += count;
+    }
+#elif defined(Q_OS_MACOS)
+    for (int level = 0; level < 4; ++level) {
+        int n = 0;
+        size_t size = sizeof(n);
+        const QByteArray key = "hw.perflevel" + QByteArray::number(level) + ".logicalcpu";
+        if (sysctlbyname(key.constData(), &n, &size, nullptr, 0) != 0 || n <= 0)
+            break;
+        classes[-level] = n;
+    }
+#endif
+    QList<int> out;
+    for (const auto &[cls, count] : classes)
+        out << count;
+    return out;
+}
+
+int usableLogicalCores()
+{
+#ifdef Q_OS_WIN
+    DWORD_PTR process = 0, system = 0;
+    // A zero mask means processes spanning several groups: no restriction known.
+    if (GetProcessAffinityMask(GetCurrentProcess(), &process, &system) && process != 0 && process != system)
+        return int(std::popcount(quint64(process)));
+#endif
+    return logicalCoreCount(); // Qt honours sched_getaffinity on Linux
+}
+
+QString setProcessPriority(qint64 pid, const QString &priority)
+{
+#ifdef Q_OS_WIN
+    if (pid <= 0)
+        return {};
+    DWORD cls = 0;
+    if (priority == QLatin1String("normal"))
+        cls = NORMAL_PRIORITY_CLASS;
+    else if (priority == QLatin1String("above_normal"))
+        cls = ABOVE_NORMAL_PRIORITY_CLASS;
+    else if (priority == QLatin1String("high"))
+        cls = HIGH_PRIORITY_CLASS;
+    HANDLE h = OpenProcess(PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION, FALSE, DWORD(pid));
+    if (h == nullptr)
+        h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, DWORD(pid));
+    if (h == nullptr)
+        return {};
+    if (cls != 0)
+        SetPriorityClass(h, cls);
+    const DWORD now = GetPriorityClass(h);
+    CloseHandle(h);
+    switch (now) {
+    case NORMAL_PRIORITY_CLASS: return QStringLiteral("normal");
+    case ABOVE_NORMAL_PRIORITY_CLASS: return QStringLiteral("above_normal");
+    case HIGH_PRIORITY_CLASS: return QStringLiteral("high");
+    case BELOW_NORMAL_PRIORITY_CLASS: return QStringLiteral("below_normal");
+    case IDLE_PRIORITY_CLASS: return QStringLiteral("idle");
+    default: return {};
+    }
+#else
+    Q_UNUSED(pid);
+    Q_UNUSED(priority);
+    return {};
+#endif
 }
 
 namespace {

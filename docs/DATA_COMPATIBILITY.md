@@ -48,7 +48,11 @@ Exactly the keys `schema_version, id, name, description, colors, font`. Duplicat
 * Path values are stored per operating system (`models_path.windows`, `…linux`, `…macos`) and additionally mirrored under the old key so that older AutoTuner versions keep working.
 * Path identities (favourites, expert overrides, profile banks) are `normcase(resolve(path))`; portable identities are `filename-casefold|size`.
 * Since 5.8.2: `ple_selection` (model name → table file name, `<builtin>` or `<none>`) and `lora_selection` (model name → `{"adapters": [{"path", "scale", "enabled"}], "init_without_apply"}`), shared with Python 5.7.8 / 5.7.9. The native bucket `engram_selection` also keeps folder and size; it is used first and mirrored to `ple_selection`.
+* Since 5.8.3 (native-only): a profile snapshot saved from the advanced optimization has `source: "optimizer-confirmed"` and a block `optimizer` (`run_id`, `candidate`, `binary`, `build`, `build_label`, `effective`, `memory`, `config`, `identity`). `values` holds the same settings in the normal Expert format, so versions that do not know the block still use the profile. Editing the profile in the Expert panel drops the block.
 * Writing: the whole file atomically with `indent=2`, UTF-8 and the same key order as Python, so both versions can use the same file alternately. Reading: process cache with a signature (size, mtime_ns), so manual edits become visible immediately.
+
+### Advanced optimization runs (native-only, since 5.8.3)
+One JSON file per run in its own folder, `schema: 1`, written atomically after every server start. The records of the performance test (schema 4 / search schema 6) are not touched. Credentials are stored as `<redacted>`, prompts are not stored. Files with a newer schema are left alone. `optimizer_defaults.json` in the data folder may override single search defaults; unknown or invalid keys are ignored.
 
 ## Write rules (native)
 * Atomic writes via `QSaveFile` (`writeFileAtomically`). Optionally a `.bak` is created first.

@@ -253,6 +253,13 @@ Json MainWindow::expertValuesFromCfg(const tuning::TunedConfig &cfg)
     v["spec_draft_sampling"] = modeledValues.specDraftSampling.toStdString();
     v["spec_draft_n_ubatch"] = modeledValues.specDraftNUbatch;
     v["extras"] = tuning::formatExtraCliFlags(freeFlags).toStdString();
+    // Native-only values exist only in profiles of the advanced optimization.
+    if (cfg.draftPMin)
+        v["draft_p_min"] = *cfg.draftPMin;
+    if (cfg.speculationDisabled)
+        v["speculation_disabled"] = true;
+    if (!cfg.processPriority.isEmpty())
+        v["process_priority"] = cfg.processPriority.toStdString();
     return v;
 }
 

@@ -55,6 +55,7 @@ autotuner-cli --help
 - **Hardware-aware tuning:** CPU/RAM/GPU detection (NVIDIA, AMD, Intel, Apple), llama.cpp device mapping, multi-GPU balance, performance targets (`safe`, `balanced`, `throughput`, `low_vram`), model-family profiles (YAML), expert panel with manual overrides and setting profiles.
 - **Launching:** several `llama-server` instances side by side, health and slot monitoring, graceful stop.
 - **Performance test and report:** measures real prompt/generation throughput for candidate settings, stores the winner as a measured profile, HTML report (also as a path-redacted public version).
+- **Advanced optimization:** searches step by step for the best tested and confirmed configuration of one model within your limits (context, VRAM, RAM, KV types, locked settings, time) and can compare several `llama-server` builds.
 - **OCR workflow:** images, multi-page TIFF, PDF and (with LibreOffice) Office documents page by page through an OCR model; Markdown/text output with a job manifest.
 - **Control API:** local HTTP API and OpenAI-compatible proxy that switches models on demand.
 - **Diagnostics:** per-model metadata report, redacted support report, full GGUF metadata inventory.
@@ -92,6 +93,20 @@ Thanks to **DaWasteh** and the contributors of the original Auto-Tuner, and to t
 ## Changelog
 
 New entries go on top, one `### <version> - <date>` heading per release. The release workflow publishes the entry of the tagged version as the release description (`scripts/release_notes.py`).
+
+### 5.8.3 - 2026-12-13
+
+- **Advanced optimization:** *Advanced optimization…* in the performance test dialog searches for the best tested configuration of the selected model. Modes: *Quick*, *Balanced*, *Maximum Performance* and *Deep*. The search starts from the current profile and tries build, GPU offload, MoE cache, threads, batch sizes, KV cache types and speculation step by step; load modes and process priority only on request. The performance test itself works as before.
+- **Your limits are fixed:** minimum context per slot, free VRAM on every graphics card, maximum RAM use, allowed KV cache types and time budget. The context is never reduced, and another KV cache type is only tried if you allow it. Settings you entered yourself are locked in advance, with their origin shown.
+- **Own loads and target:** prompt length, output length and weight of every test load can be edited; a target speed is optional. A missed target stays visible in the result. The test texts are generated, chats are never read.
+- **Preview before the start:** planned tests, skipped options with the reason, number of server starts and estimated runtime.
+- **Build comparison:** several installed `llama-server` builds can be measured in one run, first with the same settings and then with their best ones.
+- **Confirmed results only:** the best candidates and the current profile are measured again alternately. Scattered results, violated limits and memory that could not be measured are reported and not recommended.
+- **Result window and report:** comparison with the current profile, values per load, changed settings, all candidates with the reason for rejection, and charts. The result can be saved as a new profile, launched once, copied as a command, exported as an HTML report or discarded. Credentials, prompts and local paths are left out of the report.
+- **Saved results are checked at every launch:** if the model files, the build, the hardware or the driver changed, or if the needed VRAM is in use, AutoTuner asks before it starts.
+- An interrupted run keeps its measurements and can be continued.
+- Optional file `optimizer_defaults.json` in the data folder overrides single search defaults.
+- 270 new texts in all 9 languages.
 
 ### 5.8.2 - 2026-12-13
 

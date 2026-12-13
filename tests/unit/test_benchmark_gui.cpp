@@ -7,6 +7,7 @@
 #include "gui/BenchmarkPlan.h"
 #include "gui/LanguageUi.h"
 #include "gui/MainWindow.h"
+#include "gui/OptimizerDialogs.h"
 #include "gui/PerformanceAnalysisDialog.h"
 #include "gui/OcrDialogs.h"
 #include "gui/PerformanceDialogs.h"
@@ -36,6 +37,10 @@
 #include <QTemporaryDir>
 #include <QTextEdit>
 #include <QThread>
+#include <QTableWidget>
+#include <QInputDialog>
+#include <QRegularExpression>
+#include <QScopeGuard>
 #include <QTest>
 #include <QTimer>
 #include <QTreeWidget>
@@ -636,6 +641,291 @@ private slots:
         const Json m = Json::parse(manifest.readAll().toStdString());
         QCOMPARE(m["status"].get<std::string>(), std::string("failed"));
 
+        ThemeManager::setInstance(nullptr);
+    }
+
+    // --- advanced optimization ---------------------------------------------------
+
+    static OptimizerSetupContext optimizerContext()
+    {
+        OptimizerSetupContext c;
+        c.modelName = QStringLiteral("Model");
+        c.ctx = 65536;
+        c.parallel = 2;
+        c.cacheK = c.cacheV = QStringLiteral("q8_0");
+        c.kvTypesK = c.kvTypesV = {QStringLiteral("f16"), QStringLiteral("q8_0"), QStringLiteral("q4_0")};
+        PerformanceRuntimeOption a;
+        a.binary = QStringLiteral("a/llama-server.exe");
+        a.displayName = QStringLiteral("Build A");
+        a.active = true;
+        PerformanceRuntimeOption b = a;
+        b.binary = QStringLiteral("b/llama-server.exe");
+        b.displayName = QStringLiteral("Build B");
+        b.active = false;
+        c.builds = {a, b};
+        c.locks = {{QStringLiteral("threads"), QStringLiteral("8"), QStringLiteral("Expert settings")},
+                   {QStringLiteral("batch"), QStringLiteral("2048"), QStringLiteral("Automatic")}};
+        c.presetLocks = {QStringLiteral("threads")};
+        c.windows = true;
+        return c;
+    }
+
+    void optimizerSetupDialog()
+    {
+        std::atomic<int> calls{0};
+        std::atomic<bool> onGui{false};
+        auto planner = [&](const OptimizerSetup &s) {
+            ++calls;
+            if (QThread::currentThread() == qApp->thread())
+                onGui = true;
+            OptimizerPreview p;
+            p.plan.sessions = 7;
+            p.plan.estimateS = 600;
+            p.plan.steps = {{QStringLiteral("baseline"), QStringLiteral("a"), QStringLiteral("Current profile"), 1}};
+            p.plan.skipped = {{QStringLiteral("MTP / draft"), QStringLiteral("not tested")}};
+            if (s.minCtxPerSlot > 32768)
+                p.plan.conflicts << QStringLiteral("No llama-server build selected.");
+            return p;
+        };
+        OptimizerSetupDialog dialog(optimizerContext(), planner);
+        QSignalSpy ready(&dialog, &OptimizerSetupDialog::previewReady);
+        dialog.show();
+        QTRY_VERIFY_WITH_TIMEOUT(dialog.startButton->isEnabled(), 10000);
+        QVERIFY(!onGui.load()); // the preview never blocks the window
+        QVERIFY(dialog.planTree->topLevelItemCount() >= 2);
+        QVERIFY(dialog.summaryLabel->text().contains(QLatin1Char('7')));
+
+        // All four modes with their own budget and at least one load each.
+        QCOMPARE(dialog.modeCombo->count(), 4);
+        QSet<int> budgets;
+        QSet<QString> modes;
+        for (int i = 0; i < 4; ++i) {
+            dialog.modeCombo->setCurrentIndex(i);
+            const OptimizerSetup s = dialog.setup();
+            modes << tuning::opt::searchModeName(s.mode);
+            budgets << int(s.budgetMinutes);
+            QVERIFY(!s.loads.isEmpty());
+            for (const auto &l : s.loads)
+                QVERIFY(l.promptTokens + l.outputTokens <= 32768);
+        }
+        QCOMPARE(modes, (QSet<QString>{QStringLiteral("quick"), QStringLiteral("balanced"), QStringLiteral("max"), QStringLiteral("deep")}));
+        QCOMPARE(budgets.size(), 4);
+
+        // Defaults protect the user's choices.
+        OptimizerSetup s = dialog.setup();
+        QCOMPARE(s.builds.size(), 1);
+        QCOMPARE(s.builds.front().displayName, QStringLiteral("Build A"));
+        QCOMPARE(s.locks.size(), 1);
+        QCOMPARE(s.locks.front().key, QStringLiteral("threads"));
+        QCOMPARE(s.locks.front().origin, QStringLiteral("Expert settings"));
+        QVERIFY(!s.targetTps);
+        QCOMPARE(s.allowedCacheK, QStringList{QStringLiteral("q8_0")}); // no other quantisation on its own
+        QVERIFY(!s.testPriority && !s.testLoadModes);
+        QCOMPARE(s.minCtxPerSlot, 32768LL); // never below the current context
+
+        dialog.targetCheck->setChecked(true);
+        dialog.targetSpin->setValue(42.5);
+        dialog.buildList->item(1)->setCheckState(Qt::Checked);
+        dialog.lockList->item(1)->setCheckState(Qt::Checked);
+        dialog.reserveSpin->setValue(2048);
+        s = dialog.setup();
+        QCOMPARE(s.targetTps.value_or(0), 42.5);
+        QCOMPARE(s.builds.size(), 2);
+        QCOMPARE(s.locks.size(), 2);
+        QCOMPARE(s.vramReserveMib, 2048.0);
+
+        // A conflict keeps the start blocked and says why.
+        dialog.minContextSpin->setMaximum(1000000);
+        dialog.minContextSpin->setValue(40000);
+        QVERIFY(!dialog.startButton->isEnabled());
+        QTRY_VERIFY_WITH_TIMEOUT(dialog.problemLabel->text().contains(QLatin1String("No llama-server build selected.")), 10000);
+        QVERIFY(!dialog.startButton->isEnabled());
+        dialog.minContextSpin->setValue(16384);
+        QTRY_VERIFY_WITH_TIMEOUT(dialog.startButton->isEnabled(), 10000);
+        QVERIFY(ready.count() >= 3 && calls >= 3);
+        dialog.startButton->click();
+        QCOMPARE(dialog.result(), int(QDialog::Accepted));
+    }
+
+    void optimizerProgressDialog()
+    {
+        OptimizerProgressDialog dialog(QStringLiteral("Model"));
+        QSignalSpy cancel(&dialog, &OptimizerProgressDialog::cancelRequested);
+        tuning::opt::OptimizerProgress p;
+        p.phase = QStringLiteral("threads");
+        p.message = QStringLiteral("Threads 8 / batch threads 8");
+        p.done = 2;
+        p.planned = 9;
+        dialog.updateProgress(p);
+        QCOMPARE(dialog.progressBar->value(), 2);
+        QCOMPARE(dialog.progressBar->maximum(), 9);
+        QVERIFY(!dialog.isModal());
+        dialog.show();
+        QVERIFY(!dialog.close()); // cancels first, the result is kept
+        QCOMPARE(cancel.count(), 1);
+        dialog.markFinished();
+        QVERIFY(dialog.close());
+    }
+
+    // New texts exist in every language pack, placeholders included.
+    void optimizerTranslations()
+    {
+        const QDir dir(resourceDir(QStringLiteral("assets/languages")));
+        std::optional<QSet<QString>> keys;
+        static const QRegularExpression place(QStringLiteral("%[1-9]"));
+        auto places = [](const QString &s) {
+            QStringList out;
+            for (auto it = place.globalMatch(s); it.hasNext();)
+                out << it.next().captured();
+            out.removeDuplicates();
+            out.sort();
+            return out;
+        };
+        const QStringList packs = dir.entryList({QStringLiteral("*.json")}, QDir::Files);
+        QCOMPARE(packs.size(), 9);
+        for (const QString &name : packs) {
+            QFile f(dir.filePath(name));
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            const Json pack = Json::parse(f.readAll().toStdString());
+            QSet<QString> mine;
+            for (const auto &[k, v] : pack["strings"].items()) {
+                const QString key = QString::fromStdString(k);
+                mine << key;
+                QCOMPARE(places(QString::fromStdString(v.get<std::string>())), places(key));
+            }
+            if (!keys)
+                keys = mine;
+            QVERIFY2(*keys == mine, qPrintable(name));
+            QVERIFY(mine.contains(QStringLiteral("Advanced optimization")));
+        }
+    }
+
+    void formattedMessagesAreTranslated()
+    {
+        LanguageManager language(resourceDir(QStringLiteral("assets/languages")),
+                                 QStringLiteral(AUTOTUNER_TEST_FIXTURES "/empty-user-languages"));
+        language.install(qApp);
+        language.select(QStringLiteral("builtin:de-DE"));
+        const auto reset = qScopeGuard([&] { language.uninstall(); });
+        QCOMPARE(gui::trFormatted(QStringLiteral("Layers with CPU experts: 12 of 40")),
+                 QStringLiteral("Schichten mit CPU-Experten: 12 von 40"));
+        QCOMPARE(gui::trFormatted(QStringLiteral("RAM use reached 95%, 90% allowed")),
+                 QStringLiteral("RAM-Auslastung erreichte 95 %, 90 % erlaubt"));
+        QCOMPARE(gui::trFormatted(QStringLiteral("something unknown 12")), QStringLiteral("something unknown 12"));
+    }
+
+    // Result -> save as profile -> the same configuration, until the build changes.
+    void optimizerResultBecomesAProfile()
+    {
+        ThemeManager theme(resourceDir(QStringLiteral("assets/themes")),
+                           QStringLiteral(AUTOTUNER_TEST_FIXTURES "/empty-user-themes"));
+        ThemeManager::setInstance(&theme);
+        LanguageManager language(resourceDir(QStringLiteral("assets/languages")),
+                                 QStringLiteral(AUTOTUNER_TEST_FIXTURES "/empty-user-languages"));
+        MainWindow window(m_dir.path(), m_dir.path(), &language, &theme, false);
+        auto write = [this](const QString &name, const QByteArray &data) {
+            const QString path = QDir(m_dir.path()).filePath(name);
+            QFile f(path);
+            if (f.open(QIODevice::WriteOnly))
+                f.write(data);
+            return path;
+        };
+        hardware::SystemInfo system;
+        system.totalRamGb = 64;
+        system.freeRamGb = 50;
+        system.cpuCoresLogical = system.cpuCoresPhysical = 8;
+        window.m_system = system;
+        gguf::ModelEntry entry;
+        entry.name = QStringLiteral("Optimized-Model-Q4_K_M");
+        entry.path = write(QStringLiteral("Optimized-Model-Q4_K_M.gguf"), QByteArray(64, 'x'));
+        entry.sizeBytes = 64;
+        entry.metadata = Json{{"general.architecture", "llama"}, {"llama.block_count", 32}};
+        window.m_currentEntry = entry;
+        const QString binary = write(QStringLiteral("llama-server-opt.exe"), "binary");
+        std::string version = "1";
+        window.m_optimizerHooks.buildFingerprint = [&version](const QString &) { return Json{{"version", version}}; };
+        window.m_optimizerHooks.driver = [] { return QStringLiteral("1.0"); };
+
+        tuning::TunedConfig cfg;
+        cfg.ctx = 8192;
+        cfg.ngl = 0;
+        cfg.threads = 6;
+        cfg.batchThreads = 7;
+        cfg.batch = 1024;
+        cfg.ubatch = 256;
+        cfg.cacheK = cfg.cacheV = QStringLiteral("q8_0");
+        cfg.sampling = Json{{"temperature", 0.7}, {"top_k", 40}, {"top_p", 0.9}, {"min_p", 0.05}, {"repeat_penalty", 1.05}};
+        cfg.draftPMin = 0.5;
+        const auto options = window.optimizerLaunchOptions(entry, window.profileFor(entry), cfg);
+        Json record{{"schema", 1}, {"run_id", "run-1"}, {"status", "complete"}};
+        record["model_name"] = py::s(entry.name);
+        record["model_path"] = py::s(entry.path);
+        record["recommended_id"] = "c1";
+        record["request"] = Json{{"builds", {{{"id", "b1"}, {"label", "Build"}, {"binary", py::s(binary)}}}}};
+        record["identity"] = Json{{"model", tuning::opt::modelIdentity(options)},
+                                  {"builds", {{"b1", {{"version", "1"}}}}},
+                                  {"hardware", tuning::opt::hardwareIdentity(system, QStringLiteral("1.0"))}};
+        record["comparison"] = Json::object();
+        record["candidates"] = Json::array({Json{{"id", "c1"}, {"build", "b1"}, {"state", "confirmed"}, {"label", "Best"},
+                                                 {"effective", {{"threads", "6"}}}, {"memory", Json::object()},
+                                                 {"config", cfg.toJson()}}});
+
+        QStringList boxes;
+        QTimer answer;
+        connect(&answer, &QTimer::timeout, this, [&] {
+            QWidget *modal = QApplication::activeModalWidget();
+            if (auto *input = qobject_cast<QInputDialog *>(modal)) {
+                input->setTextValue(QStringLiteral("My optimum"));
+                input->accept();
+            } else if (auto *box = openMessageBox(modal)) {
+                boxes << box->text();
+                box->accept();
+            }
+        });
+        answer.start(20);
+        QVERIFY(window.saveOptimizedProfile(record, cfg, &window));
+        QVERIFY2(boxes.isEmpty(), qPrintable(boxes.join(QLatin1Char('|'))));
+
+        const auto meta = window.optimizedProfile(entry);
+        QVERIFY(meta);
+        QVERIFY(window.optimizedChanges(*meta, entry, binary).isEmpty());
+        const auto again = window.effectiveConfig(entry, window.profileFor(entry));
+        QVERIFY(again);
+        QCOMPARE(again->toJson(), tuning::opt::relaunchConfig(cfg).toJson());
+
+        // Another build under the same path: needs a new confirmation.
+        version = "2";
+        QCOMPARE(window.optimizedChanges(*meta, entry, binary), QStringList{QStringLiteral("llama-server build")});
+        QVERIFY(!window.optimizedLaunchData(record, cfg, &window));
+        QCOMPARE(boxes.size(), 1);
+        QVERIFY(boxes.front().contains(QLatin1String("llama-server build")));
+        version = "1";
+        QVERIFY(window.optimizedLaunchData(record, cfg, &window));
+        // Another file under the model's path as well.
+        write(QStringLiteral("Optimized-Model-Q4_K_M.gguf"), QByteArray(128, 'y'));
+        QVERIFY(window.optimizedChanges(*meta, entry, binary).contains(QStringLiteral("model or additional files")));
+        answer.stop();
+
+        // The card that was measured is occupied now.
+        hardware::GpuInfo card;
+        card.name = QStringLiteral("GPU");
+        card.totalVramMb = 16000;
+        card.freeVramMb = 3000;
+        window.m_system->gpus = {card};
+        Json busy = *meta;
+        busy["memory"] = Json{{"devices", {{{"name", "GPU"}, {"start_free_mb", 15000}, {"min_free_mb", 5000}}}}};
+        QVERIFY(window.optimizedMemoryProblem(busy).contains(QLatin1String("10000")));
+        window.m_system->gpus[0].freeVramMb = 12000;
+        QVERIFY(window.optimizedMemoryProblem(busy).isEmpty());
+
+        // Result window: actions only with a usable result.
+        OptimizerResultDialog result(record);
+        QVERIFY(result.saveButton->isEnabled() && result.launchButton->isEnabled());
+        OptimizerResultDialog blocked(record, QStringLiteral("reason"));
+        QVERIFY(!blocked.saveButton->isEnabled() && !blocked.launchButton->isEnabled());
+        record["recommended_id"] = nullptr;
+        OptimizerResultDialog none(record);
+        QVERIFY(!none.saveButton->isEnabled() && !none.launchButton->isEnabled() && none.exportButton->isEnabled());
         ThemeManager::setInstance(nullptr);
     }
 

@@ -229,6 +229,7 @@ void MainWindow::pasteExpertSettings(const gguf::ModelEntry &entry)
     QString target = clip.contains("performance_target") ? QString::fromStdString(py::str(clip["performance_target"]))
                                                          : QString();
     Json pasted = snapshot;
+    pasted.erase("optimizer"); // confirmed for the source model only
     pasted["saved_at"] = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
     pasted["source"] = "copied-expert-settings";
     pasted["copied_from"] = Json{{"model", clip.contains("source_model") ? py::str(clip["source_model"]) : std::string()},

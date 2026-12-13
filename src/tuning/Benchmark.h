@@ -180,6 +180,7 @@ public:
     virtual std::optional<int> exitCode() = 0;        // proc.poll(); nullopt while running or never started
     virtual QStringList takeLogs() = 0;               // get_logs(): drains the queued lines
     virtual void stop() = 0;                          // graceful stop with kill escalation (blocking)
+    virtual qint64 pid() { return 0; }                // 0 = unknown / not running
 };
 using ProcessFactory =
     std::function<std::unique_ptr<BenchmarkProcess>(const QStringList &cmd, const QList<std::pair<QString, QString>> &env)>;
@@ -198,7 +199,8 @@ struct HttpReply {
 // turn, non-blocking connect awaited with select()/poll().
 HttpReply httpRequest(const QString &host, int port, const QString &method, const QString &path,
                       const QByteArray *body, double timeoutS, const std::function<bool()> &abort,
-                      const QList<std::pair<QByteArray, QByteArray>> &extraHeaders = {});
+                      const QList<std::pair<QByteArray, QByteArray>> &extraHeaders = {},
+                      const std::function<void(const QByteArray &)> &onBody = {}); // body bytes as they arrive
 // socket.create_connection((host, port), timeout) succeeded (connection closed again).
 bool tcpConnectable(const QString &host, int port, double timeoutS);
 // Same against 127.0.0.1:port (private benchmark servers).
@@ -228,6 +230,18 @@ struct BenchmarkRunnerOptions {
     // Unset (golden traces): commands exactly as before.
     std::optional<hardware::SystemInfo> system;
 };
+
+// The launch path shared by the performance test and the advanced
+// optimization: KV type check, expert / MoE cache plan, command build, build
+// compatibility and argument adaptation for the selected binary.
+struct BenchmarkLaunch {
+    TunedConfig config; // after the launch-time resolution
+    QStringList command;
+    QStringList notes;       // "[KV cache] ...", "[MoE Cache] ..."
+    QStringList adjustments; // arguments changed or removed for this binary
+};
+BenchmarkLaunch prepareBenchmarkLaunch(const BenchmarkRunnerOptions &options, const TunedConfig &config, int port,
+                                       const QString &alias, const RuntimeProbe &probe); // throws BenchmarkFailure
 
 class BenchmarkRunner {
 public:

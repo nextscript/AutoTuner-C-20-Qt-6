@@ -640,7 +640,11 @@ void MainWindow::showPerformanceAnalysis()
         log(QStringLiteral("[Warning] Could not write performance HTML report: ") + error);
     const Json selected = report::performanceRecordsForModel(allRecords, entry.path, entry.sizeBytes, entry.name);
     PerformanceAnalysisDialog dialog(selected, this, reportPath, entry.name);
+    std::optional<Json> opened;
+    dialog.addOptimizationRuns(tuning::opt::OptimizerStore::list(entry.path), [&opened](const Json &run) { opened = run; });
     dialog.exec();
+    if (opened)
+        showOptimizerResult(*opened, std::nullopt);
 }
 
 // ---------------------------------------------------------------------------
@@ -702,6 +706,10 @@ void MainWindow::startPerformanceTuning()
     PerformanceTuneSetupDialog setup(entry.name, preview->ctx, upperContext, benchmarkableCount, this, runtimeOptions);
     if (setup.exec() != QDialog::Accepted)
         return;
+    if (setup.advancedRequested) {
+        startAdvancedOptimization();
+        return;
+    }
 
     const QStringList selectedTargets = setup.selectedTargets();
     QList<gguf::ModelEntry> sourceEntries;
@@ -1727,6 +1735,7 @@ bool MainWindow::stopBenchmarkForQuit()
         return false;
     if (m_benchmarkSuite)
         m_benchmarkSuite->cancel();
+    cancelAdvancedOptimization();
     QThread *thread = m_benchmarkThread;
     if (!thread->wait(20000)) {
         QMessageBox::warning(this, QStringLiteral("Performance test is still stopping"),
@@ -1737,6 +1746,8 @@ bool MainWindow::stopBenchmarkForQuit()
     m_benchmarkThread = nullptr;
     thread->deleteLater();
     m_benchmarkSuite.reset();
+    m_optimizer.reset();
+    closeOptimizerProgress();
     finishPerformanceTuningUi();
     return true;
 }

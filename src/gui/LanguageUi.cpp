@@ -8,11 +8,14 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
+#include <QMutex>
+#include <QRegularExpression>
 #include <QTextEdit>
 #include <QTimer>
 #include <QVariant>
 #include <QWidget>
 
+#include <algorithm>
 #include <functional>
 
 namespace autotuner::gui {
@@ -47,6 +50,103 @@ void translateProperty(QObject *obj, const char *key, const QString &current, co
 QString tr(const QString &source)
 {
     return g_active ? g_active->translate(source) : source;
+}
+
+namespace {
+
+struct MessageTemplate {
+    QRegularExpression re;
+    QString translation;
+    QList<int> order; // capture group -> placeholder number
+    qsizetype literal = 0;
+};
+
+QList<MessageTemplate> messageTemplates(const l10n::LanguageCatalog &catalog)
+{
+    static QMutex mutex; // also used for build descriptions on a worker
+    static QHash<QString, QList<MessageTemplate>> cache;
+    QMutexLocker lock(&mutex);
+    const QString id = catalog.currentId();
+    if (const auto it = cache.constFind(id); it != cache.constEnd())
+        return *it;
+    static const QRegularExpression placeholder(QStringLiteral("%([1-9])"));
+    QList<MessageTemplate> list;
+    const auto &strings = catalog.current().strings;
+    for (auto it = strings.constBegin(); it != strings.constEnd(); ++it) {
+        if (!it.key().contains(placeholder))
+            continue;
+        MessageTemplate m;
+        m.translation = it.value();
+        QString pattern = QStringLiteral("^");
+        qsizetype at = 0;
+        auto literal = [&](const QString &part) {
+            pattern += QRegularExpression::escape(part);
+            for (const QChar c : part)
+                m.literal += c.isLetter() ? 1 : 0;
+        };
+        for (auto match = placeholder.globalMatch(it.key()); match.hasNext();) {
+            const auto hit = match.next();
+            literal(it.key().mid(at, hit.capturedStart() - at));
+            at = hit.capturedEnd();
+            const int number = hit.captured(1).toInt();
+            if (const qsizetype known = m.order.indexOf(number); known >= 0) {
+                pattern += QStringLiteral("\\g{%1}").arg(known + 1);
+            } else {
+                m.order << number;
+                pattern += QStringLiteral("(.+?)");
+            }
+        }
+        literal(it.key().mid(at));
+        if (m.literal < 6)
+            continue; // "%1 min" would match nearly everything
+        m.re = QRegularExpression(pattern + QLatin1Char('$'), QRegularExpression::DotMatchesEverythingOption);
+        list << m;
+    }
+    std::sort(list.begin(), list.end(), [](const MessageTemplate &a, const MessageTemplate &b) { return a.literal > b.literal; });
+    return *cache.insert(id, list);
+}
+
+QString translateMessage(const l10n::LanguageCatalog &catalog, const QString &text, int depth)
+{
+    if (text.trimmed().isEmpty())
+        return text;
+    const auto &strings = catalog.current().strings;
+    if (const auto it = strings.constFind(text); it != strings.constEnd())
+        return *it;
+    if (depth > 3)
+        return text;
+    for (const MessageTemplate &m : messageTemplates(catalog)) {
+        const auto match = m.re.match(text);
+        if (!match.hasMatch())
+            continue;
+        QString out;
+        for (qsizetype i = 0; i < m.translation.size(); ++i) {
+            const QChar c = m.translation[i];
+            const int number = c == QLatin1Char('%') && i + 1 < m.translation.size() ? m.translation[i + 1].digitValue() : -1;
+            const qsizetype group = number > 0 ? m.order.indexOf(number) : -1;
+            if (group < 0) {
+                out += c;
+                continue;
+            }
+            out += translateMessage(catalog, match.captured(int(group) + 1), depth + 1);
+            ++i;
+        }
+        return out;
+    }
+    for (const QString &separator : {QStringLiteral("; "), QStringLiteral(": ")}) {
+        const qsizetype at = text.indexOf(separator);
+        if (at > 0)
+            return translateMessage(catalog, text.left(at), depth + 1) + separator
+                   + translateMessage(catalog, text.mid(at + separator.size()), depth + 1);
+    }
+    return text;
+}
+
+} // namespace
+
+QString trFormatted(const QString &text)
+{
+    return g_active ? translateMessage(g_active->catalog(), text, 0) : text;
 }
 
 LanguageManager::LanguageManager(const QString &builtinDir, const QString &userDir, QObject *parent)

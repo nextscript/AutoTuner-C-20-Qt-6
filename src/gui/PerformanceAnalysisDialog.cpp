@@ -1,14 +1,17 @@
 #include "gui/PerformanceAnalysisDialog.h"
 
 #include "gui/GuiCommon.h"
+#include "gui/LanguageUi.h"
 #include "report/PerformanceReport.h"
 #include "settings/AppSettings.h"
 #include "tuning/PerformanceTarget.h"
 
+#include <QComboBox>
 #include <QDesktopServices>
 #include <QDialogButtonBox>
 #include <QFrame>
 #include <QGridLayout>
+#include <QHBoxLayout>
 #include <QHash>
 #include <QLabel>
 #include <QProgressBar>
@@ -412,6 +415,39 @@ PerformanceAnalysisDialog::PerformanceAnalysisDialog(const Json &recordsByTest, 
     if (QPushButton *close = buttons->button(QDialogButtonBox::Close))
         connect(close, &QPushButton::clicked, this, &QDialog::accept);
     layout->addWidget(buttons);
+}
+
+void PerformanceAnalysisDialog::addOptimizationRuns(const QList<Json> &runs, const std::function<void(const Json &)> &open)
+{
+    if (runs.isEmpty())
+        return;
+    auto *row = new QHBoxLayout;
+    auto *label = new QLabel(QStringLiteral("Advanced optimization runs:"));
+    auto *combo = new QComboBox;
+    combo->setObjectName(QStringLiteral("optimizationRuns"));
+    combo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    for (const Json &run : runs) {
+        const QString started = QString::fromStdString(py::strOrEmpty(field(run, "started_at")));
+        const QString status = QString::fromStdString(py::strOrEmpty(field(run, "status")));
+        const QString mode = QString::fromStdString(py::strOrEmpty(field(field(run, "request"), "mode")));
+        combo->addItem(QString::fromUtf8("%1 · %2 · %3")
+                           .arg(QString(started).replace(QLatin1Char('T'), QLatin1Char(' ')).left(16), gui::tr(mode),
+                                gui::tr(status)));
+    }
+    label->setBuddy(combo);
+    auto *button = new QPushButton(QStringLiteral("Open result"));
+    button->setObjectName(QStringLiteral("openOptimizationRun"));
+    connect(button, &QPushButton::clicked, this, [this, runs, combo, open] {
+        const int i = combo->currentIndex();
+        if (i < 0)
+            return;
+        accept();
+        open(runs[i]);
+    });
+    row->addWidget(label);
+    row->addWidget(combo, 1);
+    row->addWidget(button);
+    qobject_cast<QVBoxLayout *>(layout())->insertLayout(1, row);
 }
 
 QFrame *PerformanceAnalysisDialog::buildTestTile(const QString &testType, const QList<const Json *> &records)

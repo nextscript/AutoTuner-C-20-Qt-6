@@ -354,6 +354,14 @@ std::shared_ptr<ServerRecord> MainWindow::launchServerImpl(bool interactive)
     const QString arch = entry.metadata.contains("general.architecture")
                              ? QString::fromStdString(py::strOrEmpty(entry.metadata["general.architecture"]))
                              : QString();
+    // A confirmed result of the advanced optimization brings its own build.
+    std::optional<Json> optimized = m_launchOnce ? m_launchOnce : optimizedProfile(entry);
+    m_launchOnce.reset();
+    const QString optimizedBinary = optimized && (*optimized).contains("binary")
+                                        ? QString::fromStdString(py::strOrEmpty((*optimized)["binary"]))
+                                        : QString();
+    const bool useOptimizedBinary =
+        optimized && launcher::isRunnableBinary(optimizedBinary, launcher::ResolverContext::native().windows);
     QString runtimeBinary;
     try {
         if (isDiffusionCli || isGemmaServer) {
@@ -363,7 +371,7 @@ std::shared_ptr<ServerRecord> MainWindow::launchServerImpl(bool interactive)
                                                    : QStringLiteral("llama-diffusion-gemma-server");
             runtimeBinary = launcher::resolveDiffusionBinary(request, arch, resolverContext());
         } else {
-            runtimeBinary = resolveBinary(profile, useDraft, entry.name);
+            runtimeBinary = useOptimizedBinary ? optimizedBinary : resolveBinary(profile, useDraft, entry.name);
         }
         const hardware::SystemInfo fresh = hardware::detectSystem(runtimeBinary);
         updateSysinfoLabels(fresh);
@@ -446,7 +454,43 @@ std::shared_ptr<ServerRecord> MainWindow::launchServerImpl(bool interactive)
 
     if (expertOpen())
         m_expertPanel->flushPendingSave();
-    std::optional<tuning::TunedConfig> cfgOpt = effectiveConfig(entry, profile);
+    std::optional<tuning::TunedConfig> cfgOpt;
+    bool optimizedFits = false;
+    if (optimized) {
+        QStringList problems = optimizedChanges(*optimized, entry, runtimeBinary);
+        for (QString &p : problems)
+            p = trFormatted(p);
+        const bool changed = !problems.isEmpty();
+        if (const QString memory = optimizedMemoryProblem(*optimized); !memory.isEmpty())
+            problems << memory;
+        optimizedFits = problems.isEmpty();
+        if (!problems.isEmpty()) {
+            log(QStringLiteral("[Optimization] The confirmed result does not apply as measured: %1")
+                    .arg(problems.join(QStringLiteral("; "))));
+            if (interactive) {
+                const QString text =
+                    (changed ? gui::tr(QStringLiteral("This result is no longer confirmed. Changed since the measurement:"))
+                             : gui::tr(QStringLiteral("The confirmed result may not fit at the moment:")))
+                    + QLatin1Char('\n') + problems.join(QLatin1Char('\n')) + QStringLiteral("\n\n")
+                    + gui::tr(QStringLiteral("Start with these settings anyway?"));
+                if (QMessageBox::question(this, gui::tr(QStringLiteral("Advanced optimization")), text,
+                                          QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+                    != QMessageBox::Yes) {
+                    m_lastLaunchError = problems.join(QStringLiteral("; "));
+                    return nullptr;
+                }
+            } else if (changed) {
+                // Same rule as for stale measured profiles: the automatic plan.
+                optimized.reset();
+                log(QStringLiteral("[Optimization] Using the automatic configuration for this launch."));
+                cfgOpt = buildAutoConfig(entry, profile, Json::object());
+            }
+        }
+        if (optimized)
+            cfgOpt = tuning::opt::relaunchConfigFromJson((*optimized)["config"]);
+    } else {
+        cfgOpt = effectiveConfig(entry, profile);
+    }
     if (!cfgOpt) {
         launchWarning(QStringLiteral("Cannot fit model"),
                       m_configError.isEmpty() ? QStringLiteral("No safe automatic configuration.") : m_configError);
@@ -500,7 +544,10 @@ std::shared_ptr<ServerRecord> MainWindow::launchServerImpl(bool interactive)
             pinCfgToGpu(cfg, *chosen);
     } else {
         const auto [gpu, refusal] = chooseGpuForLaunch(cfg, runtimeBinary);
-        if (refusal) {
+        if (refusal && optimizedFits) {
+            log(QStringLiteral("[Balance] The estimate is above the free VRAM, but the confirmed run fitted with the measured "
+                               "reserve."));
+        } else if (refusal) {
             if (m_system && m_system->gpus.size() <= 1) {
                 log(QString::fromUtf8("[Balance] Launch refused — %1").arg(refusal->section(QLatin1Char('\n'), 0, 0)));
                 launchWarning(QStringLiteral("Not enough free VRAM"), *refusal);
@@ -587,6 +634,28 @@ std::shared_ptr<ServerRecord> MainWindow::launchServerImpl(bool interactive)
     std::tie(cmd, removed) = tuning::prepareCommandForBinary(cmd);
     for (const QString &adj : removed)
         log(QStringLiteral("[Compat] Selected llama.cpp binary required an argument adjustment/removal: %1").arg(adj));
+    if (optimized) {
+        QMap<QString, QString> confirmed;
+        if (const Json *e = py::get(*optimized, "effective"); e != nullptr && e->is_object())
+            for (auto it = e->begin(); it != e->end(); ++it)
+                confirmed.insert(QString::fromStdString(it.key()), QString::fromStdString(py::str(it.value())));
+        const QStringList changes = tuning::opt::effectiveDifferences(confirmed, tuning::opt::effectiveSettings(cmd));
+        if (!changes.isEmpty()) {
+            log(QStringLiteral("[Optimization] This start differs from the confirmed run: %1")
+                    .arg(changes.join(QStringLiteral("; "))));
+            if (interactive
+                && QMessageBox::question(
+                       this, gui::tr(QStringLiteral("Advanced optimization")),
+                       gui::tr(QStringLiteral("This start would differ from the confirmed run:")) + QLatin1Char('\n')
+                           + changes.join(QLatin1Char('\n')) + QStringLiteral("\n\n")
+                           + gui::tr(QStringLiteral("Start with these settings anyway?")),
+                       QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+                       != QMessageBox::Yes) {
+                m_lastLaunchError = changes.join(QStringLiteral("; "));
+                return nullptr;
+            }
+        }
+    }
     if (usePromptCache && useVision) {
         const qsizetype ci = cmd.indexOf(QStringLiteral("--cache-ram"));
         if (ci >= 0 && ci + 1 < cmd.size() && cmd[ci + 1] == QLatin1String("0"))
@@ -638,6 +707,11 @@ std::shared_ptr<ServerRecord> MainWindow::launchServerImpl(bool interactive)
     const qint64 pid = proc->pid();
     const QString baseUrl = QStringLiteral("http://%1:%2").arg(host).arg(port);
     log(QStringLiteral("[AutoTuner] Server started — PID: %1").arg(pid));
+    if (!cfg.processPriority.isEmpty()) {
+        const QString granted = hardware::setProcessPriority(pid, cfg.processPriority);
+        log(QStringLiteral("[AutoTuner] Process priority: %1")
+                .arg(granted.isEmpty() ? QStringLiteral("unchanged (not available here)") : granted));
+    }
     if (const auto lp = proc->logPath())
         log(QStringLiteral("[AutoTuner] Server output → live below + terminal, log file: %1").arg(*lp));
     else

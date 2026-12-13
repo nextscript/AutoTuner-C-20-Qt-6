@@ -7,8 +7,11 @@
 #include "core/PyCompat.h"
 
 #include <QDialog>
+#include <QList>
 #include <QMap>
 #include <QStringList>
+
+#include <functional>
 
 class QFrame;
 class QWidget;
@@ -21,6 +24,9 @@ public:
     // `htmlPath` empty: no "Open detailed HTML report" button.
     PerformanceAnalysisDialog(const Json &recordsByTest, QWidget *parent = nullptr, const QString &htmlPath = QString(),
                               const QString &selectedModelName = QString());
+
+    // Stored runs of the advanced optimization: a list with an Open button.
+    void addOptimizationRuns(const QList<Json> &runs, const std::function<void(const Json &)> &open);
 
     QMap<QString, QFrame *> testTiles;
     QMap<QString, int> recordCountByTest;

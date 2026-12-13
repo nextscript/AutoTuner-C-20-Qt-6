@@ -61,7 +61,11 @@ endif()
 autotuner_set_warnings(autotuner_core)
 
 # Benchmark engine (model_benchmark.py): core + loopback HTTP.
-add_library(autotuner_bench STATIC tuning/Benchmark.cpp)
+add_library(autotuner_bench STATIC
+  tuning/Benchmark.cpp
+  tuning/OptimizerModel.cpp
+  tuning/Optimizer.cpp
+  report/OptimizerReport.cpp)
 target_link_libraries(autotuner_bench PUBLIC autotuner_core Qt6::Network)
 if(WIN32)
   target_link_libraries(autotuner_bench PRIVATE ws2_32)
@@ -144,6 +148,8 @@ if(AUTOTUNER_BUILD_GUI)
     gui/BenchmarkPlan.cpp
     gui/PerformanceDialogs.cpp
     gui/PerformanceAnalysisDialog.cpp
+    gui/OptimizerDialogs.cpp
+    gui/MainWindowOptimizer.cpp
     gui/OcrDialogs.cpp
     gui/MainWindowOcr.cpp
     gui/MainWindowBenchmark.cpp

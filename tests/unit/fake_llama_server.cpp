@@ -5,6 +5,12 @@
 //   FAKE_DELAY_MS=n    delay every measured /completion by n ms
 //   FAKE_HEALTH_503=n  answer the first n /health probes with 503
 //   FAKE_LISTEN_DELAY_MS=n  open the port only after n ms (model loading)
+// Advanced optimization (test_optimizer):
+//   /completion with "stream": true answers as server-sent events,
+//   /props tells the context per slot, --api-key is enforced.
+//   FAKE_TPS_PER_THREAD=n  generation rate = n * value of -t
+//   FAKE_OOM_THREADS=n     "out of memory" and exit when started with -t n
+//   FAKE_STREAM_MS=n       time between two streamed tokens
 
 #include <QCoreApplication>
 #include <QHostAddress>
@@ -66,6 +72,16 @@ int main(int argc, char **argv)
         say("fake llama-server: error: out of memory");
         return 3;
     }
+    const int threads = args.value(args.indexOf(QStringLiteral("-t")) + 1).toInt();
+    if (threads > 0 && qEnvironmentVariableIntValue("FAKE_OOM_THREADS") == threads) {
+        say("ggml_vulkan: Device memory allocation failed: ErrorOutOfDeviceMemory");
+        return 1;
+    }
+    const double tps = qEnvironmentVariableIntValue("FAKE_TPS_PER_THREAD") > 0
+                           ? double(qEnvironmentVariableIntValue("FAKE_TPS_PER_THREAD") * threads)
+                           : 80.0;
+    const QByteArray apiKey =
+        args.contains(QStringLiteral("--api-key")) ? args.value(args.indexOf(QStringLiteral("--api-key")) + 1).toUtf8() : QByteArray();
     const int delayMs = qEnvironmentVariableIntValue("FAKE_DELAY_MS");
     int unhealthy = qEnvironmentVariableIntValue("FAKE_HEALTH_503");
     if (const int listenDelay = qEnvironmentVariableIntValue("FAKE_LISTEN_DELAY_MS"); listenDelay > 0)
@@ -96,7 +112,19 @@ int main(int argc, char **argv)
                 const QByteArray path = requestLine.value(1);
                 const QJsonObject body = QJsonDocument::fromJson(buffer->mid(headerEnd + 4, length)).object();
                 buffer->clear();
-                if (path == "/health") {
+                if (!apiKey.isEmpty() && path != "/health" && path != "/v1/models"
+                    && !head.contains("Authorization: Bearer " + apiKey)) {
+                    reply(socket, 401, QJsonObject{{QStringLiteral("error"), QStringLiteral("invalid key")}});
+                    return;
+                }
+                if (path == "/props") {
+                    const int ctx = args.value(args.indexOf(QStringLiteral("-c")) + 1).toInt();
+                    const qsizetype np = args.indexOf(QStringLiteral("--parallel"));
+                    const int slotCount = np > 0 ? std::max(1, args.value(np + 1).toInt()) : 1;
+                    reply(socket, 200,
+                          QJsonObject{{QStringLiteral("default_generation_settings"),
+                                       QJsonObject{{QStringLiteral("n_ctx"), ctx / slotCount}}}});
+                } else if (path == "/health") {
                     if (unhealthy > 0) {
                         --unhealthy;
                         reply(socket, 503, QJsonObject{{QStringLiteral("status"), QStringLiteral("loading")}});
@@ -119,9 +147,33 @@ int main(int argc, char **argv)
                     const QJsonObject timings{{QStringLiteral("prompt_n"), double(promptTokens)},
                                               {QStringLiteral("predicted_n"), nPredict},
                                               {QStringLiteral("prompt_per_second"), 2000.0},
-                                              {QStringLiteral("predicted_per_second"), 80.0}};
+                                              {QStringLiteral("predicted_per_second"), tps}};
                     say("fake llama-server: completion");
                     const int wait = nPredict == 8 ? 0 : delayMs;
+                    if (body.value(QStringLiteral("stream")).toBool()) {
+                        // Server-sent events without a length, closed at the end.
+                        QTimer::singleShot(wait, socket, [socket, timings, nPredict] {
+                            socket->write("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n");
+                            auto left = std::make_shared<int>(std::min(nPredict, 4));
+                            auto *tick = new QTimer(socket);
+                            QObject::connect(tick, &QTimer::timeout, socket, [socket, tick, left, timings] {
+                                if (*left > 0) {
+                                    --*left;
+                                    socket->write("data: {\"content\":\"tok \",\"stop\":false}\n\n");
+                                    return;
+                                }
+                                tick->stop();
+                                const QJsonObject last{{QStringLiteral("content"), QString()},
+                                                       {QStringLiteral("stop"), true},
+                                                       {QStringLiteral("truncated"), false},
+                                                       {QStringLiteral("timings"), timings}};
+                                socket->write("data: " + QJsonDocument(last).toJson(QJsonDocument::Compact) + "\n\n");
+                                socket->disconnectFromHost();
+                            });
+                            tick->start(qEnvironmentVariableIntValue("FAKE_STREAM_MS"));
+                        });
+                        return;
+                    }
                     QTimer::singleShot(wait, socket, [socket, timings] {
                         reply(socket, 200, QJsonObject{{QStringLiteral("timings"), timings}});
                     });
