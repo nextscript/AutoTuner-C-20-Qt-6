@@ -1,5 +1,5 @@
 #pragma once
-// Port of scanner's metadata cache (schema 7, ~/.autotuner/cache/model-metadata-v3.json).
+// Port of scanner's metadata cache (schema 9, ~/.autotuner/cache/model-metadata-v3.json).
 // The file format and cache key are byte-compatible with the Python build,
 // so both builds share warm entries.
 
@@ -23,7 +23,7 @@ struct CacheStats {
 
 class MetadataCache {
 public:
-    static constexpr int kSchema = 7;
+    static constexpr int kSchema = 9;
     static constexpr int kMaxEntries = 2048;
     static constexpr qint64 kMaxBytes = 64LL * 1024 * 1024;
 

@@ -23,6 +23,10 @@ struct ProbeJob {
     QString kind = QStringLiteral("health"); // "health" | "slots"
     QString url;
     bool verifyModels = false;
+    // LoRA (5.7.9): scales to set before the server counts as ready
+    bool hasLoras = false;
+    Json startupLoraScales = Json::array();
+    QString apiKey;
 };
 
 struct ProbeResult {
@@ -31,6 +35,8 @@ struct ProbeResult {
     std::optional<QStringList> servedIds; // nullopt = /v1/models unavailable
     std::optional<Json> payload;          // /slots
     QString error;
+    std::optional<Json> liveLoras;        // /lora-adapters
+    QString loraError;
 };
 
 class ServerProbe : public QObject {
@@ -44,6 +50,7 @@ signals:
 
 private:
     void finish(const ProbeResult &r);
+    void finishReady(const ProbeResult &r); // LoRA step, then finish
     QNetworkAccessManager *m_net;
     QSet<QString> m_pending;
 };

@@ -58,8 +58,37 @@ std::optional<SplitKey> splitGgufKey(const QString &filename);
 // _ple_shard_base_stem, _find_ple_candidates).
 bool isPleShardFilename(const QString &filename);
 QString pleShardBaseStem(const QString &filename);
+// is_ple_compatible (5.7.8): tensor shape, size label and name prefix.
+bool isPleCompatible(const QString &modelPath, const Json &modelMd, const QString &candidate, const Json &candidateMd,
+                     bool singleCandidate = false);
+// allowOverride also lists shards for a model that embeds its own table.
 QStringList findPleCandidates(const QString &modelPath, const Json &modelMd, const QStringList &candidates,
-                              const QHash<QString, Json> &metadataByPath);
+                              const QHash<QString, Json> &metadataByPath, bool allowOverride = false);
+// 5.7.9: _is_lora_filename, is_lora_compatible, _find_lora_candidates.
+bool isLoraFilename(const QString &filename, const QString &parentName = {});
+bool isLoraCompatible(const QString &modelPath, const Json &modelMd, const QString &candidate, const Json &candidateMd);
+QStringList findLoraCandidates(const QString &modelPath, const Json &modelMd, const QStringList &candidates,
+                               const QHash<QString, Json> &metadataByPath);
 } // namespace naming
+
+// Attaches, swaps or clears the external table of an entry and recomputes
+// sizeBytes / the read-lazy bytes from the entry's base values
+// (apply_ple_shard_selection). Null metadata: read through the cache.
+void applyPleShardSelection(ModelEntry &entry, const std::optional<QString> &shard, const Json *shardMetadata = nullptr);
+// The table used without a saved choice: none when the model embeds one.
+std::optional<QString> autoPleShard(const ModelEntry &entry);
+// Quant label of a PLE table from its tensor type, else from the file name.
+QString pleTensorTypeLabel(const Json &metadata, const QString &path = {});
+
+// engram_quant_info: what the entry uses right now.
+struct EngramInfo {
+    QString quant;  // empty = unknown
+    QString source; // "external", "embedded" or empty (no table)
+    QString fileName;
+};
+EngramInfo engramInfo(const ModelEntry &entry);
+
+// lora_metadata_summary (JSON-safe); null metadata: read through the cache.
+Json loraMetadataSummary(const QString &path, const Json *metadata = nullptr);
 
 } // namespace autotuner::gguf

@@ -1,5 +1,7 @@
 #include "gui/ServerProbe.h"
 
+#include "gui/LoraDialogs.h"
+
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -82,7 +84,7 @@ bool ServerProbe::submit(const ProbeJob &job)
                   && reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 200;
         reply->deleteLater();
         if (!r.ready || !job.verifyModels) {
-            finish(r);
+            finishReady(r);
             return;
         }
         QNetworkReply *models = m_net->get(request(base + QStringLiteral("/v1/models"), 300));
@@ -103,10 +105,26 @@ bool ServerProbe::submit(const ProbeJob &job)
                 }
             }
             models->deleteLater();
-            finish(r);
+            finishReady(r);
         });
     });
     return true;
+}
+
+void ServerProbe::finishReady(const ProbeResult &r)
+{
+    const bool post = !r.job.startupLoraScales.empty();
+    if (!r.ready || (!post && !r.job.hasLoras)) {
+        finish(r);
+        return;
+    }
+    requestLoraAdapters(m_net, this, r.job.url, r.job.apiKey, r.job.startupLoraScales, post ? 5000 : 3000,
+                        [this, r](const std::optional<Json> &adapters, const QString &error) {
+                            ProbeResult done = r;
+                            done.liveLoras = adapters;
+                            done.loraError = error;
+                            finish(done);
+                        });
 }
 
 void ServerProbe::finish(const ProbeResult &r)

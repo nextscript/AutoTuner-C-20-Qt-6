@@ -27,6 +27,7 @@ constexpr uint64_t kReadLazyAutoMinBytes = 4ULL * 1024 * 1024 * 1024;
 // allocate whatever the header claims (and die with MemoryError on corrupt
 // data); the native reader refuses such headers instead.
 constexpr uint64_t kMaxMaterialisedString = 256ULL * 1024 * 1024;
+constexpr uint32_t kMaxTensorDims = 8; // ggml allows 4; larger headers are skipped
 
 // Bounds-checked buffered little-endian reader. All reads check the file
 // size, so corrupt length fields can never trigger huge allocations or reads
@@ -383,17 +384,43 @@ Json readGgufMetadataUncached(const QString &path)
         std::vector<std::pair<std::string, uint64_t>> tensorOffsets;
         std::vector<std::string> rootTensors;
         std::set<uint32_t> ggmlTypes;
+        // 5.7.8 / 5.7.9: shape and type of the PLE / engram table, LoRA tensors.
+        std::vector<uint64_t> pleDims;
+        std::optional<uint32_t> pleType;
+        long long loraTensors = 0;
+        std::optional<uint64_t> loraRank;
+        std::optional<uint32_t> loraType;
+        std::vector<uint64_t> dims;
         try {
             for (uint64_t t = 0; t < nTensors; ++t) {
                 const std::string tname = decodeUtf8Replace(r.string());
                 const auto nDims = r.scalar<uint32_t>();
-                r.skip(8ULL * nDims);
+                dims.clear();
+                if (nDims <= kMaxTensorDims) {
+                    for (uint32_t d = 0; d < nDims; ++d)
+                        dims.push_back(r.scalar<uint64_t>());
+                } else {
+                    r.skip(8ULL * nDims);
+                }
                 const auto ggmlType = r.scalar<uint32_t>();
                 if (ggmlTypes.size() < 64)
                     ggmlTypes.insert(ggmlType);
                 const auto tensorOffset = r.scalar<uint64_t>();
                 tensorOffsets.emplace_back(tname, tensorOffset);
                 const std::string tl = py::lower(tname);
+                if (tl == "per_layer_token_embd.weight") {
+                    pleDims = dims;
+                    pleType = ggmlType;
+                }
+                const bool isLoraA = py::endsWith(tl, ".lora_a");
+                if (isLoraA || py::endsWith(tl, ".lora_b")) {
+                    ++loraTensors;
+                    if (!loraType)
+                        loraType = ggmlType;
+                    // lora_a is (in, rank), 3D MoE lora_a is (in, rank, n_experts).
+                    if (!loraRank && isLoraA && dims.size() >= 2 && dims[1] > 0)
+                        loraRank = dims[1];
+                }
                 if (!py::startsWith(tname, "blk.") && rootTensors.size() < 512)
                     rootTensors.push_back(tname);
                 if (!hasDsparkTensors
@@ -446,6 +473,19 @@ Json readGgufMetadataUncached(const QString &path)
         for (uint32_t t : ggmlTypes)
             types.push_back(uint64_t(t));
         md["__ggml_types__"] = types;
+        if (pleType) {
+            Json shape = Json::array();
+            for (uint64_t d : pleDims)
+                shape.push_back(d);
+            md["__ple_tensor_dims__"] = shape;
+            md["__ple_tensor_type__"] = uint64_t(*pleType);
+        }
+        if (loraTensors > 0)
+            md["__lora_tensors__"] = loraTensors;
+        if (loraRank)
+            md["__lora_rank__"] = *loraRank;
+        if (loraType)
+            md["__lora_tensor_type__"] = uint64_t(*loraType);
 
         if (scanComplete && !tensorOffsets.empty()) {
             long long alignment = 32;

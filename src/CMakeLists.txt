@@ -7,6 +7,7 @@ add_library(autotuner_core STATIC
   gguf/MetadataCache.cpp
   gguf/ModelMetadata.cpp
   gguf/EngramScanner.cpp
+  gguf/LoraAdapters.cpp
   gguf/ModelEntry.cpp
   gguf/ModelScanner.cpp
   profiles/YamlJson.cpp
@@ -129,6 +130,8 @@ if(AUTOTUNER_BUILD_GUI)
     gui/MainWindowModels.cpp
     gui/MainWindowServers.cpp
     gui/MainWindowEngram.cpp
+    gui/MainWindowLora.cpp
+    gui/LoraDialogs.cpp
     gui/MainWindowExpert.cpp
     gui/ExpertPanel.cpp
     gui/FlagsBrowserDialog.cpp

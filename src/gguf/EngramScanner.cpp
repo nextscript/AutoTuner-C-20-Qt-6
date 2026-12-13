@@ -1,6 +1,7 @@
 #include "gguf/EngramScanner.h"
 
 #include "gguf/ModelMetadata.h"
+#include "gguf/ModelScanner.h"
 
 #include <QDir>
 #include <QFile>
@@ -222,7 +223,7 @@ QString ggmlTypeName(uint32_t type)
         {14, "Q6_K"},   {15, "Q8_K"},    {16, "IQ2_XXS"}, {17, "IQ2_XS"}, {18, "IQ3_XXS"}, {19, "IQ1_S"},
         {20, "IQ4_NL"}, {21, "IQ3_S"},   {22, "IQ2_S"},  {23, "IQ4_XS"}, {24, "I8"},      {25, "I16"},
         {26, "I32"},    {27, "I64"},     {28, "F64"},    {29, "IQ1_M"},  {30, "BF16"},    {34, "TQ1_0"},
-        {35, "TQ2_0"},  {39, "MXFP4"}};
+        {35, "TQ2_0"},  {39, "MXFP4"},   {43, "F8_E4M3"}};
     const auto it = kNames.find(type);
     return it == kNames.end() ? QString() : QString::fromLatin1(it->second);
 }
@@ -266,8 +267,10 @@ EngramCandidate inspectEngramFile(const QString &path, const QString &modelFolde
         c.statusDetail = QStringLiteral("Damaged or unsupported file: %1.").arg(QString::fromUtf8(e.what()));
         return c;
     }
+    // Part 2 of a split model that holds only the table works with --ple (5.7.8).
+    const bool tableOnly = h.tensors.size() == 1 && h.tensors[0].name == kPleTensorName.toStdString();
     const Json *splitCount = py::get(h.kv, "split.count");
-    if (splitCount && py::toInt(*splitCount).value_or(1) > 1) {
+    if (!tableOnly && splitCount && py::toInt(*splitCount).value_or(1) > 1) {
         c.status = EngramStatus::Incompatible;
         c.statusDetail = QStringLiteral("Part of a split engram set (%1 parts); split engram files are not supported.")
                              .arg(py::toInt(*splitCount).value_or(0));
@@ -308,6 +311,14 @@ EngramCandidate inspectEngramFile(const QString &path, const QString &modelFolde
         c.statusDetail = QStringLiteral("Per-layer embedding width %1 does not match the model (%2).")
                              .arg(c.tableWidth)
                              .arg(expected);
+    } else if (const auto spec = expectedPleTensorSpec(modelMetadata);
+               spec && c.tableRows > 0 && !pleDimsCompatible(*spec, c.tableWidth, c.tableRows)) {
+        c.status = EngramStatus::Incompatible;
+        c.statusDetail = QStringLiteral("Table shape %1 x %2 does not match the model (%3 x %4).")
+                             .arg(c.tableWidth)
+                             .arg(c.tableRows)
+                             .arg(spec->headDim)
+                             .arg(spec->rows);
     } else if (expected > 0 && c.tableWidth == expected) {
         c.status = EngramStatus::Compatible;
         c.statusDetail = QStringLiteral("Tensor width %1 matches the model's per-layer embeddings.").arg(expected);
@@ -324,7 +335,58 @@ EngramCandidate inspectEngramFile(const QString &path, const QString &modelFolde
     return c;
 }
 
-EngramScan scanEngramFiles(const QString &modelPath, const Json &modelMetadata)
+bool sameEngramFile(const QString &a, const QString &b)
+{
+#ifdef Q_OS_WIN
+    const Qt::CaseSensitivity cs = Qt::CaseInsensitive;
+#else
+    const Qt::CaseSensitivity cs = Qt::CaseSensitive;
+#endif
+    auto norm = [](const QString &p) {
+        return QDir::cleanPath(QFileInfo(QDir::fromNativeSeparators(p)).absoluteFilePath());
+    };
+    return norm(a).compare(norm(b), cs) == 0;
+}
+
+QStringList engramExtraFiles(const ModelEntry &entry)
+{
+    return declaresReadLazyTable(entry.metadata) ? entry.folderPleShards : QStringList();
+}
+
+void selectEngramFile(ModelEntry &entry, const EngramCandidate &candidate)
+{
+    const auto automatic = autoPleShard(entry);
+    if (automatic && sameEngramFile(*automatic, candidate.absolutePath)) {
+        applyPleShardSelection(entry, automatic);
+        return;
+    }
+    applyPleShardSelection(entry, std::nullopt);
+    applyEngramSelection(entry, &candidate);
+}
+
+EngramOutcome applyEngramChoice(ModelEntry &entry, const EngramScan &scan, bool hasSaved, bool savedNone,
+                                const QString &savedRelative, const QString &savedAbsolute, qint64 savedSize)
+{
+    if (!hasSaved) {
+        applyPleShardSelection(entry, autoPleShard(entry));
+        return EngramOutcome::Automatic;
+    }
+    if (savedNone) {
+        applyPleShardSelection(entry, std::nullopt);
+        return EngramOutcome::None;
+    }
+    const EngramChoice choice = resolveEngramChoice(scan, false, savedRelative, savedAbsolute, savedSize);
+    if (choice.kind == EngramChoice::Candidate && scan.candidates[choice.index].selectable()) {
+        selectEngramFile(entry, scan.candidates[choice.index]);
+        return EngramOutcome::Selected;
+    }
+    // The command builder refuses the missing file; nothing is substituted.
+    applyPleShardSelection(entry, std::nullopt);
+    entry.ple = savedAbsolute.isEmpty() ? QDir(engramModelFolder(entry.path)).filePath(savedRelative) : savedAbsolute;
+    return EngramOutcome::Missing;
+}
+
+EngramScan scanEngramFiles(const QString &modelPath, const Json &modelMetadata, const QStringList &extraFiles)
 {
     EngramScan scan;
     scan.modelPath = modelPath;
@@ -371,6 +433,16 @@ EngramScan scanEngramFiles(const QString &modelPath, const Json &modelMetadata)
                     || fi.fileName().endsWith(QLatin1String(".gguf"), Qt::CaseInsensitive)))
                 scan.notes << QStringLiteral("%1 cannot be read (access denied).").arg(fi.fileName());
     }
+    for (const QString &f : extraFiles) {
+        const QFileInfo fi(f);
+        QString canon = fi.canonicalFilePath();
+        if (canon.isEmpty())
+            canon = fi.absoluteFilePath();
+        if (seenFiles.contains(canon))
+            continue;
+        seenFiles.insert(canon);
+        scan.candidates << inspectEngramFile(fi.absoluteFilePath(), folder, modelMetadata);
+    }
     std::stable_sort(scan.candidates.begin(), scan.candidates.end(), [](const auto &a, const auto &b) {
         const int q = QString::compare(a.quantLabel, b.quantLabel, Qt::CaseInsensitive);
         return q != 0 ? q < 0 : QString::compare(a.fileName, b.fileName, Qt::CaseInsensitive) < 0;
@@ -398,10 +470,13 @@ EngramChoice resolveEngramChoice(const EngramScan &scan, bool savedNone, const Q
     const Qt::CaseSensitivity cs = Qt::CaseSensitive;
 #endif
     auto sizeOk = [&](const EngramCandidate &c) { return savedSize <= 0 || c.fileSizeBytes == savedSize; };
-    for (int pass = 0; pass < 2 && choice.kind == EngramChoice::None; ++pass) {
+    // The Python app stores the bare file name (pass 2).
+    const bool nameOnly = savedAbsolute.isEmpty() && !savedRelative.contains(QLatin1Char('/'));
+    for (int pass = 0; pass < (nameOnly ? 3 : 2) && choice.kind == EngramChoice::None; ++pass) {
         for (int i = 0; i < scan.candidates.size(); ++i) {
             const auto &c = scan.candidates[i];
-            const bool match = pass == 0
+            const bool match = pass == 2 ? c.fileName.compare(savedRelative, cs) == 0
+                               : pass == 0
                                    ? (!savedRelative.isEmpty() && c.relativePath.compare(savedRelative, cs) == 0)
                                    : (!savedAbsolute.isEmpty()
                                       && QDir::cleanPath(c.absolutePath).compare(QDir::cleanPath(savedAbsolute), cs) == 0);

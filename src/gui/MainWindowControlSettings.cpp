@@ -6,6 +6,8 @@
 #include "gui/MainWindow.h"
 
 #include "control/ControlCatalogue.h"
+#include "gguf/LoraAdapters.h"
+#include "gguf/ModelScanner.h"
 #include "gui/ExpertPanel.h"
 #include "gui/GuiCommon.h"
 #include "llama/LlamaRuntime.h"
@@ -16,6 +18,9 @@
 #include "tuning/PerformanceTarget.h"
 
 #include <QDateTime>
+#include <QFileInfo>
+#include <QLabel>
+#include <QDir>
 #include <QSignalBlocker>
 #include <QSpinBox>
 
@@ -59,6 +64,13 @@ QString pyFloat(double v)
     return pyValue(Json(v));
 }
 
+QString optString(const Json &obj, const char *key)
+{
+    if (!obj.is_object() || !obj.contains(key) || !py::truthy(obj[key]))
+        return {};
+    return QString::fromStdString(py::str(obj[key]));
+}
+
 // _req_int: a JSON integer (never a bool) inside [lo, hi].
 long long reqInt(const QString &key, const Json &raw, long long lo, long long hi)
 {
@@ -96,6 +108,43 @@ QString reqChoice(const QString &key, const Json &raw, const QStringList &allowe
     return sv;
 }
 
+// "lora_adapters" of a settings patch: file names or paths, or objects with
+// path/filename/name, scale and enabled. Known file names become full paths.
+Json parseLoraAdapters(const Json &raw, const QStringList &folderLoras)
+{
+    Json out = Json::array();
+    if (raw.is_null())
+        return out;
+    if (!raw.is_array())
+        invalid(QStringLiteral("lora_adapters must be a list."));
+    auto resolve = [&](const QString &name) {
+        for (const QString &f : folderLoras)
+            if (QFileInfo(f).fileName().compare(name, Qt::CaseInsensitive) == 0)
+                return QDir::toNativeSeparators(f).toStdString();
+        return name.toStdString();
+    };
+    for (const Json &item : raw) {
+        if (item.is_string()) {
+            out.push_back(Json{{"path", resolve(QString::fromStdString(item.get<std::string>()).trimmed())},
+                               {"scale", 1.0},
+                               {"enabled", true}});
+            continue;
+        }
+        if (!item.is_object())
+            invalid(QStringLiteral("lora_adapters items must be path strings or objects."));
+        QString path;
+        for (const char *key : {"path", "filename", "name"})
+            if (path.isEmpty())
+                path = optString(item, key).trimmed();
+        if (path.isEmpty())
+            invalid(QStringLiteral("Each lora_adapters item must include 'path' or 'filename'."));
+        out.push_back(Json{{"path", resolve(path)},
+                           {"scale", reqFloat(QStringLiteral("lora scale"), item.value("scale", Json(1.0)), -10.0, 10.0)},
+                           {"enabled", reqBool(QStringLiteral("lora enabled"), item.value("enabled", Json(true)))}});
+    }
+    return out;
+}
+
 const QStringList &loadModes()
 {
     static const QStringList modes{QStringLiteral("auto"), QStringLiteral("none"), QStringLiteral("mmap"),
@@ -109,13 +158,6 @@ const QStringList &reasoningEfforts()
                                      QStringLiteral("low"),    QStringLiteral("medium"), QStringLiteral("high"),
                                      QStringLiteral("xhigh"),  QStringLiteral("extra_high"), QStringLiteral("max")};
     return efforts;
-}
-
-QString optString(const Json &obj, const char *key)
-{
-    if (!obj.is_object() || !obj.contains(key) || !py::truthy(obj[key]))
-        return {};
-    return QString::fromStdString(py::str(obj[key]));
 }
 
 } // namespace
@@ -254,9 +296,12 @@ QString MainWindow::controlDrafterKeyForEntry(const gguf::ModelEntry &entry) con
 }
 
 // _control_build_settings_response
-Json MainWindow::controlBuildSettingsResponse(const QString &modelId, const gguf::ModelEntry &entry,
+Json MainWindow::controlBuildSettingsResponse(const QString &modelId, const gguf::ModelEntry &entryIn,
                                               const QString &performanceTarget, const QString &profileSlot)
 {
+    gguf::ModelEntry entry = entryIn;
+    applySavedEngram(entry);
+    applySavedLoras(entry);
     const profiles::ModelProfile profile = profileFor(entry);
     const QString backend = currentPerformanceBackend();
     const QStringList targets = tuning::listTargetNames();
@@ -310,6 +355,8 @@ Json MainWindow::controlBuildSettingsResponse(const QString &modelId, const gguf
     launchOptions["prompt_cache"] = promptCache;
     launchOptions["prompt_cache_ram_mib"] = promptCacheMib;
     launchOptions["mmproj_cpu"] = persistedBool("mmproj_cpu", false);
+    launchOptions["lora_adapters"] = gguf::loraSelectionJson(entry);
+    launchOptions["lora_init_without_apply"] = entry.loraInitWithoutApply;
 
     const QString binary = activeLlamaBinary().value_or(QString());
     const llama::OverrideCapabilities caps = llama::detectOverrideCapabilities(binary);
@@ -376,6 +423,10 @@ Json MainWindow::controlBuildSettingsResponse(const QString &modelId, const gguf
     capabilities["moe_cache_host_supported"] = caps.known && moeCaps.hostCache;
     capabilities["q2_kv_supported"] = kvCaps.known && (kvCaps.supports(QStringLiteral("q2_1"))
                                                        || kvCaps.supports(QStringLiteral("q2_0")));
+    Json availableLoras = Json::array();
+    for (const QString &lora : entry.loraCandidates)
+        availableLoras.push_back(gguf::loraMetadataSummary(lora));
+    capabilities["available_loras"] = availableLoras;
 
     const QString runtimeId = currentControlRuntimeId();
     Json out = Json::object();
@@ -450,7 +501,8 @@ Json MainWindow::controlApplySettingsPatch(const QString &modelId, const gguf::M
         QStringLiteral("reset"),        QStringLiteral("restart"),        QStringLiteral("apply_if_active"),
         QStringLiteral("timeout_s")};
     static const QSet<QString> launchKeys{QStringLiteral("thinking"), QStringLiteral("ngram"), QStringLiteral("prompt_cache"),
-                                          QStringLiteral("prompt_cache_ram_mib"), QStringLiteral("mmproj_cpu")};
+                                          QStringLiteral("prompt_cache_ram_mib"), QStringLiteral("mmproj_cpu"),
+                                          QStringLiteral("lora_adapters"), QStringLiteral("lora_init_without_apply")};
     // Canonical aliases accepted from API callers.
     static const QHash<QString, QString> aliases{
         {QStringLiteral("ctx_size"), QStringLiteral("ctx")},
@@ -663,13 +715,26 @@ Json MainWindow::controlApplySettingsPatch(const QString &modelId, const gguf::M
     }
 
     // Launch-level toggles: validate everything first, then persist.
+    Json loraSelection = settings::getLoraSelection(entry.name);
+    bool loraChanged = false;
     for (const auto &[lk, lv] : launchUpdates) {
-        if (lk == QLatin1String("prompt_cache_ram_mib"))
+        if (lk == QLatin1String("prompt_cache_ram_mib")) {
             reqInt(lk, lv, -1, 65536);
-        else
+        } else if (lk == QLatin1String("lora_adapters")) {
+            loraSelection["adapters"] = parseLoraAdapters(lv, entry.folderLoras);
+            loraChanged = true;
+        } else if (lk == QLatin1String("lora_init_without_apply")) {
+            loraSelection["init_without_apply"] = reqBool(lk, lv);
+            loraChanged = true;
+        } else {
             reqBool(lk, lv);
+        }
     }
+    if (loraChanged)
+        settings::setLoraSelection(entry.name, loraSelection["adapters"], loraSelection["init_without_apply"].get<bool>());
     for (const auto &[lk, lv] : launchUpdates) {
+        if (lk == QLatin1String("lora_adapters") || lk == QLatin1String("lora_init_without_apply"))
+            continue;
         if (lk == QLatin1String("prompt_cache_ram_mib")) {
             const long long iv = lv.get<long long>();
             settings::setPromptCacheRamMib(iv);
@@ -720,6 +785,8 @@ Json MainWindow::controlApplySettingsPatch(const QString &modelId, const gguf::M
     // Keep the open window in step with what the API just stored.
     if (m_currentEntry && m_currentEntry->path == entry.path) {
         updateCheckboxes(*m_currentEntry);
+        applySavedLoras(*m_currentEntry);
+        m_lblLora->setText(gguf::loraSummaryText(*m_currentEntry));
         refreshSettingProfileSelector();
         updateConfigText(*m_currentEntry, profileFor(*m_currentEntry));
     }

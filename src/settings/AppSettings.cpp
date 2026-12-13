@@ -15,6 +15,7 @@
 #include <QStringDecoder>
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
 
 namespace autotuner::settings {
@@ -1772,18 +1773,107 @@ void setDraftSelection(const QString &modelName, const QString &filename)
     setPerModelString("draft_selection", modelName, filename);
 }
 
+std::optional<QString> getPleSelection(const QString &modelName)
+{
+    return perModelString("ple_selection", modelName);
+}
+
+void setPleSelection(const QString &modelName, const QString &filename)
+{
+    setPerModelString("ple_selection", modelName, filename);
+}
+
+namespace {
+// _normalise_lora_entries: valid, unique adapters with a bounded scale.
+Json normaliseLoraEntries(const Json &raw)
+{
+    Json out = Json::array();
+    if (!raw.is_array())
+        return out;
+    QSet<QString> seen;
+    for (const auto &item : raw) {
+        QString path;
+        double scale = 1.0;
+        bool enabled = true;
+        if (item.is_string()) {
+            path = qq(item.get<std::string>()).trimmed();
+        } else if (item.is_object()) {
+            if (const Json *p = py::get(item, "path"))
+                path = qq(py::strOrEmpty(*p)).trimmed();
+            if (const Json *s = py::get(item, "scale"))
+                scale = py::toFloat(*s).value_or(1.0);
+            if (std::isnan(scale))
+                scale = 1.0;
+            scale = std::clamp(scale, -10.0, 10.0);
+            if (const Json *e = py::get(item, "enabled"))
+                enabled = py::truthy(*e);
+        }
+        if (path.isEmpty())
+            continue;
+#ifdef Q_OS_WIN
+        const QString key = path.toLower();
+#else
+        const QString key = path;
+#endif
+        if (seen.contains(key))
+            continue;
+        seen.insert(key);
+        out.push_back(Json{{"path", ss(path)}, {"scale", std::round(scale * 10000.0) / 10000.0}, {"enabled", enabled}});
+    }
+    return out;
+}
+} // namespace
+
+Json getLoraSelection(const QString &modelName)
+{
+    Json out{{"adapters", Json::array()}, {"init_without_apply", false}};
+    if (modelName.isEmpty())
+        return out;
+    const Snapshot held = snapshot();
+    const Json *bucket = py::get(*held, "lora_selection");
+    const Json *entry = isDict(bucket) ? py::get(*bucket, ss(modelName)) : nullptr;
+    if (entry == nullptr || !entry->is_object())
+        return out;
+    if (const Json *a = py::get(*entry, "adapters"))
+        out["adapters"] = normaliseLoraEntries(*a);
+    if (const Json *i = py::get(*entry, "init_without_apply"))
+        out["init_without_apply"] = py::truthy(*i);
+    return out;
+}
+
+void setLoraSelection(const QString &modelName, const Json &adapters, bool initWithoutApply)
+{
+    if (modelName.isEmpty())
+        return;
+    const Json cleaned = normaliseLoraEntries(adapters);
+    Guard g(&lock());
+    Json s = loadSettings();
+    Json bucket = dictOrEmpty(s, QStringLiteral("lora_selection"));
+    if (cleaned.empty() && !initWithoutApply)
+        bucket.erase(ss(modelName));
+    else
+        bucket[ss(modelName)] = Json{{"adapters", cleaned}, {"init_without_apply", initWithoutApply}};
+    s["lora_selection"] = bucket;
+    saveSettings(s);
+}
+
 std::optional<EngramSelection> getEngramSelection(const QString &modelName)
 {
     if (modelName.isEmpty())
         return std::nullopt;
     const Snapshot held = snapshot();
     const Json *bucket = py::get(*held, "engram_selection");
-    if (!isDict(bucket))
-        return std::nullopt;
-    const Json *v = py::get(*bucket, ss(modelName));
-    if (v == nullptr || !v->is_object())
-        return std::nullopt;
+    const Json *v = isDict(bucket) ? py::get(*bucket, ss(modelName)) : nullptr;
     EngramSelection sel;
+    if (v == nullptr || !v->is_object()) {
+        const auto name = getPleSelection(modelName);
+        if (!name)
+            return std::nullopt;
+        sel.none = *name == kPleBuiltinSentinel || *name == kPleNoneSentinel;
+        if (!sel.none)
+            sel.relativePath = *name;
+        return sel;
+    }
     if (const Json *n = py::get(*v, "none"); n && n->is_boolean() && n->get<bool>()) {
         sel.none = true;
         return sel;
@@ -1820,6 +1910,14 @@ void setEngramSelection(const QString &modelName, const std::optional<EngramSele
         bucket[ss(modelName)] = v;
     }
     s["engram_selection"] = bucket;
+    Json names = dictOrEmpty(s, QStringLiteral("ple_selection"));
+    if (!selection) {
+        names.erase(ss(modelName));
+    } else {
+        const QString &file = selection->relativePath.isEmpty() ? selection->absolutePath : selection->relativePath;
+        names[ss(modelName)] = ss(selection->none ? kPleBuiltinSentinel : QFileInfo(file).fileName());
+    }
+    s["ple_selection"] = names;
     saveSettings(s);
 }
 

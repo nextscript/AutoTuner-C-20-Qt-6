@@ -66,9 +66,10 @@ GgufWriter &GgufWriter::strArray(const std::string &key, const std::vector<std::
     return raw(key, 9, p);
 }
 
-GgufWriter &GgufWriter::tensor(const std::string &name, uint64_t size, uint32_t ggmlType)
+GgufWriter &GgufWriter::tensor(const std::string &name, uint64_t size, uint32_t ggmlType,
+                               const std::vector<uint64_t> &dims)
 {
-    m_tensors.push_back({name, size, ggmlType});
+    m_tensors.push_back({name, size, ggmlType, dims.empty() ? std::vector<uint64_t>{size ? size : 1} : dims});
     return *this;
 }
 
@@ -77,7 +78,10 @@ QByteArray GgufWriter::build() const
     QByteArray out = QByteArrayLiteral("GGUF") + le(m_version) + le<uint64_t>(m_tensors.size()) + le(m_kvCount) + m_kv;
     uint64_t offset = 0;
     for (const auto &t : m_tensors) {
-        out += ggufString(t.name) + le<uint32_t>(1) + le<uint64_t>(t.size ? t.size : 1) + le(t.type) + le(offset);
+        out += ggufString(t.name) + le<uint32_t>(uint32_t(t.dims.size()));
+        for (uint64_t d : t.dims)
+            out += le(d);
+        out += le(t.type) + le(offset);
         offset += t.size;
     }
     const qsizetype pad = (32 - out.size() % 32) % 32;

@@ -523,7 +523,6 @@
     "Refresh": "Actualiser",
     "Scan the engram folder again.": "Analyser à nouveau le dossier engram.",
     "Loads an external per-layer embedding file supported by the selected model and llama.cpp runtime.": "Charge un fichier externe d'embeddings par couche pris en charge par le modèle choisi et le runtime llama.cpp.",
-    "Lists the .gguf_file / .gguf files in the engram folder next to the model. The chosen file is passed as --ple and replaces the per-layer embedding table of the model; None passes nothing. Nothing is chosen automatically. The choice is remembered per model and takes effect at the next server start.": "Liste les fichiers .gguf_file / .gguf du dossier engram situé à côté du modèle. Le fichier choisi est passé avec --ple et remplace la table d'embeddings par couche du modèle ; Aucun ne passe rien. Rien n'est choisi automatiquement. Le choix est mémorisé par modèle et s'applique au prochain démarrage du serveur.",
     "None": "Aucun",
     "No external per-layer embedding file (no --ple).": "Aucun fichier externe d'embeddings par couche (pas de --ple).",
     "compatible": "compatible",
@@ -635,7 +634,13 @@
     "Wrap-up message": "Message de fin",
     "YaRN attn factor": "Facteur attn YaRN",
     "blocks": "blocs",
-    "free": "libre"
+    "free": "libre",
+    "Chooses an external engram or n-gram (PLE) embedding table shared across quants of the same model family.": "Choisit une table d’embeddings engram ou n-gram (PLE) externe partagée entre les quantifications d’une même famille de modèles.",
+    "Configures one or more LoRA adapters (--lora) and optional live hot-swap preloading for this model.": "Configure un ou plusieurs adaptateurs LoRA (--lora) ainsi que le préchargement optionnel pour le remplacement à chaud.",
+    "Hot-swaps and scales preloaded LoRA adapters on the selected running server without reloading the model.": "Active, désactive ou ajuste à chaud les adaptateurs LoRA préchargés sur le serveur actif sélectionné sans recharger le modèle.",
+    "Lists standalone per_layer_token_embd.weight GGUF shards in the model folder, engram/ngram/ple subfolders, or parent family folder. AutoTuner automatically pairs a compatible shared table via --ple (llama.cpp b12233+) when shard 2 is omitted, and also allows overriding a lower-precision embedded table. The choice is remembered per model.": "Liste les shards GGUF per_layer_token_embd.weight autonomes dans le dossier du modèle, les sous-dossiers engram/ngram/ple ou le dossier parent de la famille. AutoTuner associe automatiquement une table partagée compatible via --ple (llama.cpp b12233+) lorsque le shard 2 est omis, et permet aussi de remplacer une table intégrée de moindre précision. Le choix est mémorisé par modèle.",
+    "Queries GET /lora-adapters on the running llama-server and applies scale or enable/disable changes immediately via POST /lora-adapters. Only adapters loaded at startup (--lora / --lora-init-without-apply) can be toggled live.": "Interroge GET /lora-adapters sur le llama-server en cours et applique immédiatement les changements d'échelle ou d'état via POST /lora-adapters. Seuls les adaptateurs chargés au démarrage (--lora / --lora-init-without-apply) peuvent être modifiés à chaud.",
+    "Selects GGUF LoRA adapters from the model folder, loras/ subfolder, or any custom path with per-adapter scale. Enabling --lora-init-without-apply preloads adapters at scale 0.0 so they can be toggled or rescaled live via /lora-adapters without reloading the model.": "Sélectionne des adaptateurs GGUF LoRA depuis le dossier du modèle, le sous-dossier loras/ ou un chemin personnalisé avec une échelle par adaptateur. Activer --lora-init-without-apply précharge les adaptateurs à l'échelle 0.0 afin de les activer ou ajuster à chaud via /lora-adapters sans recharger le modèle."
   },
   "profile_notes": {
     "_default.yaml": "Profil de repli. Il est utilisé lorsqu'aucun profil spécifique ne correspond. Les valeurs par défaut du chat sont volontairement prudentes (temp 0.7) ; le codage est nettement plus déterministe (temp 0.2). Les fichiers YAML propres à un modèle remplacent ce profil.",

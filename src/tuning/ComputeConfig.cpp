@@ -575,6 +575,14 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     }
     if (draftModel)
         draftVramGb = draftModel->sizeGb();
+    // LoRA adapters (5.7.9) live on the GPU next to the draft model, so every
+    // budget below counts them with it; the config lists them separately.
+    double loraVramGb = 0.0;
+    for (const auto &lora : model.loraAdapters)
+        if (const QFileInfo fi(lora.path); fi.exists())
+            loraVramGb += double(fi.size()) / kGiB * 1.10;
+    const double draftOnlyVramGb = draftVramGb;
+    draftVramGb += loraVramGb;
 
     // ---- Host-memory prompt cache RAM reservation
     if (!decisionModelType(model).isEmpty())
@@ -1612,7 +1620,8 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     cfg.unifiedMemory = unifiedMemory;
     cfg.visionVramGb = visionVramGb;
     cfg.visionRamGb = visionRamGb;
-    cfg.draftVramGb = draftVramGb;
+    cfg.draftVramGb = draftOnlyVramGb;
+    cfg.loraVramGb = loraVramGb;
     cfg.noMmprojOffload = a.noMmprojOffload && model.mmproj.has_value();
     cfg.promptCacheRamMib = promptCacheRamMib;
     cfg.promptCacheRamGb = promptCacheRamGb;
@@ -1692,7 +1701,7 @@ double finalizeRuntimeBuffers(TunedConfig &config, const gguf::ModelEntry &model
         for (size_t i = 0; i < frees.size() && i < size_t(devices); ++i)
             freeGb += frees[i];
         const double fixedGb = config.estimatedModelVramGb + config.visionVramGb + config.draftVramGb
-                               + config.kvVramGb + config.recurrentStateVramGb + config.runtimeVramOverheadGb
+                               + config.loraVramGb + config.kvVramGb + config.recurrentStateVramGb + config.runtimeVramOverheadGb
                                + config.batchVramOverheadGb;
         const double budgetGb = freeGb - kSplitComputeReserveGbPerGpu * double(devices);
         const long long vision = visionTokenBudget ? *visionTokenBudget : noncausalVisionTokenBudget(model.mmproj);
@@ -1774,7 +1783,7 @@ bool fits(const TunedConfig &cfg, const hardware::SystemInfo &system, const Perf
 {
     double host = cfg.estimatedModelRamGb + cfg.mappedModelResidentGb + cfg.visionRamGb + cfg.promptCacheRamGb
                   + cfg.kvRamGb + cfg.runtimeRamOverheadGb + cfg.recurrentStateRamGb;
-    double device = cfg.estimatedModelVramGb + cfg.visionVramGb + cfg.draftVramGb + cfg.kvVramGb
+    double device = cfg.estimatedModelVramGb + cfg.visionVramGb + cfg.draftVramGb + cfg.loraVramGb + cfg.kvVramGb
                     + cfg.recurrentStateVramGb + cfg.runtimeVramOverheadGb + 0.6 * double(cfg.nParallel)
                     + cfg.batchVramOverheadGb;
     host += ramSafety ? *ramSafety : target.ramSafetyGb;

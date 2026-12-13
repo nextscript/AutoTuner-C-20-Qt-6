@@ -39,6 +39,23 @@ bool isPleOnlyShard(const Json &md);
 // 5.7.6: _model_declares_read_lazy_table (TENSOR_READ_LAZY archs, PLE/engram keys).
 bool declaresReadLazyTable(const Json &md);
 
+// 5.7.8: shape the model expects for per_layer_token_embd.weight
+// (_expected_ple_tensor_spec, llama.cpp qwen4exp.cpp). `exactRows` is set when
+// the model embeds its own table; otherwise converter padding is allowed.
+struct PleTensorSpec {
+    long long headDim = 0;
+    long long rows = 0;
+    bool exactRows = false;
+};
+std::optional<PleTensorSpec> expectedPleTensorSpec(const Json &md);
+bool pleDimsCompatible(const PleTensorSpec &expected, long long dim0, long long rows); // _ple_dims_compatible
+// __ple_tensor_dims__ as (dim0, rows); nullopt when absent or malformed.
+std::optional<std::pair<long long, long long>> pleTensorDims(const Json &md);
+
+// 5.7.9: a llama.cpp LoRA adapter GGUF (metadata_is_lora_adapter); control
+// vectors and models are not adapters.
+bool isLoraAdapter(const Json &md);
+
 bool isDrafterArch(const std::string &lowerArch); // arch in _DRAFTER_ARCHS
 bool isRecurrentArch(const std::string &lowerArch); // arch in _RECURRENT_ARCHS
 std::string architectureOf(const Json &md);       // str(md.get("general.architecture","") or "")

@@ -23,7 +23,9 @@ public:
     GgufWriter &strArray(const std::string &key, const std::vector<std::string> &values);
     // Raw KV with arbitrary type id and payload (for corrupt-data tests).
     GgufWriter &raw(const std::string &key, uint32_t type, const QByteArray &payload);
-    GgufWriter &tensor(const std::string &name, uint64_t size, uint32_t ggmlType = 1);
+    // dims: empty = one dimension of `size`; `size` is always the data size in bytes.
+    GgufWriter &tensor(const std::string &name, uint64_t size, uint32_t ggmlType = 1,
+                       const std::vector<uint64_t> &dims = {});
 
     QByteArray build() const;
     bool writeTo(const QString &path) const;
@@ -36,6 +38,7 @@ private:
         std::string name;
         uint64_t size;
         uint32_t type;
+        std::vector<uint64_t> dims;
     };
     std::vector<Tensor> m_tensors;
 };

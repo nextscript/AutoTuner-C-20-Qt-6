@@ -523,7 +523,6 @@
     "Refresh": "Vernieuwen",
     "Scan the engram folder again.": "De engram-map opnieuw doorzoeken.",
     "Loads an external per-layer embedding file supported by the selected model and llama.cpp runtime.": "Laadt een extern bestand met embeddings per laag dat door het gekozen model en de llama.cpp-runtime wordt ondersteund.",
-    "Lists the .gguf_file / .gguf files in the engram folder next to the model. The chosen file is passed as --ple and replaces the per-layer embedding table of the model; None passes nothing. Nothing is chosen automatically. The choice is remembered per model and takes effect at the next server start.": "Toont de .gguf_file- / .gguf-bestanden in de engram-map naast het model. Het gekozen bestand wordt als --ple doorgegeven en vervangt de embeddingtabel per laag van het model; Geen geeft niets door. Er wordt niets automatisch gekozen. De keuze wordt per model onthouden en geldt vanaf de volgende serverstart.",
     "None": "Geen",
     "No external per-layer embedding file (no --ple).": "Geen extern bestand met embeddings per laag (geen --ple).",
     "compatible": "compatibel",
@@ -635,7 +634,13 @@
     "Wrap-up message": "Afrondingsbericht",
     "YaRN attn factor": "YaRN attn-factor",
     "blocks": "blokken",
-    "free": "vrij"
+    "free": "vrij",
+    "Chooses an external engram or n-gram (PLE) embedding table shared across quants of the same model family.": "Kiest een externe engram- of n-gram-(PLE)-embeddingtabel die wordt gedeeld tussen quants van dezelfde modelfamilie.",
+    "Configures one or more LoRA adapters (--lora) and optional live hot-swap preloading for this model.": "Configureert een of meer LoRA-adapters (--lora) en optioneel voorladen voor live hot-swap voor dit model.",
+    "Hot-swaps and scales preloaded LoRA adapters on the selected running server without reloading the model.": "Schakelt voorgeladen LoRA-adapters live om en past hun schaal aan op de geselecteerde draaiende server zonder het model opnieuw te laden.",
+    "Lists standalone per_layer_token_embd.weight GGUF shards in the model folder, engram/ngram/ple subfolders, or parent family folder. AutoTuner automatically pairs a compatible shared table via --ple (llama.cpp b12233+) when shard 2 is omitted, and also allows overriding a lower-precision embedded table. The choice is remembered per model.": "Toont losse per_layer_token_embd.weight-GGUF-shards in de modelmap, submappen engram/ngram/ple of de bovenliggende familiemap. AutoTuner koppelt een compatibele gedeelde tabel automatisch via --ple (llama.cpp b12233+) wanneer shard 2 ontbreekt, en laat ook toe een ingebedde tabel met lagere precisie te overschrijven. De keuze wordt per model onthouden.",
+    "Queries GET /lora-adapters on the running llama-server and applies scale or enable/disable changes immediately via POST /lora-adapters. Only adapters loaded at startup (--lora / --lora-init-without-apply) can be toggled live.": "Vraagt GET /lora-adapters op bij de draaiende llama-server en past wijzigingen in schaal of status direct toe via POST /lora-adapters. Alleen adapters die bij het starten zijn geladen (--lora / --lora-init-without-apply) kunnen live worden geschakeld.",
+    "Selects GGUF LoRA adapters from the model folder, loras/ subfolder, or any custom path with per-adapter scale. Enabling --lora-init-without-apply preloads adapters at scale 0.0 so they can be toggled or rescaled live via /lora-adapters without reloading the model.": "Selecteert GGUF-LoRA-adapters uit de modelmap, de submap loras/ of een eigen pad met schaling per adapter. Met --lora-init-without-apply worden adapters met schaal 0.0 voorgeladen zodat ze live via /lora-adapters kunnen worden in- of uitgeschakeld zonder het model opnieuw te laden."
   },
   "profile_notes": {
     "_default.yaml": "Terugvalprofiel. Het wordt gebruikt wanneer geen specifiek profiel past. Chat-standaardwaarden zijn bewust conservatief (temp 0.7); coding is duidelijk deterministischer (temp 0.2). Modelspecifieke YAML-bestanden overschrijven dit.",

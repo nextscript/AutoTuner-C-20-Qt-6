@@ -279,6 +279,7 @@ Json memoryBreakdown(const TunedConfig &cfg, const hardware::SystemInfo *system)
     const double visionVram = nonNegative(cfg.visionVramGb);
     const double draftVram = nonNegative(cfg.draftVramGb);
     const double draftKvVram = 0.0; // the native estimate keeps the draft KV inside draft_vram_gb
+    const double loraVram = nonNegative(cfg.loraVramGb);
     const double kvVram = nonNegative(cfg.kvVramGb);
     const double recurrentVram = nonNegative(cfg.recurrentStateVramGb);
     const double runtimeVram = nonNegative(cfg.runtimeVramOverheadGb);
@@ -298,8 +299,8 @@ Json memoryBreakdown(const TunedConfig &cfg, const hardware::SystemInfo *system)
     const double promptCacheRam = nonNegative(cfg.promptCacheRamGb);
     const double diskBacked = (cfg.diskMoeCacheEnabled && moeCacheRam > 0) ? std::max(0.0, modelRam - moeCacheRam) : 0.0;
 
-    const double totalVramUsed = modelVram + moeCacheVram + visionVram + draftVram + draftKvVram + kvVram + recurrentVram
-                                 + runtimeVram + computeVram + batchVram;
+    const double totalVramUsed = modelVram + moeCacheVram + visionVram + draftVram + draftKvVram + loraVram + kvVram
+                                 + recurrentVram + runtimeVram + computeVram + batchVram;
     const double totalRamUsed = modelRam + moeCacheRam + mappedResident + visionRam + kvRam + recurrentRam + runtimeRam
                                 + computeRam + promptCacheRam;
 
@@ -318,6 +319,7 @@ Json memoryBreakdown(const TunedConfig &cfg, const hardware::SystemInfo *system)
     vram["vision_gb"] = r(visionVram);
     vram["draft_gb"] = r(draftVram);
     vram["draft_kv_gb"] = r(draftKvVram);
+    vram["lora_gb"] = r(loraVram);
     vram["compute_gb"] = r(computeVram + runtimeVram + batchVram);
     vram["total_used_gb"] = r(totalVramUsed);
     vram["free_capacity_gb"] = r(freeVram);

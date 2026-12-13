@@ -523,7 +523,6 @@
     "Refresh": "Ανανέωση",
     "Scan the engram folder again.": "Νέα σάρωση του φακέλου engram.",
     "Loads an external per-layer embedding file supported by the selected model and llama.cpp runtime.": "Φορτώνει εξωτερικό αρχείο ενσωματώσεων ανά επίπεδο που υποστηρίζεται από το επιλεγμένο μοντέλο και το runtime του llama.cpp.",
-    "Lists the .gguf_file / .gguf files in the engram folder next to the model. The chosen file is passed as --ple and replaces the per-layer embedding table of the model; None passes nothing. Nothing is chosen automatically. The choice is remembered per model and takes effect at the next server start.": "Εμφανίζει τα αρχεία .gguf_file / .gguf του φακέλου engram δίπλα στο μοντέλο. Το επιλεγμένο αρχείο περνά ως --ple και αντικαθιστά τον πίνακα ενσωματώσεων ανά επίπεδο του μοντέλου· το Κανένα δεν περνά τίποτα. Τίποτα δεν επιλέγεται αυτόματα. Η επιλογή αποθηκεύεται ανά μοντέλο και ισχύει από την επόμενη εκκίνηση του διακομιστή.",
     "None": "Κανένα",
     "No external per-layer embedding file (no --ple).": "Χωρίς εξωτερικό αρχείο ενσωματώσεων ανά επίπεδο (χωρίς --ple).",
     "compatible": "συμβατό",
@@ -635,7 +634,13 @@
     "Wrap-up message": "Μήνυμα λήξης",
     "YaRN attn factor": "Συντελ. YaRN attn",
     "blocks": "μπλοκ",
-    "free": "ελεύθ."
+    "free": "ελεύθ.",
+    "Chooses an external engram or n-gram (PLE) embedding table shared across quants of the same model family.": "Επιλέγει έναν εξωτερικό πίνακα ενσωμάτωσης engram ή n-gram (PLE) που μοιράζεται μεταξύ κβαντίσεων της ίδιας οικογένειας μοντέλων.",
+    "Configures one or more LoRA adapters (--lora) and optional live hot-swap preloading for this model.": "Ρυθμίζει έναν ή περισσότερους προσαρμογείς LoRA (--lora) και προαιρετική προφόρτωση για ζωντανή εναλλαγή σε αυτό το μοντέλο.",
+    "Hot-swaps and scales preloaded LoRA adapters on the selected running server without reloading the model.": "Εναλλάσσει και κλιμακώνει ζωντανά προφορτωμένους προσαρμογείς LoRA στον επιλεγμένο ενεργό διακομιστή χωρίς επαναφόρτωση του μοντέλου.",
+    "Lists standalone per_layer_token_embd.weight GGUF shards in the model folder, engram/ngram/ple subfolders, or parent family folder. AutoTuner automatically pairs a compatible shared table via --ple (llama.cpp b12233+) when shard 2 is omitted, and also allows overriding a lower-precision embedded table. The choice is remembered per model.": "Εμφανίζει αυτόνομα shards GGUF per_layer_token_embd.weight στον φάκελο του μοντέλου, στους υποφακέλους engram/ngram/ple ή στον γονικό φάκελο οικογένειας. Το AutoTuner συνδέει αυτόματα έναν συμβατό κοινόχρηστο πίνακα μέσω --ple (llama.cpp b12233+) όταν λείπει το shard 2, και επιτρέπει επίσης την αντικατάσταση ενσωματωμένου πίνακα χαμηλότερης ακρίβειας. Η επιλογή αποθηκεύεται ανά μοντέλο.",
+    "Queries GET /lora-adapters on the running llama-server and applies scale or enable/disable changes immediately via POST /lora-adapters. Only adapters loaded at startup (--lora / --lora-init-without-apply) can be toggled live.": "Κάνει αίτημα GET /lora-adapters στον ενεργό llama-server και εφαρμόζει άμεσα αλλαγές κλίμακας ή ενεργοποίησης μέσω POST /lora-adapters. Μόνο οι προσαρμογείς που φορτώθηκαν κατά την εκκίνηση (--lora / --lora-init-without-apply) εναλλάσσονται ζωντανά.",
+    "Selects GGUF LoRA adapters from the model folder, loras/ subfolder, or any custom path with per-adapter scale. Enabling --lora-init-without-apply preloads adapters at scale 0.0 so they can be toggled or rescaled live via /lora-adapters without reloading the model.": "Επιλέγει προσαρμογείς GGUF LoRA από τον φάκελο μοντέλου, τον υποφάκελο loras/ ή προσαρμοσμένη διαδρομή με ξεχωριστή κλίμακα. Η ενεργοποίηση --lora-init-without-apply προφορτώνει τους προσαρμογείς με κλίμακα 0.0 ώστε να εναλλάσσονται ζωντανά μέσω /lora-adapters χωρίς επαναφόρτωση του μοντέλου."
   },
   "profile_notes": {
     "_default.yaml": "Εφεδρικό προφίλ. Χρησιμοποιείται όταν δεν ταιριάζει κανένα συγκεκριμένο προφίλ. Οι προεπιλογές συνομιλίας είναι σκόπιμα συντηρητικές (temp 0.7)· ο προγραμματισμός είναι σαφώς πιο ντετερμινιστικός (temp 0.2). Τα YAML ανά μοντέλο το παρακάμπτουν.",

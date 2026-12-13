@@ -156,6 +156,15 @@ SCRIPT = [
     ["set_mmproj_selection", "Model", "mmproj-f32.gguf"], ["get_mmproj_selection", "Model"],
     ["set_mmproj_selection", "Model", ""], ["get_mmproj_selection", "Model"],
     ["set_draft_selection", "Model", "<embedded-mtp>"], ["get_draft_selection", "Model"],
+    ["get_ple_selection", "Model"], ["set_ple_selection", "Model", "x-engram-Q8_0.gguf"],
+    ["get_ple_selection", "Model"], ["set_ple_selection", "Model", "<builtin>"], ["get_ple_selection", "Model"],
+    ["get_lora_selection", "Model"],
+    ["set_lora_selection", "Model", [{"path": "/l/a.gguf", "scale": 0.123456}, "/l/b.gguf",
+                                     {"path": "/l/a.gguf", "scale": 2}, {"path": "  "}, 5,
+                                     {"path": "/l/c.gguf", "scale": 99, "enabled": False},
+                                     {"path": "/l/d.gguf", "scale": "x"}], True],
+    ["get_lora_selection", "Model"], ["set_lora_selection", "Other", [], True], ["get_lora_selection", "Other"],
+    ["set_lora_selection", "Other", [], False], ["get_lora_selection", "Other"],
     ["set_reasoning_effort", "Model", "HIGH"], ["get_reasoning_effort", "Model"],
     ["set_reasoning_effort", "Model", "xhigh"], ["get_reasoning_effort", "Model"],
     ["set_reasoning_effort", "Model", "MAX"], ["get_reasoning_effort", "Model"],
@@ -324,6 +333,8 @@ def main():
                 kwargs = {"select": args[6], "selection_backend": args[7] or None}
                 args = args[:6]
             try:
+                if fn == "set_lora_selection":
+                    args, kwargs = args[:2], {"init_without_apply": args[2]}
                 result = getattr(app_settings, fn)(*args, **kwargs)
                 if fn in TOKEN_FUNCS:
                     result = {"len": len(result)}

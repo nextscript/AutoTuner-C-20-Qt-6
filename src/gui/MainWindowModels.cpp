@@ -3,6 +3,8 @@
 // selection, launch-option dropdowns, effective configuration and preview.
 
 #include "gui/MainWindow.h"
+
+#include "gguf/LoraAdapters.h"
 #include "gui/BenchmarkPlan.h"
 
 #include "core/AppPaths.h"
@@ -1306,6 +1308,8 @@ void MainWindow::showConfig(const gguf::ModelEntry &entryIn)
     m_currentDraft = findDraftModel(*m_currentEntry);
     m_btnDiagnose->setEnabled(true);
     updateCheckboxes(*m_currentEntry);
+    applySavedLoras(*m_currentEntry);
+    m_lblLora->setText(gguf::loraSummaryText(*m_currentEntry));
     startEngramScan();
     refreshSettingProfileSelector();
     const auto profile = profileFor(*m_currentEntry);
@@ -1721,6 +1725,22 @@ void MainWindow::renderCfgToPreview(const gguf::ModelEntry &entry, const profile
     } else if (entry.pleShard) {
         lines << QStringLiteral("PLE     : %1  [--ple]").arg(fileName(*entry.pleShard));
     }
+    if (!entry.loraAdapters.isEmpty()) {
+        QStringList parts;
+        if (entry.loraInitWithoutApply) {
+            for (const auto &a : entry.loraAdapters.mid(0, 3))
+                parts << fileName(a.path);
+            QString names = parts.join(QStringLiteral(", "));
+            if (entry.loraAdapters.size() > 3)
+                names += QStringLiteral(" (+%1)").arg(entry.loraAdapters.size() - 3);
+            lines << QStringLiteral("LoRA    : %1  [preloaded 0.0, --lora-init-without-apply]").arg(names);
+        } else {
+            for (const auto &a : entry.loraAdapters)
+                parts << (a.enabled ? QStringLiteral("%1@%2").arg(fileName(a.path), QString::number(a.scale, 'g', 6))
+                                    : QStringLiteral("%1[preloaded 0.0]").arg(fileName(a.path)));
+            lines << QStringLiteral("LoRA    : %1").arg(parts.join(QStringLiteral(", ")));
+        }
+    }
     if (std::any_of(cfg.envOverrides.begin(), cfg.envOverrides.end(),
                     [](const auto &kv) { return kv.first == QLatin1String("GGML_CUDA_DISABLE_GRAPHS"); }))
         lines << QStringLiteral("HIP Grph: Off (GGML_CUDA_DISABLE_GRAPHS=1)");
@@ -1826,7 +1846,7 @@ void MainWindow::renderCfgToPreview(const gguf::ModelEntry &entry, const profile
     lines << QStringLiteral("Sampling        : temp=%1  top_k=%2  top_p=%3  min_p=%4  rep=%5")
                  .arg(sampleStr(s, "temperature"), sampleStr(s, "top_k"), sampleStr(s, "top_p"), sampleStr(s, "min_p"),
                       sampleStr(s, "repeat_penalty"));
-    const double totalGpu = cfg.estimatedModelVramGb + cfg.visionVramGb + cfg.draftVramGb + cfg.kvVramGb
+    const double totalGpu = cfg.estimatedModelVramGb + cfg.visionVramGb + cfg.draftVramGb + cfg.loraVramGb + cfg.kvVramGb
                             + cfg.recurrentStateVramGb + cfg.runtimeVramOverheadGb + cfg.computeVramGb
                             + cfg.batchVramOverheadGb;
     const double mappedResident = cfg.mappedModelResidentGb;
@@ -1841,6 +1861,8 @@ void MainWindow::renderCfgToPreview(const gguf::ModelEntry &entry, const profile
         lines << QStringLiteral("  Vision RAM: ~%1 GB").arg(gb(cfg.visionRamGb));
     if (cfg.draftVramGb > 0.05)
         lines << QStringLiteral("  Draft GPU : ~%1 GB").arg(gb(cfg.draftVramGb));
+    if (cfg.loraVramGb > 0.05)
+        lines << QStringLiteral("  LoRA GPU  : ~%1 GB").arg(gb(cfg.loraVramGb));
     if (cfg.kvRamGb > 0.05)
         lines << QStringLiteral("  KV cache  : ~%1 GB   (VRAM %2 + RAM %3)").arg(gb(cfg.estimatedKvGb), f1(cfg.kvVramGb), f1(cfg.kvRamGb));
     else
@@ -1928,6 +1950,22 @@ void MainWindow::renderCfgToPreview(const gguf::ModelEntry &entry, const profile
         sum.featureChips.append({true, QString::fromUcs4(U"\U0001F9E9 PLE (--ple) \u00b7 %1").arg(fileName(*entry.pleShard)),
                                  QStringLiteral("External PLE/n-gram shard loaded via --ple: %1")
                                      .arg(QDir::toNativeSeparators(*entry.pleShard))});
+    }
+    if (const auto &loras = entry.loraAdapters; !loras.isEmpty()) {
+        QList<gguf::LoraAdapterSpec> active;
+        QStringList tips;
+        for (const auto &a : loras) {
+            const double scale = entry.loraInitWithoutApply ? 0.0 : a.effectiveScale();
+            tips << QStringLiteral("%1 (scale=%2)").arg(fileName(a.path), QString::number(scale, 'g', 6));
+            if (!entry.loraInitWithoutApply && a.isActive())
+                active << a;
+        }
+        const QString what = active.isEmpty()  ? QStringLiteral("%1 preloaded (hot-swap)").arg(loras.size())
+                             : loras.size() == 1 ? QStringLiteral("%1@%2").arg(QFileInfo(active.first().path).completeBaseName(),
+                                                                              QString::number(active.first().scale, 'g', 6))
+                                                 : QStringLiteral("%1/%2 active").arg(active.size()).arg(loras.size());
+        sum.featureChips.append({!active.isEmpty(), QString::fromUcs4(U"\U0001F39B LoRA \u00b7 %1").arg(what),
+                                 tips.join(QLatin1Char('\n'))});
     }
     if (std::any_of(cfg.envOverrides.begin(), cfg.envOverrides.end(),
                     [](const auto &kv) { return kv.first == QLatin1String("GGML_CUDA_DISABLE_GRAPHS"); }))
@@ -2041,6 +2079,8 @@ void MainWindow::renderCfgToPreview(const gguf::ModelEntry &entry, const profile
         mem("vision_draft", "Vision RAM", cfg.visionRamGb);
     if (cfg.draftVramGb > 0.05)
         mem("vision_draft", "Draft GPU", cfg.draftVramGb);
+    if (cfg.loraVramGb > 0.05)
+        mem("vision_draft", "LoRA GPU", cfg.loraVramGb);
     if (cfg.kvRamGb > 0.05)
         mem("kv", "KV cache", cfg.estimatedKvGb, QStringLiteral("VRAM %1 + RAM %2").arg(f1(cfg.kvVramGb), f1(cfg.kvRamGb)));
     else

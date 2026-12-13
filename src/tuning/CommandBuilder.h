@@ -37,7 +37,21 @@ struct BuildCommandOptions {
     std::optional<long long> promptCacheRamMib;
     std::optional<bool> enableMetrics;
     std::optional<bool> enableSlotsApi;
+    bool preferPostStartLoraScales = true;
 };
+
+// resolve_lora_launch_plan (5.7.9). --lora-scaled splits its value at every
+// ':' and so rejects Windows drive paths: unless every adapter starts at scale
+// 1.0, the adapters are loaded with --lora-init-without-apply and the caller
+// sets `startupScales` ([{"id", "scale", "path"}]) through POST /lora-adapters
+// once the server is ready.
+struct LoraLaunchPlan {
+    QStringList flags;
+    Json startupScales = Json::array();
+    bool initWithoutApply = false;
+};
+LoraLaunchPlan resolveLoraLaunchPlan(const QList<gguf::LoraAdapterSpec> &adapters, bool initWithoutApply = false,
+                                     bool preferPostStartScales = true);
 
 // build_command. Throws CommandBuildError / LoadFlagError (both ValueError in Python).
 QStringList buildCommand(const gguf::ModelEntry &model, const TunedConfig &config, const profiles::ModelProfile &profile,

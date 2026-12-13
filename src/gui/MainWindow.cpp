@@ -508,6 +508,7 @@ void MainWindow::buildUi()
     dl->addWidget(m_cbDraft, 1);
     ol->addWidget(m_draftRow);
     buildEngramRow(ol);
+    buildLoraRow(ol);
 
     m_chkMmprojCpu = new ToggleSwitch(QStringLiteral("Keep mmproj in RAM (--no-mmproj-offload)"));
     m_chkMmprojCpu->setToolTip(settingTooltip(
@@ -663,6 +664,7 @@ void MainWindow::buildUi()
         QStringLiteral("Entries track a managed process, model, port, readiness, slot state, GPU placement, and estimated "
                        "VRAM footprint. Changing the selection does not stop or restart any server.")));
     bl->addWidget(m_serverCombo);
+    buildLiveLoraButton(bl);
     m_btnToggleLog = new QPushButton(QString::fromUtf8("▾ Log"));
     m_btnToggleLog->setFixedHeight(32);
     m_btnToggleLog->setCheckable(true);

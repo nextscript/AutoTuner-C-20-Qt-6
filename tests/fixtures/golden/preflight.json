@@ -1168,7 +1168,7 @@
    "runtime": 0,
    "result": [
     false,
-    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     null
    ]
   },
@@ -1177,7 +1177,7 @@
    "runtime": 0,
    "result": [
     false,
-    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     null
    ]
   },
@@ -1771,7 +1771,7 @@
    "runtime": 1,
    "result": [
     false,
-    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     10745
    ]
   },
@@ -1780,7 +1780,7 @@
    "runtime": 1,
    "result": [
     false,
-    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     10745
    ]
   },
@@ -2374,7 +2374,7 @@
    "runtime": 2,
    "result": [
     false,
-    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     11000
    ]
   },
@@ -2383,7 +2383,7 @@
    "runtime": 2,
    "result": [
     false,
-    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     11000
    ]
   },
@@ -2977,7 +2977,7 @@
    "runtime": 3,
    "result": [
     false,
-    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     11400
    ]
   },
@@ -2986,7 +2986,7 @@
    "runtime": 3,
    "result": [
     false,
-    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     11400
    ]
   },
@@ -3580,7 +3580,7 @@
    "runtime": 4,
    "result": [
     false,
-    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     12187
    ]
   },
@@ -3589,7 +3589,7 @@
    "runtime": 4,
    "result": [
     false,
-    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     12187
    ]
   },
@@ -4183,7 +4183,7 @@
    "runtime": 5,
    "result": [
     false,
-    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     12719
    ]
   },
@@ -4192,7 +4192,7 @@
    "runtime": 5,
    "result": [
     false,
-    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     12719
    ]
   },
@@ -4786,7 +4786,7 @@
    "runtime": 6,
    "result": [
     false,
-    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     12784
    ]
   },
@@ -4795,7 +4795,7 @@
    "runtime": 6,
    "result": [
     false,
-    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     12784
    ]
   },
@@ -5389,7 +5389,7 @@
    "runtime": 7,
    "result": [
     false,
-    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     12811
    ]
   },
@@ -5398,7 +5398,7 @@
    "runtime": 7,
    "result": [
     false,
-    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     12811
    ]
   },
@@ -5992,7 +5992,7 @@
    "runtime": 8,
    "result": [
     false,
-    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     12937
    ]
   },
@@ -6001,7 +6001,7 @@
    "runtime": 8,
    "result": [
     false,
-    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     12937
    ]
   },
@@ -6595,7 +6595,7 @@
    "runtime": 9,
    "result": [
     false,
-    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     12968
    ]
   },
@@ -6604,7 +6604,7 @@
    "runtime": 9,
    "result": [
     false,
-    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     12968
    ]
   },
@@ -7198,7 +7198,7 @@
    "runtime": 10,
    "result": [
     false,
-    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     12977
    ]
   },
@@ -7207,7 +7207,7 @@
    "runtime": 10,
    "result": [
     false,
-    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     12977
    ]
   },
@@ -7801,7 +7801,7 @@
    "runtime": 11,
    "result": [
     false,
-    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     13044
    ]
   },
@@ -7810,7 +7810,7 @@
    "runtime": 11,
    "result": [
     false,
-    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     13044
    ]
   },
@@ -8404,7 +8404,7 @@
    "runtime": 12,
    "result": [
     false,
-    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     13045
    ]
   },
@@ -8413,7 +8413,7 @@
    "runtime": 12,
    "result": [
     false,
-    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     13045
    ]
   },
@@ -9007,7 +9007,7 @@
    "runtime": 13,
    "result": [
     false,
-    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     12232
    ]
   },
@@ -9016,7 +9016,7 @@
    "runtime": 13,
    "result": [
     false,
-    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     12232
    ]
   },
@@ -9610,7 +9610,7 @@
    "runtime": 14,
    "result": [
     false,
-    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     12232
    ]
   },
@@ -9619,7 +9619,7 @@
    "runtime": 14,
    "result": [
     false,
-    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     12232
    ]
   },
@@ -10213,7 +10213,7 @@
    "runtime": 15,
    "result": [
     false,
-    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     12933
    ]
   },
@@ -10222,7 +10222,7 @@
    "runtime": 15,
    "result": [
     false,
-    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     12933
    ]
   },
@@ -10816,7 +10816,7 @@
    "runtime": 16,
    "result": [
     false,
-    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     13145
    ]
   },
@@ -10825,7 +10825,7 @@
    "runtime": 16,
    "result": [
     false,
-    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     13145
    ]
   },
@@ -11419,7 +11419,7 @@
    "runtime": 17,
    "result": [
     false,
-    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     13146
    ]
   },
@@ -11428,7 +11428,7 @@
    "runtime": 17,
    "result": [
     false,
-    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     13146
    ]
   },
@@ -12022,7 +12022,7 @@
    "runtime": 18,
    "result": [
     false,
-    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     12952
    ]
   },
@@ -12031,7 +12031,7 @@
    "runtime": 18,
    "result": [
     false,
-    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     12952
    ]
   },
@@ -12625,7 +12625,7 @@
    "runtime": 19,
    "result": [
     false,
-    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     11909
    ]
   },
@@ -12634,7 +12634,7 @@
    "runtime": 19,
    "result": [
     false,
-    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     11909
    ]
   },
@@ -13228,7 +13228,7 @@
    "runtime": 20,
    "result": [
     false,
-    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Qwen4-35B-A3B-GSQ-RCO-IQ3_S is shard 1 of 2 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00002.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     11910
    ]
   },
@@ -13237,7 +13237,7 @@
    "runtime": 20,
    "result": [
     false,
-    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram embedding shard (e.g. '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the n-gram GGUF in the same folder (or an 'ngram/' subfolder) and rescan.",
+    "Gemma-4-E4B is shard 1 of 3 and is missing its per-layer n-gram/engram embedding shard (e.g. '*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-00003.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an 'engram/' / 'ngram/' subfolder) and rescan.",
     11910
    ]
   },

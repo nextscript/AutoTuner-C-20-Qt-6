@@ -1,0 +1,1034 @@
+{
+ "scan": [
+  {
+   "path": "family/Q4/Qwen4-35B-A3B-Q4_K_M.gguf",
+   "name": "Qwen4-35B-A3B-Q4_K_M",
+   "group": "family/Q4",
+   "size_bytes": 1440,
+   "mmproj": null,
+   "mmproj_candidates": [],
+   "draft": null,
+   "folder_mmprojs": [],
+   "folder_drafts": [],
+   "part_paths": [
+    "family/Q4/Qwen4-35B-A3B-Q4_K_M.gguf"
+   ],
+   "architecture": "qwen4exp",
+   "n_layers": 4,
+   "native_context": 262144,
+   "n_attention_layers": 1,
+   "is_hybrid": true,
+   "is_diffusion": false,
+   "supports_rope_scale": true,
+   "supports_thinking": false,
+   "supports_tool_use": false,
+   "has_embedded_mtp": false,
+   "is_standalone_drafter": false,
+   "drafter_spec_type": null,
+   "read_lazy_size_bytes": 224,
+   "ple_shard": "family/Qwen4-35B-A3B-engram-Q8_0.gguf",
+   "recommended_sampling": {},
+   "metadata": {
+    "general.architecture": "qwen4exp",
+    "qwen4exp.block_count": 4,
+    "qwen4exp.context_length": 262144,
+    "general.name": "Qwen4-35B-A3B",
+    "qwen4exp.embedding_length": 128,
+    "qwen4exp.embedding_length_per_layer_input": 32,
+    "qwen4exp.vocab_size": 64,
+    "qwen4exp.ple.head_vocab_sizes": [
+     40,
+     20
+    ],
+    "qwen4exp.ple.head_offsets": [
+     0,
+     40
+    ],
+    "__mtp_scan__": "absent",
+    "__tensor_scan_complete__": true,
+    "__max_block_index__": 3,
+    "__min_block_index__": 0,
+    "__root_tensors__": [
+     "token_embd.weight",
+     "per_layer_token_embd.weight",
+     "output.weight"
+    ],
+    "__ggml_types__": [
+     1,
+     20
+    ],
+    "__ple_tensor_dims__": [
+     32,
+     64
+    ],
+    "__ple_tensor_type__": 20,
+    "__read_lazy_tensor_bytes__": 224
+   },
+   "mmproj_compatible": {},
+   "ple_candidates": [
+    "family/Qwen4-35B-A3B-engram-Q8_0.gguf"
+   ],
+   "folder_ple_shards": [
+    "family/Qwen4-35B-A3B-engram-Q8_0.gguf"
+   ]
+  },
+  {
+   "path": "lora/Llama-3-8B-Instruct-Q4_K_M.gguf",
+   "name": "Llama-3-8B-Instruct-Q4_K_M",
+   "group": "lora",
+   "size_bytes": 800,
+   "mmproj": null,
+   "mmproj_candidates": [],
+   "draft": null,
+   "folder_mmprojs": [],
+   "folder_drafts": [],
+   "part_paths": [
+    "lora/Llama-3-8B-Instruct-Q4_K_M.gguf"
+   ],
+   "architecture": "llama",
+   "n_layers": 4,
+   "native_context": 8192,
+   "n_attention_layers": 4,
+   "is_hybrid": false,
+   "is_diffusion": false,
+   "supports_rope_scale": false,
+   "supports_thinking": false,
+   "supports_tool_use": false,
+   "has_embedded_mtp": false,
+   "is_standalone_drafter": false,
+   "drafter_spec_type": null,
+   "read_lazy_size_bytes": 0,
+   "ple_shard": null,
+   "recommended_sampling": {},
+   "metadata": {
+    "general.architecture": "llama",
+    "llama.block_count": 4,
+    "llama.context_length": 8192,
+    "general.name": "Llama 3 8B Instruct",
+    "llama.embedding_length": 128,
+    "__mtp_scan__": "absent",
+    "__tensor_scan_complete__": true,
+    "__max_block_index__": 3,
+    "__min_block_index__": 0,
+    "__root_tensors__": [
+     "token_embd.weight",
+     "output.weight"
+    ],
+    "__ggml_types__": [
+     1
+    ]
+   },
+   "mmproj_compatible": {},
+   "lora_candidates": [
+    "lora/Llama-3-8B-Instruct-story-lora-F16.gguf",
+    "lora/loras/cyber.gguf",
+    "lora/loras/wide.gguf"
+   ],
+   "folder_loras": [
+    "lora/loras/cyber.gguf",
+    "lora/Llama-3-8B-Instruct-story-lora-F16.gguf",
+    "lora/loras/qwen-style.gguf",
+    "lora/loras/wide.gguf"
+   ]
+  },
+  {
+   "path": "lora/loras/mood.gguf",
+   "name": "mood",
+   "group": "lora/loras",
+   "size_bytes": 256,
+   "mmproj": null,
+   "mmproj_candidates": [],
+   "draft": null,
+   "folder_mmprojs": [],
+   "folder_drafts": [],
+   "part_paths": [
+    "lora/loras/mood.gguf"
+   ],
+   "architecture": "controlvector",
+   "n_layers": 0,
+   "native_context": 0,
+   "n_attention_layers": 0,
+   "is_hybrid": false,
+   "is_diffusion": false,
+   "supports_rope_scale": false,
+   "supports_thinking": false,
+   "supports_tool_use": false,
+   "has_embedded_mtp": false,
+   "is_standalone_drafter": false,
+   "drafter_spec_type": null,
+   "read_lazy_size_bytes": 0,
+   "ple_shard": null,
+   "recommended_sampling": {},
+   "metadata": {
+    "general.architecture": "controlvector",
+    "controlvector.model_hint": "llama",
+    "__mtp_scan__": "inconclusive",
+    "__tensor_scan_complete__": true,
+    "__max_block_index__": -1,
+    "__min_block_index__": -1,
+    "__root_tensors__": [
+     "direction.1"
+    ],
+    "__ggml_types__": [
+     0
+    ]
+   },
+   "mmproj_compatible": {},
+   "folder_loras": [
+    "lora/loras/cyber.gguf",
+    "lora/loras/qwen-style.gguf",
+    "lora/loras/wide.gguf",
+    "lora/Llama-3-8B-Instruct-story-lora-F16.gguf"
+   ]
+  },
+  {
+   "path": "misnamed/Qwen4-35B-A3B-Cyber-IQ4_XS-00001-of-00002.gguf",
+   "name": "Qwen4-35B-A3B-Cyber-IQ4_XS",
+   "group": "misnamed",
+   "size_bytes": 1504,
+   "mmproj": null,
+   "mmproj_candidates": [],
+   "draft": null,
+   "folder_mmprojs": [],
+   "folder_drafts": [],
+   "part_paths": [
+    "misnamed/Qwen4-35B-A3B-Cyber-IQ4_XS-00001-of-00002.gguf",
+    "misnamed/Qwen4-35B-A3B-Cyber-IQ4_XS-00002-of-00002.gguf"
+   ],
+   "architecture": "qwen4exp",
+   "n_layers": 4,
+   "native_context": 262144,
+   "n_attention_layers": 1,
+   "is_hybrid": true,
+   "is_diffusion": false,
+   "supports_rope_scale": true,
+   "supports_thinking": false,
+   "supports_tool_use": false,
+   "has_embedded_mtp": false,
+   "is_standalone_drafter": false,
+   "drafter_spec_type": null,
+   "read_lazy_size_bytes": 0,
+   "ple_shard": null,
+   "recommended_sampling": {},
+   "metadata": {
+    "general.architecture": "qwen4exp",
+    "qwen4exp.block_count": 4,
+    "qwen4exp.context_length": 262144,
+    "general.name": "Qwen4-35B-A3B",
+    "qwen4exp.embedding_length": 128,
+    "qwen4exp.embedding_length_per_layer_input": 32,
+    "qwen4exp.vocab_size": 64,
+    "qwen4exp.ple.head_vocab_sizes": [
+     40,
+     20
+    ],
+    "qwen4exp.ple.head_offsets": [
+     0,
+     40
+    ],
+    "__mtp_scan__": "absent",
+    "__tensor_scan_complete__": true,
+    "__max_block_index__": 3,
+    "__min_block_index__": 0,
+    "__root_tensors__": [
+     "token_embd.weight",
+     "per_layer_token_embd.weight",
+     "output.weight"
+    ],
+    "__ggml_types__": [
+     1,
+     20
+    ],
+    "__ple_tensor_dims__": [
+     32,
+     64
+    ],
+    "__ple_tensor_type__": 20
+   },
+   "mmproj_compatible": {},
+   "folder_loras": [
+    "lora/Llama-3-8B-Instruct-story-lora-F16.gguf"
+   ]
+  },
+  {
+   "path": "sub/Qwen4-35B-A3B-IQ2_M-00001-of-00002.gguf",
+   "name": "Qwen4-35B-A3B-IQ2_M",
+   "group": "sub",
+   "size_bytes": 1312,
+   "mmproj": null,
+   "mmproj_candidates": [],
+   "draft": null,
+   "folder_mmprojs": [],
+   "folder_drafts": [],
+   "part_paths": [
+    "sub/Qwen4-35B-A3B-IQ2_M-00001-of-00002.gguf"
+   ],
+   "architecture": "qwen4exp",
+   "n_layers": 4,
+   "native_context": 262144,
+   "n_attention_layers": 1,
+   "is_hybrid": true,
+   "is_diffusion": false,
+   "supports_rope_scale": true,
+   "supports_thinking": false,
+   "supports_tool_use": false,
+   "has_embedded_mtp": false,
+   "is_standalone_drafter": false,
+   "drafter_spec_type": null,
+   "read_lazy_size_bytes": 224,
+   "ple_shard": "sub/engram/Qwen4-35B-A3B-engram-BF16.gguf",
+   "recommended_sampling": {},
+   "metadata": {
+    "general.architecture": "qwen4exp",
+    "qwen4exp.block_count": 4,
+    "qwen4exp.context_length": 262144,
+    "general.name": "Qwen4-35B-A3B",
+    "qwen4exp.embedding_length": 128,
+    "qwen4exp.embedding_length_per_layer_input": 32,
+    "qwen4exp.vocab_size": 64,
+    "qwen4exp.ple.head_vocab_sizes": [
+     40,
+     20
+    ],
+    "qwen4exp.ple.head_offsets": [
+     0,
+     40
+    ],
+    "split.count": 2,
+    "split.no": 0,
+    "split.tensors.count": 12,
+    "__mtp_scan__": "inconclusive",
+    "__tensor_scan_complete__": true,
+    "__max_block_index__": 3,
+    "__min_block_index__": 0,
+    "__root_tensors__": [
+     "token_embd.weight",
+     "output.weight"
+    ],
+    "__ggml_types__": [
+     1
+    ],
+    "__read_lazy_tensor_bytes__": 224
+   },
+   "mmproj_compatible": {},
+   "ple_candidates": [
+    "sub/engram/Qwen4-35B-A3B-engram-BF16.gguf",
+    "sub/engram/Qwen4-35B-A3B-engram-IQ4_NL.gguf"
+   ],
+   "folder_ple_shards": [
+    "sub/engram/Qwen4-35B-A3B-engram-BF16.gguf",
+    "sub/engram/Qwen4-35B-A3B-engram-IQ4_NL.gguf",
+    "sub/engram/Qwen4-35B-A3B-engram-Q6_K.gguf"
+   ],
+   "folder_loras": [
+    "lora/Llama-3-8B-Instruct-story-lora-F16.gguf"
+   ]
+  },
+  {
+   "path": "family/Q3/Qwen4-35B-A3B-IQ3_S-00001-of-00002.gguf",
+   "name": "Qwen4-35B-A3B-IQ3_S",
+   "group": "family/Q3",
+   "size_bytes": 1312,
+   "mmproj": null,
+   "mmproj_candidates": [],
+   "draft": null,
+   "folder_mmprojs": [],
+   "folder_drafts": [],
+   "part_paths": [
+    "family/Q3/Qwen4-35B-A3B-IQ3_S-00001-of-00002.gguf"
+   ],
+   "architecture": "qwen4exp",
+   "n_layers": 4,
+   "native_context": 262144,
+   "n_attention_layers": 1,
+   "is_hybrid": true,
+   "is_diffusion": false,
+   "supports_rope_scale": true,
+   "supports_thinking": false,
+   "supports_tool_use": false,
+   "has_embedded_mtp": false,
+   "is_standalone_drafter": false,
+   "drafter_spec_type": null,
+   "read_lazy_size_bytes": 224,
+   "ple_shard": "family/Qwen4-35B-A3B-engram-Q8_0.gguf",
+   "recommended_sampling": {},
+   "metadata": {
+    "general.architecture": "qwen4exp",
+    "qwen4exp.block_count": 4,
+    "qwen4exp.context_length": 262144,
+    "general.name": "Qwen4-35B-A3B",
+    "qwen4exp.embedding_length": 128,
+    "qwen4exp.embedding_length_per_layer_input": 32,
+    "qwen4exp.vocab_size": 64,
+    "qwen4exp.ple.head_vocab_sizes": [
+     40,
+     20
+    ],
+    "qwen4exp.ple.head_offsets": [
+     0,
+     40
+    ],
+    "split.count": 2,
+    "split.no": 0,
+    "split.tensors.count": 12,
+    "__mtp_scan__": "inconclusive",
+    "__tensor_scan_complete__": true,
+    "__max_block_index__": 3,
+    "__min_block_index__": 0,
+    "__root_tensors__": [
+     "token_embd.weight",
+     "output.weight"
+    ],
+    "__ggml_types__": [
+     1
+    ],
+    "__read_lazy_tensor_bytes__": 224
+   },
+   "mmproj_compatible": {},
+   "ple_candidates": [
+    "family/Qwen4-35B-A3B-engram-Q8_0.gguf"
+   ],
+   "folder_ple_shards": [
+    "family/Qwen4-35B-A3B-engram-Q8_0.gguf"
+   ]
+  },
+  {
+   "path": "orphan/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+   "name": "Qwen4-35B-A3B-UD-Q4_K_XL",
+   "group": "orphan",
+   "size_bytes": 1376,
+   "mmproj": null,
+   "mmproj_candidates": [],
+   "draft": null,
+   "folder_mmprojs": [],
+   "folder_drafts": [],
+   "part_paths": [
+    "orphan/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"
+   ],
+   "architecture": "qwen4exp",
+   "n_layers": 4,
+   "native_context": 262144,
+   "n_attention_layers": 1,
+   "is_hybrid": true,
+   "is_diffusion": false,
+   "supports_rope_scale": true,
+   "supports_thinking": false,
+   "supports_tool_use": false,
+   "has_embedded_mtp": false,
+   "is_standalone_drafter": false,
+   "drafter_spec_type": null,
+   "read_lazy_size_bytes": 288,
+   "ple_shard": "orphan/Qwen4-35B-A3B-UD-Q8_K_XL-00002-of-00002.gguf",
+   "recommended_sampling": {},
+   "metadata": {
+    "general.architecture": "qwen4exp",
+    "qwen4exp.block_count": 4,
+    "qwen4exp.context_length": 262144,
+    "general.name": "Qwen4-35B-A3B",
+    "qwen4exp.embedding_length": 128,
+    "qwen4exp.embedding_length_per_layer_input": 32,
+    "qwen4exp.vocab_size": 64,
+    "qwen4exp.ple.head_vocab_sizes": [
+     40,
+     20
+    ],
+    "qwen4exp.ple.head_offsets": [
+     0,
+     40
+    ],
+    "split.count": 2,
+    "split.no": 0,
+    "split.tensors.count": 12,
+    "__mtp_scan__": "inconclusive",
+    "__tensor_scan_complete__": true,
+    "__max_block_index__": 3,
+    "__min_block_index__": 0,
+    "__root_tensors__": [
+     "token_embd.weight",
+     "output.weight"
+    ],
+    "__ggml_types__": [
+     1
+    ],
+    "__read_lazy_tensor_bytes__": 288
+   },
+   "mmproj_compatible": {},
+   "ple_candidates": [
+    "orphan/Qwen4-35B-A3B-UD-Q8_K_XL-00002-of-00002.gguf"
+   ],
+   "folder_ple_shards": [
+    "orphan/Qwen4-35B-A3B-UD-Q8_K_XL-00002-of-00002.gguf"
+   ],
+   "folder_loras": [
+    "lora/Llama-3-8B-Instruct-story-lora-F16.gguf"
+   ]
+  }
+ ],
+ "select": [
+  {
+   "model": "family/Q4/Qwen4-35B-A3B-Q4_K_M.gguf",
+   "shard": null,
+   "size_bytes": 1216,
+   "read_lazy": 0,
+   "engram": [
+    "IQ4_NL",
+    "embedded",
+    "Qwen4-35B-A3B-Q4_K_M.gguf"
+   ]
+  },
+  {
+   "model": "family/Q4/Qwen4-35B-A3B-Q4_K_M.gguf",
+   "shard": "family/Qwen4-35B-A3B-engram-Q8_0.gguf",
+   "size_bytes": 1440,
+   "read_lazy": 224,
+   "engram": [
+    "Q8_0",
+    "external",
+    "Qwen4-35B-A3B-engram-Q8_0.gguf"
+   ]
+  },
+  {
+   "model": "lora/Llama-3-8B-Instruct-Q4_K_M.gguf",
+   "shard": null,
+   "size_bytes": 800,
+   "read_lazy": 0,
+   "engram": [
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "model": "lora/loras/mood.gguf",
+   "shard": null,
+   "size_bytes": 256,
+   "read_lazy": 0,
+   "engram": [
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "model": "misnamed/Qwen4-35B-A3B-Cyber-IQ4_XS-00001-of-00002.gguf",
+   "shard": null,
+   "size_bytes": 1504,
+   "read_lazy": 0,
+   "engram": [
+    "IQ4_NL",
+    "embedded",
+    "Qwen4-35B-A3B-Cyber-IQ4_XS-00001-of-00002.gguf"
+   ]
+  },
+  {
+   "model": "sub/Qwen4-35B-A3B-IQ2_M-00001-of-00002.gguf",
+   "shard": null,
+   "size_bytes": 1088,
+   "read_lazy": 0,
+   "engram": [
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "model": "sub/Qwen4-35B-A3B-IQ2_M-00001-of-00002.gguf",
+   "shard": "sub/engram/Qwen4-35B-A3B-engram-BF16.gguf",
+   "size_bytes": 1312,
+   "read_lazy": 224,
+   "engram": [
+    "BF16",
+    "external",
+    "Qwen4-35B-A3B-engram-BF16.gguf"
+   ]
+  },
+  {
+   "model": "sub/Qwen4-35B-A3B-IQ2_M-00001-of-00002.gguf",
+   "shard": "sub/engram/Qwen4-35B-A3B-engram-IQ4_NL.gguf",
+   "size_bytes": 1312,
+   "read_lazy": 224,
+   "engram": [
+    "IQ4_NL",
+    "external",
+    "Qwen4-35B-A3B-engram-IQ4_NL.gguf"
+   ]
+  },
+  {
+   "model": "sub/Qwen4-35B-A3B-IQ2_M-00001-of-00002.gguf",
+   "shard": "sub/engram/Qwen4-35B-A3B-engram-Q6_K.gguf",
+   "size_bytes": 1248,
+   "read_lazy": 160,
+   "engram": [
+    "Q6_K",
+    "external",
+    "Qwen4-35B-A3B-engram-Q6_K.gguf"
+   ]
+  },
+  {
+   "model": "family/Q3/Qwen4-35B-A3B-IQ3_S-00001-of-00002.gguf",
+   "shard": null,
+   "size_bytes": 1088,
+   "read_lazy": 0,
+   "engram": [
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "model": "family/Q3/Qwen4-35B-A3B-IQ3_S-00001-of-00002.gguf",
+   "shard": "family/Qwen4-35B-A3B-engram-Q8_0.gguf",
+   "size_bytes": 1312,
+   "read_lazy": 224,
+   "engram": [
+    "Q8_0",
+    "external",
+    "Qwen4-35B-A3B-engram-Q8_0.gguf"
+   ]
+  },
+  {
+   "model": "orphan/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+   "shard": null,
+   "size_bytes": 1088,
+   "read_lazy": 0,
+   "engram": [
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "model": "orphan/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf",
+   "shard": "orphan/Qwen4-35B-A3B-UD-Q8_K_XL-00002-of-00002.gguf",
+   "size_bytes": 1376,
+   "read_lazy": 288,
+   "engram": [
+    "Q8_0",
+    "external",
+    "Qwen4-35B-A3B-UD-Q8_K_XL-00002-of-00002.gguf"
+   ]
+  }
+ ],
+ "lora": {
+  "lora/Llama-3-8B-Instruct-story-lora-F16.gguf": {
+   "path": "lora/Llama-3-8B-Instruct-story-lora-F16.gguf",
+   "filename": "Llama-3-8B-Instruct-story-lora-F16.gguf",
+   "name": "Llama-3-8B-Instruct-story-lora-F16",
+   "architecture": "llama",
+   "base_model": "Llama 3 8B Instruct",
+   "alpha": 32.0,
+   "rank": 16,
+   "dtype": "F16",
+   "tensor_count": 2,
+   "size_bytes": 512
+  },
+  "lora/loras/cyber.gguf": {
+   "path": "lora/loras/cyber.gguf",
+   "filename": "cyber.gguf",
+   "name": "cyber",
+   "architecture": "llama",
+   "base_model": "",
+   "alpha": 8.0,
+   "rank": 8,
+   "dtype": "F16",
+   "tensor_count": 2,
+   "size_bytes": 480
+  },
+  "lora/loras/qwen-style.gguf": {
+   "path": "lora/loras/qwen-style.gguf",
+   "filename": "qwen-style.gguf",
+   "name": "qwen-style",
+   "architecture": "qwen3",
+   "base_model": "",
+   "alpha": 4.0,
+   "rank": 4,
+   "dtype": "F16",
+   "tensor_count": 2,
+   "size_bytes": 448
+  },
+  "lora/loras/wide.gguf": {
+   "path": "lora/loras/wide.gguf",
+   "filename": "wide.gguf",
+   "name": "wide",
+   "architecture": "llama",
+   "base_model": "",
+   "alpha": 8.0,
+   "rank": 8,
+   "dtype": "F16",
+   "tensor_count": 2,
+   "size_bytes": 448
+  }
+ },
+ "metadata": {
+  "family/Q3/Qwen4-35B-A3B-IQ3_S-00001-of-00002.gguf": {
+   "general.architecture": "qwen4exp",
+   "qwen4exp.block_count": 4,
+   "qwen4exp.context_length": 262144,
+   "general.name": "Qwen4-35B-A3B",
+   "qwen4exp.embedding_length": 128,
+   "qwen4exp.embedding_length_per_layer_input": 32,
+   "qwen4exp.vocab_size": 64,
+   "qwen4exp.ple.head_vocab_sizes": [
+    40,
+    20
+   ],
+   "qwen4exp.ple.head_offsets": [
+    0,
+    40
+   ],
+   "split.count": 2,
+   "split.no": 0,
+   "split.tensors.count": 12,
+   "__mtp_scan__": "inconclusive",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 3,
+   "__min_block_index__": 0,
+   "__root_tensors__": [
+    "token_embd.weight",
+    "output.weight"
+   ],
+   "__ggml_types__": [
+    1
+   ]
+  },
+  "family/Q4/Qwen4-35B-A3B-Q4_K_M.gguf": {
+   "general.architecture": "qwen4exp",
+   "qwen4exp.block_count": 4,
+   "qwen4exp.context_length": 262144,
+   "general.name": "Qwen4-35B-A3B",
+   "qwen4exp.embedding_length": 128,
+   "qwen4exp.embedding_length_per_layer_input": 32,
+   "qwen4exp.vocab_size": 64,
+   "qwen4exp.ple.head_vocab_sizes": [
+    40,
+    20
+   ],
+   "qwen4exp.ple.head_offsets": [
+    0,
+    40
+   ],
+   "__mtp_scan__": "absent",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 3,
+   "__min_block_index__": 0,
+   "__root_tensors__": [
+    "token_embd.weight",
+    "per_layer_token_embd.weight",
+    "output.weight"
+   ],
+   "__ggml_types__": [
+    1,
+    20
+   ],
+   "__ple_tensor_dims__": [
+    32,
+    64
+   ],
+   "__ple_tensor_type__": 20
+  },
+  "family/Qwen4-35B-A3B-engram-Q8_0.gguf": {
+   "__mtp_scan__": "inconclusive",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": -1,
+   "__min_block_index__": -1,
+   "__root_tensors__": [
+    "per_layer_token_embd.weight"
+   ],
+   "__ggml_types__": [
+    8
+   ],
+   "__ple_tensor_dims__": [
+    32,
+    64
+   ],
+   "__ple_tensor_type__": 8
+  },
+  "lora/Llama-3-8B-Instruct-Q4_K_M.gguf": {
+   "general.architecture": "llama",
+   "llama.block_count": 4,
+   "llama.context_length": 8192,
+   "general.name": "Llama 3 8B Instruct",
+   "llama.embedding_length": 128,
+   "__mtp_scan__": "absent",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 3,
+   "__min_block_index__": 0,
+   "__root_tensors__": [
+    "token_embd.weight",
+    "output.weight"
+   ],
+   "__ggml_types__": [
+    1
+   ]
+  },
+  "lora/Llama-3-8B-Instruct-story-lora-F16.gguf": {
+   "general.type": "adapter",
+   "general.architecture": "llama",
+   "adapter.type": "lora",
+   "adapter.lora.alpha": 32.0,
+   "general.base_model.0.name": "Llama 3 8B Instruct",
+   "__mtp_scan__": "inconclusive",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 0,
+   "__min_block_index__": 0,
+   "__root_tensors__": [],
+   "__ggml_types__": [
+    1
+   ],
+   "__lora_tensors__": 2,
+   "__lora_rank__": 16,
+   "__lora_tensor_type__": 1
+  },
+  "lora/loras/cyber.gguf": {
+   "general.type": "adapter",
+   "general.architecture": "llama",
+   "adapter.type": "lora",
+   "adapter.lora.alpha": 8.0,
+   "__mtp_scan__": "inconclusive",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 0,
+   "__min_block_index__": 0,
+   "__root_tensors__": [],
+   "__ggml_types__": [
+    1
+   ],
+   "__lora_tensors__": 2,
+   "__lora_rank__": 8,
+   "__lora_tensor_type__": 1
+  },
+  "lora/loras/mood.gguf": {
+   "general.architecture": "controlvector",
+   "controlvector.model_hint": "llama",
+   "__mtp_scan__": "inconclusive",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": -1,
+   "__min_block_index__": -1,
+   "__root_tensors__": [
+    "direction.1"
+   ],
+   "__ggml_types__": [
+    0
+   ]
+  },
+  "lora/loras/qwen-style.gguf": {
+   "general.type": "adapter",
+   "general.architecture": "qwen3",
+   "adapter.type": "lora",
+   "adapter.lora.alpha": 4.0,
+   "__mtp_scan__": "inconclusive",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 0,
+   "__min_block_index__": 0,
+   "__root_tensors__": [],
+   "__ggml_types__": [
+    1
+   ],
+   "__lora_tensors__": 2,
+   "__lora_rank__": 4,
+   "__lora_tensor_type__": 1
+  },
+  "lora/loras/wide.gguf": {
+   "general.type": "adapter",
+   "general.architecture": "llama",
+   "adapter.type": "lora",
+   "adapter.lora.alpha": 8.0,
+   "__mtp_scan__": "inconclusive",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 0,
+   "__min_block_index__": 0,
+   "__root_tensors__": [],
+   "__ggml_types__": [
+    1
+   ],
+   "__lora_tensors__": 2,
+   "__lora_rank__": 8,
+   "__lora_tensor_type__": 1
+  },
+  "misnamed/Qwen4-35B-A3B-Cyber-IQ4_XS-00001-of-00002.gguf": {
+   "general.architecture": "qwen4exp",
+   "qwen4exp.block_count": 4,
+   "qwen4exp.context_length": 262144,
+   "general.name": "Qwen4-35B-A3B",
+   "qwen4exp.embedding_length": 128,
+   "qwen4exp.embedding_length_per_layer_input": 32,
+   "qwen4exp.vocab_size": 64,
+   "qwen4exp.ple.head_vocab_sizes": [
+    40,
+    20
+   ],
+   "qwen4exp.ple.head_offsets": [
+    0,
+    40
+   ],
+   "__mtp_scan__": "absent",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 3,
+   "__min_block_index__": 0,
+   "__root_tensors__": [
+    "token_embd.weight",
+    "per_layer_token_embd.weight",
+    "output.weight"
+   ],
+   "__ggml_types__": [
+    1,
+    20
+   ],
+   "__ple_tensor_dims__": [
+    32,
+    64
+   ],
+   "__ple_tensor_type__": 20
+  },
+  "misnamed/Qwen4-35B-A3B-Cyber-IQ4_XS-00002-of-00002.gguf": {
+   "split.count": 2,
+   "split.no": 1,
+   "__mtp_scan__": "inconclusive",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": -1,
+   "__min_block_index__": -1,
+   "__root_tensors__": [
+    "per_layer_token_embd.weight"
+   ],
+   "__ggml_types__": [
+    8
+   ],
+   "__ple_tensor_dims__": [
+    32,
+    64
+   ],
+   "__ple_tensor_type__": 8
+  },
+  "orphan/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf": {
+   "general.architecture": "qwen4exp",
+   "qwen4exp.block_count": 4,
+   "qwen4exp.context_length": 262144,
+   "general.name": "Qwen4-35B-A3B",
+   "qwen4exp.embedding_length": 128,
+   "qwen4exp.embedding_length_per_layer_input": 32,
+   "qwen4exp.vocab_size": 64,
+   "qwen4exp.ple.head_vocab_sizes": [
+    40,
+    20
+   ],
+   "qwen4exp.ple.head_offsets": [
+    0,
+    40
+   ],
+   "split.count": 2,
+   "split.no": 0,
+   "split.tensors.count": 12,
+   "__mtp_scan__": "inconclusive",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 3,
+   "__min_block_index__": 0,
+   "__root_tensors__": [
+    "token_embd.weight",
+    "output.weight"
+   ],
+   "__ggml_types__": [
+    1
+   ]
+  },
+  "orphan/Qwen4-35B-A3B-UD-Q8_K_XL-00002-of-00002.gguf": {
+   "split.count": 2,
+   "split.no": 1,
+   "__mtp_scan__": "inconclusive",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": -1,
+   "__min_block_index__": -1,
+   "__root_tensors__": [
+    "per_layer_token_embd.weight"
+   ],
+   "__ggml_types__": [
+    8
+   ],
+   "__ple_tensor_dims__": [
+    32,
+    64
+   ],
+   "__ple_tensor_type__": 8
+  },
+  "sub/engram/Qwen4-35B-A3B-engram-BF16.gguf": {
+   "__mtp_scan__": "inconclusive",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": -1,
+   "__min_block_index__": -1,
+   "__root_tensors__": [
+    "per_layer_token_embd.weight"
+   ],
+   "__ggml_types__": [
+    30
+   ],
+   "__ple_tensor_dims__": [
+    32,
+    64
+   ],
+   "__ple_tensor_type__": 30
+  },
+  "sub/engram/Qwen4-35B-A3B-engram-IQ4_NL.gguf": {
+   "__mtp_scan__": "inconclusive",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": -1,
+   "__min_block_index__": -1,
+   "__root_tensors__": [
+    "per_layer_token_embd.weight"
+   ],
+   "__ggml_types__": [
+    20
+   ],
+   "__ple_tensor_dims__": [
+    32,
+    64
+   ],
+   "__ple_tensor_type__": 20
+  },
+  "sub/engram/Qwen4-35B-A3B-engram-Q6_K.gguf": {
+   "__mtp_scan__": "inconclusive",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": -1,
+   "__min_block_index__": -1,
+   "__root_tensors__": [
+    "per_layer_token_embd.weight"
+   ],
+   "__ggml_types__": [
+    14
+   ],
+   "__ple_tensor_dims__": [
+    16,
+    64
+   ],
+   "__ple_tensor_type__": 14
+  },
+  "sub/Qwen4-35B-A3B-IQ2_M-00001-of-00002.gguf": {
+   "general.architecture": "qwen4exp",
+   "qwen4exp.block_count": 4,
+   "qwen4exp.context_length": 262144,
+   "general.name": "Qwen4-35B-A3B",
+   "qwen4exp.embedding_length": 128,
+   "qwen4exp.embedding_length_per_layer_input": 32,
+   "qwen4exp.vocab_size": 64,
+   "qwen4exp.ple.head_vocab_sizes": [
+    40,
+    20
+   ],
+   "qwen4exp.ple.head_offsets": [
+    0,
+    40
+   ],
+   "split.count": 2,
+   "split.no": 0,
+   "split.tensors.count": 12,
+   "__mtp_scan__": "inconclusive",
+   "__tensor_scan_complete__": true,
+   "__max_block_index__": 3,
+   "__min_block_index__": 0,
+   "__root_tensors__": [
+    "token_embd.weight",
+    "output.weight"
+   ],
+   "__ggml_types__": [
+    1
+   ]
+  }
+ }
+}

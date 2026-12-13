@@ -329,6 +329,83 @@ bool declaresReadLazyTable(const Json &md)
     return false;
 }
 
+std::optional<std::pair<long long, long long>> pleTensorDims(const Json &md)
+{
+    const Json *dims = py::get(md, "__ple_tensor_dims__");
+    if (dims == nullptr || !dims->is_array() || dims->size() < 2)
+        return std::nullopt;
+    const auto d0 = py::toInt((*dims)[0]);
+    const auto d1 = py::toInt((*dims)[1]);
+    if (!d0 || !d1)
+        return std::nullopt;
+    return std::pair{*d0, *d1};
+}
+
+std::optional<PleTensorSpec> expectedPleTensorSpec(const Json &md)
+{
+    if (!py::truthy(md))
+        return std::nullopt;
+    if (const auto own = pleTensorDims(md); own && own->first > 0 && own->second > 0)
+        return PleTensorSpec{own->first, own->second, true};
+    const std::string arch = py::strip(architectureOf(md));
+    if (arch.empty())
+        return std::nullopt;
+    const Json *embd = py::get(md, arch + ".embedding_length_per_layer_input");
+    const Json *sizes = py::get(md, arch + ".ple.head_vocab_sizes");
+    const Json *offsets = py::get(md, arch + ".ple.head_offsets");
+    if (py::isNone(embd) || sizes == nullptr || !sizes->is_array() || sizes->empty())
+        return std::nullopt;
+    const auto dim0 = py::toInt(*embd);
+    if (!dim0)
+        return std::nullopt;
+    const bool useOffsets = offsets != nullptr && offsets->is_array() && offsets->size() == sizes->size();
+    long long rows = 0;
+    for (size_t i = 0; i < sizes->size(); ++i) {
+        const auto size = py::toInt((*sizes)[i]);
+        const auto offset = useOffsets ? py::toInt((*offsets)[i]) : std::optional<long long>(rows);
+        if (!size || !offset)
+            return std::nullopt;
+        const long long end = *offset + *size;
+        rows = (useOffsets && i > 0) ? std::max(rows, end) : end;
+    }
+    if (*dim0 <= 0 || rows <= 0)
+        return std::nullopt;
+    return PleTensorSpec{*dim0, rows, false};
+}
+
+bool pleDimsCompatible(const PleTensorSpec &expected, long long dim0, long long rows)
+{
+    if (dim0 != expected.headDim)
+        return false;
+    if (expected.exactRows)
+        return rows == expected.rows;
+    // Converters pad the row count (160,003,086 -> 160,003,584 on Qwen4-35B-A3B).
+    const long long slack = std::max<long long>(4096, expected.rows / 100);
+    return expected.rows <= rows && rows <= expected.rows + slack;
+}
+
+bool isLoraAdapter(const Json &md)
+{
+    if (!py::truthy(md))
+        return false;
+    auto text = [&](const char *key) {
+        const Json *v = py::get(md, key);
+        return v == nullptr ? std::string() : py::lower(py::strip(py::strOrEmpty(*v)));
+    };
+    const std::string adapterType = text("adapter.type");
+    if (adapterType == "control_vector")
+        return false;
+    const std::string generalType = text("general.type");
+    if (generalType == "adapter" && adapterType == "lora")
+        return true;
+    if (generalType == "model")
+        return false;
+    const Json *tensors = py::get(md, "__lora_tensors__");
+    if (tensors != nullptr && py::truthy(*tensors) && py::toInt(*tensors).value_or(0) > 0)
+        return true;
+    return !py::isNone(py::get(md, "adapter.lora.alpha"));
+}
+
 std::optional<LoopParams> loopParams(const Json &md)
 {
     if (!py::truthy(md))

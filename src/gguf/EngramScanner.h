@@ -2,7 +2,8 @@
 // External per-layer embedding ("Engram" / PLE) files beside a model.
 //
 // Layout: <model folder>/engram/*.gguf_file|*.gguf (folder name matched
-// case-insensitively). llama.cpp loads such a file with `--ple FILE` (alias of
+// case-insensitively), plus the tables the model scanner found beside the
+// model, in ngram/ or ple/ and in the family folder above it (5.7.8). llama.cpp loads such a file with `--ple FILE` (alias of
 // `--shard`): it is appended as an extra GGUF shard and its
 // per_layer_token_embd.weight overrides the table embedded in the model
 // ("tensor 'per_layer_token_embd.weight' overridden by ..." on b13011).
@@ -68,8 +69,13 @@ QString quantFromFileName(const QString &fileName);
 
 // Reads one candidate (header only) and checks it against the model.
 EngramCandidate inspectEngramFile(const QString &path, const QString &modelFolder, const Json &modelMetadata);
-// Finds and inspects every candidate beside `modelPath`.
-EngramScan scanEngramFiles(const QString &modelPath, const Json &modelMetadata);
+// Finds and inspects every candidate beside `modelPath`. `extraFiles` are
+// further tables to list (ModelEntry::folderPleShards).
+EngramScan scanEngramFiles(const QString &modelPath, const Json &modelMetadata, const QStringList &extraFiles = {});
+// The entry's table-only shards, or nothing for a model without such a table.
+QStringList engramExtraFiles(const ModelEntry &entry);
+// Same file after normalisation (case-insensitive on Windows).
+bool sameEngramFile(const QString &a, const QString &b);
 
 // Maps a saved selection onto a scan. No saved file -> None (never an
 // automatic pick). A saved file that is gone or whose size changed ->
@@ -81,6 +87,13 @@ struct EngramChoice {
 };
 EngramChoice resolveEngramChoice(const EngramScan &scan, bool savedNone, const QString &savedRelative,
                                  const QString &savedAbsolute, qint64 savedSize);
+
+// The saved choice applied to an entry. Without one the automatic pairing is
+// used; "None" means the model's own table and no --ple.
+enum class EngramOutcome { Automatic, None, Selected, Missing };
+void selectEngramFile(ModelEntry &entry, const EngramCandidate &candidate);
+EngramOutcome applyEngramChoice(ModelEntry &entry, const EngramScan &scan, bool hasSaved, bool savedNone,
+                                const QString &savedRelative, const QString &savedAbsolute, qint64 savedSize);
 
 // Human-readable size ("10.73 GiB").
 QString formatGiB(qint64 bytes);

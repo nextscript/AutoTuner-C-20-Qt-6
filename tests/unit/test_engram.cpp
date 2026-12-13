@@ -256,6 +256,47 @@ private slots:
 
     // 5.7.6: a PLE / n-gram shard paired by the scanner is passed as --ple
     // unless the user passes --ple / --shard; an Engram selection wins.
+    // 5.7.8: one table for several quants, found outside the engram folder.
+    void sharedTableChoice()
+    {
+        QTemporaryDir tmp;
+        const QString root = tmp.path() + QStringLiteral("/Family");
+        const QString model = root + QStringLiteral("/Q3/Qwen4-35B-A3B-Q3_K_M.gguf");
+        const QString q8 = root + QStringLiteral("/Qwen4-35B-A3B-engram-Q8_0.gguf");
+        const QString nl = root + QStringLiteral("/Q3/engram/Qwen4-35B-A3B-engram-IQ4_NL.gguf");
+        QVERIFY(GgufWriter()
+                    .str("general.architecture", "qwen4exp")
+                    .u32("qwen4exp.block_count", 2)
+                    .u32("qwen4exp.embedding_length_per_layer_input", 32)
+                    .tensor("output.weight", 64)
+                    .writeTo(model));
+        for (const auto &[path, type] : {std::pair{q8, kQ8_0}, std::pair{nl, kIQ4_NL}})
+            QVERIFY(GgufWriter()
+                        .tensor("per_layer_token_embd.weight", 4096, type, {32, 64})
+                        .writeTo(path));
+        const auto entries = gguf::scanModels(tmp.path());
+        QCOMPARE(entries.size(), qsizetype(1));
+        gguf::ModelEntry e = entries[0];
+        QVERIFY(e.pleShard.has_value());
+        const auto automatic = e.pleShard;
+        const auto scan = gguf::scanEngramFiles(e.path, e.metadata, gguf::engramExtraFiles(e));
+        QCOMPARE(scan.candidates.size(), qsizetype(2));
+
+        // The Python app saves the bare file name.
+        QCOMPARE(gguf::applyEngramChoice(e, scan, true, false, QStringLiteral("Qwen4-35B-A3B-engram-IQ4_NL.gguf"), {}, 0),
+                 gguf::EngramOutcome::Selected);
+        QVERIFY(gguf::sameEngramFile(*e.launchPle(), nl));
+        const qint64 size = e.sizeBytes;
+        QCOMPARE(gguf::applyEngramChoice(e, scan, true, true, {}, {}, 0), gguf::EngramOutcome::None);
+        QVERIFY(!e.launchPle());
+        QVERIFY(e.sizeBytes < size);
+        QCOMPARE(gguf::applyEngramChoice(e, scan, false, false, {}, {}, 0), gguf::EngramOutcome::Automatic);
+        QVERIFY(gguf::sameEngramFile(*e.launchPle(), *automatic));
+        QCOMPARE(gguf::applyEngramChoice(e, scan, true, false, QStringLiteral("gone.gguf"), {}, 0),
+                 gguf::EngramOutcome::Missing);
+        QVERIFY(e.ple.has_value());
+    }
+
     void pairedShardCommand()
     {
         QTemporaryDir tmp;

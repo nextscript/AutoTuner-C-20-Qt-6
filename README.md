@@ -51,7 +51,7 @@ autotuner-cli --help
 
 ## What is included
 
-- **Model discovery:** recursive GGUF scan with split files, vision projectors (mmproj), speculative-decoding drafters (incl. MTP heads), metadata cache shared with the Python build; list and tree views, favourites.
+- **Model discovery:** recursive GGUF scan with split files, vision projectors (mmproj), speculative-decoding drafters (incl. MTP heads), LoRA adapters, shared engram tables, metadata cache shared with the Python build; list and tree views, favourites.
 - **Hardware-aware tuning:** CPU/RAM/GPU detection (NVIDIA, AMD, Intel, Apple), llama.cpp device mapping, multi-GPU balance, performance targets (`safe`, `balanced`, `throughput`, `low_vram`), model-family profiles (YAML), expert panel with manual overrides and setting profiles.
 - **Launching:** several `llama-server` instances side by side, health and slot monitoring, graceful stop.
 - **Performance test and report:** measures real prompt/generation throughput for candidate settings, stores the winner as a measured profile, HTML report (also as a path-redacted public version).
@@ -92,6 +92,18 @@ Thanks to **DaWasteh** and the contributors of the original Auto-Tuner, and to t
 ## Changelog
 
 New entries go on top, one `### <version> - <date>` heading per release. The release workflow publishes the entry of the tagged version as the release description (`scripts/release_notes.py`).
+
+### 5.8.2 - 2026-12-13
+
+- **LoRA adapters:** a new row *LoRA* under *Launch options* loads one or more LoRA GGUF files with the model. *Configure…* lists the compatible adapters next to the model, in a `lora/`, `loras/`, `adapter/` or `adapters/` subfolder or in the parent model folder, with rank, type, base model and size; each one has its own scale and can be switched off. Other files can be added by hand. The selection is saved per model, the terminal launcher uses it too, and performance tests run without adapters.
+- **LoRA changes without a restart:** *⚡ LoRAs…* on a running server changes the scales of the loaded adapters at once. *Preload all compatible* starts the model with all adapters at 0.0 so that they can be switched on later.
+- **LoRA memory:** the adapters count towards the VRAM plan with 10 % reserve and have their own line in the memory card. If a selected adapter was deleted or moved, the start stops with a message.
+- **LoRA in the Control API:** `GET /api/v1/lora-adapters` shows the adapters of the running model, `POST`, `PUT` or `PATCH` change them by `id`, `name`, `filename` or `path`. Adapters that are not listed are set to 0.0 unless `"merge": true` is sent; `"disable_all": true` switches all off. The model list reports `available_loras` and `lora_count`, the status reports `lora_adapters`.
+- **One engram table for all quants:** a single table file, for example `Qwen4-35B-A3B-engram-Q8_0.gguf`, is now used by every quant of the same model. It is found next to the model, in an `engram/`, `ngram/` or `ple/` subfolder and in the parent model folder. A lone second shard (`*-00002-of-00002.gguf`) that only holds the table counts as well. The best precision is chosen first (BF16, F16, then Q8_0), and tables with a different shape are not offered.
+- **Engram selector:** it lists these shared tables too, marks the automatic choice with *(auto)*, and can replace a lower-precision table inside the model. *None* now also switches the automatic pairing off. The terminal launcher follows the saved choice.
+- **Single-file models named like a shard** (`*-00001-of-00002.gguf`) that already contain the table no longer count a table file next to them twice.
+- LoRA files and engram tables are no longer listed as models of their own.
+- 6 new texts in all 9 languages and updated Qwen4 profile notes from upstream 5.7.8 and 5.7.9.
 
 ### 5.8.1 - 2026-12-11
 

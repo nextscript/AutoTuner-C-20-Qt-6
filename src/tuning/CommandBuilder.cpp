@@ -123,6 +123,14 @@ QStringList pleValues(const QStringList &args)
     return out;
 }
 
+// Key of a repeatable flag: the flag together with its value.
+QString repeatableKey(const QString &mergedFlag, const QString &value)
+{
+    return QStringLiteral("\x01") + mergedFlag + QStringLiteral("\x1f") + value.trimmed();
+}
+
+// Merge keys of an argument list. A repeatable flag counts per value, so an
+// extra flag never loads the same --lora / --override-kv value twice (5.7.9).
 QStringList flagKeys(const QStringList &seq)
 {
     QStringList keys;
@@ -134,17 +142,20 @@ QStringList flagKeys(const QStringList &seq)
         const QString flag = flagName(tok);
         const bool takesTwo = argFlagsWithTwoValues().contains(flag);
         const bool takesValue = withValues.contains(flag);
+        auto keyFor = [&](const QString &value) {
+            return repeatableValueFlags().contains(flag) ? repeatableKey(mergeKey(flag), value) : mergeKey(flag);
+        };
         if (tok.contains(QLatin1Char('='))) {
-            keys << flag;
+            keys << keyFor(tok.section(QLatin1Char('='), 1));
             j += 1;
         } else if (takesTwo && j + 2 < n) {
-            keys << flag;
+            keys << mergeKey(flag);
             j += 3;
         } else if (takesValue && j + 1 < n) {
-            keys << flag;
+            keys << keyFor(seq[j + 1]);
             j += 2;
         } else {
-            keys << tok;
+            keys << mergeKey(tok);
             j += 1;
         }
     }
@@ -152,6 +163,49 @@ QStringList flagKeys(const QStringList &seq)
 }
 
 } // namespace
+
+LoraLaunchPlan resolveLoraLaunchPlan(const QList<gguf::LoraAdapterSpec> &adapters, bool initWithoutApply,
+                                     bool preferPostStartScales)
+{
+    LoraLaunchPlan plan;
+    QList<gguf::LoraAdapterSpec> unique;
+    for (const auto &a : adapters) {
+        const bool known = std::any_of(unique.begin(), unique.end(), [&](const auto &u) { return samePath(u.path, a.path); });
+        if (!a.path.trimmed().isEmpty() && !known)
+            unique << a;
+    }
+    if (unique.isEmpty())
+        return plan;
+    const bool allUnit = std::all_of(unique.begin(), unique.end(), [](const auto &a) {
+        return a.enabled && std::abs(a.scale - 1.0) <= 1e-6;
+    });
+    const bool colon = std::any_of(unique.begin(), unique.end(),
+                                   [](const auto &a) { return a.path.contains(QLatin1Char(':')); });
+    auto scaleOf = [](const gguf::LoraAdapterSpec &a) { return pyRound(a.effectiveScale(), 4); };
+    if (!initWithoutApply && !allUnit && !preferPostStartScales && !colon) {
+        for (const auto &a : unique) {
+            const double scale = scaleOf(a);
+            if (std::abs(scale - 1.0) <= 1e-6)
+                plan.flags << QStringLiteral("--lora") << pathArg(a.path);
+            else
+                plan.flags << QStringLiteral("--lora-scaled")
+                           << pathArg(a.path) + QLatin1Char(':') + QString::number(scale, 'g', 6);
+        }
+        return plan;
+    }
+    for (const auto &a : unique)
+        plan.flags << QStringLiteral("--lora") << pathArg(a.path);
+    if (!initWithoutApply && allUnit)
+        return plan;
+    plan.flags << QStringLiteral("--lora-init-without-apply");
+    plan.initWithoutApply = true;
+    // Zero is posted too: llama-server otherwise reports 1.0 for adapters it has not applied.
+    for (qsizetype i = 0; i < unique.size(); ++i)
+        plan.startupScales.push_back(Json{{"id", i},
+                                          {"scale", initWithoutApply ? 0.0 : scaleOf(unique[i])},
+                                          {"path", pathArg(unique[i].path).toStdString()}});
+    return plan;
+}
 
 QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &configIn,
                          const profiles::ModelProfile &profile, const BuildCommandOptions &options,
@@ -466,6 +520,7 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
             cmd << QStringLiteral("--ple") << pathArg(*model.pleShard);
         }
     }
+    cmd << resolveLoraLaunchPlan(model.loraAdapters, model.loraInitWithoutApply, options.preferPostStartLoraScales).flags;
     if (model.architecture().trimmed().toLower() == QLatin1String("kolibri1"))
         cmd << kolibriMainlineOverrides(model, serverBinary.isEmpty() ? std::nullopt : probe.buildNumber(serverBinary));
     // 5.7.3: modeled --override-kv entries (active experts, sparse-attention top-k);
@@ -476,8 +531,8 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
 
     // ---- Extra-flag merge (de-duplicated, order-preserving)
     QSet<QString> seen;
-    for (const QString &flag : flagKeys(cmd))
-        seen.insert(mergeKey(flag));
+    for (const QString &key : flagKeys(cmd))
+        seen.insert(key);
     const QString loadModeKey = mergeKey(QStringLiteral("--load-mode"));
     const auto &withValues = argFlagsWithValues();
     const auto &repeatable = repeatableValueFlags();
@@ -518,7 +573,7 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
                 return inlineValue ? tok.section(QLatin1Char('='), 1) : (chunk.size() > 1 ? chunk[1] : QString());
             };
             if (repeatable.contains(flag)) // tuple key (key, value.strip())
-                key = QStringLiteral("\x01") + key + QStringLiteral("\x1f") + valueOf().trimmed();
+                key = repeatableKey(key, valueOf());
             if (key == loadModeKey && !seen.contains(key)) {
                 const QString value = valueOf().trimmed().toLower();
                 if (value == QLatin1String("mlock") || value == QLatin1String("mmap+mlock"))
@@ -658,7 +713,7 @@ QStringList buildDiffusionServerCommand(const gguf::ModelEntry &model, const Tun
 {
     const Json diff = py::truthy(profile.diffusion) ? profile.diffusion : Json::object();
     QStringList cmd{serverBinary, QStringLiteral("-m"), pathArg(model.path)};
-    if (model.pleShard) { // 5.7.6: paired PLE / n-gram shard unless passed by the user
+    if (const auto table = model.launchPle()) { // 5.7.6: PLE / engram table unless passed by the user
         QStringList user = profile.extraArgs + config.extraCliFlags;
         if (extraArgs)
             user << *extraArgs;
@@ -667,7 +722,7 @@ QStringList buildDiffusionServerCommand(const gguf::ModelEntry &model, const Tun
             return key == QLatin1String("--ple") || key == QLatin1String("--shard");
         });
         if (!supplied)
-            cmd << QStringLiteral("--ple") << pathArg(*model.pleShard);
+            cmd << QStringLiteral("--ple") << pathArg(*table);
     }
     cmd << QStringLiteral("-c") << QString::number(config.ctx) << QStringLiteral("-ngl") << QString::number(config.ngl)
         << QStringLiteral("-b") << QString::number(config.batch) << QStringLiteral("-ub")

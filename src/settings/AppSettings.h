@@ -193,6 +193,17 @@ struct EngramSelection {
     qint64 sizeBytes = 0;
 };
 std::optional<EngramSelection> getEngramSelection(const QString &modelName);
+// The same choice as a file name or sentinel (bucket "ple_selection" of the
+// Python app, 5.7.8). setEngramSelection keeps it in step; getEngramSelection
+// falls back to it.
+inline const QString kPleBuiltinSentinel = QStringLiteral("<builtin>");
+inline const QString kPleNoneSentinel = QStringLiteral("<none>");
+std::optional<QString> getPleSelection(const QString &modelName);
+void setPleSelection(const QString &modelName, const QString &filename);
+// LoRA adapters of a model (bucket "lora_selection", 5.7.9):
+// {"adapters": [{"path", "scale", "enabled"}], "init_without_apply": bool}.
+Json getLoraSelection(const QString &modelName);
+void setLoraSelection(const QString &modelName, const Json &adapters, bool initWithoutApply = false);
 void setEngramSelection(const QString &modelName, const std::optional<EngramSelection> &selection);
 std::optional<QString> getReasoningEffort(const QString &modelName);
 void setReasoningEffort(const QString &modelName, const QString &value);

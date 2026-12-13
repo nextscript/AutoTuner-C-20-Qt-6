@@ -279,6 +279,9 @@ MainWindow::BenchmarkModelOptions MainWindow::benchmarkModelOptions(const gguf::
     BenchmarkModelOptions o;
     o.model = entry;
     applySavedEngram(o.model);
+    // Measured without adapters: their scales are only set after the start.
+    o.model.loraAdapters.clear();
+    o.model.loraInitWithoutApply = false;
     const Json overrides = settings::getModelOverrides(entry.name);
     auto override = [&overrides](const char *key) -> std::optional<bool> {
         const Json *v = py::get(overrides, key);

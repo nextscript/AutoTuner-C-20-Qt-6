@@ -77,6 +77,7 @@ struct TunedConfig {
     double visionVramGb = 0.0;
     double visionRamGb = 0.0;
     double draftVramGb = 0.0;
+    double loraVramGb = 0.0; // 5.7.9: LoRA adapter files plus 10 %
     bool noMmprojOffload = false;
     long long promptCacheRamMib = 2048;
     double promptCacheRamGb = 0.0;

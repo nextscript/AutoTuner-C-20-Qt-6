@@ -9,6 +9,7 @@
 
 #include "gui/MainWindow.h"
 
+#include "gguf/ModelScanner.h"
 #include "gui/GuiCommon.h"
 #include "gui/LanguageUi.h"
 #include "tuning/CommandFlags.h"
@@ -93,11 +94,12 @@ void MainWindow::buildEngramRow(QVBoxLayout *layout)
     row->addWidget(new QLabel(QStringLiteral("Engram / Per-Layer Embeddings:")));
     m_cbEngram = new QComboBox;
     const QString tip = settingTooltip(
-        kPleExplanation,
-        QStringLiteral("Lists the .gguf_file / .gguf files in the engram folder next to the model. The chosen file is "
-                       "passed as --ple and replaces the per-layer embedding table of the model; None passes nothing. "
-                       "Nothing is chosen automatically. The choice is remembered per model and takes effect at the "
-                       "next server start."));
+        QStringLiteral("Chooses an external engram or n-gram (PLE) embedding table shared across quants of the same model "
+                       "family."),
+        QStringLiteral("Lists standalone per_layer_token_embd.weight GGUF shards in the model folder, engram/ngram/ple "
+                       "subfolders, or parent family folder. AutoTuner automatically pairs a compatible shared table via "
+                       "--ple (llama.cpp b12233+) when shard 2 is omitted, and also allows overriding a lower-precision "
+                       "embedded table. The choice is remembered per model."));
     m_cbEngram->setToolTip(tip);
     m_engramRow->setToolTip(tip);
     connect(m_cbEngram, &QComboBox::currentIndexChanged, this, &MainWindow::onEngramChanged);
@@ -124,7 +126,11 @@ void MainWindow::startEngramScan()
         return;
     }
     const QString path = m_currentEntry->path;
-    const Json metadata = m_currentEntry->metadata;
+    // Scan against the model as it is without any external table.
+    gguf::ModelEntry base = *m_currentEntry;
+    gguf::applyPleShardSelection(base, std::nullopt);
+    const Json metadata = base.metadata;
+    const QStringList extraFiles = gguf::engramExtraFiles(base);
     QString binary;
     try {
         binary = resolveBinary(profileFor(*m_currentEntry), false, m_currentEntry->name);
@@ -145,18 +151,9 @@ void MainWindow::startEngramScan()
         m_btnEngramRefresh->setEnabled(true);
         populateEngramCombo(r.scan, r.runtimeSupport, r.runtimeNote);
     });
-    watcher->setFuture(QtConcurrent::run([path, metadata, binary] {
+    watcher->setFuture(QtConcurrent::run([path, metadata, extraFiles, binary] {
         EngramJobResult r;
-        // Scan against the unmodified model metadata (no earlier PLE override).
-        Json md = metadata;
-        if (md.is_object() && md.contains("__ple_base_lazy__")) {
-            const auto base = py::toInt(md["__ple_base_lazy__"]).value_or(0);
-            if (base > 0)
-                md["__read_lazy_tensor_bytes__"] = base;
-            else
-                md.erase("__read_lazy_tensor_bytes__");
-        }
-        r.scan = gguf::scanEngramFiles(path, md);
+        r.scan = gguf::scanEngramFiles(path, metadata, extraFiles);
         if (!r.scan.candidates.isEmpty()) {
             const auto [support, note] = probePleSupport(binary);
             r.runtimeSupport = support;
@@ -183,16 +180,28 @@ void MainWindow::populateEngramCombo(const gguf::EngramScan &scan, int runtimeSu
         log(QStringLiteral("[Engram] %1").arg(note));
 
     if (scan.candidates.isEmpty() && !savedFile) {
-        gguf::applyEngramSelection(*m_currentEntry, nullptr);
+        gguf::applyEngramChoice(*m_currentEntry, scan, saved.has_value(), true, {}, {}, 0);
         m_engramRow->setVisible(false);
         return;
     }
 
     m_cbEngram->blockSignals(true);
     m_cbEngram->clear();
-    m_cbEngram->addItem(gui::tr(QStringLiteral("None")), QString());
+    // First entry: no --ple, i.e. the model's own table when it has one.
+    gguf::ModelEntry base = *m_currentEntry;
+    gguf::applyPleShardSelection(base, std::nullopt);
+    const auto automatic = gguf::autoPleShard(base);
+    const qint64 ownTable = base.baseReadLazyBytes.value_or(0);
+    QString none = gui::tr(QStringLiteral("None"));
+    if (ownTable > 0) {
+        const QString quant = gguf::pleTensorTypeLabel(base.metadata);
+        none = QString::fromUtf8("— built-in / shard 2 (%1%2) —")
+                   .arg(quant.isEmpty() ? QString() : quant + QStringLiteral(", "), gguf::formatGiB(ownTable));
+    }
+    m_cbEngram->addItem(automatic ? none : none + QStringLiteral("  (auto)"), QString());
     m_cbEngram->setItemData(0, gui::tr(QStringLiteral("No external per-layer embedding file (no --ple).")),
                             Qt::ToolTipRole);
+    int automaticIndex = 0;
     auto *model = qobject_cast<QStandardItemModel *>(m_cbEngram->model());
     const QString warn = QString::fromUtf8("⚠ ");
     for (const auto &c : scan.candidates) {
@@ -201,8 +210,12 @@ void MainWindow::populateEngramCombo(const gguf::EngramScan &scan, int runtimeSu
             label = warn + label;
         else if (!c.selectable())
             label = QString::fromUtf8("⛔ ") + label + QStringLiteral("  [%1]").arg(gui::tr(statusText(c.status)));
+        const int idx = m_cbEngram->count();
+        if (automatic && gguf::sameEngramFile(*automatic, c.absolutePath)) {
+            label += QStringLiteral("  (auto)");
+            automaticIndex = idx;
+        }
         m_cbEngram->addItem(label, c.absolutePath);
-        const int idx = m_cbEngram->count() - 1;
         m_cbEngram->setItemData(
             idx,
             QStringLiteral("%1\n%2: %3\n%4: %5 (%6)\n%7\n\n%8")
@@ -216,7 +229,7 @@ void MainWindow::populateEngramCombo(const gguf::EngramScan &scan, int runtimeSu
             if (QStandardItem *item = model->item(idx))
                 item->setEnabled(false);
     }
-    int chosen = 0;
+    int chosen = saved ? 0 : automaticIndex;
     if (choice.kind == gguf::EngramChoice::Candidate && scan.candidates[choice.index].selectable()) {
         chosen = choice.index + 1;
     } else if (choice.kind == gguf::EngramChoice::Missing
@@ -252,33 +265,33 @@ void MainWindow::onEngramChanged(int index)
     if (!m_currentEntry || index < 0 || !m_engramScan)
         return;
     const QString itemPath = m_cbEngram->itemData(index).toString();
-    const std::optional<QString> before = m_currentEntry->ple;
+    const std::optional<QString> before = m_currentEntry->launchPle();
     if (itemPath == kMissingData) {
         // Keep the saved path so the launch is refused until the user decides.
         const auto saved = settings::getEngramSelection(m_currentEntry->name);
-        gguf::applyEngramSelection(*m_currentEntry, nullptr);
+        gguf::applyPleShardSelection(*m_currentEntry, std::nullopt);
         if (saved && !saved->none)
             m_currentEntry->ple = saved->absolutePath.isEmpty()
                                       ? QDir(gguf::engramModelFolder(m_currentEntry->path)).filePath(saved->relativePath)
                                       : saved->absolutePath;
     } else if (itemPath.isEmpty()) {
-        gguf::applyEngramSelection(*m_currentEntry, nullptr);
+        gguf::applyPleShardSelection(*m_currentEntry, std::nullopt);
         if (!m_cbEngram->signalsBlocked() && sender() == m_cbEngram)
             settings::setEngramSelection(m_currentEntry->name, settings::EngramSelection{true, {}, {}, 0});
     } else {
         for (const auto &c : m_engramScan->candidates) {
             if (c.absolutePath != itemPath)
                 continue;
-            gguf::applyEngramSelection(*m_currentEntry, &c);
+            gguf::selectEngramFile(*m_currentEntry, c);
             if (sender() == m_cbEngram)
                 settings::setEngramSelection(m_currentEntry->name,
                                              settings::EngramSelection{false, c.relativePath, c.absolutePath, c.fileSizeBytes});
             break;
         }
     }
-    if (before != m_currentEntry->ple && sender() == m_cbEngram) {
-        log(m_currentEntry->ple ? QStringLiteral("[Engram] %1: --ple %2")
-                                      .arg(m_currentEntry->name, QDir::toNativeSeparators(*m_currentEntry->ple))
+    if (before != m_currentEntry->launchPle() && sender() == m_cbEngram) {
+        const auto table = m_currentEntry->launchPle();
+        log(table ? QStringLiteral("[Engram] %1: --ple %2").arg(m_currentEntry->name, QDir::toNativeSeparators(*table))
                                 : QStringLiteral("[Engram] %1: no external per-layer embeddings").arg(m_currentEntry->name));
         if (!m_servers.isEmpty())
             log(QStringLiteral("[Engram] Running servers keep their file; the change applies at the next start."));
@@ -288,23 +301,15 @@ void MainWindow::onEngramChanged(int index)
 
 void MainWindow::applySavedEngram(gguf::ModelEntry &entry) const
 {
-    if (m_currentEntry && m_currentEntry->path == entry.path) {
-        // The main window already resolved it (including a missing file).
-        entry.ple = m_currentEntry->ple;
-        entry.sizeBytes = m_currentEntry->sizeBytes;
-        entry.metadata = m_currentEntry->metadata;
-        return;
-    }
     const auto saved = settings::getEngramSelection(entry.name);
-    if (!saved || saved->none)
-        return;
-    const gguf::EngramScan scan = gguf::scanEngramFiles(entry.path, entry.metadata);
-    const auto choice =
-        gguf::resolveEngramChoice(scan, false, saved->relativePath, saved->absolutePath, saved->sizeBytes);
-    if (choice.kind == gguf::EngramChoice::Candidate && scan.candidates[choice.index].selectable())
-        gguf::applyEngramSelection(entry, &scan.candidates[choice.index]);
-    else
-        entry.ple = saved->absolutePath; // missing: the command builder refuses it explicitly
+    gguf::applyPleShardSelection(entry, std::nullopt);
+    gguf::EngramScan scan;
+    if (saved && !saved->none)
+        scan = m_engramScan && m_engramScan->modelPath == entry.path
+                   ? *m_engramScan
+                   : gguf::scanEngramFiles(entry.path, entry.metadata, gguf::engramExtraFiles(entry));
+    gguf::applyEngramChoice(entry, scan, saved.has_value(), saved && saved->none, saved ? saved->relativePath : QString(),
+                            saved ? saved->absolutePath : QString(), saved ? saved->sizeBytes : 0);
 }
 
 } // namespace autotuner::gui

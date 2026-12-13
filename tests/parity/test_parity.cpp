@@ -11,6 +11,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QTest>
 
 #include <algorithm>
@@ -20,6 +21,11 @@ using namespace autotuner;
 namespace {
 
 const QString kFixtures = QStringLiteral(AUTOTUNER_TEST_FIXTURES);
+#ifdef Q_OS_WIN
+constexpr bool kPositional = true;
+#else
+constexpr bool kPositional = false;
+#endif
 const QString kRepo = QStringLiteral(AUTOTUNER_RESOURCE_ROOT_DIR);
 
 Json loadGolden(const char *name)
@@ -87,6 +93,7 @@ private slots:
             a["split"] = split ? Json::array({py::s(split->base), split->part, split->total}) : Json(nullptr);
             a["is_ple_shard"] = isPleShardFilename(n);
             a["ple_base_stem"] = py::s(pleShardBaseStem(n));
+            a["is_lora"] = isLoraFilename(n);
             for (auto f = g.begin(); f != g.end(); ++f)
                 QVERIFY2(a[f.key()] == f.value(),
                          (it.key() + " / " + f.key() + diff(f.value(), a[f.key()]).toStdString()).c_str());
@@ -98,10 +105,49 @@ private slots:
     // 5.7.6 / 5.7.7: PLE / n-gram shard pairing, Nanbeige loops, "mmproj- " names.
     void scanExtra() { checkScan("scan_extra.json", kFixtures + QStringLiteral("/gguf-extra")); }
 
-private:
-    void checkScan(const char *goldenName, const QString &root)
+    // 5.7.8 / 5.7.9: shared engram tables, orphan shards, LoRA adapters.
+    void sidecars()
     {
-        const Json golden = loadGolden(goldenName);
+        const Json golden = loadGolden("sidecar.json");
+        const QString root = kFixtures + QStringLiteral("/gguf-sidecar");
+        checkScan(golden["scan"], root);
+        if (QTest::currentTestFailed())
+            return;
+        for (auto it = golden["metadata"].begin(); it != golden["metadata"].end(); ++it) {
+            const Json actual = gguf::readGgufMetadataUncached(root + QLatin1Char('/') + py::q(it.key()));
+            QVERIFY2(actual == it.value(), (it.key() + diff(it.value(), actual).toStdString()).c_str());
+        }
+        for (auto it = golden["lora"].begin(); it != golden["lora"].end(); ++it) {
+            Json actual = gguf::loraMetadataSummary(root + QLatin1Char('/') + py::q(it.key()));
+            actual["path"] = it.key();
+            QVERIFY2(actual == it.value(), (it.key() + diff(it.value(), actual).toStdString()).c_str());
+        }
+        auto entries = gguf::scanModels(root);
+        auto text = [](const QString &s) { return s.isEmpty() ? Json(nullptr) : Json(py::s(s)); };
+        for (const Json &g : golden["select"]) {
+            const QString path = root + QLatin1Char('/') + py::q(g["model"].get<std::string>());
+            auto e = std::find_if(entries.begin(), entries.end(),
+                                  [&](const auto &x) { return QFileInfo(x.path) == QFileInfo(path); });
+            QVERIFY2(e != entries.end(), g.dump().c_str());
+            std::optional<QString> shard;
+            if (!g["shard"].is_null())
+                shard = root + QLatin1Char('/') + py::q(g["shard"].get<std::string>());
+            gguf::applyPleShardSelection(*e, shard);
+            const auto info = gguf::engramInfo(*e);
+            const Json actual{{"model", g["model"]},
+                              {"shard", g["shard"]},
+                              {"size_bytes", e->sizeBytes},
+                              {"read_lazy", e->readLazySizeBytes()},
+                              {"engram", {text(info.quant), text(info.source), text(info.fileName)}}};
+            QVERIFY2(actual == g, diff(g, actual).constData());
+        }
+    }
+
+private:
+    void checkScan(const char *goldenName, const QString &root) { checkScan(loadGolden(goldenName), root); }
+
+    void checkScan(const Json &golden, const QString &root)
+    {
         const auto entries = gguf::scanModels(root);
         QCOMPARE(qsizetype(entries.size()), qsizetype(golden.size()));
         for (qsizetype i = 0; i < entries.size(); ++i) {
@@ -112,6 +158,10 @@ private:
                 compat[py::s(QDir(root).relativeFilePath(c))] =
                     gguf::naming::isMmprojCompatible(entries[i].path, c, &entries[i].metadata);
             actual["mmproj_compatible"] = compat;
+            // Written by both sides only when there is something to list.
+            for (const char *key : {"ple_candidates", "folder_ple_shards", "lora_candidates", "folder_loras"})
+                QVERIFY2(actual.contains(key) == golden[size_t(i)].contains(key) || !kPositional,
+                         (actual["path"].dump() + " / " + key).c_str());
 #ifdef Q_OS_WIN
             // The golden file was produced on Windows, where Python's Path
             // ordering is case-insensitive: compare positionally there.

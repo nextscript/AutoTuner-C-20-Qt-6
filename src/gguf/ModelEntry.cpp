@@ -4,7 +4,10 @@
 #include "gguf/ModelScanner.h"
 
 #include <QDir>
+#include <QFileInfo>
 #include <QRegularExpression>
+
+#include <cmath>
 
 namespace autotuner::gguf {
 
@@ -18,6 +21,17 @@ QString relativePath(const QString &path, const QString &root)
     return QDir(root).relativeFilePath(path);
 }
 } // namespace
+
+Json LoraAdapterSpec::toJson() const
+{
+    auto round4 = [](double v) { return std::round(v * 10000.0) / 10000.0; };
+    return Json{{"path", py::s(QDir::toNativeSeparators(path))},
+                {"filename", py::s(QFileInfo(path).fileName())},
+                {"scale", round4(scale)},
+                {"enabled", enabled},
+                {"effective_scale", round4(effectiveScale())},
+                {"active", isActive()}};
+}
 
 double ModelEntry::sizeGb() const
 {
@@ -192,10 +206,15 @@ Json ModelEntry::toJson(const QString &relativeTo) const
     out["folder_drafts"] = relList(folderDrafts);
     if (ple)
         out["ple"] = rel(*ple);
-    if (pleShard) {
+    if (pleShard)
         out["ple_shard"] = rel(*pleShard);
-        out["ple_candidates"] = relList(pleCandidates);
-    }
+    const std::pair<const char *, const QStringList *> sidecars[] = {{"ple_candidates", &pleCandidates},
+                                                                      {"folder_ple_shards", &folderPleShards},
+                                                                      {"lora_candidates", &loraCandidates},
+                                                                      {"folder_loras", &folderLoras}};
+    for (const auto &[key, list] : sidecars)
+        if (!list->isEmpty())
+            out[key] = relList(*list);
     out["part_paths"] = relList(partPaths);
     out["architecture"] = py::s(architecture());
     out["n_layers"] = nLayers();

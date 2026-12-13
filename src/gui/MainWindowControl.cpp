@@ -5,6 +5,7 @@
 #include "gui/MainWindow.h"
 
 #include "control/ControlCatalogue.h"
+#include "gguf/ModelScanner.h"
 #include "gui/TerminalProcess.h"
 #include "llama/LlamaRuntime.h"
 #include "tuning/CommandAdapt.h"
@@ -126,6 +127,14 @@ bool MainWindow::configureControlApi()
         o.getSettingsCallback = settingsCallback(QStringLiteral("get_settings"));
         o.updateSettingsCallback = settingsCallback(QStringLiteral("update_settings"));
         o.resetSettingsCallback = settingsCallback(QStringLiteral("reset_settings"));
+        o.loraUpdatedCallback = [self](const Json &adapters) {
+            QMetaObject::invokeMethod(
+                qApp, [self, adapters] {
+                    if (self && self->m_controlApiRecord)
+                        self->setLiveLoras(self->m_controlApiRecord, adapters);
+                },
+                Qt::QueuedConnection);
+        };
         o.logCallback = [self](const QString &msg) {
             QMetaObject::invokeMethod(
                 qApp, [self, msg] {
@@ -496,6 +505,11 @@ Json MainWindow::controlStatusDetail(const ServerRecord &record) const
         return v ? Json(v->toStdString()) : Json(nullptr);
     };
     const gguf::ModelEntry &entry = record.entry;
+    const Json loras = record.liveLoras ? *record.liveLoras : record.configuredLoras;
+    const gguf::EngramInfo engram = gguf::engramInfo(entry);
+    Json plePath = cmdValue({QStringLiteral("--ple"), QStringLiteral("--shard")});
+    if (plePath.is_null() && entry.launchPle())
+        plePath = QDir::toNativeSeparators(*entry.launchPle()).toStdString();
     Json model{{"id", jsonOrNull(record.controlModelId)},
                {"name", jsonOrNull(record.model)},
                {"path", nullptr},
@@ -506,6 +520,11 @@ Json MainWindow::controlStatusDetail(const ServerRecord &record) const
                {"architecture", nullptr},
                {"draft_model_path", cmdValue({QStringLiteral("-md"), QStringLiteral("--model-draft")})},
                {"mmproj_path", cmdValue({QStringLiteral("--mmproj")})},
+               {"ple_shard_path", plePath},
+               {"engram_quant", jsonOrNull(engram.quant)},
+               {"engram_source", jsonOrNull(engram.source)},
+               {"engram_file", jsonOrNull(engram.fileName)},
+               {"lora_adapters", loras},
                {"profile", jsonOrNull(record.profileName)},
                {"profile_file", jsonOrNull(record.profileFile)}};
     if (!entry.path.isEmpty()) {
@@ -532,6 +551,12 @@ Json MainWindow::controlStatusDetail(const ServerRecord &record) const
                 {"flash_attention", cmdValue({QStringLiteral("-fa"), QStringLiteral("--flash-attn")})},
                 {"spec_type", cmdValue({QStringLiteral("--spec-type")})},
                 {"draft_n_max", nullptr},
+                {"draft_n_min", nullptr},
+                {"draft_ngl", nullptr},
+                {"draft_p_min", nullptr},
+                {"ple_shard", plePath},
+                {"lora_adapters", loras},
+                {"lora_init_without_apply", command.contains(QStringLiteral("--lora-init-without-apply"))},
                 {"main_gpu", cfg.mainGpu ? Json(*cfg.mainGpu) : Json(nullptr)},
                 {"tensor_split", cfg.tensorSplit ? Json(cfg.tensorSplit->toStdString()) : Json(nullptr)},
                 {"parallel", nullptr},
@@ -542,8 +567,18 @@ Json MainWindow::controlStatusDetail(const ServerRecord &record) const
                 {"load_mode", cfg.loadMode.toStdString()},
                 {"n_cpu_moe", cfg.nCpuMoe ? Json(*cfg.nCpuMoe) : Json(nullptr)},
                 {"port", record.port}};
-    if (const auto v = control::commandValue(command, {QStringLiteral("--spec-draft-n-max")}))
+    if (const auto v = control::commandValue(command, {QStringLiteral("--spec-draft-n-max"), QStringLiteral("--draft-max")}))
         launch["draft_n_max"] = intOrRaw(*v);
+    if (const auto v = control::commandValue(command, {QStringLiteral("--spec-draft-n-min"), QStringLiteral("--draft-min")}))
+        launch["draft_n_min"] = intOrRaw(*v);
+    if (const auto v = control::commandValue(command, {QStringLiteral("--spec-draft-ngl"), QStringLiteral("-ngld"),
+                                                       QStringLiteral("--gpu-layers-draft")}))
+        launch["draft_ngl"] = intOrRaw(*v);
+    if (const auto v = control::commandValue(command, {QStringLiteral("--spec-draft-p-min"), QStringLiteral("--draft-p-min")})) {
+        bool ok = false;
+        const double p = v->toDouble(&ok);
+        launch["draft_p_min"] = ok ? Json(p) : Json(v->toStdString());
+    }
     if (const auto v = control::commandValue(command, {QStringLiteral("-np"), QStringLiteral("--parallel")}))
         launch["parallel"] = intOrRaw(*v);
     if (launch["flash_attention"].is_null())

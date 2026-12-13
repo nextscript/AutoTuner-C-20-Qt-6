@@ -508,9 +508,10 @@ QString pleShardBlockReason(const ModelEntry &model, const QString &binary, cons
     const Json *sc = py::get(md, "split.count");
     const long long splitCount = (sc == nullptr || !py::truthy(*sc)) ? 0 : py::toInt(*sc).value_or(0);
     if (splitCount > model.partCount() && gguf::declaresReadLazyTable(md) && model.readLazySizeBytes() == 0)
-        return QStringLiteral("%1 is shard 1 of %2 and is missing its per-layer n-gram embedding shard (e.g. "
-                              "'*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or '*-00002-of-%3.gguf'). Place the n-gram "
-                              "GGUF in the same folder (or an 'ngram/' subfolder) and rescan.")
+        return QStringLiteral("%1 is shard 1 of %2 and is missing its per-layer n-gram/engram embedding shard (e.g. "
+                              "'*-engram-Q8_0.gguf' / '*-ngram-BF16.gguf' / '*-ngram-Q8_0.gguf' or "
+                              "'*-00002-of-%3.gguf'). Place the shared engram/n-gram GGUF in the same folder (or an "
+                              "'engram/' / 'ngram/' subfolder) and rescan.")
             .arg(model.name)
             .arg(splitCount)
             .arg(splitCount, 5, 10, QLatin1Char('0'));

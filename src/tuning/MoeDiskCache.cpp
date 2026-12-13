@@ -90,7 +90,7 @@ double moeRuntimeRamNeedGb(const TunedConfig &c)
 
 double moeVramNeedGb(const TunedConfig &c)
 {
-    return c.estimatedModelVramGb + c.kvVramGb + c.visionVramGb + c.draftVramGb + c.runtimeVramOverheadGb
+    return c.estimatedModelVramGb + c.kvVramGb + c.visionVramGb + c.draftVramGb + c.loraVramGb + c.runtimeVramOverheadGb
            + c.computeVramGb + c.batchVramOverheadGb + c.recurrentStateVramGb;
 }
 

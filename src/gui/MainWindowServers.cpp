@@ -5,6 +5,8 @@
 
 #include "gui/MainWindow.h"
 
+#include "control/ControlCatalogue.h"
+#include "gguf/LoraAdapters.h"
 #include "gui/ExpertPanel.h"
 #include "gui/GuiCommon.h"
 #include "gui/LanguageUi.h"
@@ -49,8 +51,8 @@ constexpr double kSafetyGb = 1.0;
 
 double gpuFootprintGb(const tuning::TunedConfig &cfg)
 {
-    return cfg.estimatedModelVramGb + cfg.kvVramGb + cfg.visionVramGb + cfg.draftVramGb + cfg.runtimeVramOverheadGb
-           + cfg.computeVramGb + cfg.batchVramOverheadGb + cfg.recurrentStateVramGb;
+    return cfg.estimatedModelVramGb + cfg.kvVramGb + cfg.visionVramGb + cfg.draftVramGb + cfg.loraVramGb
+           + cfg.runtimeVramOverheadGb + cfg.computeVramGb + cfg.batchVramOverheadGb + cfg.recurrentStateVramGb;
 }
 
 QString f1(double v)
@@ -299,6 +301,8 @@ std::shared_ptr<ServerRecord> MainWindow::launchServerImpl(bool interactive)
     bool usePromptCache = m_chkPromptCache->isChecked() && m_chkPromptCache->isEnabled();
 
     gguf::ModelEntry entry = *m_currentEntry;
+    applySavedEngram(entry); // the background scan may not have finished yet
+    applySavedLoras(entry);
     if (!useVision)
         entry.mmproj.reset();
     // 5.7.7: fail fast when a model file (split shard or paired PLE shard) was
@@ -321,6 +325,13 @@ std::shared_ptr<ServerRecord> MainWindow::launchServerImpl(bool interactive)
                           QStringLiteral("External PLE/n-gram shard no longer exists on disk: %1. Refresh the model "
                                          "list in AutoTuner.")
                               .arg(QDir::toNativeSeparators(*entry.pleShard)));
+            return nullptr;
+        }
+        if (const QStringList loras = gguf::missingLoraFiles(entry); !loras.isEmpty()) {
+            launchWarning(QStringLiteral("LoRA adapter file not found on disk"),
+                          QStringLiteral("Selected LoRA adapter no longer exists on disk: %1. Update the LoRA "
+                                         "configuration in Launch options.")
+                              .arg(loras.mid(0, 3).join(QStringLiteral(", "))));
             return nullptr;
         }
         if (entry.mmproj && !QFileInfo(*entry.mmproj).isFile()) {
@@ -656,6 +667,11 @@ std::shared_ptr<ServerRecord> MainWindow::launchServerImpl(bool interactive)
     record->performanceTarget = currentPerformanceTargetName();
     record->mode = currentMode();
     record->thinking = useThinking;
+    if (cmd.contains(QStringLiteral("--lora"))) {
+        record->configuredLoras = gguf::configuredLoras(entry);
+        record->startupLoraScales =
+            tuning::resolveLoraLaunchPlan(entry.loraAdapters, entry.loraInitWithoutApply).startupScales;
+    }
     m_servers << record;
     m_lastPinnedGpu.reset();
     enableLaunchWhenIdle();
@@ -823,6 +839,8 @@ void MainWindow::refreshServerCombo()
                                  cleanModelName(r->model.isEmpty() ? QStringLiteral("?") : r->model));
         if (!r->slotsSummary.isEmpty())
             label += QStringLiteral("  slots ") + r->slotsSummary;
+        if (r->liveLoras && !r->liveLoras->empty())
+            label += QStringLiteral("  LoRA %1/%2").arg(gguf::activeLoraCount(*r->liveLoras)).arg(r->liveLoras->size());
         if (r->gpu && !r->gpu->isEmpty())
             label += QStringLiteral("  [%1]").arg(*r->gpu);
         m_serverCombo->addItem(label, r->id);
@@ -838,6 +856,7 @@ void MainWindow::refreshServerCombo()
     }
     m_serverCombo->blockSignals(false);
     updateBenchmarkButton();
+    updateLiveLoraButton();
 }
 
 void MainWindow::toggleLogPanel()
@@ -927,6 +946,10 @@ void MainWindow::pollServer()
         job.kind = QStringLiteral("health");
         job.url = url;
         job.verifyModels = r == m_ocrServerRecord;
+        job.hasLoras = r->hasLoras();
+        job.startupLoraScales = r->startupLoraScales;
+        if (job.hasLoras)
+            job.apiKey = control::extractServerApiKey(r->command).value_or(QString());
         m_probe->submit(job);
     }
     for (const auto &r : m_servers)
@@ -975,6 +998,15 @@ void MainWindow::onProbeResult(const ProbeResult &result)
     if (!result.ready)
         return;
     record->ready = true;
+    if (result.liveLoras) {
+        record->liveLoras = result.liveLoras;
+        log(QStringLiteral("[AutoTuner] LoRA adapters ready: %1/%2 active (%3/lora-adapters)")
+                .arg(gguf::activeLoraCount(*result.liveLoras))
+                .arg(result.liveLoras->size())
+                .arg(record->baseUrl));
+    } else if (!result.loraError.isEmpty()) {
+        log(QStringLiteral("[AutoTuner] Warning: could not sync /lora-adapters on startup: %1").arg(result.loraError));
+    }
     const qint64 pid = record->proc ? record->proc->pid() : 0;
     log(QStringLiteral("[AutoTuner] Server ready (/health → 200) — port %1.").arg(record->port));
     if (record->slotsApiEnabled)

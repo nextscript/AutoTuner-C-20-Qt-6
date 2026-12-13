@@ -28,6 +28,7 @@ REPO = python_repo()
 FIXTURES = NATIVE / "tests" / "fixtures"
 MODELS = FIXTURES / "gguf"
 EXTRA = FIXTURES / "gguf-extra"
+SIDECAR = FIXTURES / "gguf-sidecar"
 GOLDEN = FIXTURES / "golden"
 
 os.environ["AUTOTUNER_METADATA_CACHE"] = "off"
@@ -66,15 +67,16 @@ def _value(vtype: int, value) -> bytes:
 
 def write_gguf(path: Path, kv, tensors=(), data_sizes=None, version=3, alignment=32,
                truncate_at=None):
-    """kv: list of (key, type, value); tensors: list of (name, ggml_type, size)."""
+    """kv: list of (key, type, value); tensors: list of (name, ggml_type, size[, dims])."""
     path.parent.mkdir(parents=True, exist_ok=True)
     body = b"GGUF" + struct.pack("<I", version)
     body += struct.pack("<Q", len(tensors)) + struct.pack("<Q", len(kv))
     for key, vtype, value in kv:
         body += _s(key) + struct.pack("<I", vtype) + _value(vtype, value)
     offset = 0
-    for name, ggml_type, size in tensors:
-        body += _s(name) + struct.pack("<I", 1) + struct.pack("<Q", max(1, size))
+    for name, ggml_type, size, *rest in tensors:
+        dims = rest[0] if rest else [max(1, size)]
+        body += _s(name) + struct.pack("<I", len(dims)) + b"".join(struct.pack("<Q", d) for d in dims)
         body += struct.pack("<I", ggml_type) + struct.pack("<Q", offset)
         offset += size
     pad = (-len(body)) % alignment
@@ -248,12 +250,75 @@ def build_extra_fixtures():
                [("general.architecture", STR, "clip"), ("clip.projector_type", STR, "llama4")])
 
 
+def build_sidecar_fixtures():
+    """5.7.8 shared engram tables and 5.7.9 LoRA adapters (gguf-sidecar)."""
+    if SIDECAR.exists():
+        shutil.rmtree(SIDECAR)
+    x = SIDECAR
+    rows = 64
+
+    def table(width, n=rows, ggml_type=8):
+        return [("per_layer_token_embd.weight", ggml_type, width * 4, [width, n])]
+
+    def qwen4(extra=(), width=32):
+        return arch_kv("qwen4exp", 4, 262144, [
+            ("general.name", STR, "Qwen4-35B-A3B"), ("qwen4exp.embedding_length", U32, 128),
+            ("qwen4exp.embedding_length_per_layer_input", U32, width),
+            ("qwen4exp.vocab_size", U32, rows),
+            ("qwen4exp.ple.head_vocab_sizes", ARR, (I32, [40, 20])),
+            ("qwen4exp.ple.head_offsets", ARR, (I32, [0, 40])), *extra])
+
+    split = [("split.count", U16, 2), ("split.no", U16, 0), ("split.tensors.count", I32, 12)]
+    # Family folder with one shared table for two quant folders.
+    fam = x / "family"
+    write_gguf(fam / "Qwen4-35B-A3B-engram-Q8_0.gguf", [], table(32))
+    write_gguf(fam / "Q3" / "Qwen4-35B-A3B-IQ3_S-00001-of-00002.gguf", qwen4(split), blk_tensors(4))
+    write_gguf(fam / "Q4" / "Qwen4-35B-A3B-Q4_K_M.gguf", qwen4(), blk_tensors(4, table(32, ggml_type=20)))
+    # engram/ folder with several precisions and a table of another width.
+    sub = x / "sub"
+    write_gguf(sub / "Qwen4-35B-A3B-IQ2_M-00001-of-00002.gguf", qwen4(split), blk_tensors(4))
+    write_gguf(sub / "engram" / "Qwen4-35B-A3B-engram-BF16.gguf", [], table(32, ggml_type=30))
+    write_gguf(sub / "engram" / "Qwen4-35B-A3B-engram-IQ4_NL.gguf", [], table(32, ggml_type=20))
+    write_gguf(sub / "engram" / "Qwen4-35B-A3B-engram-Q6_K.gguf", [], table(16, ggml_type=14))
+    # Orphan shard 2 that holds only the table.
+    write_gguf(x / "orphan" / "Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf", qwen4(split), blk_tensors(4))
+    write_gguf(x / "orphan" / "Qwen4-35B-A3B-UD-Q8_K_XL-00002-of-00002.gguf",
+               [("split.count", U16, 2), ("split.no", U16, 1)], table(32))
+    # Single file named like a shard although the table is embedded.
+    write_gguf(x / "misnamed" / "Qwen4-35B-A3B-Cyber-IQ4_XS-00001-of-00002.gguf", qwen4(),
+               blk_tensors(4, table(32, ggml_type=20)))
+    write_gguf(x / "misnamed" / "Qwen4-35B-A3B-Cyber-IQ4_XS-00002-of-00002.gguf",
+               [("split.count", U16, 2), ("split.no", U16, 1)], table(32))
+
+    # LoRA adapters: rank from a 2-D and a 3-D lora_a tensor, loras/ folder,
+    # other architecture, other width, control vector.
+    def lora(arch, rank, alpha, width=128, name=None, three=False):
+        kv = [("general.type", STR, "adapter"), ("general.architecture", STR, arch),
+              ("adapter.type", STR, "lora"), ("adapter.lora.alpha", F32, alpha)]
+        if name:
+            kv.append(("general.base_model.0.name", STR, name))
+        a = [width, rank, 1] if three else [width, rank]
+        b = [rank, width, 1] if three else [rank, width]
+        return kv, [("blk.0.attn_q.weight.lora_a", 1, 64, a), ("blk.0.attn_q.weight.lora_b", 1, 64, b)]
+
+    lo = x / "lora"
+    llama = arch_kv("llama", 4, 8192, [("general.name", STR, "Llama 3 8B Instruct"), ("llama.embedding_length", U32, 128)])
+    write_gguf(lo / "Llama-3-8B-Instruct-Q4_K_M.gguf", llama, blk_tensors(4))
+    write_gguf(lo / "Llama-3-8B-Instruct-story-lora-F16.gguf", *lora("llama", 16, 32.0, name="Llama 3 8B Instruct"))
+    write_gguf(lo / "loras" / "cyber.gguf", *lora("llama", 8, 8.0, three=True))
+    write_gguf(lo / "loras" / "wide.gguf", *lora("llama", 8, 8.0, width=256))
+    write_gguf(lo / "loras" / "qwen-style.gguf", *lora("qwen3", 4, 4.0))
+    write_gguf(lo / "loras" / "mood.gguf", [("general.architecture", STR, "controlvector"),
+                                            ("controlvector.model_hint", STR, "llama")],
+               [("direction.1", 0, 64, [16])])
+
+
 # ---------------------------------------------------------------------------
 # Golden outputs
 
 def rel(p) -> str:
     p = Path(p)
-    root = EXTRA if p.is_relative_to(EXTRA) else MODELS
+    root = next(r for r in (EXTRA, SIDECAR, MODELS) if p.is_relative_to(r))
     return p.relative_to(root).as_posix()
 
 
@@ -295,8 +360,9 @@ def golden_scan(root=MODELS):
     out = []
     for e in entries:
         j = entry_json(e)
-        if e.ple_shard:
-            j["ple_candidates"] = [rel(p) for p in e.ple_candidates]
+        for key in ("ple_candidates", "folder_ple_shards", "lora_candidates", "folder_loras"):
+            if getattr(e, key):
+                j[key] = [rel(p) for p in getattr(e, key)]
         out.append(j)
     return out
 
@@ -309,6 +375,26 @@ def golden_metadata():
     return out
 
 
+def golden_sidecar():
+    """Scan of gguf-sidecar plus the selections a user can make there."""
+    entries = scanner.scan_models(SIDECAR)
+    out = {"scan": golden_scan(SIDECAR), "select": [], "lora": {}, "metadata": {}}
+    for e in entries:
+        for shard in [None, *e.folder_ple_shards]:
+            scanner.apply_ple_shard_selection(e, shard)
+            out["select"].append({
+                "model": rel(e.path), "shard": rel(shard) if shard else None, "size_bytes": e.size_bytes,
+                "read_lazy": e.read_lazy_size_bytes, "engram": list(scanner.engram_quant_info(e))})
+    for path in sorted(SIDECAR.rglob("*.gguf")):
+        md = scanner._read_gguf_metadata_uncached(path)
+        out["metadata"][rel(path)] = md
+        if "__lora_tensors__" in md:
+            s = scanner.lora_metadata_summary(path, md)
+            s["path"] = rel(path)
+            out["lora"][rel(path)] = s
+    return out
+
+
 def golden_naming():
     names = sorted({p.name for p in MODELS.rglob("*") if p.is_file()} | {
         "Model-UD-i1-IQ2_XXS.gguf", "Thing-Q6_K_XL-4.5bpw.gguf", "x-NVFP4.gguf", "y.F8_E4M3.gguf",
@@ -316,7 +402,9 @@ def golden_naming():
         "Qwen3.5-122B-A10B-UD-Q3_K_XL-00002-of-00003.gguf", "qwen3.5-30b-a3b-assistant-q4_k_m.gguf",
         "30b_a3b-thing.gguf", "model-0.8b-v2.gguf", "mmproj-F32.gguf", "MMPROJ.BF16.gguf", "mmproj_f16.gguf",
         "mmproj.gguf", "mmproj- Llama-4-Scout-17B-16E-Instruct-BF16.gguf", "Model mmproj F16.gguf",
-        "Qwen4-35B-A3B-ngram-Q8_0.gguf", "x-ple.gguf", "PLE-bf16.gguf"})
+        "Qwen4-35B-A3B-ngram-Q8_0.gguf", "x-ple.gguf", "PLE-bf16.gguf",
+        "Qwen4-35B-A3B-engram-Q8_0.gguf", "engram.gguf", "Qwen4-engrams-BF16.gguf", "programs-Q4_K_M.gguf",
+        "Llama-3-8B-story-lora-F16.gguf", "lora.gguf", "Flora-7B-Q4_K_M.gguf", "x_LoRA_adapter.gguf"})
     out = {}
     for n in names:
         split = scanner._split_gguf_key(n)
@@ -336,6 +424,7 @@ def golden_naming():
             "split": list(split) if split else None,
             "is_ple_shard": scanner._is_ple_shard_filename(n),
             "ple_base_stem": scanner._ple_shard_base_stem(n),
+            "is_lora": scanner._is_lora_filename(n),
         }
     return out
 
@@ -397,6 +486,7 @@ def golden_themes():
 def main():
     build_fixtures()
     build_extra_fixtures()
+    build_sidecar_fixtures()
     (FIXTURES / "empty-user-languages").mkdir(parents=True, exist_ok=True)
     (FIXTURES / "empty-user-themes").mkdir(parents=True, exist_ok=True)
     for d in ("empty-user-languages", "empty-user-themes"):
@@ -405,6 +495,7 @@ def main():
     outputs = {
         "scan.json": golden_scan(),
         "scan_extra.json": golden_scan(EXTRA),
+        "sidecar.json": golden_sidecar(),
         "metadata.json": golden_metadata(),
         "naming.json": golden_naming(),
         "profiles.json": golden_profiles(),

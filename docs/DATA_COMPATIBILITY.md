@@ -28,9 +28,9 @@ Principle: the native version uses the **same** user data folder as the Python v
 
 ### `cache/model-metadata-v3.json`
 ```json
-{"schema": 7, "entries": {"<sha256>": {"metadata": {...}, "cached_at": 1763770000}}}
+{"schema": 9, "entries": {"<sha256>": {"metadata": {...}, "cached_at": 1763770000}}}
 ```
-* Key: `sha256(normcase(resolve(path)) + "\0" + st_size + "\0" + st_mtime_ns + "\0parser-7")`. On Windows, `st_mtime_ns` is computed from FILETIME the same way CPython does: `(ft − 116444736000000000) × 100`.
+* Key: `sha256(normcase(resolve(path)) + "\0" + st_size + "\0" + st_mtime_ns + "\0parser-9")`. On Windows, `st_mtime_ns` is computed from FILETIME the same way CPython does: `(ft − 116444736000000000) × 100`.
 * Limits: 2048 entries, 64 MiB. When writing, the newest entries are kept; if a limit is exceeded, the set is halved repeatedly.
 * The order of the metadata keys is preserved (`ordered_json`). This is required because some rules take the first matching key.
 * **Verified:** a cache written by Python is read by the native version with a 100 % hit rate (the file hash stays unchanged after the native scan). Synthetic keys start with `__` (`__mtp_scan__`, `__tensor_scan_complete__`, `__max_block_index__`, `__min_block_index__`, `__root_tensors__`, `__ggml_types__`, `__dspark_scan__`, `__read_lazy_tensor_bytes__`, `__moe_expert_bytes_by_layer__`, `__input_embedding_bytes__`, `__tied_output_embedding__`).
@@ -47,6 +47,7 @@ Exactly the keys `schema_version, id, name, description, colors, font`. Duplicat
 ### `autotuner_settings.json`
 * Path values are stored per operating system (`models_path.windows`, `…linux`, `…macos`) and additionally mirrored under the old key so that older AutoTuner versions keep working.
 * Path identities (favourites, expert overrides, profile banks) are `normcase(resolve(path))`; portable identities are `filename-casefold|size`.
+* Since 5.8.2: `ple_selection` (model name → table file name, `<builtin>` or `<none>`) and `lora_selection` (model name → `{"adapters": [{"path", "scale", "enabled"}], "init_without_apply"}`), shared with Python 5.7.8 / 5.7.9. The native bucket `engram_selection` also keeps folder and size; it is used first and mirrored to `ple_selection`.
 * Writing: the whole file atomically with `indent=2`, UTF-8 and the same key order as Python, so both versions can use the same file alternately. Reading: process cache with a signature (size, mtime_ns), so manual edits become visible immediately.
 
 ## Write rules (native)

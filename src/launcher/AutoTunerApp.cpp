@@ -7,6 +7,7 @@
 #include "diagnostics/Diagnostics.h"
 #include "gguf/MetadataCache.h"
 #include "gguf/EngramScanner.h"
+#include "gguf/LoraAdapters.h"
 #include "gguf/ModelScanner.h"
 #include "hardware/HardwareLogic.h"
 #include "hardware/HostProbes.h"
@@ -760,6 +761,15 @@ void printConfig(const ModelEntry &model, const ModelProfile &profile, const Tun
         print(QStringLiteral("  Main GPU        : %1").arg(*cfg.mainGpu));
     if (model.pleShard && !model.ple)
         print(QStringLiteral("  PLE shard (--ple): %1").arg(fileNameOf(*model.pleShard)));
+    if (!model.loraAdapters.isEmpty()) {
+        QStringList names;
+        for (const auto &a : model.loraAdapters)
+            names << QStringLiteral("%1@%2").arg(fileNameOf(a.path), QString::number(a.effectiveScale(), 'g', 6));
+        print(QStringLiteral("  LoRA (--lora)   : %1%2")
+                  .arg(names.join(QStringLiteral(", ")),
+                       model.loraInitWithoutApply ? QStringLiteral(" [preloaded 0.0, --lora-init-without-apply]")
+                                                  : QString()));
+    }
     {
         QList<std::pair<QString, QString>> env;
         for (const auto &kv : cfg.envOverrides)
@@ -798,6 +808,8 @@ void printConfig(const ModelEntry &model, const ModelProfile &profile, const Tun
         print(QStringLiteral("    Vision RAM       : ~ %1 GB").arg(gb(cfg.visionRamGb)));
     if (cfg.draftVramGb != 0.0)
         print(QStringLiteral("    Draft GPU        : ~ %1 GB").arg(gb(cfg.draftVramGb)));
+    if (cfg.loraVramGb != 0.0)
+        print(QStringLiteral("    LoRA GPU         : ~ %1 GB").arg(gb(cfg.loraVramGb)));
     if (cfg.runtimeVramOverheadGb != 0.0)
         print(QStringLiteral("    Runtime GPU      : ~ %1 GB").arg(gb(cfg.runtimeVramOverheadGb)));
     if (runtimeRamOverheadGb != 0.0)
@@ -816,7 +828,7 @@ void printConfig(const ModelEntry &model, const ModelProfile &profile, const Tun
         print(QStringLiteral("    Prompt RAM       : ~ %1 GB").arg(gb(cfg.promptCacheRamGb)));
     if (cfg.unifiedMemory) {
         const double total = cfg.estimatedModelVramGb + cfg.estimatedModelRamGb + mappedModelResidentGb
-                             + cfg.visionVramGb + cfg.visionRamGb + cfg.draftVramGb + cfg.estimatedKvGb
+                             + cfg.visionVramGb + cfg.visionRamGb + cfg.draftVramGb + cfg.loraVramGb + cfg.estimatedKvGb
                              + cfg.recurrentStateVramGb + cfg.recurrentStateRamGb + cfg.runtimeVramOverheadGb
                              + cfg.computeVramGb + runtimeRamOverheadGb + cfg.computeRamGb + cfg.batchVramOverheadGb
                              + cfg.promptCacheRamGb;
@@ -1436,21 +1448,32 @@ int runMain(const QStringList &rawArgv)
         const bool disableNgramFlag = args.noNgram || selectionFlags.contains(QStringLiteral("no-ngram"))
                                       || selectionFlags.contains(QStringLiteral("nongram"));
         ModelEntry model = *picked;
-        // Engram / per-layer embeddings: only a file the user saved in the GUI
-        // (never an automatic pick). A missing file stops at buildCommand.
-        if (const auto savedPle = settings::getEngramSelection(model.name); savedPle && !savedPle->none) {
-            const gguf::EngramScan pleScan = gguf::scanEngramFiles(model.path, model.metadata);
-            const auto choice = gguf::resolveEngramChoice(pleScan, false, savedPle->relativePath,
-                                                          savedPle->absolutePath, savedPle->sizeBytes);
-            if (choice.kind == gguf::EngramChoice::Candidate && pleScan.candidates[choice.index].selectable()) {
-                gguf::applyEngramSelection(model, &pleScan.candidates[choice.index]);
-                print(QStringLiteral("[AutoTuner] Engram: %1 (--ple)").arg(pleScan.candidates[choice.index].fileName));
-            } else {
-                model.ple = savedPle->absolutePath;
+        // Engram / per-layer embeddings: the choice saved in the GUI replaces the
+        // automatic pairing. A missing file stops at buildCommand.
+        if (const auto savedPle = settings::getEngramSelection(model.name)) {
+            const gguf::EngramScan pleScan =
+                gguf::scanEngramFiles(model.path, model.metadata, gguf::engramExtraFiles(model));
+            const auto outcome = gguf::applyEngramChoice(model, pleScan, true, savedPle->none, savedPle->relativePath,
+                                                         savedPle->absolutePath, savedPle->sizeBytes);
+            if (outcome == gguf::EngramOutcome::Selected)
+                print(QStringLiteral("[AutoTuner] Engram: %1 (--ple)").arg(fileNameOf(*model.launchPle())));
+            else if (outcome == gguf::EngramOutcome::Missing)
                 print(QStringLiteral("[AutoTuner] Engram: saved file %1 is missing or no longer usable")
-                          .arg(fileNameOf(savedPle->absolutePath)));
-            }
+                          .arg(fileNameOf(*model.ple)));
         }
+        // LoRA adapters configured in the GUI. Nothing here can call
+        // /lora-adapters after the start, so scales go on the command line.
+        gguf::applyLoraSelection(model, settings::getLoraSelection(model.name));
+        if (const QStringList missing = gguf::missingLoraFiles(model); !missing.isEmpty()) {
+            print(QStringLiteral("[AutoTuner] Error: selected LoRA adapter no longer exists on disk: %1")
+                      .arg(missing.join(QStringLiteral(", "))));
+            return 2;
+        }
+        if (!model.loraInitWithoutApply
+            && !tuning::resolveLoraLaunchPlan(model.loraAdapters, false, false).startupScales.empty())
+            print(QStringLiteral("[AutoTuner] LoRA: llama-server cannot take these scales on the command line (path with "
+                                 "':'); the adapters start at 0.0. Set the scales with POST /lora-adapters or start the "
+                                 "model in the desktop app."));
         if (useNovision && model.mmproj) {
             print(QStringLiteral("[AutoTuner] Vision disabled per --novision (ignoring %1)").arg(fileNameOf(*model.mmproj)));
             model.mmproj.reset();
@@ -1721,6 +1744,7 @@ int runMain(const QStringList &rawArgv)
             bo.enablePromptCache = !args.noPromptCache;
             bo.enableMetrics = !args.noMetrics;
             bo.enableSlotsApi = args.slotsApi;
+            bo.preferPostStartLoraScales = false;
             {
                 const auto help = llama::probeHelpText(server);
                 const auto kvCaps = help ? llama::parseKvCacheCapabilities(*help) : llama::KvCacheCapabilities{};

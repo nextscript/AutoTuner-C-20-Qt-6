@@ -102,6 +102,8 @@ Json TunedConfig::toJson() const
     j["vision_vram_gb"] = visionVramGb;
     j["vision_ram_gb"] = visionRamGb;
     j["draft_vram_gb"] = draftVramGb;
+    if (loraVramGb != 0.0)
+        j["lora_vram_gb"] = loraVramGb;
     j["no_mmproj_offload"] = noMmprojOffload;
     j["prompt_cache_ram_mib"] = promptCacheRamMib;
     j["prompt_cache_ram_gb"] = promptCacheRamGb;
@@ -215,6 +217,7 @@ TunedConfig TunedConfig::fromJson(const Json &j)
     c.visionVramGb = f("vision_vram_gb", 0);
     c.visionRamGb = f("vision_ram_gb", 0);
     c.draftVramGb = f("draft_vram_gb", 0);
+    c.loraVramGb = f("lora_vram_gb", 0);
     c.noMmprojOffload = b("no_mmproj_offload", false);
     c.promptCacheRamMib = i("prompt_cache_ram_mib", 2048);
     c.promptCacheRamGb = f("prompt_cache_ram_gb", 0);

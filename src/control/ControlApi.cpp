@@ -1,5 +1,7 @@
 #include "control/ControlApi.h"
 
+#include "gguf/LoraAdapters.h"
+
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
@@ -147,6 +149,8 @@ Json ApiModel::controlDict() const
     j["expert_used_count_overridable"] = expertUsedCountOverridable;
     j["indexer_top_k_default"] = indexerTopKDefault > 0 ? Json(indexerTopKDefault) : Json(nullptr);
     j["indexer_kpool"] = indexerKpool > 1 ? Json(indexerKpool) : Json(nullptr);
+    j["available_loras"] = availableLoras;
+    j["lora_count"] = availableLoras.size();
     return j;
 }
 
@@ -271,6 +275,7 @@ ControlApiServer::ControlApiServer(Options o)
       m_switch(std::move(o.switchCallback)), m_stop(std::move(o.stopCallback)), m_log(std::move(o.logCallback)),
       m_probe(std::move(o.runtimeProbe)), m_getSettings(std::move(o.getSettingsCallback)),
       m_updateSettings(std::move(o.updateSettingsCallback)), m_resetSettings(std::move(o.resetSettingsCallback)),
+      m_loraUpdated(std::move(o.loraUpdatedCallback)),
       m_switchTimeoutS(std::max(1.0, o.switchTimeoutS)),
       m_alive(std::make_shared<std::atomic<bool>>(true))
 {
@@ -791,6 +796,250 @@ void ControlApiServer::releaseProxyLease()
     m_inflight = std::max(0, m_inflight - 1);
 }
 
+// ---------------------------------------------------------------------------
+// LoRA hot-swap (5.7.9)
+
+namespace {
+
+ControlApiError loraError(const QString &message, int status, const char *code)
+{
+    return ControlApiError(message, status, QString::fromLatin1(code), true);
+}
+
+// One bounded request to the backend's /lora-adapters. The body is parsed JSON,
+// the raw text as a JSON string when it is not JSON, or null when empty.
+std::pair<int, Json> backendLoraRequest(const QString &backendUrl, const std::optional<QString> &apiKey,
+                                        const QByteArray &method, const QByteArray &body = {})
+{
+    constexpr int timeoutMs = 10000;
+    const QUrl url(ControlApiServer::validatedBackendUrl(backendUrl));
+    QByteArray head = method + " /lora-adapters HTTP/1.1\r\nHost: " + url.host().toLatin1() + ":"
+                      + QByteArray::number(url.port()) + "\r\nAccept: application/json\r\nConnection: close\r\n";
+    if (apiKey && !apiKey->isEmpty())
+        head += "Authorization: Bearer " + apiKey->toUtf8() + "\r\n";
+    if (method != "GET")
+        head += "Content-Type: application/json\r\nContent-Length: " + QByteArray::number(body.size()) + "\r\n";
+    QTcpSocket sock;
+    sock.connectToHost(url.host(), quint16(url.port()));
+    auto unreachable = [&] {
+        return loraError(QStringLiteral("Backend /lora-adapters request failed: %1").arg(sock.errorString()), 502,
+                         "backend_unreachable");
+    };
+    if (!sock.waitForConnected(timeoutMs))
+        throw unreachable();
+    sock.write(head + "\r\n" + body);
+    while (sock.bytesToWrite() > 0)
+        if (!sock.waitForBytesWritten(timeoutMs))
+            throw unreachable();
+
+    QByteArray raw;
+    qsizetype split = -1;
+    qint64 length = -1;
+    bool chunked = false;
+    for (;;) {
+        if (split < 0 && (split = raw.indexOf("\r\n\r\n")) >= 0) {
+            for (const QByteArray &line : raw.left(split).split('\n')) {
+                const QByteArray low = line.trimmed().toLower();
+                if (low.startsWith("content-length:"))
+                    length = low.mid(15).trimmed().toLongLong();
+                else if (low.startsWith("transfer-encoding:") && low.contains("chunked"))
+                    chunked = true;
+            }
+        }
+        if (split >= 0
+            && ((!chunked && length >= 0 && raw.size() >= split + 4 + length)
+                || (chunked && raw.indexOf("0\r\n\r\n", split + 4) >= 0 && raw.endsWith("0\r\n\r\n"))))
+            break;
+        if (raw.size() > kControlBodyLimit + kMaxLine)
+            throw loraError(QStringLiteral("Backend /lora-adapters response exceeded size limit."), 502,
+                            "backend_invalid_response");
+        if (!sock.bytesAvailable() && !sock.waitForReadyRead(timeoutMs) && !sock.bytesAvailable()) {
+            if (split >= 0 && length < 0 && !chunked && sock.state() != QAbstractSocket::ConnectedState)
+                break; // body delimited by the end of the connection
+            throw unreachable();
+        }
+        raw += sock.readAll();
+    }
+    const int status = raw.left(raw.indexOf('\r')).split(' ').value(1).toInt();
+    QByteArray payload = raw.mid(split + 4, chunked ? -1 : length);
+    if (chunked) {
+        QByteArray plain;
+        qsizetype pos = 0;
+        for (;;) {
+            const qsizetype eol = payload.indexOf("\r\n", pos);
+            bool ok = false;
+            const qsizetype size = eol < 0 ? 0 : payload.mid(pos, eol - pos).split(';').value(0).trimmed().toLongLong(&ok, 16);
+            if (!ok || size <= 0)
+                break;
+            plain += payload.mid(eol + 2, size);
+            pos = eol + 2 + size + 2;
+        }
+        payload = plain;
+    }
+    payload = payload.trimmed();
+    if (payload.isEmpty())
+        return {status, Json()};
+    Json parsed = Json::parse(payload.constData(), payload.constData() + payload.size(), nullptr, false);
+    return {status, parsed.is_discarded() ? Json(payload.toStdString()) : parsed};
+}
+
+// id, path, filename or name of a requested adapter -> id of a loaded one.
+long long resolveLoraId(const Json &item, const Json &current)
+{
+    if (const Json *raw = py::get(item, "id"); raw != nullptr && !raw->is_null()) {
+        if (raw->is_boolean())
+            throw loraError(QStringLiteral("Adapter id must be an integer."), 400, "invalid_request");
+        const auto id = py::toInt(*raw);
+        if (!id)
+            throw loraError(QStringLiteral("Invalid adapter id: %1.").arg(QString::fromStdString(raw->dump())), 400,
+                            "invalid_request");
+        for (const Json &a : current)
+            if (a["id"].get<long long>() == *id)
+                return *id;
+        throw loraError(QStringLiteral("Unknown loaded LoRA adapter id: %1.").arg(*id), 404, "lora_not_found");
+    }
+    QString selector;
+    for (const char *key : {"path", "filename", "name"})
+        if (const Json *v = py::get(item, key); selector.isEmpty() && v != nullptr && py::truthy(*v))
+            selector = QString::fromStdString(py::str(*v)).trimmed();
+    if (selector.isEmpty())
+        throw loraError(QStringLiteral("Each adapter entry must specify 'id', 'path', 'filename', or 'name'."), 400,
+                        "invalid_request");
+    const QString wanted = selector.toLower();
+    auto field = [](const Json &a, const char *key) { return QString::fromStdString(a[key].get<std::string>()).toLower(); };
+    for (const Json &a : current)
+        if (wanted == field(a, "path") || wanted == field(a, "filename") || wanted == field(a, "name"))
+            return a["id"].get<long long>();
+    QList<long long> matches;
+    for (const Json &a : current)
+        if (field(a, "filename").contains(wanted) || field(a, "name").contains(wanted))
+            matches << a["id"].get<long long>();
+    if (matches.size() == 1)
+        return matches.first();
+    if (matches.size() > 1)
+        throw loraError(QStringLiteral("Ambiguous LoRA selector '%1'; specify exact filename or id.").arg(selector), 400,
+                        "ambiguous_lora");
+    throw loraError(QStringLiteral("LoRA adapter '%1' is not loaded on the active server.").arg(selector), 404,
+                    "lora_not_found");
+}
+
+double requestedLoraScale(const Json &item)
+{
+    if (item.contains("enabled") && item["enabled"].is_boolean() && !item["enabled"].get<bool>())
+        return 0.0;
+    const Json raw = item.contains("scale") ? item["scale"] : Json(1.0);
+    if (raw.is_boolean())
+        throw loraError(QStringLiteral("Adapter scale must be a number."), 400, "invalid_request");
+    const auto scale = py::toFloat(raw);
+    if (!scale)
+        throw loraError(QStringLiteral("Invalid adapter scale: %1.").arg(QString::fromStdString(raw.dump())), 400,
+                        "invalid_request");
+    if (!std::isfinite(*scale) || *scale < -10.0 || *scale > 10.0)
+        throw loraError(QStringLiteral("Adapter scale must be a finite number between -10.0 and 10.0."), 400,
+                        "invalid_request");
+    return std::round(*scale * 10000.0) / 10000.0;
+}
+
+} // namespace
+
+ControlApiServer::Backend ControlApiServer::activeBackend() const
+{
+    std::lock_guard lock(m_stateLock);
+    if (m_activeModelId.isEmpty() || m_backendUrl.isEmpty() || !m_loadingModelId.isEmpty())
+        throw loraError(QStringLiteral("No active model is running."), 409, "no_active_model");
+    return {m_activeModelId, m_backendUrl, m_backendApiKey};
+}
+
+Json ControlApiServer::liveLoras(const Backend &backend) const
+{
+    const auto [status, payload] = backendLoraRequest(backend.url, backend.apiKey, "GET");
+    if (status == 404 || status == 501)
+        throw loraError(QStringLiteral("Active llama-server build does not expose /lora-adapters."), 501, "lora_unsupported");
+    if (status >= 400 || status < 200)
+        throw loraError(QStringLiteral("Backend returned HTTP %1 for GET /lora-adapters.").arg(status), 502, "backend_error");
+    return gguf::normaliseLiveLoras(payload);
+}
+
+void ControlApiServer::syncLiveLoras(const Json &adapters)
+{
+    std::lock_guard lock(m_stateLock);
+    for (const char *section : {"model", "launch"})
+        if (m_activeDetail.is_object() && m_activeDetail.contains(section) && m_activeDetail[section].is_object())
+            m_activeDetail[section]["lora_adapters"] = adapters;
+}
+
+Json ControlApiServer::getLoraAdapters()
+{
+    const Backend backend = activeBackend();
+    const Json adapters = liveLoras(backend);
+    {
+        // The model may have been switched while the backend answered.
+        std::lock_guard lock(m_stateLock);
+        if (m_activeModelId == backend.modelId && m_backendUrl == backend.url) {
+            syncLiveLoras(adapters);
+            if (m_loraUpdated)
+                m_loraUpdated(adapters);
+        }
+    }
+    return Json{{"model_id", backend.modelId.toStdString()},
+                {"backend_url", backend.url.toStdString()},
+                {"adapters", adapters},
+                {"count", adapters.size()},
+                {"active_count", gguf::activeLoraCount(adapters)}};
+}
+
+Json ControlApiServer::setLoraAdapters(const Json &payload)
+{
+    const Backend backend = activeBackend();
+    const Json current = liveLoras(backend);
+    if (current.empty())
+        throw loraError(QStringLiteral("No LoRA adapters were preloaded on the active model. Configure LoRA adapters in "
+                                       "AutoTuner (with or without --lora-init-without-apply) and relaunch first."),
+                        409, "no_loras_loaded");
+    Json requested = Json::array();
+    bool merge = false;
+    if (payload.is_array()) {
+        requested = payload;
+    } else if (payload.is_object()) {
+        auto flag = [&](const char *key) { return payload.contains(key) && py::truthy(payload[key]); };
+        merge = flag("merge");
+        if (flag("disable_all") || flag("reset"))
+            merge = false;
+        else if (payload.contains("adapters") && payload["adapters"].is_array())
+            requested = payload["adapters"];
+        else
+            throw loraError(QStringLiteral("Payload must be a JSON array or an object with 'adapters' or 'disable_all': true."),
+                            400, "invalid_request");
+    } else {
+        throw loraError(QStringLiteral("Payload must be a JSON array or object."), 400, "invalid_request");
+    }
+    std::map<long long, double> scales;
+    for (const Json &a : current)
+        scales[a["id"].get<long long>()] = merge ? a["scale"].get<double>() : 0.0;
+    for (const Json &item : requested) {
+        if (!item.is_object())
+            throw loraError(QStringLiteral("Each adapter entry must be a JSON object."), 400, "invalid_request");
+        const long long id = resolveLoraId(item, current);
+        scales[id] = requestedLoraScale(item);
+    }
+    Json body = Json::array();
+    for (const auto &[id, scale] : scales)
+        body.push_back(Json{{"id", id}, {"scale", scale}});
+    const auto [status, answer] =
+        backendLoraRequest(backend.url, backend.apiKey, "POST", QByteArray::fromStdString(body.dump()));
+    if (status >= 400 || status < 200)
+        throw loraError(QStringLiteral("Backend rejected POST /lora-adapters (HTTP %1): %2")
+                            .arg(QString::number(status), QString::fromStdString(dumpCompact(answer))),
+                        502, "lora_apply_failed");
+    // Read back: the response reflects what llama-server really uses.
+    const Json refreshed = getLoraAdapters();
+    log(QStringLiteral("hot-swapped LoRA adapters on %1: %2/%3 active")
+            .arg(backend.modelId)
+            .arg(refreshed["active_count"].get<int>())
+            .arg(refreshed["count"].get<int>()));
+    return refreshed;
+}
+
 Json ControlApiServer::stopActive()
 {
     if (!m_stop)
@@ -1029,12 +1278,18 @@ QByteArray readBody(HttpConnection &c, qint64 limit)
     return *body;
 }
 
-Json readJson(HttpConnection &c, qint64 limit)
+Json readJsonAny(HttpConnection &c, qint64 limit)
 {
     const QByteArray body = readBody(c, limit);
     Json payload = Json::parse(body.isEmpty() ? std::string("{}") : body.toStdString(), nullptr, false);
     if (payload.is_discarded())
         throw ControlApiError(QStringLiteral("Request body must be valid UTF-8 JSON."), 400, QStringLiteral("invalid_json"));
+    return payload;
+}
+
+Json readJson(HttpConnection &c, qint64 limit)
+{
+    const Json payload = readJsonAny(c, limit);
     if (!payload.is_object())
         throw ControlApiError(QStringLiteral("JSON request body must be an object."), 400, QStringLiteral("invalid_request"));
     return payload;
@@ -1333,6 +1588,10 @@ void dispatch(HttpConnection &c)
                 return;
             }
         }
+    }
+    if (route == QLatin1String("/api/v1/lora-adapters") && (get || write)) {
+        c.sendJson(200, get ? api->getLoraAdapters() : api->setLoraAdapters(readJsonAny(c, kControlBodyLimit)));
+        return;
     }
     if (route == QLatin1String("/api/v1/stop") && post) {
         if (c.header(QStringLiteral("Content-Length")).value_or(QStringLiteral("0")).trimmed().toLongLong() != 0)

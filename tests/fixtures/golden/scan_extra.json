@@ -44,7 +44,11 @@
     1
    ]
   },
-  "mmproj_compatible": {}
+  "mmproj_compatible": {},
+  "folder_ple_shards": [
+   "ple/Qwen4-35B-A3B-ngram-Q8_0.gguf",
+   "ple/Qwen4-9B-ngram-Q8_0.gguf"
+  ]
  },
  {
   "path": "ple/Llama-3-8B-Q4_K_M.gguf",
@@ -90,7 +94,12 @@
     1
    ]
   },
-  "mmproj_compatible": {}
+  "mmproj_compatible": {},
+  "folder_ple_shards": [
+   "ple/ngram/Qwen4-35B-A3B-ngram-BF16.gguf",
+   "ple/Qwen4-35B-A3B-ngram-Q8_0.gguf",
+   "ple/Qwen4-9B-ngram-Q8_0.gguf"
+  ]
  },
  {
   "path": "ple2/Gemma-4-E4B-it-Q4_K_M.gguf",
@@ -141,6 +150,11 @@
   "mmproj_compatible": {},
   "ple_candidates": [
    "ple2/gemma-4-e4b-it-ple-bf16.gguf"
+  ],
+  "folder_ple_shards": [
+   "ple2/gemma-4-e4b-it-ple-bf16.gguf",
+   "ple/Qwen4-35B-A3B-ngram-Q8_0.gguf",
+   "ple/Qwen4-9B-ngram-Q8_0.gguf"
   ]
  },
  {
@@ -193,7 +207,11 @@
   },
   "mmproj_compatible": {
    "scout/mmproj- Llama-4-Scout-17B-16E-Instruct-BF16.gguf": true
-  }
+  },
+  "folder_ple_shards": [
+   "ple/Qwen4-35B-A3B-ngram-Q8_0.gguf",
+   "ple/Qwen4-9B-ngram-Q8_0.gguf"
+  ]
  },
  {
   "path": "ple/Qwen4-35B-A3B-IQ3_S-00001-of-00002.gguf",
@@ -248,6 +266,11 @@
   "ple_candidates": [
    "ple/Qwen4-35B-A3B-ngram-Q8_0.gguf",
    "ple/ngram/Qwen4-35B-A3B-ngram-BF16.gguf"
+  ],
+  "folder_ple_shards": [
+   "ple/ngram/Qwen4-35B-A3B-ngram-BF16.gguf",
+   "ple/Qwen4-35B-A3B-ngram-Q8_0.gguf",
+   "ple/Qwen4-9B-ngram-Q8_0.gguf"
   ]
  }
 ]

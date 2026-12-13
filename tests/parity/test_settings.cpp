@@ -237,6 +237,10 @@ QHash<QString, Fn> dispatch()
     d[QStringLiteral("get_mmproj_selection")] = [](const Json &a) { return opt(getMmprojSelection(arg(a, 0))); };
     d[QStringLiteral("set_draft_selection")] = none([](const Json &a) { setDraftSelection(arg(a, 0), arg(a, 1)); });
     d[QStringLiteral("get_draft_selection")] = [](const Json &a) { return opt(getDraftSelection(arg(a, 0))); };
+    d[QStringLiteral("set_ple_selection")] = none([](const Json &a) { setPleSelection(arg(a, 0), arg(a, 1)); });
+    d[QStringLiteral("get_ple_selection")] = [](const Json &a) { return opt(getPleSelection(arg(a, 0))); };
+    d[QStringLiteral("set_lora_selection")] = none([](const Json &a) { setLoraSelection(arg(a, 0), a[1], a[2].get<bool>()); });
+    d[QStringLiteral("get_lora_selection")] = [](const Json &a) { return getLoraSelection(arg(a, 0)); };
     d[QStringLiteral("set_reasoning_effort")] = none([](const Json &a) { setReasoningEffort(arg(a, 0), arg(a, 1)); });
     d[QStringLiteral("get_reasoning_effort")] = [](const Json &a) { return opt(getReasoningEffort(arg(a, 0))); };
     d[QStringLiteral("get_theme_id")] = [](const Json &) { return Json(py::s(getThemeId())); };

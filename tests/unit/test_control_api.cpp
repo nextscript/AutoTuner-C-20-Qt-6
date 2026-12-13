@@ -476,6 +476,163 @@ private slots:
         api->stop();
     }
 
+    // 5.7.9: /api/v1/lora-adapters against a fake llama-server.
+    void loraAdapters()
+    {
+        Json live = Json::parse(R"([{"id":0,"path":"/l/Cyber-LoRA.gguf","scale":1.0},{"id":1,"path":"/l/story-a.gguf","scale":0.5},
+                                    {"id":2,"path":"/l/story-b.gguf","scale":0.0}])");
+        std::atomic<bool> quit{false};
+        std::atomic<int> getStatus{200}, postStatus{200};
+        std::atomic<bool> chunked{false};
+        std::promise<int> ready;
+        auto backendPort = ready.get_future();
+        std::mutex mutex;
+        QByteArray lastRequest;
+        std::thread backend([&] {
+            QTcpServer srv;
+            srv.listen(QHostAddress::LocalHost, 0);
+            ready.set_value(srv.serverPort());
+            while (!quit) {
+                if (!srv.waitForNewConnection(50))
+                    continue;
+                std::unique_ptr<QTcpSocket> s(srv.nextPendingConnection());
+                QByteArray req;
+                while (!req.contains("\r\n\r\n") && s->waitForReadyRead(5000))
+                    req += s->readAll();
+                const qsizetype split = req.indexOf("\r\n\r\n");
+                qsizetype len = 0;
+                for (const QByteArray &l : req.left(split).split('\n'))
+                    if (l.toLower().startsWith("content-length:"))
+                        len = l.mid(15).trimmed().toLongLong();
+                while (req.size() - split - 4 < len && s->waitForReadyRead(5000))
+                    req += s->readAll();
+                std::lock_guard lock(mutex);
+                lastRequest = req;
+                const bool isPost = req.startsWith("POST");
+                const int status = isPost ? postStatus : getStatus;
+                QByteArray body = "{\"success\":true}";
+                if (isPost && status == 200) {
+                    for (const Json &c : Json::parse(req.mid(split + 4).toStdString()))
+                        live[c["id"].get<size_t>()]["scale"] = c["scale"];
+                } else if (!isPost) {
+                    body = QByteArray::fromStdString(live.dump());
+                }
+                QByteArray head = "HTTP/1.1 " + QByteArray::number(status) + " X\r\n";
+                if (chunked)
+                    s->write(head + "Transfer-Encoding: chunked\r\n\r\n" + QByteArray::number(body.size(), 16) + "\r\n" + body
+                             + "\r\n0\r\n\r\n");
+                else
+                    s->write(head + "Content-Length: " + QByteArray::number(body.size()) + "\r\n\r\n" + body);
+                s->waitForBytesWritten(5000);
+                s->disconnectFromHost();
+                if (s->state() != QAbstractSocket::UnconnectedState)
+                    s->waitForDisconnected(2000);
+            }
+        });
+        const int upstream = backendPort.get();
+        std::atomic<int> updates{0};
+        ControlApiServer::Options o;
+        o.port = 0;
+        o.token = kToken;
+        o.switchCallback = [&](const QString &, double, const Json &) -> Json {
+            return Json{{"backend_url", "http://127.0.0.1:" + std::to_string(upstream)},
+                        {"backend_api_key", "secret"},
+                        {"alias", "a"},
+                        {"detail", {{"model", Json::object()}, {"launch", Json::object()}}}};
+        };
+        o.stopCallback = [](double) { return Json::object(); };
+        o.loraUpdatedCallback = [&](const Json &) { ++updates; };
+        auto api = std::make_shared<ControlApiServer>(o);
+        ApiModel alpha = model(QStringLiteral("alpha"));
+        alpha.availableLoras = Json::array({Json{{"filename", "x.gguf"}}});
+        api->updateModels({alpha});
+        api->start();
+        const int port = api->port();
+        const QString route = QStringLiteral("/api/v1/lora-adapters");
+        auto code = [](const Response &r) { return QString::fromStdString(r.json()["error"]["code"].get<std::string>()); };
+
+        Response r = request(port, get(QStringLiteral("/api/v1/models")));
+        QCOMPARE(r.json()["models"][0]["lora_count"].get<int>(), 1);
+        r = request(port, get(route, false));
+        QCOMPARE(r.status, 401);
+        r = request(port, get(route));
+        QCOMPARE(r.status, 409);
+        QCOMPARE(code(r), QStringLiteral("no_active_model"));
+        r = request(port, post(QStringLiteral("/api/v1/switch"), R"({"model_id":"alpha"})"));
+        QCOMPARE(r.status, 200);
+
+        r = request(port, get(route));
+        QCOMPARE(r.status, 200);
+        QCOMPARE(r.json()["count"].get<int>(), 3);
+        QCOMPARE(r.json()["active_count"].get<int>(), 2);
+        QCOMPARE(r.json()["adapters"][0]["name"].get<std::string>(), std::string("Cyber-LoRA"));
+        QCOMPARE(updates.load(), 1);
+        {
+            std::lock_guard lock(mutex);
+            QVERIFY(lastRequest.contains("Authorization: Bearer secret"));
+        }
+
+        auto scales = [&](const Response &x) {
+            QList<double> out;
+            const Json body = x.json();
+            for (const Json &a : body["adapters"])
+                out << a["scale"].get<double>();
+            return out;
+        };
+        // merge keeps the others, without it they are switched off.
+        r = request(port, send("PATCH", route, R"({"adapters":[{"name":"cyber","scale":0.8}],"merge":true})"));
+        QCOMPARE(r.status, 200);
+        QCOMPARE(scales(r), (QList<double>{0.8, 0.5, 0.0}));
+        chunked = true;
+        r = request(port, post(route, R"([{"id":2,"scale":1.5},{"filename":"STORY-A.gguf","enabled":false}])"));
+        QCOMPARE(r.status, 200);
+        QCOMPARE(scales(r), (QList<double>{0.0, 0.0, 1.5}));
+        QCOMPARE(api->status()["model"]["lora_adapters"][2]["scale"].get<double>(), 1.5);
+        QCOMPARE(api->status()["launch"]["lora_adapters"][2]["scale"].get<double>(), 1.5);
+        r = request(port, send("PUT", route, R"({"disable_all":true})"));
+        QCOMPARE(r.json()["active_count"].get<int>(), 0);
+        chunked = false;
+
+        const QList<std::tuple<QByteArray, int, QString>> bad{
+            {R"([{"name":"story"}])", 400, QStringLiteral("ambiguous_lora")},
+            {R"([{"name":"nope"}])", 404, QStringLiteral("lora_not_found")},
+            {R"([{"id":9}])", 404, QStringLiteral("lora_not_found")},
+            {R"([{"id":true}])", 400, QStringLiteral("invalid_request")},
+            {R"([{"scale":1}])", 400, QStringLiteral("invalid_request")},
+            {R"([{"id":0,"scale":11}])", 400, QStringLiteral("invalid_request")},
+            {R"([{"id":0,"scale":true}])", 400, QStringLiteral("invalid_request")},
+            {R"([7])", 400, QStringLiteral("invalid_request")},
+            {R"({"x":1})", 400, QStringLiteral("invalid_request")},
+            {R"(5)", 400, QStringLiteral("invalid_request")},
+            {R"({)", 400, QStringLiteral("invalid_json")}};
+        for (const auto &[body, status, want] : bad) {
+            r = request(port, post(route, body));
+            QVERIFY2(r.status == status && code(r) == want, (body + " -> " + r.body).constData());
+        }
+        postStatus = 500;
+        r = request(port, post(route, R"([{"id":0}])"));
+        QCOMPARE(r.status, 502);
+        QCOMPARE(code(r), QStringLiteral("lora_apply_failed"));
+        getStatus = 404;
+        r = request(port, get(route));
+        QCOMPARE(r.status, 501);
+        QCOMPARE(code(r), QStringLiteral("lora_unsupported"));
+        getStatus = 200;
+        {
+            std::lock_guard lock(mutex);
+            live = Json::array();
+        }
+        r = request(port, post(route, R"({"disable_all":true})"));
+        QCOMPARE(r.status, 409);
+        QCOMPARE(code(r), QStringLiteral("no_loras_loaded"));
+        quit = true;
+        backend.join();
+        r = request(port, get(route));
+        QCOMPARE(r.status, 502);
+        QCOMPARE(code(r), QStringLiteral("backend_unreachable"));
+        api->stop();
+    }
+
     void discoveryFile()
     {
         QTemporaryDir dir;

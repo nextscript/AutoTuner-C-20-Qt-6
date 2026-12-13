@@ -33,6 +33,7 @@
 class QCheckBox;
 class QComboBox;
 class QGroupBox;
+class QHBoxLayout;
 class QLabel;
 class QVBoxLayout;
 class QLineEdit;
@@ -95,6 +96,11 @@ struct ServerRecord {
     QString performanceTarget;
     QString mode;
     bool thinking = false;
+    // LoRA adapters (5.7.9): as started, scales to set once ready, live state
+    Json configuredLoras = Json::array();
+    Json startupLoraScales = Json::array();
+    std::optional<Json> liveLoras;
+    bool hasLoras() const { return !configuredLoras.empty() || (liveLoras && !liveLoras->empty()) || command.contains(QStringLiteral("--lora")); }
     // control API bookkeeping
     QString controlModelId;
     QString controlRuntimeId;
@@ -223,6 +229,15 @@ private:
     void onEngramChanged(int index);
     // Applies the saved Engram selection synchronously (benchmark candidates).
     void applySavedEngram(gguf::ModelEntry &entry) const;
+    // ---- LoRA adapters (MainWindowLora.cpp)
+    void buildLoraRow(QVBoxLayout *layout);
+    void buildLiveLoraButton(QHBoxLayout *layout);
+    void applySavedLoras(gguf::ModelEntry &entry) const;
+    void openLoraConfig();
+    void openLiveLoraDialog();
+    void updateLiveLoraButton();
+    void setLiveLoras(const std::shared_ptr<ServerRecord> &record, const Json &adapters);
+    std::shared_ptr<ServerRecord> selectedServerRecord() const;
     void refreshConfigPreview();
     profiles::ModelProfile profileFor(const gguf::ModelEntry &entry) const;
     std::optional<tuning::TunedConfig> buildAutoConfig(const gguf::ModelEntry &entry,
@@ -575,6 +590,8 @@ private:
     QLineEdit *m_portEdit = nullptr;
     QComboBox *m_portOffsetCombo = nullptr;
     QComboBox *m_serverCombo = nullptr;
+    QPushButton *m_btnLiveLora = nullptr;
+    QLabel *m_lblLora = nullptr;
     QPushButton *m_btnToggleLog = nullptr;
     QPushButton *m_btnLaunch = nullptr;
     QPushButton *m_btnStop = nullptr;

@@ -92,10 +92,15 @@ notes: >
   top_k 20 and presence_penalty 1.5 (min_p 0.01 helps ultra-small quants avoid
   loops). Vision uses the Qwen3-VL ViT projector (mmproj-F32/BF16/F16.gguf);
   add --image-min-tokens 1024 for grounding tasks if needed. Split checkpoints
-  that ship the shared n-gram table separately (e.g. ISTA-DASLab GSQ-RCO
-  *-00001-of-00002.gguf + Qwen4-35B-A3B-ngram-Q8_0/BF16.gguf) are auto-paired
-  via --ple (llama.cpp b12233+, PR #31185) without renaming files. On AMD
-  RDNA4, Vulkan v1.1.1+ is recommended (native kv_rows FA, fastest decode,
+  that ship the shared n-gram/engram table separately (e.g. Unsloth or
+  ISTA-DASLab *-00001-of-00002.gguf + a single shared
+  Qwen4-35B-A3B-engram-Q8_0.gguf / -ngram-Q8_0.gguf / -BF16.gguf or renamed
+  *-00002-of-00002.gguf in the same folder, an engram/ or ngram/ subfolder, or
+  the parent family folder) are auto-paired via --ple (llama.cpp b12233+, PR
+  #31185) across all Qwen4-35B-A3B quants without duplicating the ~21 GB table.
+  The GUI engram dropdown also lets you override a lower-precision embedded
+  table (such as IQ4_NL on Qwen4-35B-A3B-Cyber) with the shared Q8_0/BF16 table.
+  On AMD RDNA4, Vulkan v1.1.1+ is recommended (native kv_rows FA, fastest decode,
   resident PLE in RAM, stable multimodal + MTP); on ROCm/HIP builds (verified
   through b13145, incl. Qwen4-35B-A3B-UD-Q6_K_XL and Qwen4-35B-A3B-Cyber-IQ4_XS),
   AutoTuner automatically sets GGML_CUDA_DISABLE_GRAPHS=1 as a

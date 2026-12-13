@@ -58,6 +58,7 @@ struct ApiModel {
     bool expertUsedCountOverridable = false;
     long long indexerTopKDefault = 0;
     long long indexerKpool = 0;
+    Json availableLoras = Json::array(); // 5.7.9: gguf::loraMetadataSummary of each compatible adapter
     Json openaiDict() const;
     Json controlDict() const;
 };
@@ -105,6 +106,8 @@ using SwitchCallback = std::function<Json(const QString &modelId, double timeout
 using StopCallback = std::function<Json(double timeoutS)>;
 // get / update / reset of a model's persisted launch settings (5.7.3).
 using SettingsCallback = std::function<Json(const QString &modelId, const Json &payload)>;
+// Live adapter list after a read or change through the API (worker thread).
+using LoraUpdatedCallback = std::function<void(const Json &adapters)>;
 using LogCallback = std::function<void(const QString &)>;
 using RuntimeProbe = std::function<ApiRuntime(const ApiRuntime &)>;
 
@@ -141,6 +144,7 @@ public:
         SettingsCallback getSettingsCallback;
         SettingsCallback updateSettingsCallback;
         SettingsCallback resetSettingsCallback;
+        LoraUpdatedCallback loraUpdatedCallback;
     };
     // Create with std::make_shared: connection threads keep the server alive.
     explicit ControlApiServer(Options options); // throws std::invalid_argument
@@ -169,6 +173,12 @@ public:
     Json getModelSettings(const QString &modelId = {}, const Json &options = Json::object());
     Json updateModelSettings(const QString &modelId = {}, const Json &payload = Json::object());
     Json resetModelSettings(const QString &modelId = {}, const Json &payload = Json::object());
+    // 5.7.9: LoRA adapters of the running llama-server; payload is a JSON array
+    // or {"adapters": [...], "merge"} / {"disable_all": true}.
+    Json getLoraAdapters();
+    Json setLoraAdapters(const Json &payload);
+    // Copies a live adapter list into the status of the active model.
+    void syncLiveLoras(const Json &adapters);
     std::unique_ptr<ProxyLease> acquireProxyLease(const QString &modelId = {});
     Json stopActive();
     bool authorised(const std::optional<QString> &authorization, const std::optional<QString> &xApiKey) const;
@@ -189,6 +199,12 @@ private:
                            const Json &settings, bool forceRestart);
     Json restartIfActive(Json data, const QString &targetId, bool restart, const Json &runtimeId, const Json &timeoutS);
     void serveConnection(qintptr descriptor);
+    struct Backend {
+        QString modelId, url;
+        std::optional<QString> apiKey;
+    };
+    Backend activeBackend() const;
+    Json liveLoras(const Backend &backend) const;
 
     QString m_host;
     int m_port;
@@ -200,6 +216,7 @@ private:
     SettingsCallback m_getSettings;
     SettingsCallback m_updateSettings;
     SettingsCallback m_resetSettings;
+    LoraUpdatedCallback m_loraUpdated;
     double m_switchTimeoutS;
 
     mutable std::recursive_mutex m_catalogueLock;

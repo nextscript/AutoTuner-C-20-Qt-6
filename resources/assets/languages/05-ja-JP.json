@@ -523,7 +523,6 @@
     "Refresh": "更新",
     "Scan the engram folder again.": "engram フォルダーを再スキャンします。",
     "Loads an external per-layer embedding file supported by the selected model and llama.cpp runtime.": "選択したモデルと llama.cpp ランタイムが対応する外部のレイヤー別埋め込みファイルを読み込みます。",
-    "Lists the .gguf_file / .gguf files in the engram folder next to the model. The chosen file is passed as --ple and replaces the per-layer embedding table of the model; None passes nothing. Nothing is chosen automatically. The choice is remembered per model and takes effect at the next server start.": "モデルの隣にある engram フォルダー内の .gguf_file / .gguf ファイルを一覧表示します。選択したファイルは --ple として渡され、モデルのレイヤー別埋め込みテーブルを置き換えます。「なし」では何も渡しません。自動では選択されません。選択はモデルごとに保存され、次回のサーバー起動から有効になります。",
     "None": "なし",
     "No external per-layer embedding file (no --ple).": "外部のレイヤー別埋め込みファイルなし (--ple なし)。",
     "compatible": "互換",
@@ -635,7 +634,13 @@
     "Wrap-up message": "終了メッセージ",
     "YaRN attn factor": "YaRN attn 係数",
     "blocks": "ブロック",
-    "free": "空き"
+    "free": "空き",
+    "Chooses an external engram or n-gram (PLE) embedding table shared across quants of the same model family.": "同じモデルファミリーの量子化間で共有される外部の engram / n-gram (PLE) 埋め込みテーブルを選択します。",
+    "Configures one or more LoRA adapters (--lora) and optional live hot-swap preloading for this model.": "このモデルで使用する1つ以上のLoRAアダプター（--lora）と、ライブホットスワップ用の事前読み込みを設定します。",
+    "Hot-swaps and scales preloaded LoRA adapters on the selected running server without reloading the model.": "選択中の稼働サーバーで事前読み込み済みのLoRAアダプターを、モデルを再読み込みせずにリアルタイムで切替・スケール調整します。",
+    "Lists standalone per_layer_token_embd.weight GGUF shards in the model folder, engram/ngram/ple subfolders, or parent family folder. AutoTuner automatically pairs a compatible shared table via --ple (llama.cpp b12233+) when shard 2 is omitted, and also allows overriding a lower-precision embedded table. The choice is remembered per model.": "モデルフォルダ、engram/ngram/ple サブフォルダ、または親ファミリーフォルダにある単独の per_layer_token_embd.weight GGUF シャードを一覧表示します。シャード 2 が省略されている場合、AutoTuner は互換性のある共有テーブルを --ple（llama.cpp b12233+）で自動ペアリングし、低精度の埋め込みテーブルの上書きも可能です。選択はモデルごとに保存されます。",
+    "Queries GET /lora-adapters on the running llama-server and applies scale or enable/disable changes immediately via POST /lora-adapters. Only adapters loaded at startup (--lora / --lora-init-without-apply) can be toggled live.": "稼働中のllama-serverへGET /lora-adaptersを照会し、有効化やスケールの変更をPOST /lora-adaptersで即時適用します。起動時に読み込まれたアダプター（--lora / --lora-init-without-apply）のみライブ切替できます。",
+    "Selects GGUF LoRA adapters from the model folder, loras/ subfolder, or any custom path with per-adapter scale. Enabling --lora-init-without-apply preloads adapters at scale 0.0 so they can be toggled or rescaled live via /lora-adapters without reloading the model.": "モデルフォルダー、loras/サブフォルダー、または任意のパスからGGUF LoRAアダプターと個別スケールを選択します。--lora-init-without-applyを有効にするとスケール0.0で事前読み込みされ、モデルを再読み込みせず/lora-adaptersからリアルタイムに切替・調整できます。"
   },
   "profile_notes": {
     "_default.yaml": "フォールバック用プロファイル。特定のプロファイルが一致しない場合に使用されます。チャットの既定値は意図的に控えめ（temp 0.7）で、コーディングは明確により決定的（temp 0.2）です。モデル固有の YAML がこれを上書きします。",

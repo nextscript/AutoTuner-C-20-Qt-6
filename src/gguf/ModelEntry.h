@@ -3,6 +3,7 @@
 
 #include "core/PyCompat.h"
 
+#include <QList>
 #include <QString>
 #include <QStringList>
 
@@ -10,6 +11,16 @@
 #include <optional>
 
 namespace autotuner::gguf {
+
+// One configured LoRA adapter (scanner.LoraAdapterSpec, 5.7.9).
+struct LoraAdapterSpec {
+    QString path;
+    double scale = 1.0;
+    bool enabled = true; // false: loaded, but at scale 0.0
+    double effectiveScale() const { return enabled ? scale : 0.0; }
+    bool isActive() const { return enabled && (scale > 1e-9 || scale < -1e-9); }
+    Json toJson() const; // to_dict
+};
 
 struct ModelEntry {
     QString path;   // shard 1 for split GGUFs
@@ -28,7 +39,19 @@ struct ModelEntry {
     // is part of sizeBytes and of the read-lazy table. An Engram selection
     // (`ple`) replaces it. Serialised only when set.
     std::optional<QString> pleShard;
+    // 5.7.8: every compatible shard, best first, also those that would only
+    // override an embedded table; folderPleShards are all shards in reach.
     QStringList pleCandidates;
+    QStringList folderPleShards;
+    // Size and lazy-table bytes without an external shard (applyPleShardSelection).
+    std::optional<qint64> baseSizeBytes;
+    std::optional<qint64> baseReadLazyBytes;
+    // 5.7.9: configured adapters (--lora), compatible ones found on disk (best
+    // first) and all adapters in reach.
+    QList<LoraAdapterSpec> loraAdapters;
+    bool loraInitWithoutApply = false;
+    QStringList loraCandidates;
+    QStringList folderLoras;
     QStringList folderMmprojs;
     QStringList folderDrafts;
     Json metadata = Json::object();

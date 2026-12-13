@@ -12,6 +12,7 @@
 #include <QRegularExpression>
 
 #include <algorithm>
+#include <cmath>
 #include <tuple>
 
 namespace autotuner::gguf {
@@ -284,81 +285,269 @@ std::optional<QString> findMmproj(const QString &modelPath, const QStringList &c
 
 const RE &pleShardFilenamePattern()
 {
-    static const RE re(
-        QStringLiteral("(?:^|[-_.])(?:ngram|ple)(?:[-_.](?:bf16|f16|f32|q\\d+[a-z0-9_]*|iq\\d+[a-z0-9_]*))?\\.gguf$"), CI);
+    static const RE re(QStringLiteral("(?:^|[-_.])(?:engram|ngram|ple)"
+                                      "(?:[-_.](?:table|embd|bf16|f16|f32|fp16|fp32|q\\d+[a-z0-9_]*|iq\\d+[a-z0-9_]*"
+                                      "|tq\\d+[a-z0-9_]*|mxfp4|fp8|f8_e4m3))*"
+                                      "(?:-\\d{5}-of-\\d{5})?\\.gguf$"),
+                       CI);
+    return re;
+}
+
+const RE &pleShardPrefixPattern()
+{
+    static const RE re(QStringLiteral("^(?:engram|ngram|ple)[-_.]"), CI);
     return re;
 }
 
 bool isPleShardFilename(const QString &filename)
 {
-    return pleShardFilenamePattern().match(filename).hasMatch();
+    return pleShardFilenamePattern().match(filename).hasMatch()
+           || (filename.endsWith(QLatin1String(".gguf"), Qt::CaseInsensitive)
+               && pleShardPrefixPattern().match(filename).hasMatch());
 }
 
 QString pleShardBaseStem(const QString &filename)
 {
-    const auto m = pleShardFilenamePattern().match(filename);
-    const QString stem = m.hasMatch() ? filename.left(m.capturedStart()) : QFileInfo(filename).completeBaseName();
-    return canonicalSep(stem);
+    static const RE split(QStringLiteral("-\\d{5}-of-\\d{5}\\.gguf$"), CI);
+    QString cleaned = filename;
+    cleaned.replace(split, QStringLiteral(".gguf"));
+    if (const auto m = pleShardFilenamePattern().match(cleaned); m.hasMatch())
+        return canonicalSep(cleaned.left(m.capturedStart()));
+    if (const auto m = pleShardPrefixPattern().match(cleaned); m.hasMatch())
+        return canonicalSep(stripQuant(cleaned.mid(m.capturedEnd())));
+    return canonicalSep(stripQuant(cleaned)); // orphan shard recognised by its header
 }
 
-int plePrecisionRank(const QString &path)
+// _ple_shard_precision_rank: the file name decides, else the tensor type.
+int plePrecisionRank(const QString &path, const Json &metadata)
 {
     const QString low = fileName(path).toLower();
-    if (low.contains(QLatin1String("bf16")))
+    auto has = [&](const char *s) { return low.contains(QLatin1String(s)); };
+    if (has("bf16"))
         return 0;
-    if (low.contains(QLatin1String("f16")) || low.contains(QLatin1String("fp16")))
+    if (has("f16") || has("fp16"))
         return 1;
-    if (low.contains(QLatin1String("f32")) || low.contains(QLatin1String("fp32")))
+    if (has("f32") || has("fp32"))
         return 2;
-    if (low.contains(QLatin1String("q8_0")) || low.contains(QLatin1String("q8")))
+    if (has("q8"))
         return 3;
-    return 4;
+    if (has("q6"))
+        return 4;
+    if (has("q5"))
+        return 5;
+    if (has("q4"))
+        return 6;
+    const Json *type = py::get(metadata, "__ple_tensor_type__");
+    if (type != nullptr && !type->is_null()) {
+        switch (py::toInt(*type).value_or(-1)) {
+        case 30: return 0;                                  // BF16
+        case 1: return 1;                                   // F16
+        case 0: return 2;                                   // F32
+        case 8: return 3;                                   // Q8_0
+        case 14: return 4;                                  // Q6_K
+        case 13: case 6: case 7: return 5;                  // Q5_K, Q5_0, Q5_1
+        case 20: case 23: case 12: case 2: return 6;        // IQ4_NL, IQ4_XS, Q4_K, Q4_0
+        default: return 7;
+        }
+    }
+    return 7;
+}
+
+namespace {
+
+bool isPleSidecarDir(const QString &name)
+{
+    static const QSet<QString> s{QStringLiteral("ngram"), QStringLiteral("ngrams"), QStringLiteral("engram"),
+                                 QStringLiteral("engrams"), QStringLiteral("ple")};
+    return s.contains(name.toLower());
+}
+
+bool isLoraSidecarDir(const QString &name)
+{
+    static const QSet<QString> s{QStringLiteral("lora"), QStringLiteral("loras"), QStringLiteral("adapter"),
+                                 QStringLiteral("adapters")};
+    return s.contains(name.toLower());
+}
+
+// Model folder first, then its sidecar subfolders, then the family folder.
+int pleDirRank(const QString &modelPath, const QString &cand)
+{
+    const QString modelDir = parentOf(modelPath), candDir = parentOf(cand);
+    if (parentKey(cand) == parentKey(modelPath))
+        return 0;
+    if (parentKey(candDir) == QDir::fromNativeSeparators(modelDir) && isPleSidecarDir(fileName(candDir)))
+        return 1;
+    return 2;
+}
+
+int loraDirRank(const QString &modelPath, const QString &cand)
+{
+    const QString modelDir = QDir::fromNativeSeparators(parentOf(modelPath));
+    const QString familyDir = QDir::fromNativeSeparators(parentOf(modelDir));
+    const QString candDir = QDir::fromNativeSeparators(parentOf(cand));
+    const QString candGrand = QDir::fromNativeSeparators(parentOf(candDir));
+    const bool sidecar = isLoraSidecarDir(fileName(candDir));
+    if (candDir == modelDir || (candGrand == modelDir && sidecar))
+        return 0;
+    if ((candGrand == familyDir && sidecar) || candDir == familyDir)
+        return 1;
+    return 2;
+}
+
+struct StemMatch {
+    int prefix = 0;
+    bool ok = false;
+};
+StemMatch pleStemMatch(const QString &modelPath, const QString &cand, QString *candStemOut = nullptr)
+{
+    const QString modelStem = canonicalSep(stripQuantKeepVariant(fileName(modelPath)));
+    const QString candStem = pleShardBaseStem(fileName(cand));
+    if (candStemOut)
+        *candStemOut = candStem;
+    StemMatch m;
+    m.prefix = (!modelStem.isEmpty() && !candStem.isEmpty()) ? commonPrefixLen(modelStem, candStem) : 0;
+    const int len = int(candStem.size());
+    m.ok = !candStem.isEmpty() && m.prefix >= std::min(len, std::max(5, len / 2));
+    return m;
+}
+
+} // namespace
+
+bool isPleCompatible(const QString &modelPath, const Json &modelMd, const QString &candidate, const Json &candidateMd,
+                     bool singleCandidate)
+{
+    if (!declaresReadLazyTable(modelMd))
+        return false;
+    if (py::truthy(candidateMd) && !isPleOnlyShard(candidateMd))
+        return false;
+    bool dimsMatch = false;
+    const auto expected = expectedPleTensorSpec(modelMd);
+    const auto dims = pleTensorDims(candidateMd);
+    if (expected && dims) {
+        if (!pleDimsCompatible(*expected, dims->first, dims->second))
+            return false;
+        dimsMatch = true;
+    }
+    if (sizeLabelsConflict(fileName(modelPath), fileName(candidate)))
+        return false;
+    QString candStem;
+    if (pleStemMatch(modelPath, candidate, &candStem).ok)
+        return true;
+    // A file name without a model prefix ("engram-Q8_0.gguf") needs a matching
+    // tensor shape or split.tensors.count.
+    auto splitTensors = [](const Json &md) -> std::optional<long long> {
+        const Json *v = py::get(md, "split.tensors.count");
+        return (v == nullptr || v->is_null()) ? std::nullopt : py::toInt(*v);
+    };
+    const auto modelSplit = splitTensors(modelMd), candSplit = splitTensors(candidateMd);
+    const bool splitMatch = modelSplit && candSplit && *modelSplit == *candSplit;
+    if (candStem.isEmpty() && (dimsMatch || splitMatch))
+        return true;
+    return splitMatch && singleCandidate;
 }
 
 QStringList findPleCandidates(const QString &modelPath, const Json &modelMd, const QStringList &candidates,
-                              const QHash<QString, Json> &metadataByPath)
+                              const QHash<QString, Json> &metadataByPath, bool allowOverride)
 {
     if (candidates.isEmpty() || !declaresReadLazyTable(modelMd))
         return {};
-    {
+    if (!allowOverride) {
         const Json *v = py::get(modelMd, "__read_lazy_tensor_bytes__");
-        const long long existing = (v == nullptr || !py::truthy(*v)) ? 0 : py::toInt(*v).value_or(0);
-        if (existing > 0)
+        if (v != nullptr && py::truthy(*v) && py::toInt(*v).value_or(0) > 0)
             return {};
     }
-    const QString modelStem = canonicalSep(stripQuantKeepVariant(fileName(modelPath)));
-    auto splitTensors = [](const Json &md) -> std::optional<long long> {
-        const Json *v = py::get(md, "split.tensors.count");
-        if (v == nullptr || v->is_null())
-            return std::nullopt;
-        return py::toInt(*v);
-    };
-    const auto modelSplit = splitTensors(modelMd);
     struct Scored {
-        int prefixRank, dirRank, precision, negCp;
+        int prefixRank, namedRank, dirRank, precision, negCp;
         QString key;
         QString path;
     };
     std::vector<Scored> scored;
     for (const QString &cand : candidates) {
-        const auto candSplit = splitTensors(metadataByPath.value(cand, Json::object()));
-        if (modelSplit && candSplit && *modelSplit != *candSplit)
+        const Json candMd = metadataByPath.value(cand, Json::object());
+        if (!isPleCompatible(modelPath, modelMd, cand, candMd, candidates.size() == 1))
             continue;
-        if (sizeLabelsConflict(fileName(modelPath), fileName(cand)))
-            continue;
-        const QString candStem = pleShardBaseStem(fileName(cand));
-        const int cp = (!modelStem.isEmpty() && !candStem.isEmpty()) ? commonPrefixLen(modelStem, candStem) : 0;
-        const int len = int(candStem.size());
-        const bool prefixOk = !candStem.isEmpty() && cp >= std::min(len, std::max(5, len / 2));
-        const bool splitMatch = modelSplit && candSplit && *modelSplit == *candSplit;
-        if (!prefixOk && !(splitMatch && candidates.size() == 1))
-            continue;
-        const int dirRank = parentKey(cand) == parentKey(modelPath) ? 0 : 1;
-        scored.push_back({prefixOk ? 0 : 1, dirRank, plePrecisionRank(cand), -cp, fileName(cand).toLower(), cand});
+        const StemMatch m = pleStemMatch(modelPath, cand);
+        scored.push_back({m.ok ? 0 : 1, isPleShardFilename(fileName(cand)) ? 0 : 1, pleDirRank(modelPath, cand),
+                          plePrecisionRank(cand, candMd), -m.prefix, fileName(cand).toLower(), cand});
     }
     std::stable_sort(scored.begin(), scored.end(), [](const Scored &a, const Scored &b) {
-        return std::tie(a.prefixRank, a.dirRank, a.precision, a.negCp, a.key)
-               < std::tie(b.prefixRank, b.dirRank, b.precision, b.negCp, b.key);
+        return std::tie(a.prefixRank, a.namedRank, a.dirRank, a.precision, a.negCp, a.key)
+               < std::tie(b.prefixRank, b.namedRank, b.dirRank, b.precision, b.negCp, b.key);
+    });
+    QStringList out;
+    for (const auto &s : scored)
+        out << s.path;
+    return out;
+}
+
+// ---- LoRA adapters (5.7.9) ----------------------------------------------------
+
+bool isLoraFilename(const QString &filename, const QString &parentName)
+{
+    if (!filename.endsWith(QLatin1String(".gguf"), Qt::CaseInsensitive))
+        return false;
+    if (isLoraSidecarDir(parentName))
+        return true;
+    static const RE re(QStringLiteral("(?:^|[-_.\\s])lora(?:[-_.\\s]|$)"), CI);
+    return re.match(filename.left(filename.size() - 5)).hasMatch();
+}
+
+namespace {
+QString lowerText(const Json &md, const char *key)
+{
+    const Json *v = py::get(md, key);
+    return v == nullptr ? QString() : py::q(py::strOrEmpty(*v)).trimmed().toLower();
+}
+} // namespace
+
+bool isLoraCompatible(const QString &modelPath, const Json &modelMd, const QString &candidate, const Json &candidateMd)
+{
+    if (py::truthy(candidateMd) && !isLoraAdapter(candidateMd))
+        return false;
+    const QString modelArch = lowerText(modelMd, "general.architecture");
+    const QString candArch = lowerText(candidateMd, "general.architecture");
+    if (!modelArch.isEmpty() && !candArch.isEmpty() && modelArch != candArch)
+        return false;
+    if (sizeLabelsConflict(fileName(modelPath), fileName(candidate)))
+        return false;
+    const QString baseName = lowerText(candidateMd, "general.base_model.0.name");
+    if (!baseName.isEmpty()) {
+        static const RE sep(QStringLiteral("[\\s/\\\\]+"));
+        QString norm = baseName;
+        norm.replace(sep, QStringLiteral("-"));
+        if (sizeLabelsConflict(fileName(modelPath), norm))
+            return false;
+    }
+    if (!modelArch.isEmpty() && modelArch == candArch)
+        return true;
+    // Without architecture metadata the file or base model name must match.
+    const QString modelStem = canonicalSep(stripQuantKeepVariant(fileName(modelPath)));
+    const QString candStem = canonicalSep(QFileInfo(candidate).completeBaseName());
+    if (!modelStem.isEmpty() && !candStem.isEmpty()
+        && commonPrefixLen(modelStem, candStem) >= std::min({int(modelStem.size()), int(candStem.size()), 5}))
+        return true;
+    const QString baseStem = canonicalSep(baseName);
+    return !modelStem.isEmpty() && !baseStem.isEmpty() && commonPrefixLen(modelStem, baseStem) >= 5;
+}
+
+QStringList findLoraCandidates(const QString &modelPath, const Json &modelMd, const QStringList &candidates,
+                               const QHash<QString, Json> &metadataByPath)
+{
+    const QString modelStem = canonicalSep(stripQuantKeepVariant(fileName(modelPath)));
+    struct Scored {
+        int dirRank, prefixRank, negCp;
+        QString key;
+        QString path;
+    };
+    std::vector<Scored> scored;
+    for (const QString &cand : candidates) {
+        if (!isLoraCompatible(modelPath, modelMd, cand, metadataByPath.value(cand, Json::object())))
+            continue;
+        const int cp = commonPrefixLen(modelStem, canonicalSep(QFileInfo(cand).completeBaseName()));
+        scored.push_back({loraDirRank(modelPath, cand), cp >= 5 ? 0 : 1, -cp, fileName(cand).toLower(), cand});
+    }
+    std::stable_sort(scored.begin(), scored.end(), [](const Scored &a, const Scored &b) {
+        return std::tie(a.dirRank, a.prefixRank, a.negCp, a.key) < std::tie(b.dirRank, b.prefixRank, b.negCp, b.key);
     });
     QStringList out;
     for (const auto &s : scored)
@@ -565,6 +754,102 @@ QStringList globFiles(const QString &root, const QString &pattern)
 
 } // namespace
 
+void applyPleShardSelection(ModelEntry &entry, const std::optional<QString> &shard, const Json *shardMetadata)
+{
+    if (!entry.metadata.is_object())
+        entry.metadata = Json::object();
+    if (entry.ple || entry.metadata.contains("__ple_base_size__"))
+        applyEngramSelection(entry, nullptr); // an Engram selection works on top of the shard
+    if (!entry.baseSizeBytes)
+        entry.baseSizeBytes = entry.sizeBytes;
+    if (!entry.baseReadLazyBytes)
+        entry.baseReadLazyBytes = entry.readLazySizeBytes();
+    const qint64 baseSize = std::max<qint64>(0, *entry.baseSizeBytes);
+    const qint64 baseLazy = std::clamp<qint64>(*entry.baseReadLazyBytes, 0, baseSize);
+    qint64 size = baseSize;
+    qint64 lazy = baseLazy;
+    if (shard) {
+        const QFileInfo info(*shard);
+        const qint64 shardSize = info.exists() ? info.size() : 0;
+        const Json md = shardMetadata ? *shardMetadata : MetadataCache::instance().read(*shard);
+        long long shardLazy = 0;
+        if (const Json *v = py::get(md, "__read_lazy_tensor_bytes__"); v != nullptr && py::truthy(*v))
+            shardLazy = py::toInt(*v).value_or(0);
+        if (shardLazy <= 0)
+            shardLazy = shardSize;
+        // llama.cpp replaces the model's own table, it never loads both.
+        size = baseSize - baseLazy + shardSize;
+        lazy = shardSize ? std::min<qint64>(shardLazy, shardSize) : shardLazy;
+    }
+    entry.pleShard = shard;
+    entry.sizeBytes = size;
+    if (lazy > 0)
+        entry.metadata["__read_lazy_tensor_bytes__"] = lazy;
+    else
+        entry.metadata.erase("__read_lazy_tensor_bytes__");
+}
+
+std::optional<QString> autoPleShard(const ModelEntry &entry)
+{
+    if (entry.baseReadLazyBytes.value_or(0) > 0)
+        return std::nullopt;
+    return entry.pleCandidates.isEmpty() ? std::nullopt : std::optional<QString>(entry.pleCandidates.first());
+}
+
+QString pleTensorTypeLabel(const Json &metadata, const QString &path)
+{
+    const Json *type = py::get(metadata, "__ple_tensor_type__");
+    if (type != nullptr && !type->is_null())
+        if (const auto id = py::toInt(*type); id && *id >= 0)
+            if (const QString name = ggmlTypeName(uint32_t(*id)); !name.isEmpty())
+                return name;
+    return path.isEmpty() ? QString() : quantFromFileName(fileName(path));
+}
+
+EngramInfo engramInfo(const ModelEntry &entry)
+{
+    if (const auto external = entry.launchPle())
+        return {pleTensorTypeLabel(MetadataCache::instance().read(*external), *external), QStringLiteral("external"),
+                fileName(*external)};
+    if (entry.baseReadLazyBytes.value_or(0) > 0 || entry.readLazySizeBytes() > 0
+        || entry.metadata.contains("__ple_tensor_type__"))
+        return {pleTensorTypeLabel(entry.metadata), QStringLiteral("embedded"), fileName(entry.path)};
+    return {};
+}
+
+Json loraMetadataSummary(const QString &path, const Json *metadata)
+{
+    const Json md = metadata ? *metadata : MetadataCache::instance().read(path);
+    const QFileInfo info(path);
+    auto text = [&](const char *key) {
+        const Json *v = py::get(md, key);
+        return v == nullptr ? std::string() : py::strOrEmpty(*v);
+    };
+    Json alpha = nullptr, rank = nullptr, dtype = nullptr;
+    if (const Json *v = py::get(md, "adapter.lora.alpha"); !py::isNone(v))
+        if (const auto f = py::toFloat(*v); f && std::isfinite(*f))
+            alpha = *f;
+    if (const Json *v = py::get(md, "__lora_rank__"); !py::isNone(v))
+        if (const auto n = py::toInt(*v))
+            rank = *n;
+    if (const Json *v = py::get(md, "__lora_tensor_type__"); !py::isNone(v))
+        if (const auto n = py::toInt(*v); n && *n >= 0)
+            if (const QString label = ggmlTypeName(uint32_t(*n)); !label.isEmpty())
+                dtype = py::s(label);
+    const Json *count = py::get(md, "__lora_tensors__");
+    const std::string name = text("general.name");
+    return Json{{"path", py::s(QDir::toNativeSeparators(path))},
+                {"filename", py::s(info.fileName())},
+                {"name", name.empty() ? py::s(info.completeBaseName()) : name},
+                {"architecture", text("general.architecture")},
+                {"base_model", text("general.base_model.0.name")},
+                {"alpha", alpha},
+                {"rank", rank},
+                {"dtype", dtype},
+                {"tensor_count", count ? py::toInt(*count).value_or(0) : 0},
+                {"size_bytes", info.exists() ? info.size() : 0}};
+}
+
 QList<ModelEntry> scanModels(const QString &rootIn, const ScanOptions &options)
 {
     const QFileInfo rootInfo(rootIn);
@@ -573,12 +858,12 @@ QList<ModelEntry> scanModels(const QString &rootIn, const ScanOptions &options)
     const QString root = QDir::fromNativeSeparators(rootIn);
     auto cancelled = [&] { return options.cancel != nullptr && options.cancel->load(); };
 
-    // External per-layer embedding files (<model>/engram/) are offered by the
-    // Engram selector only, never as models, drafters or projectors.
+    // Files in an engram/ folder are never models, drafters or projectors; only
+    // the ones holding nothing but the table take part in the pairing.
     QStringList allGguf;
+    QStringList engramFiles;
     for (const QString &f : globFiles(root, QStringLiteral("*.gguf")))
-        if (!isInEngramFolder(f))
-            allGguf << f;
+        (isInEngramFolder(f) ? engramFiles : allGguf) << f;
     const QStringList allMmprojExt = globFiles(root, QStringLiteral("*.mmproj"));
     QStringList mmprojs = allMmprojExt;
     QStringList drafts;
@@ -636,7 +921,7 @@ QList<ModelEntry> scanModels(const QString &rootIn, const ScanOptions &options)
     };
     if (options.readMetadata) {
         QStringList toRead = singleModels;
-        toRead << drafts;
+        toRead << drafts << engramFiles;
         for (const auto &g : splitGroups)
             toRead << primaryOf(g);
         readInto(toRead);
@@ -653,6 +938,19 @@ QList<ModelEntry> scanModels(const QString &rootIn, const ScanOptions &options)
     };
     std::vector<SingleMeta> singleMeta;
     QStringList pleShards;
+    QStringList loraFiles;
+    // LoRA adapters and PLE / engram / n-gram tables are never models; they
+    // attach to a target via --lora / --ple.
+    auto isLora = [&](const QString &f, const Json &md) {
+        return options.readMetadata ? isLoraAdapter(md)
+                                    : naming::isLoraFilename(fileName(f), fileName(parentOf(f)));
+    };
+    auto isPleTable = [&](const QString &f, const Json &md) {
+        return options.readMetadata ? isPleOnlyShard(md) : naming::isPleShardFilename(fileName(f));
+    };
+    for (const QString &f : engramFiles)
+        if (isPleTable(f, metadataByPath.value(f, Json::object())))
+            pleShards << f;
     QStringList sortedSingles = singleModels;
     std::stable_sort(sortedSingles.begin(), sortedSingles.end(), pathLess);
     for (const QString &m : sortedSingles) {
@@ -671,50 +969,115 @@ QList<ModelEntry> scanModels(const QString &rootIn, const ScanOptions &options)
                 drafts << m;
             continue;
         }
-        // 5.7.6: standalone PLE / n-gram table shards are never models; they
-        // pair onto a target via --ple.
-        if ((py::truthy(md) && isPleOnlyShard(md))
-            || (!options.readMetadata && naming::isPleShardFilename(fileName(m)))) {
+        if (isLora(m, md)) {
+            loraFiles << m;
+            continue;
+        }
+        if (isPleTable(m, md)) {
             pleShards << m;
             continue;
         }
         singleMeta.push_back({m, size, md});
     }
 
-    // Shards beside the model, or in an ngram/ or ple/ subfolder next to it.
-    QMap<QString, QStringList> pleByParent;
-    {
-        QStringList sorted = pleShards;
-        std::stable_sort(sorted.begin(), sorted.end(),
-                         [](const QString &a, const QString &b) { return fileName(a).toLower() < fileName(b).toLower(); });
-        for (const QString &p : sorted) {
-            pleByParent[parentKey(p)].append(p);
-            const QString dirName = QFileInfo(parentOf(p)).fileName().toLower();
-            if (dirName == QLatin1String("ngram") || dirName == QLatin1String("ple"))
-                pleByParent[parentKey(parentOf(p))].append(p);
+    // A lone "-0000N-of-0000M" part holding only the table (or a LoRA) is a
+    // sidecar as well, not an incomplete model.
+    for (qsizetype i = splitGroups.size() - 1; i >= 0; --i) {
+        if (splitGroups[i].parts.size() != 1)
+            continue;
+        const QString sole = splitGroups[i].parts.first();
+        const Json md = metadataByPath.value(sole, Json::object());
+        if (isLora(sole, md))
+            loraFiles << sole;
+        else if (isPleTable(sole, md))
+            pleShards << sole;
+        else
+            continue;
+        splitGroups.removeAt(i);
+    }
+
+    // Split models: read every remaining shard of models declaring MTP or a
+    // read-lazy row table, in one bounded pool.
+    if (options.readMetadata) {
+        QStringList extraShards;
+        for (const auto &g : splitGroups) {
+            if (g.parts.size() <= 1)
+                continue;
+            const QString part1 = primaryOf(g);
+            const Json primaryMd = metadataByPath.value(part1, Json::object());
+            // b13007 TENSOR_READ_LAZY architectures plus PLE / engram keys (5.7.2).
+            if (declaresNextnPositive(primaryMd) || declaresReadLazyTable(primaryMd))
+                for (const QString &p : g.parts)
+                    if (p != part1)
+                        extraShards << p;
+        }
+        if (!extraShards.isEmpty())
+            readInto(extraShards);
+
+        // 5.7.8: a single-file model misnamed "*-00001-of-00002" that embeds its
+        // table does not load a table copied beside it as part 2 (llama.cpp
+        // reads split.count), so that file is a sidecar and not counted.
+        for (auto &g : splitGroups) {
+            if (g.parts.size() <= 1 || !g.parts.contains(1))
+                continue;
+            const Json p1 = metadataByPath.value(g.parts.value(1), Json::object());
+            if (!py::truthy(p1) || py::intOr(p1, "split.count", 0).value_or(0) > 1
+                || py::intOr(p1, "__read_lazy_tensor_bytes__", 0).value_or(0) <= 0)
+                continue;
+            for (const int part : g.parts.keys()) {
+                const QString extra = g.parts.value(part);
+                if (part != 1 && isPleOnlyShard(metadataByPath.value(extra, Json::object()))) {
+                    g.parts.remove(part);
+                    pleShards << extra;
+                }
+            }
         }
     }
-    // Pairs the best shard onto an entry and folds its size into the entry.
-    auto pairPle = [&](ModelEntry &e, const QString &pairingPath, Json &md, const QString &parent) {
-        if (!options.readMetadata)
+
+    // Sidecars by folder; those in an engram/, ngram/, ple/ or loras/ subfolder
+    // also count for the folder above it.
+    auto indexSidecars = [](QStringList files, auto isSidecarDir) {
+        std::stable_sort(files.begin(), files.end(), pathLess);
+        std::stable_sort(files.begin(), files.end(),
+                         [](const QString &a, const QString &b) { return fileName(a).toLower() < fileName(b).toLower(); });
+        QMap<QString, QStringList> index;
+        for (const QString &f : files) {
+            index[parentKey(f)].append(f);
+            if (isSidecarDir(fileName(parentOf(f))))
+                index[parentKey(parentOf(f))].append(f);
+        }
+        return index;
+    };
+    const QMap<QString, QStringList> pleByParent = indexSidecars(pleShards, naming::isPleSidecarDir);
+    const QMap<QString, QStringList> loraByParent = indexSidecars(loraFiles, naming::isLoraSidecarDir);
+    // Model folder first, then its parent (family) folder unless it is the root.
+    auto localPool = [&root](const QMap<QString, QStringList> &index, const QString &modelDir) {
+        QStringList out = index.value(modelDir);
+        const QString up = parentKey(modelDir);
+        if (QDir::cleanPath(modelDir) != QDir::cleanPath(root) && up != modelDir)
+            for (const QString &f : index.value(up))
+                if (!out.contains(f))
+                    out << f;
+        return out;
+    };
+    // Attaches the LoRA adapters and PLE tables in reach to a finished entry.
+    auto attachSidecars = [&](ModelEntry &e, const QString &pairingPath, const QString &parent) {
+        e.folderPleShards = localPool(pleByParent, parent);
+        e.folderLoras = localPool(loraByParent, parent);
+        e.baseSizeBytes = e.sizeBytes;
+        e.baseReadLazyBytes = e.readLazySizeBytes();
+        if (!options.readMetadata) {
+            e.loraCandidates = e.folderLoras;
             return;
-        const QStringList matched =
-            naming::findPleCandidates(pairingPath, md, pleByParent.value(parent), metadataByPath);
-        if (matched.isEmpty())
-            return;
-        const QString &paired = matched.first();
-        qint64 pleSize = fileSizes.contains(paired) ? fileSizes.value(paired) : QFileInfo(paired).size();
-        const Json pleMd = metadataByPath.value(paired, Json::object());
-        long long pleLazy = 0;
-        if (const Json *v = py::get(pleMd, "__read_lazy_tensor_bytes__"); v != nullptr && py::truthy(*v))
-            pleLazy = py::toInt(*v).value_or(0);
-        if (pleLazy <= 0)
-            pleLazy = pleSize;
-        e.sizeBytes += pleSize;
-        if (pleLazy > 0)
-            md["__read_lazy_tensor_bytes__"] = pleSize ? std::min<long long>(pleLazy, pleSize) : pleLazy;
-        e.pleShard = paired;
-        e.pleCandidates = matched;
+        }
+        e.loraCandidates = naming::findLoraCandidates(pairingPath, e.metadata, e.folderLoras, metadataByPath);
+        e.pleCandidates = naming::findPleCandidates(pairingPath, e.metadata, e.folderPleShards, metadataByPath, true);
+        const QStringList automatic =
+            naming::findPleCandidates(pairingPath, e.metadata, e.folderPleShards, metadataByPath);
+        if (!automatic.isEmpty()) {
+            const Json shardMd = metadataByPath.value(automatic.first(), Json::object());
+            applyPleShardSelection(e, automatic.first(), &shardMd);
+        }
     };
 
     const QMap<QString, QStringList> draftByParent = byParent(drafts);
@@ -728,8 +1091,7 @@ QList<ModelEntry> scanModels(const QString &rootIn, const ScanOptions &options)
         e.name = QFileInfo(sm.path).completeBaseName();
         e.group = groupFor(root, sm.path);
         e.sizeBytes = sm.size;
-        Json md = sm.md;
-        pairPle(e, sm.path, md, parent);
+        const Json &md = sm.md;
         e.mmproj = naming::findMmproj(sm.path, localMmprojs, &md);
         e.mmprojCandidates = naming::findMmprojCandidates(sm.path, localMmprojs, &md);
         e.draft = naming::findDraft(sm.path, localDrafts);
@@ -737,28 +1099,8 @@ QList<ModelEntry> scanModels(const QString &rootIn, const ScanOptions &options)
         e.folderDrafts = localDrafts;
         e.metadata = md;
         e.partPaths = {sm.path};
+        attachSidecars(e, sm.path, parent);
         entries << e;
-    }
-
-    // Split models: read every remaining shard of models declaring MTP or a
-    // read-lazy row table, in one bounded pool.
-    if (options.readMetadata) {
-        QStringList extraShards;
-        for (const auto &g : splitGroups) {
-            if (g.parts.size() <= 1)
-                continue;
-            const QString part1 = primaryOf(g);
-            const Json primaryMd = metadataByPath.value(part1, Json::object());
-            const bool declaresNextn = declaresNextnPositive(primaryMd);
-            // b13007 TENSOR_READ_LAZY architectures plus PLE / engram keys (5.7.2).
-            const bool lazyTable = declaresReadLazyTable(primaryMd);
-            if (declaresNextn || lazyTable)
-                for (const QString &p : g.parts)
-                    if (p != part1)
-                        extraShards << p;
-        }
-        if (!extraShards.isEmpty())
-            readInto(extraShards);
     }
 
     QList<SplitGroup> sortedGroups = splitGroups;
@@ -792,6 +1134,13 @@ QList<ModelEntry> scanModels(const QString &rootIn, const ScanOptions &options)
             }
             if (lazyBytes > 0)
                 md["__read_lazy_tensor_bytes__"] = lazyBytes;
+            for (const char *key : {"__ple_tensor_type__", "__ple_tensor_dims__"}) // 5.7.8
+                if (!md.contains(key))
+                    for (const auto &item : shardMd)
+                        if (const Json *v = py::get(item, key)) {
+                            md[key] = *v;
+                            break;
+                        }
             // Native-only: exact MoE expert bytes per layer for split models.
             // The header reader (like Python) skips them for shards, which
             // left split MoE models without exact expert placement and
@@ -855,7 +1204,6 @@ QList<ModelEntry> scanModels(const QString &rootIn, const ScanOptions &options)
         e.name = g.base;
         e.group = groupFor(root, part1);
         e.sizeBytes = totalSize;
-        pairPle(e, pairingPath, md, g.parent);
         e.mmproj = naming::findMmproj(pairingPath, localMmprojs, &md);
         e.mmprojCandidates = naming::findMmprojCandidates(pairingPath, localMmprojs, &md);
         e.draft = naming::findDraft(pairingPath, localDrafts);
@@ -863,6 +1211,7 @@ QList<ModelEntry> scanModels(const QString &rootIn, const ScanOptions &options)
         e.folderDrafts = localDrafts;
         e.metadata = md;
         e.partPaths = orderedParts;
+        attachSidecars(e, pairingPath, g.parent);
         entries << e;
     }
 

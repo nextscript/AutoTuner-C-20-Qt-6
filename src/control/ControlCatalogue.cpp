@@ -1,5 +1,6 @@
 #include "control/ControlCatalogue.h"
 
+#include "gguf/ModelScanner.h"
 #include "settings/AppSettings.h"
 #include "tuning/CommandAdapt.h"
 #include "tuning/ModelOverrides.h"
@@ -220,6 +221,8 @@ QList<ApiModel> controlApiCatalogue(const QList<gguf::ModelEntry> &entries, cons
         m.expertUsedCountOverridable = expInfo.overridable;
         m.indexerTopKDefault = idxInfo.defaultTopK;
         m.indexerKpool = idxInfo.supported ? idxInfo.kpool : 0;
+        for (const QString &lora : entry.loraCandidates)
+            m.availableLoras.push_back(gguf::loraMetadataSummary(lora));
         models << m;
     }
     return models;
