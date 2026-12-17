@@ -183,11 +183,12 @@ private slots:
         QCOMPARE(qwen4expIndexerExtraGb(262144, 512, 1, 2048, 2048, 2, true), 0.0);
         QCOMPARE(qwen4expIndexerExtraGb(262144, 512, 1, 1024, 2048, 2, true), 0.0);
         QCOMPARE(qwen4expIndexerExtraGb(262144, 512, 1, 8192, 2048, 2, false), 0.0);
-        // 8 B x extra selected tokens x ubatch x slots, on every GPU.
+        // 8 B x extra selected tokens x ubatch, on every GPU (5.8.0: the slots share
+        // one -c pool, so --parallel no longer multiplies the reserve).
         const double one = qwen4expIndexerExtraGb(262144, 512, 1, 8192, 2048, 1, true);
         const double expected = 8.0 * double(8192 - 2048) * 512.0 / (1024.0 * 1024.0 * 1024.0);
         QVERIFY(std::fabs(one - expected) < 1e-12);
-        QVERIFY(std::fabs(qwen4expIndexerExtraGb(262144, 512, 2, 8192, 2048, 2, true) - 4.0 * one) < 1e-12);
+        QVERIFY(std::fabs(qwen4expIndexerExtraGb(262144, 512, 2, 8192, 2048, 2, true) - 2.0 * one) < 1e-12);
         // The selection cannot exceed the context.
         QVERIFY(qwen4expIndexerExtraGb(4096, 512, 1, 8192, 2048, 1, true) < one);
     }

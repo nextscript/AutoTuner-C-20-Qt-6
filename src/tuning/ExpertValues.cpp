@@ -301,12 +301,32 @@ Json expertCascadingPins(const Json &snapshot)
         if (yv > 0.0)
             pins["force_yarn_attn_factor"] = yv;
     }
+    // 5.8.0: the unified-KV mode and a pinned slot count change the plan too.
+    if (!pins.contains("kv_unified") && values.is_object() && values.contains("kv_unified")) {
+        const QString kvu = values["kv_unified"].is_string()
+                                ? QString::fromStdString(values["kv_unified"].get<std::string>()).trimmed().toLower()
+                                : (py::truthy(values["kv_unified"]) ? pyStrOf(values["kv_unified"]).trimmed().toLower()
+                                                                    : QStringLiteral("auto"));
+        if (kvu == QLatin1String("auto") || kvu == QLatin1String("on") || kvu == QLatin1String("off"))
+            pins["kv_unified"] = kvu.toStdString();
+    }
+    if (!pins.contains("force_n_parallel") && values.is_object() && py::truthy(getOr(values, "parallel_enabled", kNull))) {
+        const Json pc = getOr(values, "parallel_count", Json(0));
+        const auto n = py::truthy(pc) ? py::toInt(pc) : std::optional<long long>(0);
+        if (n && *n >= 1)
+            pins["force_n_parallel"] = *n;
+    }
     return pins;
 }
 
-TunedConfig &applyExpertValues(TunedConfig &cfg, const Json &vals)
+TunedConfig &applyExpertValues(TunedConfig &cfg, const Json &vals, const QSet<QString> *editedNoncascading)
 {
     const long long plannedParallel = cfg.nParallel;
+    // 5.8.0: with an edit set, auto-tuned threads / batch / ubatch / load mode stay
+    // unless the user changed them in the panel.
+    auto applyKey = [&](const char *key) {
+        return editedNoncascading == nullptr || editedNoncascading->contains(QLatin1String(key));
+    };
     // Native-only MoE cache section (absent from older snapshots: keep the
     // config's values). Never throws, so it cannot cut the Python block short.
     if (vals.is_object()) {
@@ -340,31 +360,49 @@ TunedConfig &applyExpertValues(TunedConfig &cfg, const Json &vals)
         if (!vals.is_object())
             throw ExpertValueError("values must be a dict"); // Python: AttributeError on vals.get
         auto truthyKey = [&](const char *k) { return py::truthy(getOr(vals, k, kNull)); };
-        if (truthyKey("threads")) {
+        if (applyKey("threads") && truthyKey("threads")) {
             const long long v = pyInt(vals["threads"]);
             cfg.threads = v != 0 ? v : cfg.threads;
         }
-        if (truthyKey("batch_threads")) {
+        if (applyKey("batch_threads") && truthyKey("batch_threads")) {
             const long long v = pyInt(vals["batch_threads"]);
             cfg.batchThreads = v != 0 ? v : cfg.batchThreads;
         }
-        if (truthyKey("batch")) {
+        if (applyKey("batch") && truthyKey("batch")) {
             const long long v = pyInt(vals["batch"]);
             cfg.batch = v != 0 ? v : cfg.batch;
         }
-        if (truthyKey("ubatch")) {
+        if (applyKey("ubatch") && truthyKey("ubatch")) {
             const long long v = pyInt(vals["ubatch"]);
             cfg.ubatch = v != 0 ? v : cfg.ubatch;
         }
-        const QString loadMode = expertLoadModeFromValues(cfg, vals);
-        cfg.loadMode = loadMode;
-        cfg.mlock = loadMode == QLatin1String("mlock") || loadMode == QLatin1String("mmap+mlock");
-        cfg.noMmap = loadMode == QLatin1String("none") || loadMode == QLatin1String("mlock");
+        if (applyKey("load_mode") || !vals.contains("load_mode")) {
+            QString loadMode = expertLoadModeFromValues(cfg, vals);
+            // 5.8.1: a stale "none" from an earlier resident-PLE snapshot must not undo the
+            // automatic lazy-load for a raised context unless the user picked it.
+            if (editedNoncascading == nullptr && cfg.pleAutoLazyForCtx && loadMode == QLatin1String("none")
+                && cfg.loadMode.trimmed().toLower() == QLatin1String("auto"))
+                loadMode = QStringLiteral("auto");
+            cfg.loadMode = loadMode;
+            cfg.mlock = loadMode == QLatin1String("mlock") || loadMode == QLatin1String("mmap+mlock");
+            cfg.noMmap = loadMode == QLatin1String("none") || loadMode == QLatin1String("mlock");
+        }
         const Json numaJson = getOr(vals, "numa", Json("off"));
         const QString numa = py::truthy(numaJson) ? pyStrOf(numaJson) : QStringLiteral("off");
         cfg.numa = numa == QLatin1String("off") ? std::nullopt : std::optional<QString>(numa);
         cfg.sampling = expertSamplingFromValues(vals);
         cfg.extraCliFlags = expertExtrasFromValues(vals);
+        {
+            const Json kv = getOr(vals, "kv_unified", Json(cfg.kvUnified.toStdString()));
+            const QString kvu = py::truthy(kv) ? pyStrOf(kv).trimmed().toLower() : QStringLiteral("auto");
+            if (kvu == QLatin1String("auto") || kvu == QLatin1String("on") || kvu == QLatin1String("off")) {
+                cfg.kvUnified = kvu;
+                if (kvu == QLatin1String("on"))
+                    cfg.kvUnifiedEffective = true;
+                else if (kvu == QLatin1String("off") && editedNoncascading == nullptr)
+                    cfg.kvUnifiedEffective = false;
+            }
+        }
         {
             const Json d = getOr(vals, "draft_n_max", Json(cfg.draftNMax));
             const auto n = py::truthy(d) ? py::toInt(d) : std::optional<long long>(0);
@@ -379,7 +417,11 @@ TunedConfig &applyExpertValues(TunedConfig &cfg, const Json &vals)
         }
         if (vals.contains("yarn_attn_factor"))
             cfg.yarnAttnFactor = normalizeYarnAttnFactor(vals["yarn_attn_factor"]);
-        if (truthyKey("parallel_enabled")) {
+        // Architecture-clamped models (Kolibri/Bienenelfe 1.1, encoder-decoder) stay at one slot.
+        if (cfg.nParallelClamped) {
+            cfg.nParallel = 1;
+            cfg.nParallelForced = false;
+        } else if (truthyKey("parallel_enabled")) {
             const Json pc = getOr(vals, "parallel_count", Json(cfg.nParallel));
             const auto n = py::truthy(pc) ? py::toInt(pc) : std::optional<long long>(cfg.nParallel);
             if (n)
@@ -448,19 +490,32 @@ TunedConfig expertCfgFromValues(const TunedConfig &base, const Json &vals)
     if (vals.contains("yarn_attn_factor"))
         cfg.yarnAttnFactor = normalizeYarnAttnFactor(vals["yarn_attn_factor"]);
     applyExpertValues(cfg, vals);
+    {
+        const Json kv = getOr(vals, "kv_unified", Json(base.kvUnified.toStdString()));
+        QString kvu = py::truthy(kv) ? pyStrOf(kv).trimmed().toLower() : QStringLiteral("auto");
+        if (kvu != QLatin1String("on") && kvu != QLatin1String("off"))
+            kvu = QStringLiteral("auto");
+        cfg.kvUnified = kvu;
+        cfg.kvUnifiedEffective =
+            kvu == QLatin1String("on") ? true : (kvu == QLatin1String("off") ? false : base.kvUnifiedEffective);
+    }
     const double keyShare = std::max(0.0, std::min(1.0, base.kvKeyFraction));
     const double keyScale = keyShare * kvQuantFactor(cfg.cacheK) / kvQuantFactor(base.cacheK);
     const double valueScale = (1.0 - keyShare) * kvQuantFactor(cfg.cacheV) / kvQuantFactor(base.cacheV);
     const double quantScale = keyScale + valueScale;
     cfg.kvKeyFraction = quantScale > 0 ? keyScale / quantScale : 0.5;
-    const double kvScale = quantScale
-                           * double(std::max<long long>(1, cfg.ctx ? cfg.ctx : 1)
-                                    * std::max<long long>(1, cfg.nParallel ? cfg.nParallel : 1))
-                           / double(baseCtx * baseParallel);
+    // 5.8.0: -c is the total KV pool (shared or split across slots), so the KV
+    // scales with the context only; the F32 recurrent state scales with the slots.
+    const double kvScale = quantScale * double(std::max<long long>(1, cfg.ctx ? cfg.ctx : 1)) / double(baseCtx);
     if (std::fabs(kvScale - 1.0) > 1e-9) {
         cfg.estimatedKvGb = std::max(0.0, base.estimatedKvGb * kvScale);
         cfg.kvVramGb = std::max(0.0, base.kvVramGb * kvScale);
         cfg.kvRamGb = std::max(0.0, base.kvRamGb * kvScale);
+    }
+    const double parallelScale = double(std::max<long long>(1, cfg.nParallel ? cfg.nParallel : 1)) / double(baseParallel);
+    if (std::fabs(parallelScale - 1.0) > 1e-9) {
+        cfg.recurrentStateVramGb = std::max(0.0, base.recurrentStateVramGb * parallelScale);
+        cfg.recurrentStateRamGb = std::max(0.0, base.recurrentStateRamGb * parallelScale);
     }
     cfg.kvQuantStrategy = QStringLiteral("manual");
     return cfg;

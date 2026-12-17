@@ -401,10 +401,31 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     const bool nParallelForced = a.forceNParallel.has_value();
     long long nParallel = a.forceNParallel ? std::max<long long>(1, *a.forceNParallel)
                                            : std::max<long long>(1, perfTarget.nParallel);
-    // 5.7.7: PR #32891's Kolibri-1.1 sparse attention graph asserts a single KV
-    // stream (GGML_ASSERT(k->ne[3] == 1)).
-    if (isKolibri11Model(model) && nParallel != 1)
-        nParallel = 1;
+    // 5.8.0: -c is the TOTAL KV pool across the N slots (shared with --kv-unified,
+    // split as n_ctx_seq = GGML_PAD(c / N, 256) otherwise).
+    QStringList earlyCapNotes;
+    bool nParallelClamped = false;
+    {
+        QString archNorm = model.architecture();
+        if (archNorm.isEmpty())
+            archNorm = py::q(py::strOrEmpty(model.metadata.value("general.architecture", Json(""))));
+        archNorm = archNorm.trimmed().toLower();
+        // PR #32891's Kolibri-1.1 / Bienenelfe-1.1 sparse attention graph asserts a
+        // single KV stream (GGML_ASSERT(k->ne[3] == 1)).
+        if (isKolibri11Model(model) && nParallel != 1) {
+            earlyCapNotes << QStringLiteral("Clamped --parallel %1 to 1: Kolibri-1.1 / Bienenelfe-1.1 requires a single "
+                                            "KV stream (GGML_ASSERT(k->ne[3] == 1)).")
+                                 .arg(nParallel);
+            nParallel = 1;
+            nParallelClamped = true;
+        } else if (isEncDecModel(model) && nParallel != 1) {
+            earlyCapNotes << QStringLiteral("Clamped --parallel %1 to 1: %2 supports single-stream execution only.")
+                                 .arg(nParallel)
+                                 .arg(archNorm.isEmpty() ? QStringLiteral("encoder-decoder") : archNorm);
+            nParallel = 1;
+            nParallelClamped = true;
+        }
+    }
 
     const bool hasGpu = !system.gpus.isEmpty() && system.totalVramGb() > 1;
     const bool unifiedMemory = system.hasUnifiedMemory();
@@ -467,6 +488,39 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
         resolvedIndexerTopK = alignIndexerTopK(*a.forceIndexerTopK, indexerOvInfo.kpool, indexerOvInfo.min);
     const double resolvedYarnAttnFactor = a.forceYarnAttnFactor ? normalizeYarnAttnFactor(*a.forceYarnAttnFactor) : -1.0;
 
+    // ---- 5.8.0: unified KV pool for --parallel > 1.
+    QString kvUnifiedMode = a.kvUnified.trimmed().toLower();
+    if (kvUnifiedMode != QLatin1String("on") && kvUnifiedMode != QLatin1String("off"))
+        kvUnifiedMode = QStringLiteral("auto");
+    bool kvUnifiedEffective = false;
+    {
+        const long long rawKpool = metadataArchInt(model.metadata, modelArch, {QStringLiteral("attention.indexer.kpool")});
+        const bool isSparseKpool = modelArch == QLatin1String("qwen4exp") || modelArch == QLatin1String("glm5-next")
+                                   || modelArch == QLatin1String("glm5next")
+                                   || (indexerOvInfo.supported && indexerOvInfo.kpool > 1) || rawKpool > 0;
+        const bool isHyV4Flash = modelArch == QLatin1String("hy_v4_flash");
+        const bool isMinimaxM3 = modelArch == QLatin1String("minimax-m3") || modelArch == QLatin1String("minimax_m3");
+        if (nParallel <= 1) {
+            kvUnifiedEffective = kvUnifiedMode == QLatin1String("on");
+        } else if (kvUnifiedMode == QLatin1String("on")) {
+            kvUnifiedEffective = true;
+            if (isMinimaxM3)
+                earlyCapNotes << QStringLiteral(
+                    "MiniMax-M3 requires non-unified KV when --parallel > 1 (streams_ok = !kv_unified).");
+        } else if (kvUnifiedMode == QLatin1String("off")) {
+            kvUnifiedEffective = isHyV4Flash;
+            if (isHyV4Flash)
+                earlyCapNotes << QStringLiteral("llama.cpp forces --kv-unified on hy_v4_flash when --parallel > 1.");
+            else if (isSparseKpool)
+                earlyCapNotes << QStringLiteral("Disabling --kv-unified with --parallel > 1 disables fused K-pool KV "
+                                                "reuse (auto_fkvr) on sparse-indexer architectures.");
+        } else {
+            kvUnifiedEffective = isSparseKpool || isHyV4Flash;
+        }
+    }
+    const long long slotMultiplier = (nParallel > 1 && !kvUnifiedEffective) ? nParallel : 1;
+    constexpr long long kMaxTotalCtx = 4194304;
+
     // ---- (0) MoE detection
     const long long expertCount = moeExpertCount(model);
     const bool isMoe = expertCount > 1;
@@ -516,11 +570,16 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     const bool hasStateSnapshots = draftModel != nullptr || model.hasEmbeddedMtp();
     const long long resolvedDraftNMax = resolveDraftNMax(profile, draftModel, a.forceDraftNMax);
     const long long snapshotCount = hasStateSnapshots ? resolvedDraftNMax : 0;
-    const double recurrentStateTotalGb = recurrentStateGbFromMetadata(model.metadata, nParallel, snapshotCount);
+    // rs_replay (b12977+ GDN/KDA replay) needs the runtime build, which this
+    // planner does not probe: snapshots stay counted like Python without runtime caps.
+    const double recurrentStateTotalGb = recurrentStateGbFromMetadata(model.metadata, nParallel, snapshotCount, false);
 
     const long long nativeCtx = model.nativeContext();
+    const long long nativeCtxTotal = nativeCtx > 0 ? std::min(kMaxTotalCtx, nativeCtx * slotMultiplier) : 0;
     const bool profileRopeScale = profile.ropeScaleEnabled;
     const long long profileRopeMax = profile.ropeScaleMaxCtx;
+    const long long profileRopeMaxTotal =
+        profileRopeMax > 0 ? std::min(kMaxTotalCtx, profileRopeMax * slotMultiplier) : profileRopeMax;
     const double profileRopeFactor = profile.ropeScaleFactor;
     long long ropeScaledCtx = 0;
     bool ropeScalingActive = false;
@@ -528,7 +587,18 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     long long profileMax = profile.maxContext;
     if (nativeCtx > 0)
         profileMax = std::min(profileMax, nativeCtx);
-    const long long targetCtxForPlacement = userCtx ? *userCtx : profileMax;
+    const long long profileMaxTotal = profileMax > 0 ? std::min(kMaxTotalCtx, profileMax * slotMultiplier) : profileMax;
+    long long targetCtxForPlacement = profileMaxTotal;
+    if (userCtx) {
+        const bool ropeExtPossible =
+            a.forceRopeScale == std::optional<bool>(true)
+            || ((model.supportsRopeScale() || profileRopeScale) && nativeCtx > 0 && nativeCtx < profileRopeMax
+                && a.forceRopeScale != std::optional<bool>(false));
+        const long long placementCtxCap = (ropeExtPossible && profileRopeMaxTotal > 0)
+                                              ? profileRopeMaxTotal
+                                              : (nativeCtxTotal > 0 ? nativeCtxTotal : profileMaxTotal);
+        targetCtxForPlacement = placementCtxCap > 0 ? std::min(*userCtx, placementCtxCap) : *userCtx;
+    }
 
     // ---- DiffusionGemma runner special case
     const bool isDiffusionGemma = profile.runner == QLatin1String("llama-diffusion-gemma-server");
@@ -594,10 +664,14 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
         promptCacheRamGb = kPromptCacheUnlimitedReserveGb;
 
     long long qwen4expPlanCtx = 0;
+    double qwenGpuPlanGb = 0.0;
+    double qwenHostPlanGb = 0.0;
     if (isQwen4exp) {
         qwen4expPlanCtx = std::max<long long>(
             2048, std::min(targetCtxForPlacement, userCtx ? targetCtxForPlacement : perfTarget.moePlacementCtxTarget));
         const auto [qg, qh] = qwen4expComputeBuffersGb(qwen4expPlanCtx, qwen4expUbatch, nParallel);
+        qwenGpuPlanGb = qg;
+        qwenHostPlanGb = qh;
         runtimeVramOverheadGb += qg;
         runtimeRamOverheadGb = kQwen4expFixedHostRuntimeGb + qh;
     }
@@ -660,6 +734,20 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     const bool placementRope = forceRopeScale == std::optional<bool>(true)
                                || (profileRopeScale && nativeCtx > 0 && targetCtxForPlacement > nativeCtx);
     if (isMoe && hasGpu && nLayers > 0 && !disableMoePlacement) {
+        // 5.8.0: a raised context places for that context, and the embedded MTP KV
+        // (kept unquantized) joins the placement scale.
+        const long long moeCtxTargetEff =
+            userCtx ? std::max(perfTarget.moePlacementCtxTarget, targetCtxForPlacement) : perfTarget.moePlacementCtxTarget;
+        const bool placeMtpActive = draftModel == nullptr && model.hasEmbeddedMtp() && !embeddedMtpDraftUnusable(model)
+                                    && !isQwen4exp;
+        const auto [placeMtpKMb, placeMtpVMb] = (placeMtpActive && userCtx)
+                                                    ? embeddedMtpKvPartsMb(model, baseKMb, baseVMb)
+                                                    : std::pair<double, double>{0.0, 0.0};
+        double placeScaleEff = placementKvScale;
+        if (placeMtpKMb + placeMtpVMb > 0.0 && baseKvMb > 0.0)
+            placeScaleEff = (placementKvPerTok + placeMtpKMb * std::max(0.0, 1.0 - kvQuantFactor(placementK))
+                             + placeMtpVMb * std::max(0.0, 1.0 - kvQuantFactor(placementV)))
+                            / baseKvMb;
         MoeOffloadInput in;
         in.modelSizeGb = placementModelSizeGb;
         in.freeVramGb = effectiveMoeVram;
@@ -669,13 +757,13 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
         in.paramsBillion = paramsB;
         in.targetCtx = targetCtxForPlacement;
         in.baseKvPerTokenMb = baseKvMb;
-        in.kvQuantScale = placementKvScale;
+        in.kvQuantScale = placeScaleEff;
         in.kvToRam = perfTarget.kvToRam;
         in.expertLayerGb = expertLayerGb;
         in.fixedCpuGb = inputRamGb;
         in.ramSafetyGb = ramSafetyGb;
         in.moeVramSafetyGb = moePlacementSafetyGb;
-        in.moePlacementCtxTarget = perfTarget.moePlacementCtxTarget;
+        in.moePlacementCtxTarget = moeCtxTargetEff;
         in.batchVramReserveGb = perfTarget.moeBatchVramReserveGb + stateVramReserveForPlacement;
         in.nParallel = nParallel;
         in.ropeScaling = placementRope;
@@ -698,6 +786,31 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
                 fullOff = d2.fullOffload;
             }
         }
+        // 5.8.0: a raised context above the Q8 range that pushed experts onto the CPU
+        // tries denser Q4 KV on the GPU first (unless KV precision is pinned or F16).
+        if (userCtx && targetCtxForPlacement > std::max<long long>(perfTarget.moePlacementCtxTarget, 131072) && nCpuMoe
+            && *nCpuMoe > 0 && a.forceCacheK.isEmpty() && a.forceCacheV.isEmpty() && kvCompatibilityReason.isEmpty()
+            && !isDiffusionGemma && !a.turboKv) {
+            const double q4f = kvQuantFactor(kKvCapacityFallbackType);
+            double q4Scale = q4f;
+            if (placeMtpKMb + placeMtpVMb > 0.0 && baseKvMb > 0.0)
+                q4Scale = (baseKvMb * q4f + (placeMtpKMb + placeMtpVMb) * std::max(0.0, 1.0 - q4f)) / baseKvMb;
+            if (q4Scale < placeScaleEff) {
+                MoeOffloadInput in4 = in;
+                in4.kvQuantScale = q4Scale;
+                try {
+                    const auto d4 = decideMoeOffload(in4);
+                    if (d4.fullOffload || (d4.nCpuMoe && *d4.nCpuMoe < *nCpuMoe)) {
+                        ngl = d4.ngl;
+                        nCpuMoe = d4.nCpuMoe;
+                        modelVram = d4.modelVramGb;
+                        modelRam = d4.modelRamGb;
+                        fullOff = d4.fullOffload;
+                    }
+                } catch (const PlacementMemoryError &) {
+                }
+            }
+        }
         if (ngl <= 0)
             nCpuMoe.reset();
         else if (nCpuMoe == std::optional<long long>(0))
@@ -708,7 +821,7 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
             long long reserveCtx = perfTarget.denseKvReserveCtx;
             if (nativeCtx > 0)
                 reserveCtx = std::min(reserveCtx, nativeCtx);
-            desiredDenseKvReserveGb += double(reserveCtx) * placementKvPerTok * double(nParallel) / 1024.0;
+            desiredDenseKvReserveGb += double(reserveCtx) * placementKvPerTok / 1024.0;
         }
         const bool modelWeightsFitVram = placementModelSizeGb + kFullOffHeadroomGb + stateVramReserveForPlacement
                                          <= effectiveFreeVram - densePlacementSafetyGb;
@@ -797,7 +910,7 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
             const double primaryRawKvBudget = std::max(0.0, primaryCap - effectiveVramSafety - fixedGpuFootprint);
             const double primaryUsableKvBudget =
                 usableKvBudgetAfterHeadroom(primaryRawKvBudget, qualityTargetCtx, nParallel, qualityRopeScaling);
-            const double defaultKvGb = double(qualityTargetCtx) * placementKvPerTok * double(nParallel) / 1024.0;
+            const double defaultKvGb = double(qualityTargetCtx) * placementKvPerTok / 1024.0;
             if (defaultKvGb <= primaryUsableKvBudget * 0.98) {
                 plannedSingleGpu = true;
                 gpuBudgetFreeVram = primaryCap;
@@ -860,20 +973,20 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
         const double kvPerTokMin = baseKvMb * kvQuantFactor(kKvCapacityFallbackType);
         long long ropeTargetCtx = 0;
         if (profileRopeScale)
-            ropeTargetCtx = userCtx ? *userCtx : profileRopeMax;
-        else if (userCtx && *userCtx > nativeCtx)
+            ropeTargetCtx = userCtx ? *userCtx : profileRopeMaxTotal;
+        else if (userCtx && *userCtx > nativeCtxTotal)
             ropeTargetCtx = *userCtx;
-        if (ropeTargetCtx > nativeCtx) {
-            const double kvBudgetPerSlotGb = kvBudgetGb / double(nParallel);
-            const long long budgetCtx = kvPerTokMin > 0 ? (long long)((kvBudgetPerSlotGb * 1024) / kvPerTokMin) : 0;
-            if (budgetCtx > nativeCtx) {
-                ropeScaledCtx = std::min({budgetCtx, ropeTargetCtx, profileRopeMax});
+        if (ropeTargetCtx > nativeCtxTotal) {
+            // 5.8.0: -c is the total pool across the slots; kvHeadroomReserve keeps the per-slot guard.
+            const long long budgetCtx = kvPerTokMin > 0 ? (long long)((kvBudgetGb * 1024) / kvPerTokMin) : 0;
+            if (budgetCtx > nativeCtxTotal) {
+                ropeScaledCtx = std::min({budgetCtx, ropeTargetCtx, profileRopeMaxTotal});
                 ropeScalingActive = true;
             }
         }
     }
     if (forceRopeScale == std::optional<bool>(true)) {
-        ropeScaledCtx = std::min(userCtx ? *userCtx : profileRopeMax, profileRopeMax);
+        ropeScaledCtx = std::min(userCtx ? *userCtx : profileRopeMaxTotal, profileRopeMaxTotal);
         ropeScalingActive = true;
     } else if (forceRopeScale == std::optional<bool>(false)) {
         ropeScaledCtx = 0;
@@ -881,13 +994,21 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     }
 
     // ---- (2.6) Compute-buffer reserve (long-context / YaRN OOM guard)
-    const long long reserveTargetCtx = userCtx ? *userCtx : (ropeScalingActive ? ropeScaledCtx : profileMax);
+    const long long reserveTargetCtx = userCtx ? *userCtx : (ropeScalingActive ? ropeScaledCtx : profileMaxTotal);
+    // 5.8.0: split slots each keep a sliding-window KV beyond the first 0.35 GiB/slot.
+    if (nParallel > 1 && !noKvOffload && !isQwen4exp) {
+        const double swaEstGb = swaKvCacheGbFromMetadata(model.metadata, placementK, placementV, nParallel, 512);
+        const double extraSwaGb = std::max(0.0, swaEstGb - 0.35 * double(nParallel));
+        if (extraSwaGb > 0)
+            kvBudgetGb = std::max(0.0, kvBudgetGb - extraSwaGb);
+    }
+    const double rawKvBudgetGb = kvBudgetGb;
     kvBudgetGb = usableKvBudgetAfterHeadroom(kvBudgetGb, reserveTargetCtx, nParallel, ropeScalingActive);
 
     // ---- (3) Context + KV quant
-    long long modelCtxLimit = ropeScaledCtx > 0 ? ropeScaledCtx : nativeCtx;
+    long long modelCtxLimit = ropeScaledCtx > 0 ? ropeScaledCtx : nativeCtxTotal;
     if (modelCtxLimit <= 0)
-        modelCtxLimit = profileMax;
+        modelCtxLimit = profileMaxTotal;
     if (isDiffusionGemma && !userCtx)
         modelCtxLimit = std::min(modelCtxLimit, profileMax);
     if ((!decisionModelType(model).isEmpty() || singleBatchPromptTokens(model)) && !userCtx)
@@ -924,7 +1045,7 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
             pick.profileRecommended = profile.recommendedKvQuant;
             pick.targetCtx = targetCtx;
             pick.baseKvPerTokenMb = baseKvMb;
-            pick.kvBudgetGb = kvBudgetGb / double(nParallel);
+            pick.kvBudgetGb = kvBudgetGb;
             pick.modelMaxCtx = modelCtxLimit;
             pick.turbo = a.turboKv;
             pick.asymmetric = autoAsymmetricKv;
@@ -959,14 +1080,34 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     const double actualPerTokMb = actualKPerTokMb + actualVPerTokMb;
     long long maxFitCtx = 0;
     std::optional<long long> pinClampedToBudget;
-    const double kvBudgetPerSlotGb = kvBudgetGb / double(nParallel);
-    if (actualPerTokMb > 0)
-        maxFitCtx = (long long)((kvBudgetPerSlotGb * 1024 * 0.995) / actualPerTokMb);
-    else
-        maxFitCtx = profileMax;
-    if (actualPerTokMb > 0 && maxFitCtx < 2048)
+    // 5.8.1: solve the largest context that fits monotonically; the headroom grows
+    // with the context, so evaluating it at an unreachable pin used to shrink the fit.
+    if (actualPerTokMb > 0) {
+        if (isQwen4exp && userCtx) {
+            // Re-fold the qwen4exp plan (sized at the pin) into the raw pool and solve
+            // with the true per-token QSA + KV cost, so a high pin is not penalised twice.
+            const auto [qGpuPerCtxGb, qHostPerCtxGb] = qwen4expComputeBuffersPerCtxGb(qwen4expUbatch, nParallel);
+            const double qfitRawGb =
+                rawKvBudgetGb
+                + (unifiedMemory ? qwenGpuPlanGb + qwenHostPlanGb : (noKvOffload ? 0.0 : qwenGpuPlanGb));
+            const double qfitPerTokMb =
+                actualPerTokMb
+                + (unifiedMemory ? (qGpuPerCtxGb + qHostPerCtxGb) * 1024.0
+                                 : (noKvOffload ? qHostPerCtxGb * 1024.0 : qGpuPerCtxGb * 1024.0));
+            maxFitCtx = solveMaxFitCtxWithHeadroom(qfitRawGb, qfitPerTokMb, nParallel, ropeScalingActive);
+        } else {
+            maxFitCtx = solveMaxFitCtxWithHeadroom(rawKvBudgetGb, actualPerTokMb, nParallel, ropeScalingActive);
+        }
+    } else {
+        maxFitCtx = profileMaxTotal;
+    }
+    // Split slots align to GGML_PAD(c / N, 256) per slot.
+    const long long alignStep = (nParallel > 1 && !kvUnifiedEffective) ? 256 * nParallel : 0;
+    const long long ctxFloor = alignStep > 0 ? std::max<long long>(2048, alignStep) : 2048;
+    if (actualPerTokMb > 0 && maxFitCtx < ctxFloor)
         throw PlacementMemoryError(
-            ("Insufficient KV/compute memory for the minimum 2,048-token context (estimated capacity: "
+            ("Insufficient KV/compute memory for the minimum " + pyThousands(ctxFloor)
+             + "-token context (estimated capacity: "
              + pyThousands(maxFitCtx)
              + " tokens). Disable vision/drafting or the host prompt cache, free memory, or use a smaller model; "
                "low_vram requires spare system RAM.")
@@ -979,26 +1120,30 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
         if (actualPerTokMb > 0 && ctx > maxFitCtx) {
             pinClampedToBudget = ctx;
             ctx = maxFitCtx;
+            if (alignStep > 0)
+                ctx = std::max(ctxFloor, (ctx / alignStep) * alignStep);
         }
     } else {
-        ctx = modelCtxLimit > 0 ? std::min(maxFitCtx, modelCtxLimit) : std::min(maxFitCtx, profileMax * 3);
+        ctx = modelCtxLimit > 0 ? std::min(maxFitCtx, modelCtxLimit) : std::min(maxFitCtx, profileMaxTotal * 3);
     }
     if (!userCtx) {
         long long effectiveMin = 32768;
         if (modelCtxLimit > 0 && modelCtxLimit < effectiveMin)
             effectiveMin = (modelCtxLimit / 1024) * 1024;
         if (actualPerTokMb > 0 && maxFitCtx < effectiveMin)
-            effectiveMin = std::max<long long>(2048, (maxFitCtx / 1024) * 1024);
+            effectiveMin = std::max<long long>(ctxFloor, (maxFitCtx / 1024) * 1024);
         ctx = std::max(effectiveMin, pyFloorDiv(ctx, 1024) * 1024);
+        if (alignStep > 0)
+            ctx = std::max(ctxFloor, (ctx / alignStep) * alignStep);
     } else {
-        ctx = std::max<long long>(2048, ctx);
+        ctx = std::max<long long>(ctxFloor, ctx);
     }
 
     // qwen4exp final two-pool ceiling
     double actualPerTok = actualPerTokMb;
     if (isQwen4exp) {
         const double baseRuntimeVramGb = isDiffusionGemma ? kDiffusionGemmaRuntimeVramOverheadGb : 0.0;
-        const double kvPerCtxGb = actualPerTok * double(nParallel) / 1024.0;
+        const double kvPerCtxGb = actualPerTok / 1024.0;
         const auto [qwenGpuPerCtxGb, qwenHostPerCtxGb] = qwen4expComputeBuffersPerCtxGb(qwen4expUbatch, nParallel);
         const auto [qwenGpuBaseGbPlain, qwenHostBaseGb] = qwen4expComputeBuffersBaseGb();
         // 5.7.3: a raised indexer.top_k costs extra HIP scratch on every active GPU.
@@ -1047,13 +1192,16 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
             const long long hostMax = (long long)(std::max(0.0, system.freeRamGb - hostFixedGb) / std::max(hostDynamic, 1e-12));
             qwenPhysicalMaxCtx = std::min(gpuMax, hostMax);
         }
-        if (qwenPhysicalMaxCtx < 2048)
-            throw PlacementMemoryError("qwen4exp fixed model/runtime reservations leave insufficient RAM or VRAM for the "
-                                       "minimum 2,048-token context");
+        if (qwenPhysicalMaxCtx < ctxFloor)
+            throw PlacementMemoryError(("qwen4exp fixed model/runtime reservations leave insufficient RAM or VRAM for the "
+                                        "minimum " + pyThousands(ctxFloor) + "-token context")
+                                           .toStdString());
         if (ctx > qwenPhysicalMaxCtx) {
             if (userCtx && !pinClampedToBudget)
                 pinClampedToBudget = ctx;
             ctx = qwenPhysicalMaxCtx;
+            if (alignStep > 0)
+                ctx = std::max(ctxFloor, (ctx / alignStep) * alignStep);
         }
         const auto [qGpuActual, qHostActual] = qwen4expComputeBuffersGb(ctx, qwen4expUbatch, nParallel);
         runtimeVramOverheadGb = baseRuntimeVramGb + qGpuActual + qwenIndexerExtra(ctx);
@@ -1064,13 +1212,13 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
             pick.profileRecommended = profile.recommendedKvQuant;
             pick.targetCtx = ctx;
             pick.baseKvPerTokenMb = baseKvMb;
-            pick.kvBudgetGb = kvBudgetGb / double(nParallel);
+            pick.kvBudgetGb = kvBudgetGb;
             pick.modelMaxCtx = modelCtxLimit;
             pick.baseKPerTokenMb = baseKMb;
             pick.baseVPerTokenMb = baseVMb;
             const auto candidate = pickKvQuant(pick);
             const double candidatePerTok = baseKvMb * kvQuantFactor(candidate.first);
-            const double candidateGb = double(ctx) * candidatePerTok * double(nParallel) / 1024.0;
+            const double candidateGb = double(ctx) * candidatePerTok / 1024.0;
             bool fits = false;
             if (unifiedMemory)
                 fits = sharedFixedGb + qGpuActual + qHostActual + candidateGb <= sharedCapGb;
@@ -1086,9 +1234,10 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
         }
     }
 
-    const double estimatedKvGb = (double(ctx) * actualPerTok * double(nParallel)) / 1024;
+    // 5.8.0: -c is the total KV pool shared by (or split across) the slots.
+    const double estimatedKvGb = (double(ctx) * actualPerTok) / 1024;
     const double embeddedMtpKvGb =
-        (embeddedMtpActive && !noKvOffload) ? double(ctx) * (mtpKMb + mtpVMb) * double(nParallel) / 1024.0 : 0.0;
+        (embeddedMtpActive && !noKvOffload) ? double(ctx) * (mtpKMb + mtpVMb) / 1024.0 : 0.0;
 
     // ---- (3b) VRAM Overcommit Warning
     std::optional<QString> warning;
@@ -1636,9 +1785,13 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     cfg.kvQuantStrategy = kvQuantStrategy;
     cfg.noContextShift = noContextShift;
     cfg.noKvOffload = noKvOffload;
-    cfg.ropeScaling = ropeScalingActive;
+    // 5.8.0: YaRN follows the context one slot actually sees.
+    const long long ctxPerSlot =
+        (nParallel <= 1 || kvUnifiedEffective) ? ctx : std::max<long long>(256, ctx / std::max<long long>(1, nParallel));
+    cfg.ropeScaling = ropeScalingActive && profileRopeFactor > 1.0
+                      && (forceRopeScale == std::optional<bool>(true) || nativeCtx <= 0 || ctxPerSlot > nativeCtx);
     if (ropeScalingActive) {
-        const double inner = nativeCtx > 0 ? std::ceil(double(ctx) / double(nativeCtx)) : profileRopeFactor;
+        const double inner = nativeCtx > 0 ? std::ceil(double(ctxPerSlot) / double(nativeCtx)) : profileRopeFactor;
         cfg.ropeScaleFactor = std::max(1.0, std::min(profileRopeFactor, inner));
     } else {
         cfg.ropeScaleFactor = 1.0;
@@ -1646,6 +1799,19 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     cfg.performanceTarget = perfTarget.name;
     cfg.nParallel = nParallel;
     cfg.nParallelForced = nParallelForced;
+    cfg.nParallelClamped = nParallelClamped;
+    cfg.kvUnified = kvUnifiedMode;
+    cfg.kvUnifiedEffective = kvUnifiedEffective;
+    cfg.runtimeNotes = earlyCapNotes;
+    // 5.8.1: a raised context with CPU experts, partial offload, KV in RAM, a clamped pin or
+    // a nearly full GPU leaves little room: the resident PLE table needs the larger cushion.
+    if (userCtx) {
+        const double pleGpuTotal = modelVram + visionVramGb + draftVramGb + runtimeVramOverheadGb + moeBatchVramReserveGb
+                                   + recurrentStateVramGb + (noKvOffload ? 0.0 : estimatedKvGb);
+        cfg.pleTightForUserCtx = (nCpuMoe && *nCpuMoe > 0) || (hasGpu && !fullOff) || noKvOffload
+                                 || pinClampedToBudget.has_value()
+                                 || (hasGpu && gpuBudgetFreeVram > 0 && pleGpuTotal >= gpuBudgetFreeVram - 1.5);
+    }
     cfg.draftNMax = (a.forceDraftNMax && *a.forceDraftNMax > 0) ? std::max<long long>(1, *a.forceDraftNMax) : 0;
     cfg.warning = warning;
     cfg.extraCliFlags = seedExtras;

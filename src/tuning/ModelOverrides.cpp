@@ -266,7 +266,8 @@ double qwen4expIndexerExtraGb(long long ctx, long long ubatch, long long nParall
     if (!isHip || indexerTopK <= 0 || indexerTopKDefault <= 0 || nCtx <= 0)
         return 0.0;
     const long long extra = std::max<long long>(0, std::min(nCtx, indexerTopK) - std::min(nCtx, indexerTopKDefault));
-    return double(extra) * double(std::max<long long>(1, ubatch)) * double(std::max<long long>(1, nParallel))
+    Q_UNUSED(nParallel); // 5.8.0: ctx is the total pool across all slots
+    return double(extra) * double(std::max<long long>(1, ubatch))
            * kQwen4expHipIndexerExtraBytesPerGpu * double(std::max(1, gpuCount)) / (1024.0 * 1024.0 * 1024.0);
 }
 

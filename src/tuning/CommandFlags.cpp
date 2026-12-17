@@ -36,8 +36,9 @@ const QRegularExpression &flagRe()
 const QSet<QString> &argFlagsWithValues()
 {
     static const QSet<QString> s = setOf({
-        "-a", "-b", "-c", "-cram", "-ctk", "-ctv", "-dev", "-fa", "-m", "-md", "-mmdev", "-lm", "-n", "-ngl", "-np",
-        "-p", "-rea", "-sm", "-t", "-tb", "-ub", "--alias", "--batch-size", "--cache-ram", "--cache-reuse",
+        "-a", "-b", "-c", "-cdisk", "-cram", "-ctk", "-ctv", "-dev", "-fa", "-m", "-md", "-mmdev", "-lm", "-n", "-ngl", "-np",
+        "-p", "-rea", "-sm", "-t", "-tb", "-ub", "--alias", "--batch-size", "--cache-disk", "--cache-disk-max-size",
+        "--cache-disk-min-tokens", "--cache-ram", "--cache-reuse",
         "--cache-type-k", "--cache-type-v", "--chat-template", "--chat-template-file", "--connect-code",
         "--chat-template-kwargs", "--ctx-size", "--diffusion-algorithm", "--diffusion-block-length", "--diffusion-eps",
         "--diffusion-steps", "--device", "--dry-allowed-length", "--dry-base", "--dry-multiplier",
@@ -48,7 +49,7 @@ const QSet<QString> &argFlagsWithValues()
         "--mtmd-batch-max-tokens", "--model", "--model-draft", "--n-cpu-moe", "--n-gpu-layers", "--numa", "--parallel",
         "--ple", "--pooling", "--port", "--predict", "--presence-penalty", "--prompt", "--repeat-last-n", "--reasoning",
         "--reasoning-budget", "--reasoning-budget-message", "--reasoning-effort", "--repeat-penalty", "--rope-scale",
-        "--rope-scaling", "--samplers", "--shard", "--spec-draft-device", "--device-draft", "-devd", "--spec-draft-model",
+        "--rope-scaling", "--samplers", "--service-sock", "--shard", "--spec-draft-device", "--device-draft", "-devd", "--spec-draft-model",
         "--spec-draft-n-max", "--spec-draft-n-min", "--spec-draft-n-ubatch", "--spec-draft-ngl", "--spec-draft-p-min",
         "--spec-draft-p-split", "--spec-draft-sampling", "--spec-ngram-simple-min-hits", "--spec-ngram-simple-size-m",
         "--spec-ngram-simple-size-n", "--spec-ngram-map-k-min-hits", "--spec-ngram-map-k-size-m",
@@ -122,7 +123,8 @@ const QList<QSet<QString>> &flagAliasGroups()
         setOf({"--ple", "--shard"}),
         setOf({"-sm", "--split-mode"}),     setOf({"-t", "--threads"}),
         setOf({"-tb", "--threads-batch"}),  setOf({"-ub", "--ubatch-size"}),
-        setOf({"-cram", "--cache-ram"}),    setOf({"-rea", "--reasoning"}),
+        setOf({"-cram", "--cache-ram"}),    setOf({"-cdisk", "--cache-disk"}),
+        setOf({"-rea", "--reasoning"}),
         setOf({"-ts", "--tensor-split"}),   setOf({"-mg", "--main-gpu"}),
         setOf({"-ncmoe", "--n-cpu-moe"}),   setOf({"-fit", "--fit"}),
         setOf({"-fitt", "--fit-target"}),   setOf({"-fitc", "--fit-ctx"}),
@@ -177,7 +179,10 @@ const QList<QSet<QString>> &mergeAliasGroups()
             << setOf({"--spec-draft-n-cpu-moe", "--spec-draft-ncmoe", "-ncmoed", "--n-cpu-moe-draft"})
             << setOf({"--spec-draft-p-split", "--draft-p-split"}) << setOf({"--spec-draft-p-min", "--draft-p-min"})
             << setOf({"--spec-draft-ngl", "-ngld", "--gpu-layers-draft", "--n-gpu-layers-draft"})
-            << setOf({"--draft", "--draft-n", "--draft-max"}) << setOf({"--draft-min", "--draft-n-min"});
+            << setOf({"--draft", "--draft-n", "--draft-max"}) << setOf({"--draft-min", "--draft-n-min"})
+            // 5.8.0: one switch, either polarity (b13229 --chat-input-special).
+            << setOf({"-kvu", "--kv-unified", "-no-kvu", "--no-kv-unified"})
+            << setOf({"--chat-input-special", "--no-chat-input-special"});
         return out;
     }();
     return g;
@@ -482,11 +487,13 @@ int qwen4expUbatchForTarget(const QString &targetName)
 
 std::pair<double, double> qwen4expComputeBuffersPerCtxGb(long long ubatch, long long nParallel)
 {
+    // 5.8.0: ctx is llama.cpp's total KV pool across all slots, so the graph
+    // buffers grow with ctx x ubatch and not with --parallel.
+    Q_UNUSED(nParallel);
     const double ub = double(std::max<long long>(1, ubatch));
-    const double par = double(std::max<long long>(1, nParallel));
     const double gib = 1024.0 * 1024.0 * 1024.0;
-    return {(kQwen4expGpuBytesPerCtx + kQwen4expGpuBytesPerCtxUbatch * ub) * par / gib,
-            kQwen4expHostBytesPerCtxUbatch * ub * par / gib};
+    return {(kQwen4expGpuBytesPerCtx + kQwen4expGpuBytesPerCtxUbatch * ub) / gib,
+            kQwen4expHostBytesPerCtxUbatch * ub / gib};
 }
 
 std::pair<double, double> qwen4expComputeBuffersBaseGb()

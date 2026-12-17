@@ -71,6 +71,11 @@ struct TunedConfig {
     // free RAM; the table is then loaded instead of mapped on demand.
     bool pleResidentEligible = false;
     bool pleResidentInRam = false;
+    // 5.8.1 (native, serialised only when set): the user raised the context into tight RAM/VRAM
+    // (CPU experts, partial offload, KV in RAM, clamped pin or a nearly full GPU), so the resident
+    // table needs a larger RAM cushion; pleAutoLazyForCtx: planResidentPle kept the table lazy for it.
+    bool pleTightForUserCtx = false;
+    bool pleAutoLazyForCtx = false;
     double estimatedKvGb = 0.0;
     bool fullOffload = false;
     bool unifiedMemory = false;
@@ -102,9 +107,17 @@ struct TunedConfig {
     QString performanceTarget = QStringLiteral("balanced");
     long long nParallel = 1;
     bool nParallelForced = false;
+    // 5.8.0 (serialised only when they differ from the defaults): the architecture forced
+    // --parallel 1 (Kolibri/Bienenelfe 1.1, encoder-decoder); requested unified-KV mode
+    // "auto" | "on" | "off" and whether the server runs with one shared KV pool.
+    bool nParallelClamped = false;
+    QString kvUnified = QStringLiteral("auto");
+    bool kvUnifiedEffective = false;
     bool metricsEnabled = true;
     bool slotsApiEnabled = false;
     std::optional<QString> warning;
+    // 5.8.0 runtime_capabilities_note parts (native, serialised only when non-empty).
+    QStringList runtimeNotes;
 
     // ---- MoE expert caches (native-only; not in the Python TunedConfig).
     // moeCacheMode: "auto" | "manual" | "off" (one section for both tiers).
@@ -142,5 +155,9 @@ QString normalizeProcessPriority(const QString &value);
 
 // effective_load_mode
 std::optional<QString> effectiveLoadMode(const TunedConfig &config);
+
+// 5.8.0 effective_ctx_per_slot: -c is the total KV pool; without --kv-unified every
+// slot gets GGML_PAD(-c / --parallel) tokens, with it every slot may use the whole pool.
+long long effectiveCtxPerSlot(const TunedConfig &config);
 
 } // namespace autotuner::tuning

@@ -10,6 +10,7 @@
 #include "llama/LlamaRuntime.h"
 #include "tuning/CommandAdapt.h"
 #include "tuning/ModelOverrides.h"
+#include "tuning/TunedConfig.h"
 
 #include <QComboBox>
 #include <QCoreApplication>
@@ -270,13 +271,19 @@ void MainWindow::handleControlRequest(const std::shared_ptr<control::ControlRequ
         return;
     }
     if (request->action == QLatin1String("stop")) {
-        const auto record = m_controlApiRecord;
+        auto record = m_controlApiRecord;
+        // 5.8.0: a forced stop also reaches a server started by hand.
+        if (!record || !m_servers.contains(record))
+            record = latestManualServerRecord();
         if (record && m_servers.contains(record)) {
             QPointer<TerminalProcess> process = record->proc;
             stopSpecificServer(record);
             if (process && !process->hasStopped()) {
-                waitForControlProcess(request, process, steadyMs() + 15000,
-                                      [request] { request->complete(Json{{"status", "stopped"}}); });
+                // Large multi-GPU / host-offloaded models need time to release their memory.
+                waitForControlProcess(request, process, steadyMs() + 45000, [this, request] {
+                    syncControlApiActiveServer();
+                    request->complete(Json{{"status", "stopped"}});
+                });
                 return;
             }
         } else {
@@ -284,6 +291,7 @@ void MainWindow::handleControlRequest(const std::shared_ptr<control::ControlRequ
             if (m_controlApi)
                 m_controlApi->clearActive();
         }
+        syncControlApiActiveServer();
         request->complete(Json{{"status", "stopped"}});
         return;
     }
@@ -372,6 +380,17 @@ void MainWindow::handleControlRequest(const std::shared_ptr<control::ControlRequ
         }
     } else {
         m_controlApiRecord.reset();
+        // 5.8.0: a plain switch to the model a manual server already runs reuses it.
+        const auto manual = latestManualServerRecord();
+        if (manual && !request->forceRestart && request->payload.empty() && !manual->entry.path.isEmpty()
+            && QDir::cleanPath(manual->entry.path) == QDir::cleanPath(entry->path)
+            && (requestedRuntime.isEmpty() || manual->controlRuntimeId == requestedRuntime)) {
+            if (manual->ready)
+                request->complete(controlRecordResult(*manual));
+            else
+                manual->controlRequests << request;
+            return;
+        }
     }
     launchControlEntry(request, *entry);
 }
@@ -465,6 +484,46 @@ bool MainWindow::selectControlRuntime(const QString &root)
         return true;
     }
     return false;
+}
+
+std::shared_ptr<ServerRecord> MainWindow::latestManualServerRecord() const
+{
+    for (auto it = m_servers.crbegin(); it != m_servers.crend(); ++it) {
+        const auto &rec = *it;
+        if (!rec || rec == m_ocrServerRecord || rec == m_controlApiRecord)
+            continue;
+        return rec;
+    }
+    return nullptr;
+}
+
+void MainWindow::syncControlApiActiveServer()
+{
+    if (!m_controlApi)
+        return;
+    if (m_controlApiRecord && m_servers.contains(m_controlApiRecord))
+        return;
+    const auto rec = latestManualServerRecord();
+    if (!rec) {
+        m_controlApi->clearExternal();
+        return;
+    }
+    QString modelId = rec->controlModelId;
+    if (modelId.isEmpty() && !rec->entry.path.isEmpty()) {
+        const QString wanted = QDir::cleanPath(rec->entry.path);
+        for (auto it = m_controlModelPaths.cbegin(); it != m_controlModelPaths.cend(); ++it)
+            if (QDir::cleanPath(it.value()) == wanted) {
+                modelId = it.key();
+                break;
+            }
+    }
+    if (modelId.isEmpty())
+        modelId = !rec->alias.isEmpty() ? rec->alias : (!rec->model.isEmpty() ? rec->model : QStringLiteral("manual"));
+    const QString runtimeId = !rec->controlRuntimeId.isEmpty() ? rec->controlRuntimeId : currentControlRuntimeId();
+    m_controlApi->syncExternalServer(modelId, !rec->alias.isEmpty() ? rec->alias : (!rec->model.isEmpty() ? rec->model : modelId),
+                                     !rec->clientBaseUrl.isEmpty() ? rec->clientBaseUrl : rec->baseUrl,
+                                     control::extractServerApiKey(rec->command), runtimeId,
+                                     rec->ready ? controlStatusDetail(*rec) : Json::object(), rec->ready);
 }
 
 Json MainWindow::controlRecordResult(const ServerRecord &record) const
@@ -605,6 +664,8 @@ Json MainWindow::controlStatusDetail(const ServerRecord &record) const
         launch["swa_full"] = vals["swa_full"];
         launch["backend_sampling"] = vals["backend_sampling"];
         launch["kv_unified"] = vals["kv_unified"];
+        launch["kv_unified_effective"] = cfg.kvUnifiedEffective;
+        launch["effective_ctx_per_slot"] = tuning::effectiveCtxPerSlot(cfg);
         launch["chat_agent"] = vals["chat_agent"];
         launch["no_warmup"] = vals["no_warmup"];
         launch["sleep_idle_seconds"] = vals["sleep_idle_seconds"];

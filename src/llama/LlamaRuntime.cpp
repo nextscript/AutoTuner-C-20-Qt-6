@@ -249,6 +249,7 @@ OverrideCapabilities overrideCapabilitiesFromFlags(const QSet<QString> &flags)
     out.reasoningBudgetMessage = flags.contains(QStringLiteral("--reasoning-budget-message"));
     out.reasoningBudgetMin = flags.contains(QStringLiteral("--reasoning-budget-min"));
     out.yarnAttnFactor = flags.contains(QStringLiteral("--yarn-attn-factor"));
+    out.cacheDisk = flags.contains(QStringLiteral("--cache-disk"));
     return out;
 }
 

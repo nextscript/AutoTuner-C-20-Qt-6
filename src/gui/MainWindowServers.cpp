@@ -747,6 +747,8 @@ std::shared_ptr<ServerRecord> MainWindow::launchServerImpl(bool interactive)
             tuning::resolveLoraLaunchPlan(entry.loraAdapters, entry.loraInitWithoutApply).startupScales;
     }
     m_servers << record;
+    // Deferred: the control API / OCR callers claim their record after this returns.
+    QTimer::singleShot(0, this, [this] { syncControlApiActiveServer(); });
     m_lastPinnedGpu.reset();
     enableLaunchWhenIdle();
     m_btnStop->setEnabled(true);
@@ -874,6 +876,7 @@ void MainWindow::stopServer()
     log(QString::fromUtf8("[AutoTuner] Stopping server #%1 on port %2 (%3)…").arg(record->id).arg(record->port).arg(record->model));
     if (record->proc)
         record->proc->stop();
+    syncControlApiActiveServer();
     setServerButtonsAfterChange(QStringLiteral("Server stopped — %1 still running.").arg(m_servers.size()),
                                 QStringLiteral("Server stopped."));
     enableLaunchWhenIdle();
@@ -1091,6 +1094,7 @@ void MainWindow::onProbeResult(const ProbeResult &result)
                                   .arg(pid ? QString::number(pid) : QStringLiteral("?"), record->baseUrl)
                                   .arg(m_servers.size()));
     completeControlRecord(*record);
+    syncControlApiActiveServer();
     startPendingOcr(record);
 }
 

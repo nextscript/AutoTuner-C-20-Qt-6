@@ -320,7 +320,7 @@ bool declaresReadLazyTable(const Json &md)
     if (!py::truthy(md))
         return false;
     const std::string arch = py::strip(py::lower(architectureOf(md)));
-    if (arch == "qwen4exp" || arch == "gemma4" || arch == "deepseek41" || arch == "hy_v4_flash")
+    if (arch == "qwen4exp" || arch == "clef2" || arch == "gemma4" || arch == "deepseek41" || arch == "hy_v4_flash")
         return true;
     for (auto it = md.begin(); it != md.end(); ++it)
         if (py::endsWith(it.key(), ".embedding_length_per_layer_input") || it.key().find(".ple.") != std::string::npos

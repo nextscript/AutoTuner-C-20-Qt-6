@@ -21,6 +21,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QLocale>
+#include <QLocale>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QRegularExpression>
@@ -410,11 +411,21 @@ void ExpertPanel::buildWidgets()
     m_spCtx->setGroupSeparatorShown(true);
     connect(m_spCtx, &QSpinBox::valueChanged, this, [this] { onEdit(QStringLiteral("user_ctx")); });
     add(QStringLiteral("Context tokens"), slider(m_spCtx, so(116, {1024, 2048, 4096, 8192, 12288, 16384, 24576, 32768, 49152, 65536, 98304, 131072, 196608, 262144, 393216, 524288, 786432, 1048576, 2097152, 4194304}), "user_ctx"),
-        tip("Sets how much recent text, code, and conversation the model can consider at once. More context helps with "
-            "large tasks but needs more memory.",
-            "Passed as llama-server --ctx-size. KV-cache memory grows roughly linearly with context length and with the "
-            "number of parallel slots. In Auto mode, changing it triggers a new KV precision and CPU/GPU placement plan so "
-            "the requested window fits when possible."));
+        tip("Sets the total KV-cache context pool shared or split across active slots. Larger values handle longer "
+            "prompts and histories but consume more memory.",
+            "Passed as llama-server --ctx-size (-c). This is the total KV pool across all parallel slots: non-unified "
+            "divides -c across slots, while --kv-unified lets slots share the pool dynamically. In Auto mode, changing it "
+            "replans KV precision and placement."));
+    m_lblCtxParallelInfo = new QLabel;
+    m_lblCtxParallelInfo->setWordWrap(true);
+    m_lblCtxParallelInfo->setProperty("themeRole", QStringLiteral("muted"));
+    m_lblCtxParallelInfo->setVisible(false);
+    add(QString(), m_lblCtxParallelInfo, QString());
+    m_lblPleModeStatus = new QLabel;
+    m_lblPleModeStatus->setWordWrap(true);
+    m_lblPleModeStatus->setProperty("themeRole", QStringLiteral("muted"));
+    m_lblPleModeStatus->setVisible(false);
+    add(QString(), m_lblPleModeStatus, QString());
     m_cbCacheK = new QComboBox;
     m_cbCacheK->addItems(kKvQuantOptions);
     connect(m_cbCacheK, &QComboBox::currentTextChanged, this,
@@ -576,16 +587,16 @@ void ExpertPanel::buildWidgets()
     connect(m_chkParallel, &QCheckBox::toggled, m_spParallel, &QSpinBox::setEnabled);
     connect(m_chkParallel, &QCheckBox::toggled, this, [this] { onEdit(QStringLiteral("force_n_parallel")); });
     add(QString(), m_chkParallel,
-        tip("Allows several requests or agents to generate at the same time. Leave it off unless you need concurrency, "
-            "because every slot uses additional memory.",
-            "Enables a manual --parallel / -np override. llama-server uses continuous batching and allocates a KV window "
-            "per slot, so total KV memory scales with slot count. Off delegates the count to the chosen performance target "
-            "(one slot by default)."));
+        tip("Allows several requests or agents to run concurrently on this server. Multi-slot overhead comes from compute "
+            "workspace and either splitting -c per slot or enabling Unified KV.",
+            "Enables a manual --parallel / -np override. llama.cpp allocates -c as the total KV pool: non-unified splits -c "
+            "equally per slot, whereas --kv-unified shares the full pool. Some architectures (Kolibri/Bienenelfe 1.1, "
+            "encoder-decoder) force --parallel 1."));
     add(QStringLiteral("parallel slots"), slider(m_spParallel, so(92), "force_n_parallel"),
         tip("Chooses the exact number of simultaneous request slots after the parallel override is enabled.",
-            "Passed as --parallel N. Each slot receives its own context/KV-cache capacity, so raising N can reduce the "
-            "context that fits or cause memory pressure. AutoTuner suggests 3 with at least 24 GiB free on the largest GPU "
-            "and otherwise 2."));
+            "Passed as --parallel N. With Unified KV off, each slot gets floor(-c / N) tokens; increase Context tokens or "
+            "enable Unified KV to preserve long per-slot windows. AutoTuner suggests 3 with at least 24 GiB free on the "
+            "largest GPU and otherwise 2."));
 
     section(QStringLiteral("Flags"));
     m_chkFa = new ToggleSwitch(QStringLiteral("flash attention (-fa)"));
@@ -643,7 +654,10 @@ void ExpertPanel::buildWidgets()
                                {"off (--no-kv-unified)", "off"}});
     add(QStringLiteral("Unified KV cache"), m_cbKvUnified,
         tip("Controls whether parallel slots share one unified KV-cache pool or keep separate per-slot allocations.",
-            "Passed as --kv-unified or --no-kv-unified. Auto omits the flag and follows llama-server's built-in default."));
+            "Passed as --kv-unified or --no-kv-unified. Auto enables --kv-unified for parallel sparse K-pool and "
+            "hy_v4_flash models and keeps non-unified per-slot streams for standard architectures."));
+    // 5.8.0: the unified-KV mode changes the context plan, so it cascades in Auto mode.
+    connect(m_cbKvUnified, &QComboBox::currentIndexChanged, this, [this] { onEdit(QStringLiteral("kv_unified")); });
     m_chkBackendSampling = new ToggleSwitch(QStringLiteral("Backend sampling (-bs, experimental)"));
     add(QString(), m_chkBackendSampling,
         tip("Offloads token sampling onto the GPU backend instead of copying logits back to the CPU each step.",
@@ -889,6 +903,17 @@ void ExpertPanel::buildWidgets()
     }
     grid->setRowStretch(row, 1);
 
+    const std::pair<QSpinBox *, const char *> noncascading[] = {
+        {m_spThreads, "threads"}, {m_spBatchThreads, "batch_threads"}, {m_spBatch, "batch"}, {m_spUbatch, "ubatch"}};
+    for (const auto &[sp, key] : noncascading)
+        connect(sp, &QSpinBox::valueChanged, this, [this, key] {
+            if (!m_populating)
+                m_noncascadingEdits.insert(QLatin1String(key));
+        });
+    connect(m_cbLoadMode, &QComboBox::currentIndexChanged, this, [this] {
+        if (!m_populating)
+            m_noncascadingEdits.insert(QStringLiteral("load_mode"));
+    });
     for (QSpinBox *sp : {m_spCtx, m_spNgl, m_spNcpumoe, m_spThreads, m_spBatchThreads, m_spBatch, m_spUbatch, m_spTopK,
                          m_spThinkBudget, m_spParallel, m_spDraftNMax, m_spSleepIdle, m_spSpecDraftUbatch,
                          m_spExpertUsed, m_spIndexerTopK, m_spThinkBudgetMin})
@@ -920,6 +945,7 @@ void ExpertPanel::setMode(const QString &mode)
     m_btnManual->setChecked(mode == QLatin1String("manual"));
     if (mode == QLatin1String("auto")) {
         m_userPins = Json::object();
+        m_noncascadingEdits.clear();
         recompute(Json::object());
     }
     emit modeChanged(mode);
@@ -934,6 +960,7 @@ void ExpertPanel::configureForModel(const tuning::TunedConfig &cfg, const hardwa
     m_recompute = std::move(recomputeFn);
     m_userPins = Json::object();
     m_keptValues = Json::object();
+    m_noncascadingEdits.clear();
     populateFromCfg(cfg);
 }
 
@@ -960,9 +987,15 @@ void ExpertPanel::populateFromCfg(const tuning::TunedConfig &cfg)
     m_lastCfg = cfg;
     const bool wasPopulating = m_populating;
     m_populating = true;
-    const long long ctxMax = std::max({m_profileMax, m_nativeCtx, cfg.ctx, 8192LL});
-    m_spCtx->setMaximum(int(std::min<long long>(ctxMax, std::numeric_limits<int>::max())));
+    // 5.8.0: -c is the total pool, so split slots may need N x the per-model maximum.
+    const long long effSlots = (cfg.nParallel > 1 && !cfg.kvUnifiedEffective) ? cfg.nParallel : 1;
+    const long long baseMax = std::max(m_profileMax, m_nativeCtx);
+    const long long ctxMax = std::max({std::min<long long>(4194304, baseMax * effSlots), cfg.ctx, 8192LL});
+    const SliderSpinRow *ctxRow = m_dragRows.value(QStringLiteral("user_ctx"));
+    if (!(ctxRow && ctxRow->isDragging()) || ctxMax > m_spCtx->maximum())
+        m_spCtx->setMaximum(int(std::min<long long>(ctxMax, std::numeric_limits<int>::max())));
     m_spCtx->setValue(int(cfg.ctx));
+    updateCtxStatusLabels(cfg);
     setCombo(m_cbCacheK, cfg.cacheK);
     setCombo(m_cbCacheV, cfg.cacheV);
     m_spNgl->setValue(int(std::min<long long>(999, cfg.ngl)));
@@ -998,8 +1031,9 @@ void ExpertPanel::populateFromCfg(const tuning::TunedConfig &cfg)
     m_spBatchThreads->setValue(int(cfg.batchThreads));
     m_spBatch->setValue(int(cfg.batch));
     m_spUbatch->setValue(int(cfg.ubatch));
-    const bool parallelOn = cfg.nParallelForced;
+    const bool parallelOn = cfg.nParallelForced && !cfg.nParallelClamped;
     m_chkParallel->setChecked(parallelOn);
+    m_chkParallel->setEnabled(!cfg.nParallelClamped);
     m_spParallel->setEnabled(parallelOn);
     m_spParallel->setValue(parallelOn ? int(cfg.nParallel) : suggestedParallelCount());
     m_chkFa->setChecked(cfg.flashAttn);
@@ -1020,11 +1054,15 @@ void ExpertPanel::populateFromCfg(const tuning::TunedConfig &cfg)
         else if (extrasIn.contains(QStringLiteral("--ui-agent")))
             agent = QStringLiteral("ui-agent");
         setComboData(m_cbChatAgent, agent);
-        QString kvu = QStringLiteral("auto");
-        if (extrasIn.contains(QStringLiteral("--kv-unified")) || extrasIn.contains(QStringLiteral("-kvu")))
-            kvu = QStringLiteral("on");
-        else if (extrasIn.contains(QStringLiteral("--no-kv-unified")) || extrasIn.contains(QStringLiteral("-no-kvu")))
-            kvu = QStringLiteral("off");
+        // 5.8.0: the config carries the mode; legacy configs keep it in the extras.
+        QString kvu = cfg.kvUnified.trimmed().toLower();
+        if (kvu != QLatin1String("on") && kvu != QLatin1String("off")) {
+            kvu = QStringLiteral("auto");
+            if (extrasIn.contains(QStringLiteral("--kv-unified")) || extrasIn.contains(QStringLiteral("-kvu")))
+                kvu = QStringLiteral("on");
+            else if (extrasIn.contains(QStringLiteral("--no-kv-unified")) || extrasIn.contains(QStringLiteral("-no-kvu")))
+                kvu = QStringLiteral("off");
+        }
         setComboData(m_cbKvUnified, kvu);
         m_chkBackendSampling->setChecked(extrasIn.contains(QStringLiteral("--backend-sampling"))
                                          || extrasIn.contains(QStringLiteral("-bs")));
@@ -1141,6 +1179,8 @@ void ExpertPanel::onEdit(const QString &kind, bool forceImmediate)
         m_userPins[k] = m_chkParallel->isChecked() ? Json(std::max(1, m_spParallel->value())) : Json(nullptr);
     else if (kind == QLatin1String("force_rope_scale"))
         m_userPins[k] = m_chkRope->isChecked();
+    else if (kind == QLatin1String("kv_unified"))
+        m_userPins[k] = m_cbKvUnified->currentData().toString().toStdString();
     else if (kind == QLatin1String("force_flash_attn"))
         m_userPins[k] = m_chkFa->isChecked();
     recompute(m_userPins);
@@ -1155,10 +1195,13 @@ void ExpertPanel::recompute(const Json &forceOverrides, bool overlayWidgets)
         return;
     if (overlayWidgets) {
         try {
-            tuning::applyExpertValues(*cfg, widgetsToValues());
+            // 5.8.0: only the non-cascading values the user edited overlay the new plan.
+            tuning::applyExpertValues(*cfg, widgetsToValues(), &m_noncascadingEdits);
         } catch (const std::exception &) {
             // apply_expert_values keeps partially applied values (Python parity)
         }
+    } else {
+        m_noncascadingEdits.clear();
     }
     populateFromCfg(*cfg);
     emit configChanged(*cfg);
@@ -1250,6 +1293,12 @@ Json ExpertPanel::makeSnapshot() const
     snap["mode"] = m_mode.toStdString();
     snap["pins"] = m_userPins;
     snap["values"] = widgetsToValues();
+    Json edits = Json::array();
+    QStringList sortedEdits(m_noncascadingEdits.begin(), m_noncascadingEdits.end());
+    sortedEdits.sort();
+    for (const QString &e : sortedEdits)
+        edits.push_back(e.toStdString());
+    snap["noncascading_edits"] = edits;
     snap["saved_at"] = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
     return snap;
 }
@@ -1295,6 +1344,11 @@ void ExpertPanel::restoreFromSnapshot(const Json &snap)
     m_populating = true;
     try {
         m_userPins = tuning::expertCascadingPins(snap);
+        m_noncascadingEdits.clear();
+        if (snap.contains("noncascading_edits") && snap["noncascading_edits"].is_array())
+            for (const auto &e : snap["noncascading_edits"])
+                if (e.is_string())
+                    m_noncascadingEdits.insert(QString::fromStdString(e.get<std::string>()));
         m_mode = mode;
         m_btnAuto->setChecked(mode == QLatin1String("auto"));
         m_btnManual->setChecked(mode == QLatin1String("manual"));
@@ -1318,6 +1372,39 @@ void ExpertPanel::restoreFromSnapshot(const Json &snap)
         emit configChanged(*m_lastCfg);
         if (!m_turboWarningShown && (tuning::isTurboKvType(m_lastCfg->cacheK) || tuning::isTurboKvType(m_lastCfg->cacheV)))
             m_turboWarningShown = showTurboKvForkWarning(this);
+    }
+}
+
+void ExpertPanel::updateCtxStatusLabels(const tuning::TunedConfig &cfg)
+{
+    if (m_lblCtxParallelInfo) {
+        QString text;
+        if (cfg.nParallelClamped)
+            text = gui::tr(QStringLiteral("Architecture requires --parallel 1 (clamped)"));
+        else if (cfg.nParallel > 1 && cfg.kvUnifiedEffective)
+            text = gui::tr(QStringLiteral("Unified pool: {total:,} shared across {n} slots"))
+                       .replace(QStringLiteral("{total:,}"), QLocale(QLocale::English).toString(cfg.ctx))
+                       .replace(QStringLiteral("{n}"), QString::number(cfg.nParallel));
+        else if (cfg.nParallel > 1)
+            text = gui::tr(QString::fromUtf8("Split pool: {per_slot:,} / slot \u00d7 {n} = {total:,} total"))
+                       .replace(QStringLiteral("{per_slot:,}"),
+                                QLocale(QLocale::English).toString(tuning::effectiveCtxPerSlot(cfg)))
+                       .replace(QStringLiteral("{n}"), QString::number(cfg.nParallel))
+                       .replace(QStringLiteral("{total:,}"), QLocale(QLocale::English).toString(cfg.ctx));
+        m_lblCtxParallelInfo->setText(text);
+        m_lblCtxParallelInfo->setVisible(!text.isEmpty());
+    }
+    if (m_lblPleModeStatus) {
+        QString text;
+        if (cfg.pleResidentInRam)
+            text = gui::tr(QStringLiteral("PLE / n-gram table: Resident in RAM (--lazy-mode off)"));
+        else if (cfg.pleAutoLazyForCtx)
+            text = gui::tr(QString::fromUtf8("PLE / n-gram table: Auto Lazy-Load (--lazy-mode on \u2014 switched for high "
+                                             "context / tight RAM/VRAM)"));
+        else if (cfg.mappedModelRamGb > 0.05)
+            text = gui::tr(QStringLiteral("PLE / n-gram table: Lazy-Load (--lazy-mode on)"));
+        m_lblPleModeStatus->setText(text);
+        m_lblPleModeStatus->setVisible(!text.isEmpty());
     }
 }
 

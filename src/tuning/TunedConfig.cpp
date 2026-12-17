@@ -81,6 +81,10 @@ Json TunedConfig::toJson() const
         j["ple_resident_eligible"] = true;
     if (pleResidentInRam)
         j["ple_resident_in_ram"] = true;
+    if (pleTightForUserCtx)
+        j["ple_tight_for_user_ctx"] = true;
+    if (pleAutoLazyForCtx)
+        j["ple_auto_lazy_for_ctx"] = true;
     j["mlock"] = mlock;
     j["no_mmap"] = noMmap;
     j["numa"] = optS(numa);
@@ -131,6 +135,12 @@ Json TunedConfig::toJson() const
     j["performance_target"] = py::s(performanceTarget);
     j["n_parallel"] = nParallel;
     j["n_parallel_forced"] = nParallelForced;
+    if (nParallelClamped)
+        j["n_parallel_clamped"] = true;
+    if (kvUnified != QLatin1String("auto"))
+        j["kv_unified"] = py::s(kvUnified);
+    if (kvUnifiedEffective)
+        j["kv_unified_effective"] = true;
     j["metrics_enabled"] = metricsEnabled;
     j["slots_api_enabled"] = slotsApiEnabled;
     j["warning"] = optS(warning);
@@ -146,6 +156,12 @@ Json TunedConfig::toJson() const
         j["indexer_kpool"] = indexerKpool;
     if (yarnAttnFactor > 0.0)
         j["yarn_attn_factor"] = yarnAttnFactor;
+    if (!runtimeNotes.isEmpty()) {
+        Json notes = Json::array();
+        for (const QString &n : runtimeNotes)
+            notes.push_back(py::s(n));
+        j["runtime_notes"] = notes;
+    }
     if (moeCacheMode != QLatin1String("auto"))
         j["moe_cache_mode"] = py::s(moeCacheMode);
     if (requestedMoeDeviceCacheMib)
@@ -202,6 +218,8 @@ TunedConfig TunedConfig::fromJson(const Json &j)
     c.loadMode = s("load_mode", QStringLiteral("auto"));
     c.pleResidentEligible = j.contains("ple_resident_eligible") && py::truthy(j["ple_resident_eligible"]);
     c.pleResidentInRam = j.contains("ple_resident_in_ram") && py::truthy(j["ple_resident_in_ram"]);
+    c.pleTightForUserCtx = j.contains("ple_tight_for_user_ctx") && py::truthy(j["ple_tight_for_user_ctx"]);
+    c.pleAutoLazyForCtx = j.contains("ple_auto_lazy_for_ctx") && py::truthy(j["ple_auto_lazy_for_ctx"]);
     c.mlock = b("mlock", false);
     c.noMmap = b("no_mmap", false);
     c.numa = getOptS(j, "numa");
@@ -250,6 +268,16 @@ TunedConfig TunedConfig::fromJson(const Json &j)
     c.performanceTarget = s("performance_target", QStringLiteral("balanced"));
     c.nParallel = i("n_parallel", 1);
     c.nParallelForced = b("n_parallel_forced", false);
+    c.nParallelClamped = b("n_parallel_clamped", false);
+    {
+        const QString kvu = s("kv_unified", QStringLiteral("auto")).trimmed().toLower();
+        c.kvUnified = (kvu == QLatin1String("on") || kvu == QLatin1String("off")) ? kvu : QStringLiteral("auto");
+    }
+    c.kvUnifiedEffective = b("kv_unified_effective", false);
+    if (j.contains("runtime_notes") && j["runtime_notes"].is_array())
+        for (const auto &n : j["runtime_notes"])
+            if (n.is_string())
+                c.runtimeNotes << py::q(n.get<std::string>());
     c.metricsEnabled = b("metrics_enabled", true);
     c.slotsApiEnabled = b("slots_api_enabled", false);
     c.warning = getOptS(j, "warning");
@@ -288,6 +316,13 @@ QString normalizeProcessPriority(const QString &value)
 {
     const QString v = value.trimmed().toLower();
     return v == QLatin1String("normal") || v == QLatin1String("above_normal") || v == QLatin1String("high") ? v : QString();
+}
+
+long long effectiveCtxPerSlot(const TunedConfig &config)
+{
+    if (config.nParallel <= 1 || config.kvUnifiedEffective)
+        return config.ctx;
+    return std::max<long long>(256, config.ctx / std::max<long long>(1, config.nParallel));
 }
 
 std::optional<QString> effectiveLoadMode(const TunedConfig &config)

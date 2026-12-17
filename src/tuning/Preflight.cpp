@@ -32,9 +32,9 @@ constexpr int kFixedNextnBuild = 10749;
 constexpr int kNemotronLatentMtpBuild = 11025;
 constexpr int kMinQwen4expMtpBuild = 11330;
 // Legacy qwen4exp preview MTP (Qwen3.8-Flash-Next, tokenizer.ggml.pre != "qwen4") still aborts with
-// GGML_ASSERT(buffer) at draft context init through b13145. Official Qwen4 GGUFs
+// GGML_ASSERT(buffer) at draft context init through b13414. Official Qwen4 GGUFs
 // (tokenizer.ggml.pre == "qwen4") were live-verified on b12977 and keep embedded draft-mtp.
-constexpr int kQwen4expMtpHeadVerifiedBuild = 13145;
+constexpr int kQwen4expMtpHeadVerifiedBuild = 13414;
 // External PLE / n-gram shards via --ple / --shard: b12233 (PR #31185).
 constexpr int kMinPleShardBuild = 12233;
 // Official Qwen4 on the shared qwen4exp loader incl. dense FFN layers (n_expert == 0): b12969 (PR #33626).
@@ -42,6 +42,17 @@ constexpr int kMinQwen4Build = 12969;
 constexpr int kMinMainlinePrismHadamardBuild = 11556;
 // b12884 (PR #33387) allows prism.hadamard on lfm3 (and its shortconv projections).
 constexpr int kMinLfm3PrismHadamardBuild = 12884;
+// b13323 (PR #34647) allows prism.hadamard on qwen4exp (including the fused attn_qkv_gate).
+constexpr int kMinQwen4expPrismHadamardBuild = 13323;
+// b13279 (PR #29672) merged PTQ1_0 ternary group-128 (GGML_TYPE_PTQ1_0 = 143,
+// GGML_FTYPE_MOSTLY_PTQ1_0 = 129, loader name "PTQ1_0 - 1.75 bpw ternary") into mainline (CPU backend).
+constexpr int kMinMainlinePtq10Build = 13279;
+constexpr int kPtq10TensorType = 143;
+const QString kPtq10LoaderMarker = QStringLiteral("PTQ1_0 - 1.75 bpw");
+// Spark 2.5 / X2.6 DSpark drafts with fc_norm.weight: b13178 (PR #34316).
+constexpr int kMinSpark25DsparkBuild = 13178;
+// Qwen4-35B-A3B DFlash2 drafts with dflash.target_feature_tap = "attn_input": b13382 (PR #33695).
+constexpr int kMinQwen4DflashAttnTapBuild = 13382;
 // GLM-5.3-Flash (glm5-next) embedded MTP: b11474 (PR #29928); text + glm5v vision: b11279 (PR #27773).
 constexpr int kMinGlm5NextMtpBuild = 11474;
 // Apertus v1.5 apertus.vocab_size_out: b12898 (PR #32880).
@@ -57,8 +68,8 @@ constexpr int kMinInkling2DsparkBuild = 12720;
 // Inkling 2 Mini DFlash2 drafters with dflash.selector_softcap_after_correction: b12785 (PR #33073).
 constexpr int kMinInkling2Dflash2Build = 12785;
 // Multi-stream DFlash drafters (dflash.target_hidden_size != embedding_length): mainline dflash.cpp
-// ignores target_hidden_size and aborts on fc.weight (reproduced through b13145).
-constexpr int kDflashTargetHiddenSizeVerifiedBuild = 13145;
+// ignores target_hidden_size and aborts on fc.weight (reproduced through b13414).
+constexpr int kDflashTargetHiddenSizeVerifiedBuild = 13414;
 constexpr int kMinGemmaDflashBuild = 11132;
 constexpr int kMinMimo2MtpSidecarBuild = 11195;
 constexpr int kMinLing3VlBuild = 11156;
@@ -110,6 +121,7 @@ const QMap<QString, BuildFloor> &decisionTypeMinBuild()
         {QStringLiteral("lfm3-d1"), {11945, "PR #31275"}},
         {QStringLiteral("lfm3-d1-omni"), {11945, "PR #31275"}},
         {QStringLiteral("cloudflare-clef-omni"), {12920, "PR #33354"}},
+        {QStringLiteral("nvidia-nemotron-decision"), {13205, "PR #33620"}},
     };
     return m;
 }
@@ -159,6 +171,10 @@ const QMap<QString, BuildFloor> &mmprojProjectorMinBuild()
         {QStringLiteral("moshi"), {12619, "PR #32491"}},
         {QStringLiteral("moshi_gen"), {12619, "PR #32491"}},
         {QStringLiteral("hy_v4_flash"), {12755, "PR #32960"}},
+        {QStringLiteral("cohere_asr_v2"), {13189, "PR #34034"}},
+        {QStringLiteral("reverb_gen"), {13289, "PR #34638"}},
+        {QStringLiteral("reverb_spkenc"), {13289, "PR #34638"}},
+        {QStringLiteral("fish_rt_a"), {13319, "PR #34738"}},
     };
     return m;
 }
@@ -191,6 +207,9 @@ const QMap<QString, BuildFloor> &archMinBuild()
         {QStringLiteral("minicpm5_moe"), {12847, "PR #32644"}},
         {QStringLiteral("clef-omni"), {12920, "PR #33354"}},
         {QStringLiteral("ergo"), {12938, "PR #33485"}},
+        {QStringLiteral("bienenelfe1"), {13172, "PR #34301"}},
+        {QStringLiteral("cohere_asr_v2"), {13189, "PR #34034"}},
+        {QStringLiteral("clef2"), {13276, "PR #34533"}},
         {QStringLiteral("glm5-next"), {11279, "PR #27773"}},
     };
     return m;
@@ -206,7 +225,8 @@ const QMap<QString, BuildFloor> &tokenizerModelMinBuild()
 // added the tiktoken-style qwen4 pre-tokenizer with ignore_merges for Qwen4 on qwen4exp).
 const QMap<QString, BuildFloor> &tokenizerPreMinBuild()
 {
-    static const QMap<QString, BuildFloor> m = {{QStringLiteral("qwen4"), {12969, "PR #33626"}}};
+    static const QMap<QString, BuildFloor> m = {{QStringLiteral("qwen4"), {12969, "PR #33626"}},
+                                                {QStringLiteral("bilge"), {13192, "PR #34408"}}};
     return m;
 }
 
@@ -215,8 +235,8 @@ const QMap<QString, BuildFloor> &tokenizerPreMinBuild()
 const QMap<int, std::pair<QString, QString>> &prismForkTensorTypes()
 {
     static const QMap<int, std::pair<QString, QString>> m = {
+        // PTQ1_0 (143) is mainline from b13279 (PR #29672) and checked by ptq10BlockReason.
         {142, {QStringLiteral("PQ2_0"), QStringLiteral("PQ2_0 - 2.13 bpw")}},
-        {143, {QStringLiteral("PTQ1_0"), QStringLiteral("PTQ1_0 - 1.75 bpw")}},
     };
     return m;
 }
@@ -240,11 +260,42 @@ QList<int> prismForkTensorTypeIds(const Json &md)
                 seen.insert(int(*id));
     }
     if (!rawTruthy) {
-        static const QMap<int, int> fileTypes = {{141, 142}, {142, 142}, {143, 143}};
+        static const QMap<int, int> fileTypes = {{141, 142}, {142, 142}};
         if (auto ft = fileType(md); ft && fileTypes.contains(int(*ft)))
             seen.insert(fileTypes.value(int(*ft)));
     }
     return QList<int>(seen.begin(), seen.end());
+}
+
+// _model_uses_ptq1_0: GGML_TYPE_PTQ1_0 (143) among the tensor types or PTQ1_0 file type (129/143).
+bool modelUsesPtq10(const Json &md)
+{
+    if (const Json *raw = py::get(md, "__ggml_types__"); raw != nullptr && raw->is_array())
+        for (const auto &v : *raw)
+            if (auto id = py::toInt(v); id && *id == kPtq10TensorType)
+                return true;
+    const auto ft = fileType(md);
+    return ft && (*ft == 129 || *ft == 143);
+}
+
+// _ptq1_0_block_reason: PTQ1_0 needs mainline b13279+ or the PrismML fork.
+QString ptq10BlockReason(const ModelEntry &model, const QString &binary, const RuntimeProbe &probe)
+{
+    if (!modelUsesPtq10(model.metadata))
+        return {};
+    if (probe.hasMarkers(binary, {kPtq10LoaderMarker}))
+        return {};
+    const auto detected = probe.buildNumber(binary);
+    if (detected && *detected >= kMinMainlinePtq10Build)
+        return {};
+    const QString verText = detected ? QStringLiteral(" (selected binary reports b%1)").arg(*detected) : QString();
+    return model.name
+           + QStringLiteral(" uses PTQ1_0 ternary group-128 quantization (ggml type %1). Mainline llama.cpp loads PTQ1_0 "
+                            "from b%2+ (PR #29672, CPU backend), and the PrismML prism fork (Ternary/Bonsai recipes, 2b_ "
+                            "builds) also supports it%3.")
+                 .arg(kPtq10TensorType)
+                 .arg(kMinMainlinePtq10Build)
+                 .arg(verText);
 }
 
 QString prismHadamardBlockReason(const ModelEntry &model, const QString &binary, const RuntimeProbe &probe)
@@ -257,9 +308,12 @@ QString prismHadamardBlockReason(const ModelEntry &model, const QString &binary,
     if (!has)
         return {};
     const QList<int> forkTypes = prismForkTensorTypeIds(md);
+    const bool usesPtq1 = modelUsesPtq10(md);
     QStringList markers{kPrismHadamardMarker};
     for (int id : forkTypes)
         markers << prismForkTensorTypes().value(id).second;
+    if (usesPtq1 && !markers.contains(kPtq10LoaderMarker))
+        markers << kPtq10LoaderMarker;
     if (probe.hasMarkers(binary, markers)) {
         if (forkTypes.isEmpty() && s(py::get(md, "general.architecture")).trimmed().toLower() == QLatin1String("lfm3")) {
             const auto detected = probe.buildNumber(binary);
@@ -271,8 +325,28 @@ QString prismHadamardBlockReason(const ModelEntry &model, const QString &binary,
                              .arg(kMinLfm3PrismHadamardBuild)
                              .arg(*detected);
         }
+        if (forkTypes.isEmpty() && s(py::get(md, "general.architecture")).trimmed().toLower() == QLatin1String("qwen4exp")) {
+            const auto detected = probe.buildNumber(binary);
+            if (detected && *detected < kMinQwen4expPrismHadamardBuild)
+                return model.name
+                       + QStringLiteral(" uses Hadamard-folded Qwen4-Exp weights (prism.hadamard.* metadata). Mainline "
+                                        "llama.cpp allows prism.hadamard on qwen4exp from b%1+ (PR #34647); the selected "
+                                        "binary reports b%2.")
+                             .arg(kMinQwen4expPrismHadamardBuild)
+                             .arg(*detected);
+        }
         return {};
     }
+    if (forkTypes.isEmpty() && usesPtq1)
+        return model.name
+               + QStringLiteral(" uses PTQ1_0 (ggml type %1, originally a Prism-private type under upstream issue #29058) "
+                                "with Hadamard-folded weights. Mainline llama.cpp b%2+ (PR #29600) covers only Q1_0/Q2_0 "
+                                "until mainline b%3+ (PR #29672, CPU backend) adds PTQ1_0; the PrismML prism fork "
+                                "(Ternary/Bonsai recipes, 2b_ builds, prism-b10687 or newer) also loads it. The selected "
+                                "binary and its llama library lack the PTQ1_0 / prism.hadamard loader.")
+                     .arg(kPtq10TensorType)
+                     .arg(kMinMainlinePrismHadamardBuild)
+                     .arg(kMinMainlinePtq10Build);
     if (forkTypes.isEmpty())
         return model.name
                + QStringLiteral(" carries PrismML Hadamard-folded weights (prism.hadamard.* metadata). Mainline llama.cpp "
@@ -286,7 +360,7 @@ QString prismHadamardBlockReason(const ModelEntry &model, const QString &binary,
            + QStringLiteral(" with Hadamard-folded weights. Only the PrismML prism fork of llama.cpp loads it "
                             "(Ternary/Bonsai recipes, 2b_ builds, prism-b10687 or newer). Mainline llama.cpp rejects "
                             "these types as unknown (upstream issue #29058); its prism.hadamard loader (b%1+, PR #29600) "
-                            "covers only GGUFs converted to the mainline Q1_0/Q2_0 types.")
+                            "covers only GGUFs converted to the mainline Q1_0/Q2_0/PTQ1_0 types.")
                  .arg(kMinMainlinePrismHadamardBuild);
 }
 
@@ -322,7 +396,7 @@ QString rocmfpxBlockReason(const ModelEntry &model, const QString &binary, const
     // file_type in the ROCmFPX range 100..139 (two plain values: GCC reports a
     // false maybe-uninitialized for an optional here).
     const std::optional<long long> rawFt = fileType(md);
-    const bool hasFt = rawFt.has_value() && *rawFt >= 100 && *rawFt < 140;
+    const bool hasFt = rawFt.has_value() && *rawFt >= 100 && *rawFt < 140 && *rawFt != 129 && *rawFt != 143;
     const long long ftValue = hasFt ? *rawFt : 0;
     if (seen.empty() && !hasFt)
         return {};
@@ -848,7 +922,8 @@ int singleBatchPromptTokens(const gguf::ModelEntry &model)
         nonCausal = c != nullptr && c->is_boolean() && !c->get<bool>();
     }
     const QString d = decisionModelType(model);
-    if (nonCausal || d == QLatin1String("laya") || d == QLatin1String("clef")
+    // 5.8.1: CLEF-2 (clef2) is a single-batch decision backbone as well.
+    if (nonCausal || arch.toLower() == QLatin1String("clef2") || d == QLatin1String("laya") || d == QLatin1String("clef")
         || d == QLatin1String("cloudflare-clef-omni") || d == QLatin1String("vllm-decision2"))
         return kSingleBatchPromptTokens;
     return 0;
@@ -966,6 +1041,8 @@ PreflightResult checkModelBuild(const gguf::ModelEntry &model, const QString &bi
         return {false, b, std::nullopt};
     if (QString b = prismHadamardBlockReason(model, binary, probe); !b.isEmpty())
         return {false, b, std::nullopt};
+    if (QString b = ptq10BlockReason(model, binary, probe); !b.isEmpty())
+        return {false, b, probe.buildNumber(binary)};
     if (QString b = rocmfpxBlockReason(model, binary, probe); !b.isEmpty())
         return {false, b, std::nullopt};
     if (QString b = eschaBlockReason(model, binary, probe); !b.isEmpty())
@@ -1130,20 +1207,35 @@ bool isKolibri11Model(const gguf::ModelEntry &model)
     QString arch = model.architecture();
     if (arch.isEmpty())
         arch = s(py::get(md, "general.architecture"));
-    if (arch.trimmed().toLower() != QLatin1String("kolibri1"))
+    arch = arch.trimmed().toLower();
+    if (arch != QLatin1String("kolibri1") && arch != QLatin1String("bienenelfe1"))
         return false;
-    const Json *lead = py::get(md, "kolibri1.leading_dense_block_count");
-    const long long denseLead = (lead == nullptr || !py::truthy(*lead)) ? 0 : py::toInt(*lead).value_or(0);
-    if (denseLead > 0)
-        return true;
-    for (const char *key : {"kolibri1.attention.indexer.types", "kolibri1.attention.kv_source_map",
-                            "kolibri1.attention.indexer.candidate_block_size",
-                            "kolibri1.attention.indexer.candidate_top_k_blocks"}) {
-        const Json *v = py::get(md, key);
-        if (v != nullptr && !v->is_null())
+    // 5.8.0: bienenelfe1 (b13172) keys, then the kolibri1 ones.
+    QStringList prefixes{arch};
+    if (arch != QLatin1String("kolibri1"))
+        prefixes << QStringLiteral("kolibri1");
+    for (const QString &prefix : prefixes) {
+        const Json *lead = py::get(md, py::s(prefix + QStringLiteral(".leading_dense_block_count")));
+        const long long denseLead = (lead == nullptr || !py::truthy(*lead)) ? 0 : py::toInt(*lead).value_or(0);
+        if (denseLead > 0)
             return true;
+        for (const char *suffix : {".attention.indexer.types", ".attention.kv_source_map",
+                                   ".attention.indexer.candidate_block_size", ".attention.indexer.candidate_top_k_blocks"}) {
+            const Json *v = py::get(md, py::s(prefix + QLatin1String(suffix)));
+            if (v != nullptr && !v->is_null())
+                return true;
+        }
     }
     return false;
+}
+
+bool isEncDecModel(const gguf::ModelEntry &model)
+{
+    QString arch = model.architecture();
+    if (arch.isEmpty())
+        arch = s(py::get(model.metadata, "general.architecture"));
+    arch = arch.trimmed().toLower();
+    return arch == QLatin1String("cohere_asr_v2") || arch == QLatin1String("t5") || arch == QLatin1String("t5encoder");
 }
 
 bool isOfficialQwen4Model(const gguf::ModelEntry &model)
@@ -1169,13 +1261,14 @@ QStringList kolibriMainlineOverrides(const gguf::ModelEntry &model, std::optiona
     if (!build || *build < kMinMainlineKolibriBuild)
         return {};
     const Json &md = model.metadata;
-    if (archOf(md) != QLatin1String("kolibri1"))
+    const QString arch = archOf(md);
+    if (arch.toLower() != QLatin1String("kolibri1") && arch.toLower() != QLatin1String("bienenelfe1"))
         return {};
     QStringList overrides;
     if (s(py::get(md, "tokenizer.ggml.pre")).trimmed() == QLatin1String("kolibri1"))
         overrides << QStringLiteral("tokenizer.ggml.pre=str:qwen2");
-    if (py::intOr(md, "kolibri1.expert_gating_func", 0).value_or(0) == kHobKolibriGatingFunc)
-        overrides << QStringLiteral("kolibri1.expert_gating_func=int:2");
+    if (py::intOr(md, py::s(arch + QStringLiteral(".expert_gating_func")), 0).value_or(0) == kHobKolibriGatingFunc)
+        overrides << arch + QStringLiteral(".expert_gating_func=int:2");
     if (overrides.isEmpty())
         return {};
     return {QStringLiteral("--override-kv"), overrides.join(QLatin1Char(','))};
@@ -1352,6 +1445,29 @@ PreflightResult checkDraftModelBuild(const gguf::ModelEntry *draftModel, const Q
                             .arg(*detected),
                         detected};
         }
+        if (entryRootTensors(*draftModel, probe).value_or(QSet<QString>{}).contains(QStringLiteral("fc_norm.weight"))) {
+            const auto detected = probe.buildNumber(binary);
+            if (detected && *detected < kMinSpark25DsparkBuild)
+                return {false,
+                        QStringLiteral("The Spark 2.5 / X2.6 DSpark draft %1 needs llama.cpp b%2+ (PR #34316); b%3 lacks "
+                                       "fc_norm support. Update llama.cpp or disable the external drafter.")
+                            .arg(draftFile)
+                            .arg(kMinSpark25DsparkBuild)
+                            .arg(*detected),
+                        detected};
+        }
+        if (s(py::get(draftMd, "dflash.target_feature_tap")).trimmed().toLower() == QLatin1String("attn_input")) {
+            const auto detected = probe.buildNumber(binary);
+            if (detected && *detected < kMinQwen4DflashAttnTapBuild)
+                return {false,
+                        QStringLiteral("The Qwen4 DFlash2 draft %1 requires dflash.target_feature_tap='attn_input' "
+                                       "(llama.cpp b%2+, PR #33695); b%3 taps hyper-connection means instead. Update "
+                                       "llama.cpp or disable the external drafter.")
+                            .arg(draftFile)
+                            .arg(kMinQwen4DflashAttnTapBuild)
+                            .arg(*detected),
+                        detected};
+        }
         // int(md.get(key) or 0) for both keys; any failure leaves both 0.
         long long targetHidden = 0, embd = 0;
         {
@@ -1494,6 +1610,20 @@ PreflightResult checkDraftModelBuild(const gguf::ModelEntry *draftModel, const Q
                             .arg(kDflashEmbdAsHeadStop),
                         detected};
         }
+    }
+    // 5.8.1: a Qwen4 DFlash2 draft converted before PR #33695 lacks target_feature_tap.
+    if (target != nullptr && isOfficialQwen4Model(*target) && spec == QStringLiteral("dflash")
+        && s(py::get(draftMd, "dflash.target_feature_tap")).trimmed().isEmpty()) {
+        const auto detected = probe.buildNumber(binary);
+        if (detected && *detected >= kMinQwen4DflashAttnTapBuild)
+            return {true,
+                    QStringLiteral("The Qwen4 DFlash2 draft %1 has no dflash.target_feature_tap metadata (pre-PR #33695 "
+                                   "conversion). llama.cpp b%2+ expects dflash.target_feature_tap='attn_input' to tap "
+                                   "Qwen4's mixed attention inputs; without it acceptance drops sharply (~24%). "
+                                   "Re-convert the draft with llama.cpp b13382+ or use embedded MTP.")
+                        .arg(draftFile)
+                        .arg(kMinQwen4DflashAttnTapBuild),
+                    detected};
     }
     if (!draftModel->isDflash2Drafter()) {
         if (target != nullptr && target->architecture().toLower() == QLatin1String("kimi-k3")) {

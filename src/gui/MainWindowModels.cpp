@@ -1610,6 +1610,8 @@ void MainWindow::applyForceOverrides(tuning::ComputeArgs &a, const Json &forceOv
         a.forceNgl = optI("force_ngl");
         a.forceNCpuMoe = optI("force_n_cpu_moe");
         a.forceNParallel = optI("force_n_parallel");
+        if (const QString kvu = optS("kv_unified").trimmed().toLower(); !kvu.isEmpty())
+            a.kvUnified = kvu;
         a.forceDraftNMax = optI("force_draft_n_max");
         a.forceRopeScale = optB("force_rope_scale");
         // 5.7.3 override pins
@@ -1780,12 +1782,26 @@ void MainWindow::renderCfgToPreview(const gguf::ModelEntry &entry, const profile
         kvLine += QStringLiteral("  [%1]").arg(cfg.kvQuantStrategy);
     if (tuning::isTurboKvType(cfg.cacheK) || tuning::isTurboKvType(cfg.cacheV))
         kvLine += QStringLiteral("  [TurboQuant fork required]");
+    // 5.8.0: -c is the total KV pool; show how the slots share it.
+    const long long perSlotCtx = tuning::effectiveCtxPerSlot(cfg);
+    QString ctxSuffix;
+    if (cfg.nParallel > 1)
+        ctxSuffix = cfg.kvUnifiedEffective
+                        ? QStringLiteral(" (unified across %1 slots)").arg(cfg.nParallel)
+                        : QString::fromUtf8(" (%1/slot × %2)").arg(thousands(perSlotCtx)).arg(cfg.nParallel);
+    QString parallelTags;
+    if (cfg.nParallelForced)
+        parallelTags += QStringLiteral(" (manual)");
+    if (cfg.nParallelClamped)
+        parallelTags += QStringLiteral(" (clamped)");
+    if (cfg.kvUnifiedEffective && cfg.nParallel > 1)
+        parallelTags += QStringLiteral(" [kv-unified]");
     lines << QStringLiteral("Placement       : %1").arg(placement) << QStringLiteral("Perf target     : %1").arg(cfg.performanceTarget)
           << QStringLiteral("Mode            : %1").arg(currentMode())
-          << QStringLiteral("Context         : %1 tokens").arg(thousands(cfg.ctx)) << kvLine
+          << QStringLiteral("Context         : %1 tokens").arg(thousands(cfg.ctx)) + ctxSuffix << kvLine
           << QStringLiteral("Threads         : %1  (batch: %2)").arg(cfg.threads).arg(cfg.batchThreads)
           << QStringLiteral("Batch / ubatch  : %1 / %2").arg(cfg.batch).arg(cfg.ubatch)
-          << QStringLiteral("Parallel slots   : %1").arg(cfg.nParallel) + (cfg.nParallelForced ? QStringLiteral(" (manual)") : QString())
+          << QStringLiteral("Parallel slots   : %1").arg(cfg.nParallel) + parallelTags
                  + QStringLiteral("  (--parallel / -np)")
           << QStringLiteral("HTTP diagnostics: metrics=%1  slots=%2")
                  .arg(cfg.metricsEnabled ? QStringLiteral("on") : QStringLiteral("off"),
@@ -2011,9 +2027,16 @@ void MainWindow::renderCfgToPreview(const gguf::ModelEntry &entry, const profile
     if (turboKv)
         kvSub << QStringLiteral("TurboQuant");
     const QString sep = QString::fromUtf8(" \u00b7 ");
+    QString ctxSub = cfg.ropeScaling ? QString::fromUtf8("tokens \u00b7 RoPE %1\u00d7").arg(f1(cfg.ropeScaleFactor))
+                                     : QStringLiteral("tokens");
+    if (cfg.nParallel > 1)
+        ctxSub += sep
+                  + (cfg.kvUnifiedEffective ? QString::fromUtf8("%1\u00d7 unified").arg(cfg.nParallel)
+                                            : QString::fromUtf8("%1/slot \u00d7 %2")
+                                                  .arg(thousands(tuning::effectiveCtxPerSlot(cfg)))
+                                                  .arg(cfg.nParallel));
     sum.heroMetrics = {
-        {T("Context"), thousands(cfg.ctx),
-         cfg.ropeScaling ? QString::fromUtf8("tokens \u00b7 RoPE %1\u00d7").arg(f1(cfg.ropeScaleFactor)) : QStringLiteral("tokens")},
+        {T("Context"), thousands(cfg.ctx), ctxSub},
         {T("Placement"), placeShort, placeSub},
         {T("KV cache"), cfg.cacheK == cfg.cacheV ? cfg.cacheK : QStringLiteral("%1 / %2").arg(cfg.cacheK, cfg.cacheV),
          kvSub.join(sep)},
@@ -2031,7 +2054,10 @@ void MainWindow::renderCfgToPreview(const gguf::ModelEntry &entry, const profile
         {T("KV cache"), kvDetail, QString()},
         {T("Threads"), QStringLiteral("%1  (batch: %2)").arg(cfg.threads).arg(cfg.batchThreads), QString()},
         {T("Batch / ubatch"), QStringLiteral("%1 / %2").arg(cfg.batch).arg(cfg.ubatch), QString()},
-        {T("Parallel slots"), QString::number(cfg.nParallel) + (cfg.nParallelForced ? QStringLiteral(" (manual)") : QString()),
+        {T("Parallel slots"),
+         QString::number(cfg.nParallel) + (cfg.nParallelForced ? QStringLiteral(" (manual)") : QString())
+             + (cfg.nParallelClamped ? QStringLiteral(" (clamped)") : QString())
+             + (cfg.kvUnifiedEffective && cfg.nParallel > 1 ? QString::fromUtf8(" \u00b7 kv-unified") : QString()),
          QString()},
         {T("Flash attention"), cfg.flashAttn ? QString::fromUtf8("\u25cf %1").arg(onTxt) : QString::fromUtf8("\u25cb %1").arg(offTxt),
          cfg.flashAttn ? QStringLiteral("success") : QString()},
@@ -2055,6 +2081,21 @@ void MainWindow::renderCfgToPreview(const gguf::ModelEntry &entry, const profile
     }
     if (const auto lm = tuning::effectiveLoadMode(cfg))
         sum.runtimeRows.append({T("Load mode"), *lm, QString()});
+    // 5.8.1: how the PLE / n-gram table is held (the launch plan decides resident vs. lazy).
+    if (cfg.pleResidentInRam)
+        sum.runtimeRows.append({T("PLE / n-gram"), T("Resident in RAM (--lazy-mode off)"), QStringLiteral("success")});
+    else if (cfg.pleAutoLazyForCtx)
+        sum.runtimeRows.append(
+            {T("PLE / n-gram"), T("Auto Lazy-Load (--lazy-mode on \u2014 tight RAM/VRAM)"), QStringLiteral("warning")});
+    else if (cfg.mappedModelRamGb > 0.05)
+        sum.runtimeRows.append({T("PLE / n-gram"), T("Lazy-Load (--lazy-mode on)"), QString()});
+    if (!cfg.runtimeNotes.isEmpty()) {
+        QStringList capNotes;
+        for (const QString &n : cfg.runtimeNotes)
+            if (!capNotes.contains(n))
+                capNotes << n;
+        sum.runtimeRows.append({T("Runtime notes"), capNotes.join(QLatin1Char(' ')), QStringLiteral("warning")});
+    }
     if (cfg.noKvOffload)
         sum.runtimeRows.append({T("KV in RAM"),
                                 QString::fromUtf8("%1 (--no-kv-offload) \u2014 slower gen, max context").arg(onTxt),

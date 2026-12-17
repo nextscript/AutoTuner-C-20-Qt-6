@@ -12,6 +12,7 @@
 
 #include <QHash>
 #include <QList>
+#include <QSet>
 #include <QWidget>
 
 #include <functional>
@@ -105,6 +106,7 @@ private:
     void buildWidgets();
     void setMode(const QString &mode);
     void populateFromCfg(const tuning::TunedConfig &cfg);
+    void updateCtxStatusLabels(const tuning::TunedConfig &cfg);
     static void setCombo(QComboBox *combo, const QString &value);
     void onKvQuantChanged(const QString &kind, const QString &value);
     void onEdit(const QString &kind, bool forceImmediate = false);
@@ -131,6 +133,9 @@ private:
     Json m_keptValues = Json::object(); // profile values without a control
     int m_keptDraftNMax = 0;
     Json m_userPins = Json::object();
+    // 5.8.0 _noncascading_edits: threads / batch / ubatch / load-mode values the user
+    // changed in Auto mode; only these overlay the recomputed plan.
+    QSet<QString> m_noncascadingEdits;
     std::optional<tuning::TunedConfig> m_lastCfg;
     std::optional<hardware::SystemInfo> m_system;
     long long m_nativeCtx = 0;
@@ -169,6 +174,8 @@ private:
     QSpinBox *m_spMoeDeviceMib = nullptr;
     QSpinBox *m_spMoeHostMib = nullptr;
     QLabel *m_lblMoeStatus = nullptr;
+    QLabel *m_lblCtxParallelInfo = nullptr; // 5.8.0: unified / split pool summary
+    QLabel *m_lblPleModeStatus = nullptr;   // 5.8.1: resident / auto lazy / lazy PLE table
     bool m_capsKnown = false;
     llama::MoeCacheCapabilities m_moeCaps;
     QSpinBox *m_spThreads = nullptr;

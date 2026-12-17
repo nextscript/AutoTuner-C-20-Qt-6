@@ -94,6 +94,31 @@ private slots:
     void applyAndManual()
     {
         const Json &g = golden();
+        // AUTOTUNER_EXPERT_DUMP=<file>: write the apply/manual cases with the native
+        // results instead of failing, to review a deliberate behaviour change.
+        const QString dumpPath = qEnvironmentVariable("AUTOTUNER_EXPERT_DUMP");
+        if (!dumpPath.isEmpty()) {
+            Json out = Json::object();
+            for (const char *part : {"apply", "manual"}) {
+                Json cases = g[part];
+                for (auto &c : cases) {
+                    const TunedConfig base = TunedConfig::fromJson(g["bases"][c["base"].get<std::string>()]);
+                    try {
+                        TunedConfig cfg = base;
+                        c["out"] = std::string(part) == "apply" ? applyExpertValues(cfg, c["vals"]).toJson()
+                                                                : expertCfgFromValues(base, c["vals"]).toJson();
+                    } catch (const std::exception &) {
+                        c.erase("out");
+                        c["raises"] = true;
+                    }
+                }
+                out[part] = cases;
+            }
+            QFile f(dumpPath);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(QByteArray::fromStdString(out.dump()));
+            return;
+        }
         for (const auto &c : g["apply"])
             check(c, [&] {
                 TunedConfig cfg = TunedConfig::fromJson(g["bases"][c["base"].get<std::string>()]);

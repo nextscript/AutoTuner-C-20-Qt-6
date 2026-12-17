@@ -185,7 +185,29 @@ private slots:
     void cases()
     {
         int n = 0;
+        // AUTOTUNER_COMPUTE_DUMP=<file>: write every case with its native result
+        // (out or raises) instead of failing, to review a deliberate behaviour change.
+        const QString dumpPath = qEnvironmentVariable("AUTOTUNER_COMPUTE_DUMP");
+        Json dump = Json::array();
         for (const auto &c : golden()["cases"]) {
+            if (!dumpPath.isEmpty()) {
+                Json rec = c;
+                rec.erase("out");
+                rec.erase("raises");
+                try {
+                    const TunedConfig cfg = c.value("full", false) ? computeConfig(argsOf(c)) : computeConfigCore(argsOf(c));
+                    Json got = cfg.toJson();
+                    for (const char *key : {"expert_used_count", "expert_used_count_default", "indexer_top_k",
+                                            "indexer_top_k_default", "indexer_kpool", "yarn_attn_factor"})
+                        got.erase(key);
+                    rec["out"] = got;
+                } catch (const PlacementMemoryError &e) {
+                    rec["raises"] = Json::array({"MemoryError", e.what()});
+                }
+                dump.push_back(rec);
+                ++n;
+                continue;
+            }
             Json meta = c;
             meta.erase("out");
             const ComputeArgs args = argsOf(c);
@@ -217,6 +239,11 @@ private slots:
                 QVERIFY2(sameJson(got, c["out"], "cfg", &where), (meta.dump() + " " + where).c_str());
             }
             ++n;
+        }
+        if (!dumpPath.isEmpty()) {
+            QFile f(dumpPath);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(QByteArray::fromStdString(dump.dump()));
         }
         QVERIFY(n > 2500);
     }

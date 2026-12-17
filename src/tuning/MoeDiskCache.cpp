@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <QLocale>
 
 namespace autotuner::tuning {
 
@@ -505,9 +506,20 @@ std::optional<QString> planResidentPle(TunedConfig &config, const hardware::Syst
     const double reserveGb = std::max(4.0, system.totalRamGb * 0.10);
     const double hostTotalGb = hostWeightsGb + tableGb + config.visionRamGb + config.promptCacheRamGb
                                + config.runtimeRamOverheadGb + config.recurrentStateRamGb + config.kvRamGb + reserveGb;
-    if (hostTotalGb > system.freeRamGb - kPleResidentRamCushionGb)
+    const double cushionGb = config.pleTightForUserCtx ? kPleResidentTightRamCushionGb : kPleResidentRamCushionGb;
+    if (hostTotalGb > system.freeRamGb - cushionGb) {
+        // 5.8.1: a raised context that made RAM/VRAM tight keeps the table lazy on purpose.
+        const double baseWithoutCtxGb = hostTotalGb - config.kvRamGb;
+        if (config.pleTightForUserCtx || baseWithoutCtxGb <= system.freeRamGb - kPleResidentRamCushionGb) {
+            config.pleAutoLazyForCtx = true;
+            return QStringLiteral("[PLE] Context set to %1 tokens with tight RAM/VRAM - PLE/n-gram table (%2 GiB) switched "
+                                  "automatically to lazy-load (--lazy-mode on).")
+                .arg(QLocale(QLocale::English).toString(config.ctx), QString::number(tableGb, 'f', 1));
+        }
         return std::nullopt;
+    }
     config.pleResidentInRam = true;
+    config.pleAutoLazyForCtx = false;
     config.loadMode = QStringLiteral("none");
     config.noMmap = true;
     config.estimatedModelRamGb += tableGb;

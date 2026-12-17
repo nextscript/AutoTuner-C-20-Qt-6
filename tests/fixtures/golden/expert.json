@@ -1466,6 +1466,8 @@
     "performance_target": "balanced",
     "n_parallel": 1,
     "n_parallel_forced": false,
+    "kv_unified": "on",
+    "kv_unified_effective": true,
     "metrics_enabled": true,
     "slots_api_enabled": false,
     "warning": null
@@ -1565,6 +1567,7 @@
     "performance_target": "balanced",
     "n_parallel": 1,
     "n_parallel_forced": false,
+    "kv_unified": "off",
     "metrics_enabled": true,
     "slots_api_enabled": false,
     "warning": null
@@ -3175,6 +3178,8 @@
     "performance_target": "balanced",
     "n_parallel": 2,
     "n_parallel_forced": false,
+    "kv_unified": "on",
+    "kv_unified_effective": true,
     "metrics_enabled": true,
     "slots_api_enabled": false,
     "warning": null
@@ -3274,6 +3279,7 @@
     "performance_target": "balanced",
     "n_parallel": 2,
     "n_parallel_forced": false,
+    "kv_unified": "off",
     "metrics_enabled": true,
     "slots_api_enabled": false,
     "warning": null
@@ -4910,6 +4916,8 @@
     "performance_target": "balanced",
     "n_parallel": 3,
     "n_parallel_forced": false,
+    "kv_unified": "on",
+    "kv_unified_effective": true,
     "metrics_enabled": true,
     "slots_api_enabled": false,
     "warning": null
@@ -5010,6 +5018,7 @@
     "performance_target": "balanced",
     "n_parallel": 3,
     "n_parallel_forced": false,
+    "kv_unified": "off",
     "metrics_enabled": true,
     "slots_api_enabled": false,
     "warning": null
@@ -5507,7 +5516,7 @@
     "estimated_model_ram_gb": 0.0,
     "mapped_model_ram_gb": 0.0,
     "mapped_model_resident_gb": 0.0,
-    "estimated_kv_gb": 8.0,
+    "estimated_kv_gb": 2.0,
     "full_offload": false,
     "unified_memory": false,
     "vision_vram_gb": 0.0,
@@ -5521,7 +5530,7 @@
     "batch_vram_overhead_gb": 0.0,
     "compute_vram_gb": 0.0,
     "compute_ram_gb": 0.0,
-    "kv_vram_gb": 8.0,
+    "kv_vram_gb": 2.0,
     "kv_ram_gb": 0.0,
     "kv_key_fraction": 0.5,
     "recurrent_state_vram_gb": 0.0,
@@ -6164,7 +6173,7 @@
     "estimated_model_ram_gb": 0.0,
     "mapped_model_ram_gb": 0.0,
     "mapped_model_resident_gb": 0.0,
-    "estimated_kv_gb": 1.2,
+    "estimated_kv_gb": 0.6,
     "full_offload": false,
     "unified_memory": false,
     "vision_vram_gb": 0.0,
@@ -6178,7 +6187,7 @@
     "batch_vram_overhead_gb": 0.0,
     "compute_vram_gb": 0.0,
     "compute_ram_gb": 0.0,
-    "kv_vram_gb": 1.2,
+    "kv_vram_gb": 0.6,
     "kv_ram_gb": 0.0,
     "kv_key_fraction": 0.24242424242424243,
     "recurrent_state_vram_gb": 0.0,
@@ -6286,14 +6295,14 @@
    "vals": {
     "ctx": "big"
    },
-   "raises": "ValueError"
+   "raises": true
   },
   {
    "base": "plain",
    "vals": {
     "ctx": null
    },
-   "raises": "TypeError"
+   "raises": true
   },
   {
    "base": "plain",
@@ -6489,6 +6498,8 @@
     "performance_target": "balanced",
     "n_parallel": 1,
     "n_parallel_forced": false,
+    "kv_unified": "on",
+    "kv_unified_effective": true,
     "metrics_enabled": true,
     "slots_api_enabled": false,
     "warning": null
@@ -6588,6 +6599,7 @@
     "performance_target": "balanced",
     "n_parallel": 1,
     "n_parallel_forced": false,
+    "kv_unified": "off",
     "metrics_enabled": true,
     "slots_api_enabled": false,
     "warning": null
@@ -7078,7 +7090,7 @@
     "estimated_model_ram_gb": 0.0,
     "mapped_model_ram_gb": 0.0,
     "mapped_model_resident_gb": 0.0,
-    "estimated_kv_gb": 12.0,
+    "estimated_kv_gb": 6.0,
     "full_offload": false,
     "unified_memory": false,
     "vision_vram_gb": 0.0,
@@ -7092,8 +7104,8 @@
     "batch_vram_overhead_gb": 0.0,
     "compute_vram_gb": 0.0,
     "compute_ram_gb": 0.0,
-    "kv_vram_gb": 8.0,
-    "kv_ram_gb": 4.0,
+    "kv_vram_gb": 4.0,
+    "kv_ram_gb": 2.0,
     "kv_key_fraction": 0.6,
     "recurrent_state_vram_gb": 0.0,
     "recurrent_state_ram_gb": 0.0,
@@ -7853,14 +7865,14 @@
    "vals": {
     "ctx": "big"
    },
-   "raises": "ValueError"
+   "raises": true
   },
   {
    "base": "mla",
    "vals": {
     "ctx": null
    },
-   "raises": "TypeError"
+   "raises": true
   },
   {
    "base": "mla",
@@ -8056,6 +8068,8 @@
     "performance_target": "balanced",
     "n_parallel": 2,
     "n_parallel_forced": false,
+    "kv_unified": "on",
+    "kv_unified_effective": true,
     "metrics_enabled": true,
     "slots_api_enabled": false,
     "warning": null
@@ -8155,6 +8169,7 @@
     "performance_target": "balanced",
     "n_parallel": 2,
     "n_parallel_forced": false,
+    "kv_unified": "off",
     "metrics_enabled": true,
     "slots_api_enabled": false,
     "warning": null
@@ -9439,14 +9454,14 @@
    "vals": {
     "ctx": "big"
    },
-   "raises": "ValueError"
+   "raises": true
   },
   {
    "base": "adaptive",
    "vals": {
     "ctx": null
    },
-   "raises": "TypeError"
+   "raises": true
   },
   {
    "base": "adaptive",
@@ -9645,6 +9660,8 @@
     "performance_target": "balanced",
     "n_parallel": 3,
     "n_parallel_forced": false,
+    "kv_unified": "on",
+    "kv_unified_effective": true,
     "metrics_enabled": true,
     "slots_api_enabled": false,
     "warning": null
@@ -9745,6 +9762,7 @@
     "performance_target": "balanced",
     "n_parallel": 3,
     "n_parallel_forced": false,
+    "kv_unified": "off",
     "metrics_enabled": true,
     "slots_api_enabled": false,
     "warning": null

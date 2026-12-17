@@ -10,6 +10,7 @@
 #include "core/PyCompat.h"
 #include "tuning/TunedConfig.h"
 
+#include <QSet>
 #include <QStringList>
 
 #include <stdexcept>
@@ -36,7 +37,9 @@ QString formatExtraCliFlags(const QStringList &flags);
 QStringList expertExtrasFromValues(const Json &vals);
 QString expertLoadModeFromValues(const TunedConfig &cfg, const Json &vals);
 Json expertCascadingPins(const Json &snapshot);
-TunedConfig &applyExpertValues(TunedConfig &cfg, const Json &vals);
+// editedNoncascading (5.8.0): when given, threads / batch_threads / batch / ubatch / load_mode
+// are applied only for the keys the user edited; the rest keeps the auto-tuned plan.
+TunedConfig &applyExpertValues(TunedConfig &cfg, const Json &vals, const QSet<QString> *editedNoncascading = nullptr);
 TunedConfig expertCfgFromValues(const TunedConfig &base, const Json &vals); // throws ExpertValueError
 bool isTurboKvType(const QString &value);
 

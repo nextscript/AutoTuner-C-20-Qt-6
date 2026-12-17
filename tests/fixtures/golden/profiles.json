@@ -277,6 +277,65 @@
    "diffusion": {}
   },
   {
+   "display_name": "Beam (NoPE/SWA MoE)",
+   "patterns": [
+    "beam-1",
+    "beam-2",
+    "beam_1",
+    "beam-moe"
+   ],
+   "arch_fallback": [
+    "beam"
+   ],
+   "max_context": 131072,
+   "sampling": {
+    "chat": {
+     "temperature": 0.7,
+     "top_k": 40,
+     "top_p": 0.95,
+     "min_p": 0.05,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    },
+    "coding": {
+     "temperature": 0.2,
+     "top_k": 40,
+     "top_p": 0.95,
+     "min_p": 0.02,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 11701,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja"
+   ],
+   "notes": "Beam Mixture-of-Experts architecture combining NoPE full-attention layers, sliding-window RoPE attention, and a leading dense FFN prefix (architecture beam, llama.cpp b11701+, PR #30670). AutoTuner sizes MoE offload and Q8 KV cache automatically for long-context inference.\n",
+   "source_file": "beam.yaml",
+   "server_binary": null,
+   "draft_max": 2,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
    "display_name": "Bienenelfe 1 / 1.1 75B-A3.4B (Aleph Alpha)",
    "patterns": [
     "bienenelfe-1.1",
@@ -285,7 +344,9 @@
     "bienenelfe_1",
     "bienenelfe"
    ],
-   "arch_fallback": [],
+   "arch_fallback": [
+    "bienenelfe1"
+   ],
    "max_context": 262144,
    "sampling": {
     "chat": {
@@ -710,6 +771,41 @@
    "diffusion": {}
   },
   {
+   "display_name": "Chatterbox TTS (Resemble AI)",
+   "patterns": [
+    "chatterbox"
+   ],
+   "arch_fallback": [],
+   "max_context": 8192,
+   "sampling": {},
+   "recommended_kv_quant": "f16",
+   "flash_attn": null,
+   "min_llama_build": 12097,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [],
+   "notes": "Resemble AI Chatterbox text-to-speech family (multilingual Llama and Turbo GPT-2 backbones paired with chatterbox and chatterbox_spkenc S3Gen audio projectors; llama.cpp b12097+, PR #30993). Serves speech synthesis and voice cloning via llama-tts or llama-server /tts.\n",
+   "source_file": "chatterbox.yaml",
+   "server_binary": null,
+   "draft_max": 0,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
    "display_name": "Clef-Omni 30B-A3B (Cloudflare)",
    "patterns": [
     "clef-omni",
@@ -825,6 +921,63 @@
    "diffusion": {}
   },
   {
+   "display_name": "Clef-2 decision model (Cloudflare)",
+   "patterns": [
+    "clef-2",
+    "clef2",
+    "cloudflare_clef2",
+    "cloudflare-clef-2"
+   ],
+   "arch_fallback": [
+    "clef2"
+   ],
+   "max_context": 16384,
+   "sampling": {
+    "chat": {
+     "temperature": 0.0,
+     "top_k": 1,
+     "top_p": 1.0,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    },
+    "coding": {
+     "temperature": 0.0,
+     "top_k": 1,
+     "top_p": 1.0,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 13276,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [],
+   "notes": "Cloudflare Clef-2: a joint decision model built on the Qwen4Exp trunk (architecture clef2, llama.cpp b13276+, PR #34533) with a joint decision head and optional read-lazy PLE table. Serves POST /v1/systemone in a single forward pass without KV memory; text generation, sampling, reasoning and speculation settings have no effect. AutoTuner sizes batch/ubatch for 8192 tokens so all questions fit in one physical batch.\n",
+   "source_file": "clef2.yaml",
+   "server_binary": null,
+   "draft_max": 0,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
    "display_name": "Clover 35B-A3B Preview (DiffuSpace)",
    "patterns": [
     "clover-35b",
@@ -867,6 +1020,63 @@
    "source_file": "clover.yaml",
    "server_binary": null,
    "draft_max": 16,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
+   "display_name": "Cohere Transcribe 2.0 (ASR)",
+   "patterns": [
+    "cohere-transcribe-2",
+    "cohere_transcribe_2",
+    "cohere-asr-v2",
+    "cohere_asr_v2"
+   ],
+   "arch_fallback": [
+    "cohere_asr_v2"
+   ],
+   "max_context": 16384,
+   "sampling": {
+    "chat": {
+     "temperature": 0.0,
+     "top_k": 1,
+     "top_p": 1.0,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    },
+    "coding": {
+     "temperature": 0.0,
+     "top_k": 1,
+     "top_p": 1.0,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 13189,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [],
+   "notes": "Cohere Transcribe 2.0 speech-recognition model using the encoder-decoder cohere_asr_v2 architecture and audio projector (--mmproj), added in mainline llama.cpp b13189 (PR #34034). Encoder-decoder inference requires a single KV stream (--parallel 1; AutoTuner clamps parallel slots automatically) and greedy decoding (temperature 0.0) without speculative drafting.\n",
+   "source_file": "cohere-transcribe-2.yaml",
+   "server_binary": null,
+   "draft_max": 0,
    "draft_p_min": 0.75,
    "ngram_method": "ngram-mod",
    "ngram_n_match": 24,
@@ -1042,7 +1252,7 @@
    "arch_authoritative": false,
    "auto_draft": true,
    "extra_args": [],
-   "notes": "TypeSafe-style decision models (OpenJev, lev, Laya, Julia-1, Kev, Nimble, Perplexity pplx-decider, LiquidAI d1-3B, d1-2B, d1-omni-600M and d1-omni-2B, vLLM Decision 2 and D3, H2O-Lightning-4B, MiniCPM-OCR-Jev): they answer typed choice/score/noul questions about a state in one forward pass through POST /v1/systemone and generate no text, so chat, sampling, reasoning and speculation settings have no effect. Needs llama.cpp b11364+ (b11361 for all but Nimble); AutoTuner reads the GGUF's decision type and requires b11447+ for pplx-decider, b11483+ for d1-3B, b11488+ for d1-omni-600M, b11571+ for vllm-decision2, b11577+ for vllm-d3, b11773+ for H2O-Lightning-4B, b11928+ for MiniCPM-OCR-Jev and b11945+ for LiquidAI d1-2B and d1-omni-2B (Granite Switch 4.1, a chat model with a decision adapter, needs b11707+). The vllm-sr Decision-2.0 GGUFs use the fork-only type decision2, which mainline rejects; AutoTuner names the fork they need. The encoder variants (Laya, Julia-1, d1-omni-600M, vLLM Decision 2 and D3) must fit the whole prompt into one physical batch, which AutoTuner sizes for up to 8192 tokens. OpenJev, pplx-decider and the d1 models accept images when their mmproj is attached (d1-omni-600M also audio). Probabilities use the temperatures stored in the GGUF and are not guaranteed to be calibrated for your data. The prompt cache stays off, as in llama.cpp b11642+: decision states seldom repeat.\n",
+   "notes": "TypeSafe-style decision models (OpenJev, lev, Laya, Julia-1, Kev, Nimble, Perplexity pplx-decider, LiquidAI d1-3B, d1-2B, d1-omni-600M and d1-omni-2B, vLLM Decision 2 and D3, H2O-Lightning-4B, MiniCPM-OCR-Jev, NVIDIA Nemotron 3.5 Decision 8B): they answer typed choice/score/noul questions about a state in one forward pass through POST /v1/systemone and generate no text, so chat, sampling, reasoning and speculation settings have no effect. Needs llama.cpp b11364+ (b11361 for all but Nimble); AutoTuner reads the GGUF's decision type and requires b11447+ for pplx-decider, b11483+ for d1-3B, b11488+ for d1-omni-600M, b11571+ for vllm-decision2, b11577+ for vllm-d3, b11773+ for H2O-Lightning-4B, b11928+ for MiniCPM-OCR-Jev, b11945+ for LiquidAI d1-2B/d1-omni-2B, and b13205+ for nvidia-nemotron-decision (Granite Switch 4.1, a chat model with a decision adapter, needs b11707+). The vllm-sr Decision-2.0 GGUFs use the fork-only type decision2, which mainline rejects; AutoTuner names the fork they need. The encoder variants (Laya, Julia-1, d1-omni-600M, vLLM Decision 2 and D3) must fit the whole prompt into one physical batch, which AutoTuner sizes for up to 8192 tokens. OpenJev, pplx-decider and the d1 models accept images when their mmproj is attached (d1-omni-600M and d1-omni-2B also audio; b13376+ / PR #34752 updates d1-2B/d1-omni-2B typed answers and calibration, b13386+ / PR #34570 stabilizes graph allocation). Probabilities use the temperatures stored in the GGUF and are not guaranteed to be calibrated for your data. The prompt cache stays off, as in llama.cpp b11642+: decision states seldom repeat.\n",
    "source_file": "decision-systemone.yaml",
    "server_binary": null,
    "draft_max": 0,
@@ -1640,6 +1850,43 @@
    "diffusion": {}
   },
   {
+   "display_name": "Drama 3 (Fish Audio TTS)",
+   "patterns": [
+    "drama-3",
+    "drama_3",
+    "drama3"
+   ],
+   "arch_fallback": [],
+   "max_context": 32768,
+   "sampling": {},
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 12116,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [],
+   "notes": "Fish Audio Drama 3 expressive text-to-speech checkpoint on a Qwen3.5-MoE backbone with drama3_gen and fish_s2_spkenc multimodal audio projectors (llama.cpp b12116+, PR #31613). Serves speech generation via llama-tts or llama-server /tts with its paired mmproj.\n",
+   "source_file": "drama-3.yaml",
+   "server_binary": null,
+   "draft_max": 0,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
    "display_name": "EmbeddingGemma 2 (Google)",
    "patterns": [
     "embeddinggemma-2",
@@ -1982,6 +2229,102 @@
    "rope_scale_max_ctx": 1048576,
    "rope_scale_factor": 4.0,
    "performance_target": "balanced",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
+   "display_name": "Fish Audio Realtime1-Mini",
+   "patterns": [
+    "fish-audio-realtime1",
+    "fish_audio_realtime1",
+    "realtime1-mini",
+    "realtime1_mini"
+   ],
+   "arch_fallback": [],
+   "max_context": 262144,
+   "sampling": {
+    "chat": {
+     "temperature": 0.7,
+     "top_k": 20,
+     "top_p": 0.8,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    },
+    "coding": {
+     "temperature": 0.3,
+     "top_k": 20,
+     "top_p": 0.8,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 13319,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja"
+   ],
+   "notes": "Fish Audio Realtime1-Mini thinker (speech-in, text-out): combines a Qwen3.5-MoE backbone with the streaming fish_rt_a RoPE causal sliding-window audio tower (llama.cpp b13319+, PR #34738). Requires its paired audio mmproj for realtime speech input and supports embedded MTP when present.\n",
+   "source_file": "fish-audio-realtime1.yaml",
+   "server_binary": null,
+   "draft_max": 2,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-map-k4v",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
+   "display_name": "Fish Audio S2 Pro (TTS)",
+   "patterns": [
+    "fish-audio-s2",
+    "fish_audio_s2",
+    "fish-s2",
+    "fish_s2",
+    "s2-pro"
+   ],
+   "arch_fallback": [],
+   "max_context": 32768,
+   "sampling": {},
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 12452,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [],
+   "notes": "Fish Audio S2 Pro text-to-speech model on a Qwen3 backbone paired with fish_s2_gen and fish_s2_spkenc audio codec projectors (llama.cpp b12452+, PR #32330). Serves speech synthesis and reference voice cloning through llama-tts or llama-server's /tts endpoint when paired with its mmproj.\n",
+   "source_file": "fish-audio-s2.yaml",
+   "server_binary": null,
+   "draft_max": 0,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
    "runner": "",
    "diffusion": {}
   },
@@ -3239,6 +3582,62 @@
    "diffusion": {}
   },
   {
+   "display_name": "Higgs Audio STT (Boson AI)",
+   "patterns": [
+    "higgs-audio",
+    "higgs_audio",
+    "higgsaudio"
+   ],
+   "arch_fallback": [],
+   "max_context": 32768,
+   "sampling": {
+    "chat": {
+     "temperature": 0.0,
+     "top_k": 1,
+     "top_p": 1.0,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    },
+    "coding": {
+     "temperature": 0.0,
+     "top_k": 1,
+     "top_p": 1.0,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 12426,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja"
+   ],
+   "notes": "Boson AI Higgs Audio v3 speech-to-text model pairing a Qwen3 text decoder with the higgs_audio Whisper-based audio encoder projector (llama.cpp b12426+, PR #32329). Defaults to greedy decoding (temp 0.0) for faithful transcription with its paired audio mmproj.\n",
+   "source_file": "higgs-audio.yaml",
+   "server_binary": null,
+   "draft_max": 0,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
    "display_name": "Hunyuan-A13B (Tencent, MoE)",
    "patterns": [
     "hunyuan-a13b",
@@ -3854,6 +4253,46 @@
    "rope_scale_max_ctx": 1048576,
    "rope_scale_factor": 4.0,
    "performance_target": "throughput",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
+   "display_name": "Kokoro-82M (TTS)",
+   "patterns": [
+    "kokoro-82m",
+    "kokoro_82m",
+    "kokoro-v1",
+    "kokoro"
+   ],
+   "arch_fallback": [
+    "kokoro"
+   ],
+   "max_context": 4096,
+   "sampling": {},
+   "recommended_kv_quant": "f16",
+   "flash_attn": null,
+   "min_llama_build": 12494,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [],
+   "notes": "Hexgrad Kokoro-82M lightweight StyleTTS2/ISTFTNet text-to-speech model (architecture kokoro, llama.cpp b12494+, PR #32413). Select voice and language via --tts-voice and --tts-lang when running llama-tts or llama-server /tts with its paired mmproj.\n",
+   "source_file": "kokoro.yaml",
+   "server_binary": null,
+   "draft_max": 0,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
    "runner": "",
    "diffusion": {}
   },
@@ -4710,6 +5149,64 @@
    "diffusion": {}
   },
   {
+   "display_name": "MainCoder (Maincode)",
+   "patterns": [
+    "maincoder",
+    "main-coder",
+    "main_coder"
+   ],
+   "arch_fallback": [
+    "maincoder"
+   ],
+   "max_context": 32768,
+   "sampling": {
+    "chat": {
+     "temperature": 0.6,
+     "top_k": 40,
+     "top_p": 0.95,
+     "min_p": 0.05,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    },
+    "coding": {
+     "temperature": 0.2,
+     "top_k": 40,
+     "top_p": 0.95,
+     "min_p": 0.02,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 0,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja"
+   ],
+   "notes": "Maincode MainCoder compact coding language model (architecture maincoder). Uses low-temperature deterministic coding defaults (temp 0.2) and balanced chat sampling (temp 0.6) with Q8 KV cache.\n",
+   "source_file": "maincoder.yaml",
+   "server_binary": null,
+   "draft_max": 2,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
    "display_name": "Maple-Preview 20B-A1B (DeepGrove, ternary MoE)",
    "patterns": [
     "maple-preview",
@@ -4881,6 +5378,64 @@
    "rope_scale_max_ctx": 131072,
    "rope_scale_factor": 1.0,
    "performance_target": "throughput",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
+   "display_name": "Metis-16 (Multi-Pass MoE)",
+   "patterns": [
+    "metis16",
+    "metis-16",
+    "metis_16"
+   ],
+   "arch_fallback": [
+    "metis16"
+   ],
+   "max_context": 131072,
+   "sampling": {
+    "chat": {
+     "temperature": 0.7,
+     "top_k": 40,
+     "top_p": 0.95,
+     "min_p": 0.05,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    },
+    "coding": {
+     "temperature": 0.2,
+     "top_k": 40,
+     "top_p": 0.95,
+     "min_p": 0.02,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 12089,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja"
+   ],
+   "notes": "Metis-16 multi-pass Mixture-of-Experts model (architecture metis16, llama.cpp b12089+, PR #31134) that executes multiple depth passes with dedicated KV cache slots per pass over shared physical MoE weights. AutoTuner treats it as an MoE architecture with Q8 KV caching.\n",
+   "source_file": "metis16.yaml",
+   "server_binary": null,
+   "draft_max": 2,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
    "runner": "",
    "diffusion": {}
   },
@@ -5502,6 +6057,44 @@
    "diffusion": {}
   },
   {
+   "display_name": "MiniMax Music 3 (Audio Generation)",
+   "patterns": [
+    "minimax-music-3",
+    "minimax-music3",
+    "minimax_music_3",
+    "minimax_music3"
+   ],
+   "arch_fallback": [],
+   "max_context": 32768,
+   "sampling": {},
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 12479,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [],
+   "notes": "MiniMax Music 3 audio and music generation model combining a Qwen3 backbone with the minimax_music3_gen diffusion-transformer and Snake-VAE projector (llama.cpp b12479+, PR #32435). Requires its paired mmproj for waveform synthesis via llama-tts or llama-server /tts.\n",
+   "source_file": "minimax-music3.yaml",
+   "server_binary": null,
+   "draft_max": 0,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
    "display_name": "Ministral 3 (Mistral, reasoning)",
    "patterns": [
     "ministral"
@@ -5703,6 +6296,44 @@
    "rope_scale_max_ctx": 1048576,
    "rope_scale_factor": 4.0,
    "performance_target": "balanced",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
+   "display_name": "Moshi / Hibiki (Kyutai Speech)",
+   "patterns": [
+    "moshi",
+    "hibiki"
+   ],
+   "arch_fallback": [
+    "moshi"
+   ],
+   "max_context": 16384,
+   "sampling": {},
+   "recommended_kv_quant": "f16",
+   "flash_attn": null,
+   "min_llama_build": 12619,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [],
+   "notes": "Kyutai Moshi and Hibiki realtime speech-to-speech and translation models (architecture moshi with moshi and moshi_gen Mimi codec projectors; llama.cpp b12619+, PR #32491). Runs streaming audio input/output when paired with its multimodal projector.\n",
+   "source_file": "moshi-hibiki.yaml",
+   "server_binary": null,
+   "draft_max": 0,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
    "runner": "",
    "diffusion": {}
   },
@@ -6683,6 +7314,46 @@
    "diffusion": {}
   },
   {
+   "display_name": "Phonon / PocketTTS (Gradium / Kyutai TTS)",
+   "patterns": [
+    "phonon",
+    "pockettts",
+    "pocket-tts",
+    "pocket_tts"
+   ],
+   "arch_fallback": [
+    "pockettts"
+   ],
+   "max_context": 16384,
+   "sampling": {},
+   "recommended_kv_quant": "f16",
+   "flash_attn": null,
+   "min_llama_build": 13241,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [],
+   "notes": "Gradium Phonon and PocketTTS text-to-speech checkpoints built on the pockettts backbone plus pockettts_spkenc / pockettts_gen audio projectors (Phonon support finalized in llama.cpp b13241, PR #34439, adding flow-time RMSNorm and EOS threshold metadata). Serves speech synthesis via llama-tts or llama-server audio generation endpoints when paired with its multimodal projectors.\n",
+   "source_file": "phonon.yaml",
+   "server_binary": null,
+   "draft_max": 0,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
    "display_name": "Qwen-AgentWorld (Alibaba, world model)",
    "patterns": [
     "agentworld",
@@ -6774,6 +7445,45 @@
    "source_file": "qwen2_5-3.yaml",
    "server_binary": null,
    "draft_max": 16,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
+   "display_name": "Qwen3-TTS (Alibaba)",
+   "patterns": [
+    "qwen3-tts",
+    "qwen3_tts",
+    "qwen3tts"
+   ],
+   "arch_fallback": [
+    "qwen3tts"
+   ],
+   "max_context": 32768,
+   "sampling": {},
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 0,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [],
+   "notes": "Alibaba Qwen3-TTS speech synthesis family (architecture qwen3tts with qwen3tts_gen and qwen3tts_spkenc audio codec projectors). Supports preset voices and reference speaker cloning via llama-tts or llama-server /tts when paired with its multimodal projector.\n",
+   "source_file": "qwen3-tts.yaml",
+   "server_binary": null,
+   "draft_max": 0,
    "draft_p_min": 0.75,
    "ngram_method": "ngram-mod",
    "ngram_n_match": 24,
@@ -7070,7 +7780,7 @@
     "--jinja",
     "--reasoning-preserve"
    ],
-   "notes": "Official profile for Alibaba Qwen4 checkpoints (starting with Qwen4-35B-A3B, Apache-2.0, plus future dense and MoE Qwen4 releases) on llama.cpp's shared qwen4exp loader. Requires mainline llama.cpp b12969+ (PR #33626, included in stable v1.1.1 / b12977) for the tiktoken-based qwen4 pre-tokenizer (ignore_merges), compact <think>...</think> parser, <|im_start|>tool role delimiter, reasoning_effort=off support, and dense FFN (n_expert=0) layers. Qwen4-35B-A3B pairs 40 hybrid MoE trunk layers (30 Gated DeltaNet + 10 Qwen Sparse Attention, 256 routed experts with 8 active + 1 shared expert, 1M native context) with a ~20.5B per-layer n-gram embedding (PLE / engram) table and an optional embedded MTP block (block 40, live-verified on v1.1.1 Vulkan and HIP with draft_max=2: 88-95% draft acceptance, up to +47% faster decode). AutoTuner keeps the giant PLE table on-demand via --lazy-mode on, reserves active-row RAM separately from resident weights, and uses ubatch 512, as measured QSA buffers grow only mildly with context x ubatch. Uses official thinking defaults (temp 1.0, top_p 0.95, top_k 20, presence 0.0) with --jinja and --reasoning-preserve; supported reasoning_effort values are xhigh, high (default), low and off (no medium). For non-thinking chat use --reasoning off with temp 0.7, top_p 0.8, top_k 20 and presence_penalty 1.5 (min_p 0.01 helps ultra-small quants avoid loops). Vision uses the Qwen3-VL ViT projector (mmproj-F32/BF16/F16.gguf); add --image-min-tokens 1024 for grounding tasks if needed. Split checkpoints that ship the shared n-gram/engram table separately (e.g. Unsloth or ISTA-DASLab *-00001-of-00002.gguf + a single shared Qwen4-35B-A3B-engram-Q8_0.gguf / -ngram-Q8_0.gguf / -BF16.gguf or renamed *-00002-of-00002.gguf in the same folder, an engram/ or ngram/ subfolder, or the parent family folder) are auto-paired via --ple (llama.cpp b12233+, PR #31185) across all Qwen4-35B-A3B quants without duplicating the ~21 GB table. The GUI engram dropdown also lets you override a lower-precision embedded table (such as IQ4_NL on Qwen4-35B-A3B-Cyber) with the shared Q8_0/BF16 table. On AMD RDNA4, Vulkan v1.1.1+ is recommended (native kv_rows FA, fastest decode, resident PLE in RAM, stable multimodal + MTP); on ROCm/HIP builds (verified through b13145, incl. Qwen4-35B-A3B-UD-Q6_K_XL and Qwen4-35B-A3B-Cyber-IQ4_XS), AutoTuner automatically sets GGML_CUDA_DISABLE_GRAPHS=1 as a temporary stability workaround against random amdhip64_7.dll+0x11897f HIP-graph crashes (not needed on Vulkan).\n",
+   "notes": "Official profile for Alibaba Qwen4 checkpoints (starting with Qwen4-35B-A3B, Apache-2.0, plus future dense and MoE Qwen4 releases) on llama.cpp's shared qwen4exp loader. Requires mainline llama.cpp b12969+ (PR #33626, included in stable v1.1.1 / b12977) for the tiktoken-based qwen4 pre-tokenizer (ignore_merges), compact <think>...</think> parser, <|im_start|>tool role delimiter, reasoning_effort=off support, and dense FFN (n_expert=0) layers. Qwen4-35B-A3B pairs 40 hybrid MoE trunk layers (30 Gated DeltaNet + 10 Qwen Sparse Attention, 256 routed experts with 8 active + 1 shared expert, 1M native context) with a ~20.5B per-layer n-gram embedding (PLE / engram) table and an optional embedded MTP block (block 40, live-verified on v1.1.1 Vulkan and HIP with draft_max=2: 88-95% draft acceptance, up to +47% faster decode). AutoTuner promotes the giant PLE table to resident RAM (--lazy-mode off) on Vulkan/CUDA when host RAM has comfortable headroom, automatically switches it back to on-demand lazy-load (--lazy-mode on) whenever RAM or VRAM gets tight (including when manually raising context in Auto mode), reserves active-row RAM separately from resident weights, and uses ubatch 512, as measured QSA buffers grow only mildly with context x ubatch. Uses official thinking defaults (temp 1.0, top_p 0.95, top_k 20, presence 0.0) with --jinja and --reasoning-preserve; supported reasoning_effort values are xhigh, high (default), low and off (no medium). For non-thinking chat use --reasoning off with temp 0.7, top_p 0.8, top_k 20 and presence_penalty 1.5 (min_p 0.01 helps ultra-small quants avoid loops). Vision uses the Qwen3-VL ViT projector (mmproj-F32/BF16/F16.gguf); add --image-min-tokens 1024 for grounding tasks if needed. Hadamard-folded qwen4exp checkpoints require b13323+ (PR #34647), and Qwen4-35B-A3B DFlash2 drafting requires b13382+ (PR #33695) with an attn_input-tagged draft GGUF. Split checkpoints that ship the shared n-gram/engram table separately (e.g. Unsloth or ISTA-DASLab *-00001-of-00002.gguf + a single shared Qwen4-35B-A3B-engram-Q8_0.gguf / -ngram-Q8_0.gguf / -BF16.gguf or renamed *-00002-of-00002.gguf in the same folder, an engram/ or ngram/ subfolder, or the parent family folder) are auto-paired via --ple (llama.cpp b12233+, PR #31185) across all Qwen4-35B-A3B quants without duplicating the ~21 GB table. The GUI engram dropdown also lets you override a lower-precision embedded table (such as IQ4_NL on Qwen4-35B-A3B-Cyber) with the shared Q8_0/BF16 table. On AMD RDNA4, Vulkan v1.1.1+ / b13414+ is recommended (epilogue codegen, native BF16 PLE conv + kv_rows FA, fastest decode, resident PLE in RAM, stable multimodal + MTP); on ROCm/HIP builds (verified through b13414, incl. Qwen4-35B-A3B-UD-Q6_K_XL and Qwen4-35B-A3B-Cyber-IQ4_XS), AutoTuner automatically sets GGML_CUDA_DISABLE_GRAPHS=1 as a temporary stability workaround against random amdhip64_7.dll+0x11897f HIP-graph crashes (not needed on Vulkan).\n",
    "source_file": "qwen4.yaml",
    "server_binary": null,
    "draft_max": 2,
@@ -7207,6 +7917,43 @@
    "rope_scale_max_ctx": 1048576,
    "rope_scale_factor": 4.0,
    "performance_target": "throughput",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
+   "display_name": "Reverb-TTS (Software Mansion)",
+   "patterns": [
+    "reverb-tts",
+    "reverb_tts",
+    "reverbtts"
+   ],
+   "arch_fallback": [],
+   "max_context": 16384,
+   "sampling": {},
+   "recommended_kv_quant": "f16",
+   "flash_attn": null,
+   "min_llama_build": 13289,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [],
+   "notes": "Software Mansion Reverb-TTS: a 0.3B non-causal Qwen3 masked-diffusion TTS model over 8 codebooks of the 24 kHz Higgs Audio v2 codec (llama.cpp b13289+, PR #34638, projectors reverb_gen and reverb_spkenc). Supports de, en, es, fr, it, pl and pt with 16 preset voices (--tts-lang / --tts-voice) plus voice cloning via --tts-speaker-file and --tts-speaker-text. Sampling flags (--temp, --top-k, --top-p) are ignored; larger --ubatch-size permits longer reference clips and speech pieces.\n",
+   "source_file": "reverb-tts.yaml",
+   "server_binary": null,
+   "draft_max": 0,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
    "runner": "",
    "diffusion": {}
   },
@@ -7490,6 +8237,44 @@
    "diffusion": {}
   },
   {
+   "display_name": "Soprano (TTS)",
+   "patterns": [
+    "soprano-80m",
+    "soprano-1.1",
+    "soprano_80m",
+    "soprano-tts"
+   ],
+   "arch_fallback": [],
+   "max_context": 8192,
+   "sampling": {},
+   "recommended_kv_quant": "f16",
+   "flash_attn": null,
+   "min_llama_build": 11850,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [],
+   "notes": "Ekwek Soprano-80M / Soprano 1.1 fast neural text-to-speech model built on a compact Qwen3 backbone with the soprano audio decoder projector (llama.cpp b11850+, PR #28607). Runs speech generation via llama-tts or llama-server /tts when paired with its mmproj.\n",
+   "source_file": "soprano.yaml",
+   "server_binary": null,
+   "draft_max": 0,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
    "display_name": "Spark X2.5 / X2.6 (XHToken)",
    "patterns": [
     "spark-x2.6",
@@ -7534,7 +8319,7 @@
     "--jinja",
     "--reasoning-preserve"
    ],
-   "notes": "Spark-X2.5 and Spark-X2.6 (1.7B and 4B) share the spark2_5 architecture added in llama.cpp b10828 (PR #27868), with fused QKV and head-wise sigmoid attention gates. Use the embedded Spark template for reasoning/tool calls, not a Qwen template. Native context is 1,048,576 tokens; available RAM/VRAM determines the actual safe window. Q8 KV is preferred; Spark-X2.6 DSpark draft support is tracked in open PR #31372 / issue #31985. Layer/head counts and the 3:1 sliding/full-attention pattern come from GGUF, not a fixed 1.7B assumption. All sizes share the official sampling defaults (temp 1.0, top_p 0.95). Sources: https://huggingface.co/XHToken/Spark-X2.6-4B and https://github.com/ggml-org/llama.cpp/pull/27868.\n",
+   "notes": "Spark-X2.5 and Spark-X2.6 (1.7B and 4B) share the spark2_5 architecture added in llama.cpp b10828 (PR #27868), with fused QKV and head-wise sigmoid attention gates. Use the embedded Spark template for reasoning/tool calls, not a Qwen template. Native context is 1,048,576 tokens; available RAM/VRAM determines the actual safe window. Q8 KV is preferred; Spark 2.5 / X2.6 DSpark draft support (`fc_norm`, optional `attn_gate`) landed in mainline llama.cpp b13178 (PR #34316). Layer/head counts and the 3:1 sliding/full-attention pattern come from GGUF, not a fixed 1.7B assumption. All sizes share the official sampling defaults (temp 1.0, top_p 0.95). Sources: https://huggingface.co/XHToken/Spark-X2.6-4B and https://github.com/ggml-org/llama.cpp/pull/27868.\n",
    "source_file": "spark2_5.yaml",
    "server_binary": null,
    "draft_max": 16,
@@ -7668,6 +8453,103 @@
    "rope_scale_max_ctx": 262144,
    "rope_scale_factor": 1.0,
    "performance_target": "throughput",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
+   "display_name": "Talkie (13B Instruct)",
+   "patterns": [
+    "talkie-1930",
+    "talkie-13b",
+    "talkie_13b"
+   ],
+   "arch_fallback": [
+    "talkie"
+   ],
+   "max_context": 32768,
+   "sampling": {
+    "chat": {
+     "temperature": 0.7,
+     "top_k": 40,
+     "top_p": 0.95,
+     "min_p": 0.05,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    },
+    "coding": {
+     "temperature": 0.2,
+     "top_k": 40,
+     "top_p": 0.95,
+     "min_p": 0.02,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 0,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja"
+   ],
+   "notes": "Talkie-1930 13B instruction model (architecture talkie) with per-layer attention/MLP output gains and logit scaling. Runs with standard Q8 KV caching and Jinja chat templates.\n",
+   "source_file": "talkie.yaml",
+   "server_binary": null,
+   "draft_max": 2,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
+   "display_name": "tiny-voca (TTS)",
+   "patterns": [
+    "tiny-voca",
+    "tiny_voca",
+    "tinyvoca"
+   ],
+   "arch_fallback": [
+    "tiny-voca"
+   ],
+   "max_context": 4096,
+   "sampling": {},
+   "recommended_kv_quant": "f16",
+   "flash_attn": null,
+   "min_llama_build": 12497,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [],
+   "notes": "tiny-voca ultra-compact text-to-speech architecture (tiny-voca backbone and tiny_voca audio generator projector; llama.cpp b12497+, PR #32427). Serves speech synthesis via llama-tts or llama-server /tts when paired with its mmproj.\n",
+   "source_file": "tiny-voca.yaml",
+   "server_binary": null,
+   "draft_max": 0,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
    "runner": "",
    "diffusion": {}
   },
@@ -7905,6 +8787,62 @@
    "diffusion": {}
   },
   {
+   "display_name": "VibeVoice-ASR (Microsoft)",
+   "patterns": [
+    "vibevoice-asr",
+    "vibevoice_asr",
+    "vibevoice"
+   ],
+   "arch_fallback": [],
+   "max_context": 65536,
+   "sampling": {
+    "chat": {
+     "temperature": 0.0,
+     "top_k": 1,
+     "top_p": 1.0,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    },
+    "coding": {
+     "temperature": 0.0,
+     "top_k": 1,
+     "top_p": 1.0,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 12426,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja"
+   ],
+   "notes": "Microsoft VibeVoice-ASR automatic speech recognition model combining a Qwen2 backbone with the vibevoice_asr audio encoder projector (llama.cpp b12426+, PR #32329). Uses greedy decoding (temp 0.0) for accurate speech transcription when paired with its audio mmproj.\n",
+   "source_file": "vibevoice-asr.yaml",
+   "server_binary": null,
+   "draft_max": 0,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
    "display_name": "VoxCPM2 BaseLM (Voice Lab component)",
    "patterns": [
     "voxcpm2",
@@ -7997,6 +8935,43 @@
    "diffusion": {}
   },
   {
+   "display_name": "YuE2 (Music Generation)",
+   "patterns": [
+    "yue2",
+    "yue-2",
+    "yue_2"
+   ],
+   "arch_fallback": [],
+   "max_context": 32768,
+   "sampling": {},
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 12458,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [],
+   "notes": "YuE2 song and music generation checkpoint on a Qwen3 backbone with the yue2_gen Snake-VAE audio decoder projector (llama.cpp b12458+, PR #32369). Serves audio synthesis through llama-tts or llama-server /tts with its paired mmproj.\n",
+   "source_file": "yue2.yaml",
+   "server_binary": null,
+   "draft_max": 0,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
    "display_name": "Zaya1 8B (Zyphra)",
    "patterns": [
     "zaya1",
@@ -8049,6 +9024,45 @@
    "rope_scale_max_ctx": 1048576,
    "rope_scale_factor": 4.0,
    "performance_target": "throughput",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
+   "display_name": "ZONOS3 (Zyphra TTS)",
+   "patterns": [
+    "zonos3",
+    "zonos-3",
+    "zonos_3"
+   ],
+   "arch_fallback": [
+    "zonos3"
+   ],
+   "max_context": 16384,
+   "sampling": {},
+   "recommended_kv_quant": "f16",
+   "flash_attn": null,
+   "min_llama_build": 12424,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [],
+   "notes": "Zyphra ZONOS3 text-to-speech architecture (zonos3 backbone paired with zonos3_gen and zonos3_spkenc audio projectors; llama.cpp b12424+, PR #32020). Serves speech synthesis and speaker conditioning through llama-tts or llama-server /tts when paired with its mmproj.\n",
+   "source_file": "zonos3.yaml",
+   "server_binary": null,
+   "draft_max": 0,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
    "runner": "",
    "diffusion": {}
   }
@@ -8255,6 +9269,71 @@
    "match": "bailingmoe2-5.yaml"
   },
   {
+   "name": "Some-beam-1-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "beam.yaml"
+  },
+  {
+   "name": "Some-beam-1-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "beam.yaml"
+  },
+  {
+   "name": "Some-beam-1-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-beam-1-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "beam.yaml"
+  },
+  {
+   "name": "Some-beam-2-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "beam.yaml"
+  },
+  {
+   "name": "Some-beam-2-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "beam.yaml"
+  },
+  {
+   "name": "Some-beam-2-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-beam-2-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "beam.yaml"
+  },
+  {
+   "name": "Some-beam_1-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "beam.yaml"
+  },
+  {
+   "name": "Some-beam_1-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "beam.yaml"
+  },
+  {
+   "name": "Some-beam_1-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-beam_1-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "beam.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "beam",
+   "match": "beam.yaml"
+  },
+  {
    "name": "Some-bienenelfe-1.1-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "bienenelfe.yaml"
@@ -8312,6 +9391,11 @@
   {
    "name": "Some-bienenelfe-1-Model-Q4_K_M.gguf",
    "arch": "llama",
+   "match": "bienenelfe.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "bienenelfe1",
    "match": "bienenelfe.yaml"
   },
   {
@@ -8553,6 +9637,26 @@
    "name": "Some-bonsai-Model-Q4_K_M.gguf",
    "arch": "llama",
    "match": "bonsai.yaml"
+  },
+  {
+   "name": "Some-chatterbox-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "chatterbox.yaml"
+  },
+  {
+   "name": "Some-chatterbox-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "chatterbox.yaml"
+  },
+  {
+   "name": "Some-chatterbox-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-chatterbox-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "chatterbox.yaml"
   },
   {
    "name": "Some-clef-omni-Model-Q4_K_M.gguf",
@@ -8685,6 +9789,71 @@
    "match": "clef.yaml"
   },
   {
+   "name": "Some-clef-2-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "clef2.yaml"
+  },
+  {
+   "name": "Some-clef-2-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "clef2.yaml"
+  },
+  {
+   "name": "Some-clef-2-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-clef-2-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "clef2.yaml"
+  },
+  {
+   "name": "Some-clef2-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "clef2.yaml"
+  },
+  {
+   "name": "Some-clef2-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "clef2.yaml"
+  },
+  {
+   "name": "Some-clef2-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-clef2-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "clef2.yaml"
+  },
+  {
+   "name": "Some-cloudflare_clef2-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "clef2.yaml"
+  },
+  {
+   "name": "Some-cloudflare_clef2-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "clef2.yaml"
+  },
+  {
+   "name": "Some-cloudflare_clef2-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-cloudflare_clef2-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "clef2.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "clef2",
+   "match": "clef2.yaml"
+  },
+  {
    "name": "Some-clover-35b-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "clover.yaml"
@@ -8748,6 +9917,71 @@
    "name": "totally-unknown-model.gguf",
    "arch": "clover_moe",
    "match": "clover.yaml"
+  },
+  {
+   "name": "Some-cohere-transcribe-2-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "cohere-transcribe-2.yaml"
+  },
+  {
+   "name": "Some-cohere-transcribe-2-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "cohere-transcribe-2.yaml"
+  },
+  {
+   "name": "Some-cohere-transcribe-2-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-cohere-transcribe-2-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "cohere-transcribe-2.yaml"
+  },
+  {
+   "name": "Some-cohere_transcribe_2-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "cohere-transcribe-2.yaml"
+  },
+  {
+   "name": "Some-cohere_transcribe_2-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "cohere-transcribe-2.yaml"
+  },
+  {
+   "name": "Some-cohere_transcribe_2-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-cohere_transcribe_2-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "cohere-transcribe-2.yaml"
+  },
+  {
+   "name": "Some-cohere-asr-v2-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "cohere-transcribe-2.yaml"
+  },
+  {
+   "name": "Some-cohere-asr-v2-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "cohere-transcribe-2.yaml"
+  },
+  {
+   "name": "Some-cohere-asr-v2-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-cohere-asr-v2-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "cohere-transcribe-2.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "cohere_asr_v2",
+   "match": "cohere-transcribe-2.yaml"
   },
   {
    "name": "Some-north-mini-code-Model-Q4_K_M.gguf",
@@ -9445,6 +10679,66 @@
    "match": "dots1.yaml"
   },
   {
+   "name": "Some-drama-3-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "drama-3.yaml"
+  },
+  {
+   "name": "Some-drama-3-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "drama-3.yaml"
+  },
+  {
+   "name": "Some-drama-3-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-drama-3-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "drama-3.yaml"
+  },
+  {
+   "name": "Some-drama_3-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "drama-3.yaml"
+  },
+  {
+   "name": "Some-drama_3-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "drama-3.yaml"
+  },
+  {
+   "name": "Some-drama_3-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-drama_3-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "drama-3.yaml"
+  },
+  {
+   "name": "Some-drama3-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "drama-3.yaml"
+  },
+  {
+   "name": "Some-drama3-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "drama-3.yaml"
+  },
+  {
+   "name": "Some-drama3-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-drama3-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "drama-3.yaml"
+  },
+  {
    "name": "Some-embeddinggemma-2-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "embeddinggemma-2.yaml"
@@ -9828,6 +11122,126 @@
    "name": "Some-fastcontext-1_0-4b-Model-Q4_K_M.gguf",
    "arch": "llama",
    "match": "fastcontext-1_0-4b.yaml"
+  },
+  {
+   "name": "Some-fish-audio-realtime1-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "fish-audio-realtime1.yaml"
+  },
+  {
+   "name": "Some-fish-audio-realtime1-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "fish-audio-realtime1.yaml"
+  },
+  {
+   "name": "Some-fish-audio-realtime1-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-fish-audio-realtime1-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "fish-audio-realtime1.yaml"
+  },
+  {
+   "name": "Some-fish_audio_realtime1-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "fish-audio-realtime1.yaml"
+  },
+  {
+   "name": "Some-fish_audio_realtime1-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "fish-audio-realtime1.yaml"
+  },
+  {
+   "name": "Some-fish_audio_realtime1-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-fish_audio_realtime1-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "fish-audio-realtime1.yaml"
+  },
+  {
+   "name": "Some-realtime1-mini-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "fish-audio-realtime1.yaml"
+  },
+  {
+   "name": "Some-realtime1-mini-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "fish-audio-realtime1.yaml"
+  },
+  {
+   "name": "Some-realtime1-mini-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-realtime1-mini-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "fish-audio-realtime1.yaml"
+  },
+  {
+   "name": "Some-fish-audio-s2-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "fish-audio-s2.yaml"
+  },
+  {
+   "name": "Some-fish-audio-s2-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "fish-audio-s2.yaml"
+  },
+  {
+   "name": "Some-fish-audio-s2-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-fish-audio-s2-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "fish-audio-s2.yaml"
+  },
+  {
+   "name": "Some-fish_audio_s2-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "fish-audio-s2.yaml"
+  },
+  {
+   "name": "Some-fish_audio_s2-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "fish-audio-s2.yaml"
+  },
+  {
+   "name": "Some-fish_audio_s2-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-fish_audio_s2-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "fish-audio-s2.yaml"
+  },
+  {
+   "name": "Some-fish-s2-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "fish-audio-s2.yaml"
+  },
+  {
+   "name": "Some-fish-s2-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "fish-audio-s2.yaml"
+  },
+  {
+   "name": "Some-fish-s2-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-fish-s2-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "fish-audio-s2.yaml"
   },
   {
    "name": "Some-flint-v1-Model-Q4_K_M.gguf",
@@ -11140,6 +12554,66 @@
    "match": "grovemoe.yaml"
   },
   {
+   "name": "Some-higgs-audio-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "higgs-audio.yaml"
+  },
+  {
+   "name": "Some-higgs-audio-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "higgs-audio.yaml"
+  },
+  {
+   "name": "Some-higgs-audio-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-higgs-audio-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "higgs-audio.yaml"
+  },
+  {
+   "name": "Some-higgs_audio-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "higgs-audio.yaml"
+  },
+  {
+   "name": "Some-higgs_audio-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "higgs-audio.yaml"
+  },
+  {
+   "name": "Some-higgs_audio-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-higgs_audio-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "higgs-audio.yaml"
+  },
+  {
+   "name": "Some-higgsaudio-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "higgs-audio.yaml"
+  },
+  {
+   "name": "Some-higgsaudio-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "higgs-audio.yaml"
+  },
+  {
+   "name": "Some-higgsaudio-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-higgsaudio-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "higgs-audio.yaml"
+  },
+  {
    "name": "Some-hunyuan-a13b-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "hunyuan-moe.yaml"
@@ -11873,6 +13347,71 @@
    "name": "totally-unknown-model.gguf",
    "arch": "kimi-linear",
    "match": "kimi-linear.yaml"
+  },
+  {
+   "name": "Some-kokoro-82m-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "kokoro.yaml"
+  },
+  {
+   "name": "Some-kokoro-82m-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "kokoro.yaml"
+  },
+  {
+   "name": "Some-kokoro-82m-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-kokoro-82m-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "kokoro.yaml"
+  },
+  {
+   "name": "Some-kokoro_82m-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "kokoro.yaml"
+  },
+  {
+   "name": "Some-kokoro_82m-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "kokoro.yaml"
+  },
+  {
+   "name": "Some-kokoro_82m-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-kokoro_82m-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "kokoro.yaml"
+  },
+  {
+   "name": "Some-kokoro-v1-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "kokoro.yaml"
+  },
+  {
+   "name": "Some-kokoro-v1-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "kokoro.yaml"
+  },
+  {
+   "name": "Some-kokoro-v1-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-kokoro-v1-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "kokoro.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "kokoro",
+   "match": "kokoro.yaml"
   },
   {
    "name": "Some-kolibri-1-Model-Q4_K_M.gguf",
@@ -12685,6 +14224,71 @@
    "match": "mage-vl.yaml"
   },
   {
+   "name": "Some-maincoder-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "maincoder.yaml"
+  },
+  {
+   "name": "Some-maincoder-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "maincoder.yaml"
+  },
+  {
+   "name": "Some-maincoder-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-maincoder-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "maincoder.yaml"
+  },
+  {
+   "name": "Some-main-coder-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "maincoder.yaml"
+  },
+  {
+   "name": "Some-main-coder-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "maincoder.yaml"
+  },
+  {
+   "name": "Some-main-coder-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-main-coder-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "maincoder.yaml"
+  },
+  {
+   "name": "Some-main_coder-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "maincoder.yaml"
+  },
+  {
+   "name": "Some-main_coder-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "maincoder.yaml"
+  },
+  {
+   "name": "Some-main_coder-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-main_coder-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "maincoder.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "maincoder",
+   "match": "maincoder.yaml"
+  },
+  {
    "name": "Some-maple-preview-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "maple.yaml"
@@ -12873,6 +14477,71 @@
    "name": "totally-unknown-model.gguf",
    "arch": "mellum",
    "match": "mellum.yaml"
+  },
+  {
+   "name": "Some-metis16-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "metis16.yaml"
+  },
+  {
+   "name": "Some-metis16-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "metis16.yaml"
+  },
+  {
+   "name": "Some-metis16-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-metis16-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "metis16.yaml"
+  },
+  {
+   "name": "Some-metis-16-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "metis16.yaml"
+  },
+  {
+   "name": "Some-metis-16-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "metis16.yaml"
+  },
+  {
+   "name": "Some-metis-16-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-metis-16-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "metis16.yaml"
+  },
+  {
+   "name": "Some-metis_16-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "metis16.yaml"
+  },
+  {
+   "name": "Some-metis_16-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "metis16.yaml"
+  },
+  {
+   "name": "Some-metis_16-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-metis_16-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "metis16.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "metis16",
+   "match": "metis16.yaml"
   },
   {
    "name": "Some-phi-4-Model-Q4_K_M.gguf",
@@ -13490,6 +15159,66 @@
    "match": "minimax-m3.yaml"
   },
   {
+   "name": "Some-minimax-music-3-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "minimax-music3.yaml"
+  },
+  {
+   "name": "Some-minimax-music-3-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "minimax-music3.yaml"
+  },
+  {
+   "name": "Some-minimax-music-3-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-minimax-music-3-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "minimax-music3.yaml"
+  },
+  {
+   "name": "Some-minimax-music3-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "minimax-music3.yaml"
+  },
+  {
+   "name": "Some-minimax-music3-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "minimax-music3.yaml"
+  },
+  {
+   "name": "Some-minimax-music3-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-minimax-music3-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "minimax-music3.yaml"
+  },
+  {
+   "name": "Some-minimax_music_3-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "minimax-music3.yaml"
+  },
+  {
+   "name": "Some-minimax_music_3-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "minimax-music3.yaml"
+  },
+  {
+   "name": "Some-minimax_music_3-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-minimax_music_3-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "minimax-music3.yaml"
+  },
+  {
    "name": "Some-ministral-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "ministral.yaml"
@@ -13658,6 +15387,51 @@
    "name": "totally-unknown-model.gguf",
    "arch": "mistral3",
    "match": "mistral-small-3.yaml"
+  },
+  {
+   "name": "Some-moshi-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "moshi-hibiki.yaml"
+  },
+  {
+   "name": "Some-moshi-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "moshi-hibiki.yaml"
+  },
+  {
+   "name": "Some-moshi-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-moshi-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "moshi-hibiki.yaml"
+  },
+  {
+   "name": "Some-hibiki-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "moshi-hibiki.yaml"
+  },
+  {
+   "name": "Some-hibiki-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "moshi-hibiki.yaml"
+  },
+  {
+   "name": "Some-hibiki-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-hibiki-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "moshi-hibiki.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "moshi",
+   "match": "moshi-hibiki.yaml"
   },
   {
    "name": "Some-muse-glimmer-Model-Q4_K_M.gguf",
@@ -14645,6 +16419,71 @@
    "match": "paddleocr-vl.yaml"
   },
   {
+   "name": "Some-phonon-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "phonon.yaml"
+  },
+  {
+   "name": "Some-phonon-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "phonon.yaml"
+  },
+  {
+   "name": "Some-phonon-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-phonon-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "phonon.yaml"
+  },
+  {
+   "name": "Some-pockettts-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "phonon.yaml"
+  },
+  {
+   "name": "Some-pockettts-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "phonon.yaml"
+  },
+  {
+   "name": "Some-pockettts-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-pockettts-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "phonon.yaml"
+  },
+  {
+   "name": "Some-pocket-tts-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "phonon.yaml"
+  },
+  {
+   "name": "Some-pocket-tts-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "phonon.yaml"
+  },
+  {
+   "name": "Some-pocket-tts-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-pocket-tts-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "phonon.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "pockettts",
+   "match": "phonon.yaml"
+  },
+  {
    "name": "Some-agentworld-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "qwen-agentworld.yaml"
@@ -14763,6 +16602,71 @@
    "name": "Some-qwen2.5-Model-Q4_K_M.gguf",
    "arch": "llama",
    "match": "qwen2_5-3.yaml"
+  },
+  {
+   "name": "Some-qwen3-tts-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "qwen3-tts.yaml"
+  },
+  {
+   "name": "Some-qwen3-tts-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "qwen3-tts.yaml"
+  },
+  {
+   "name": "Some-qwen3-tts-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-qwen3-tts-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "qwen3-tts.yaml"
+  },
+  {
+   "name": "Some-qwen3_tts-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "qwen3-tts.yaml"
+  },
+  {
+   "name": "Some-qwen3_tts-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "qwen3-tts.yaml"
+  },
+  {
+   "name": "Some-qwen3_tts-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-qwen3_tts-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "qwen3-tts.yaml"
+  },
+  {
+   "name": "Some-qwen3tts-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "qwen3-tts.yaml"
+  },
+  {
+   "name": "Some-qwen3tts-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "qwen3-tts.yaml"
+  },
+  {
+   "name": "Some-qwen3tts-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-qwen3tts-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "qwen3-tts.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "qwen3tts",
+   "match": "qwen3-tts.yaml"
   },
   {
    "name": "Some-qwen3-vl-Model-Q4_K_M.gguf",
@@ -15200,6 +17104,66 @@
    "match": "raon-1.yaml"
   },
   {
+   "name": "Some-reverb-tts-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "reverb-tts.yaml"
+  },
+  {
+   "name": "Some-reverb-tts-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "reverb-tts.yaml"
+  },
+  {
+   "name": "Some-reverb-tts-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-reverb-tts-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "reverb-tts.yaml"
+  },
+  {
+   "name": "Some-reverb_tts-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "reverb-tts.yaml"
+  },
+  {
+   "name": "Some-reverb_tts-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "reverb-tts.yaml"
+  },
+  {
+   "name": "Some-reverb_tts-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-reverb_tts-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "reverb-tts.yaml"
+  },
+  {
+   "name": "Some-reverbtts-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "reverb-tts.yaml"
+  },
+  {
+   "name": "Some-reverbtts-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "reverb-tts.yaml"
+  },
+  {
+   "name": "Some-reverbtts-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-reverbtts-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "reverb-tts.yaml"
+  },
+  {
    "name": "Some-ripple-65b-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "ripple.yaml"
@@ -15440,6 +17404,66 @@
    "match": "smollm3.yaml"
   },
   {
+   "name": "Some-soprano-80m-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "soprano.yaml"
+  },
+  {
+   "name": "Some-soprano-80m-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "soprano.yaml"
+  },
+  {
+   "name": "Some-soprano-80m-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-soprano-80m-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "soprano.yaml"
+  },
+  {
+   "name": "Some-soprano-1.1-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "soprano.yaml"
+  },
+  {
+   "name": "Some-soprano-1.1-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "soprano.yaml"
+  },
+  {
+   "name": "Some-soprano-1.1-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-soprano-1.1-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "soprano.yaml"
+  },
+  {
+   "name": "Some-soprano_80m-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "soprano.yaml"
+  },
+  {
+   "name": "Some-soprano_80m-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "soprano.yaml"
+  },
+  {
+   "name": "Some-soprano_80m-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-soprano_80m-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "soprano.yaml"
+  },
+  {
    "name": "Some-spark-x2.6-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "spark2_5.yaml"
@@ -15635,6 +17659,136 @@
    "match": "step35.yaml"
   },
   {
+   "name": "Some-talkie-1930-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "talkie.yaml"
+  },
+  {
+   "name": "Some-talkie-1930-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "talkie.yaml"
+  },
+  {
+   "name": "Some-talkie-1930-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-talkie-1930-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "talkie.yaml"
+  },
+  {
+   "name": "Some-talkie-13b-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "talkie.yaml"
+  },
+  {
+   "name": "Some-talkie-13b-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "talkie.yaml"
+  },
+  {
+   "name": "Some-talkie-13b-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-talkie-13b-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "talkie.yaml"
+  },
+  {
+   "name": "Some-talkie_13b-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "talkie.yaml"
+  },
+  {
+   "name": "Some-talkie_13b-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "talkie.yaml"
+  },
+  {
+   "name": "Some-talkie_13b-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-talkie_13b-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "talkie.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "talkie",
+   "match": "talkie.yaml"
+  },
+  {
+   "name": "Some-tiny-voca-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "tiny-voca.yaml"
+  },
+  {
+   "name": "Some-tiny-voca-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "tiny-voca.yaml"
+  },
+  {
+   "name": "Some-tiny-voca-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-tiny-voca-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "tiny-voca.yaml"
+  },
+  {
+   "name": "Some-tiny_voca-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "tiny-voca.yaml"
+  },
+  {
+   "name": "Some-tiny_voca-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "tiny-voca.yaml"
+  },
+  {
+   "name": "Some-tiny_voca-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-tiny_voca-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "tiny-voca.yaml"
+  },
+  {
+   "name": "Some-tinyvoca-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "tiny-voca.yaml"
+  },
+  {
+   "name": "Some-tinyvoca-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "tiny-voca.yaml"
+  },
+  {
+   "name": "Some-tinyvoca-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-tinyvoca-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "tiny-voca.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "tiny-voca",
+   "match": "tiny-voca.yaml"
+  },
+  {
    "name": "Some-trinity-nano-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "trinity-afmoe.yaml"
@@ -15833,6 +17987,66 @@
    "name": "Some-vibe-thinker-Model-Q4_K_M.gguf",
    "arch": "llama",
    "match": "vibethinker.yaml"
+  },
+  {
+   "name": "Some-vibevoice-asr-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "vibevoice-asr.yaml"
+  },
+  {
+   "name": "Some-vibevoice-asr-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "vibevoice-asr.yaml"
+  },
+  {
+   "name": "Some-vibevoice-asr-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-vibevoice-asr-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "vibevoice-asr.yaml"
+  },
+  {
+   "name": "Some-vibevoice_asr-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "vibevoice-asr.yaml"
+  },
+  {
+   "name": "Some-vibevoice_asr-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "vibevoice-asr.yaml"
+  },
+  {
+   "name": "Some-vibevoice_asr-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-vibevoice_asr-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "vibevoice-asr.yaml"
+  },
+  {
+   "name": "Some-vibevoice-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "vibevoice-asr.yaml"
+  },
+  {
+   "name": "Some-vibevoice-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "vibevoice-asr.yaml"
+  },
+  {
+   "name": "Some-vibevoice-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-vibevoice-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "vibevoice-asr.yaml"
   },
   {
    "name": "Some-voxcpm2-Model-Q4_K_M.gguf",
@@ -15940,6 +18154,66 @@
    "match": "xing-4_0.yaml"
   },
   {
+   "name": "Some-yue2-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "yue2.yaml"
+  },
+  {
+   "name": "Some-yue2-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "yue2.yaml"
+  },
+  {
+   "name": "Some-yue2-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-yue2-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "yue2.yaml"
+  },
+  {
+   "name": "Some-yue-2-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "yue2.yaml"
+  },
+  {
+   "name": "Some-yue-2-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "yue2.yaml"
+  },
+  {
+   "name": "Some-yue-2-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-yue-2-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "yue2.yaml"
+  },
+  {
+   "name": "Some-yue_2-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "yue2.yaml"
+  },
+  {
+   "name": "Some-yue_2-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "yue2.yaml"
+  },
+  {
+   "name": "Some-yue_2-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-yue_2-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "yue2.yaml"
+  },
+  {
    "name": "Some-zaya1-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "zaya1.yaml"
@@ -16003,6 +18277,71 @@
    "name": "totally-unknown-model.gguf",
    "arch": "zaya1",
    "match": "zaya1.yaml"
+  },
+  {
+   "name": "Some-zonos3-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "zonos3.yaml"
+  },
+  {
+   "name": "Some-zonos3-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "zonos3.yaml"
+  },
+  {
+   "name": "Some-zonos3-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-zonos3-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "zonos3.yaml"
+  },
+  {
+   "name": "Some-zonos-3-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "zonos3.yaml"
+  },
+  {
+   "name": "Some-zonos-3-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "zonos3.yaml"
+  },
+  {
+   "name": "Some-zonos-3-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-zonos-3-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "zonos3.yaml"
+  },
+  {
+   "name": "Some-zonos_3-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "zonos3.yaml"
+  },
+  {
+   "name": "Some-zonos_3-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "zonos3.yaml"
+  },
+  {
+   "name": "Some-zonos_3-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-zonos_3-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "zonos3.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "zonos3",
+   "match": "zonos3.yaml"
   },
   {
    "name": "nothing-matches.gguf",

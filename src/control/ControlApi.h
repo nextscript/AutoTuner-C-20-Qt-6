@@ -165,7 +165,14 @@ public:
     QList<ApiModel> models(bool includeUnrunnable = false) const;
     std::optional<ApiModel> model(const QString &id) const;
     Json status() const;
-    void clearActive(const QString &modelId = {});
+    // onlyOrigin (5.8.0): clear only when the active/loading server has this origin ("api" / "manual").
+    void clearActive(const QString &modelId = {}, const QString &onlyOrigin = {});
+    // 5.8.0 sync_external_server / clear_external: mirror a server the GUI launched by hand
+    // into status() (managed_by "manual"); an API-managed server always wins.
+    void syncExternalServer(const QString &modelId, const QString &alias = {}, const QString &backendUrl = {},
+                            const std::optional<QString> &backendApiKey = std::nullopt, const QString &runtimeId = {},
+                            const Json &detail = Json::object(), bool ready = true);
+    void clearExternal(const QString &backendUrl = {});
     // settings: JSON object or null; forceRestart: JSON boolean (both validated).
     Json ensureModel(const QString &modelId, const Json &runtimeId = Json(), const Json &timeoutS = Json(),
                      const Json &settings = Json(), const Json &forceRestart = Json(false));
@@ -180,7 +187,8 @@ public:
     // Copies a live adapter list into the status of the active model.
     void syncLiveLoras(const Json &adapters);
     std::unique_ptr<ProxyLease> acquireProxyLease(const QString &modelId = {});
-    Json stopActive();
+    // force (5.8.0): a manually started server is only stopped with force=true.
+    Json stopActive(bool force = false);
     bool authorised(const std::optional<QString> &authorization, const std::optional<QString> &xApiKey) const;
     void log(const QString &message) const;
 
@@ -228,6 +236,8 @@ private:
     mutable std::recursive_mutex m_stateLock;
     QString m_activeModelId;
     QString m_loadingModelId;
+    QString m_activeOrigin;  // "" | "api" | "manual"
+    QString m_loadingOrigin; // "" | "api" | "manual"
     QString m_activeRuntimeId;
     QString m_backendUrl;
     QString m_backendAlias;

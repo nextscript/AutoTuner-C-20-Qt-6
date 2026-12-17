@@ -223,7 +223,7 @@ QString ggmlTypeName(uint32_t type)
         {14, "Q6_K"},   {15, "Q8_K"},    {16, "IQ2_XXS"}, {17, "IQ2_XS"}, {18, "IQ3_XXS"}, {19, "IQ1_S"},
         {20, "IQ4_NL"}, {21, "IQ3_S"},   {22, "IQ2_S"},  {23, "IQ4_XS"}, {24, "I8"},      {25, "I16"},
         {26, "I32"},    {27, "I64"},     {28, "F64"},    {29, "IQ1_M"},  {30, "BF16"},    {34, "TQ1_0"},
-        {35, "TQ2_0"},  {39, "MXFP4"},   {43, "F8_E4M3"}};
+        {35, "TQ2_0"},  {39, "MXFP4"},   {43, "F8_E4M3"}, {143, "PTQ1_0"}};
     const auto it = kNames.find(type);
     return it == kNames.end() ? QString() : QString::fromLatin1(it->second);
 }

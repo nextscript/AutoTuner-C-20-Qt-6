@@ -39,6 +39,8 @@ struct ComputeArgs {
     std::optional<long long> forceNgl;
     std::optional<long long> forceNCpuMoe;
     std::optional<long long> forceNParallel;
+    // 5.8.0: unified-KV preference for --parallel > 1 ("auto" | "on" | "off").
+    QString kvUnified = QStringLiteral("auto");
     std::optional<long long> forceDraftNMax;
     std::optional<bool> forceRopeScale;
     // 5.7.3: --override-kv <arch>.expert_used_count / attention.indexer.top_k

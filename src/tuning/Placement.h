@@ -100,6 +100,11 @@ std::pair<QString, QString> pickKvQuant(const KvQuantPickInput &in);
 
 std::pair<double, double> kvHeadroomReserve(long long targetCtx, long long nParallel, bool ropeScaling);
 double usableKvBudgetAfterHeadroom(double rawBudgetGb, long long targetCtx, long long nParallel, bool ropeScaling);
+// 5.8.1 _solve_max_fit_ctx_with_headroom: the largest context c with
+// c * perTokMb / 1024 <= usable(c) * 0.995. The reserve grows with c, so evaluating it at an
+// unreachable pin would shrink the result; the fixed point keeps it monotonic.
+long long solveMaxFitCtxWithHeadroom(double rawBudgetGb, double perTokMb, long long nParallel, bool ropeScaling,
+                                     bool applyHeadroom = true);
 
 bool mlockUnsafeWithGpu(const hardware::SystemInfo &system, bool forceMlock, const QString &binary,
                         const RuntimeProbe &probe = RuntimeProbe::native());

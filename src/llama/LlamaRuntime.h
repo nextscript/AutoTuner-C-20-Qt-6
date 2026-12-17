@@ -78,6 +78,7 @@ struct OverrideCapabilities {
     bool reasoningBudgetMessage = false;
     bool reasoningBudgetMin = false;
     bool yarnAttnFactor = false;
+    bool cacheDisk = false; // 5.8.1: b13372 persistent disk prompt cache (--cache-disk, PR #32303)
 };
 OverrideCapabilities overrideCapabilitiesFromFlags(const QSet<QString> &flags);
 OverrideCapabilities detectOverrideCapabilities(const QString &binary);

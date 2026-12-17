@@ -453,6 +453,15 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
     if (config.mainGpu)
         cmd << QStringLiteral("--main-gpu") << QString::number(*config.mainGpu);
     cmd << QStringLiteral("--parallel") << QString::number(std::max<long long>(1, config.nParallel));
+    // 5.8.0: unified KV pool. "on" always, "auto" when the plan resolved to a shared
+    // pool for several slots (sparse K-pool, hy_v4_flash); "off" forces split streams.
+    {
+        const QString kvu = config.kvUnified.trimmed().toLower();
+        if (kvu == QLatin1String("on") || (kvu == QLatin1String("auto") && config.kvUnifiedEffective && config.nParallel > 1))
+            cmd << QStringLiteral("--kv-unified");
+        else if (kvu == QLatin1String("off"))
+            cmd << QStringLiteral("--no-kv-unified");
+    }
 
     const Json &s = config.sampling;
     auto sample = [&](const char *key) -> QString {
@@ -525,7 +534,8 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
         }
     }
     cmd << resolveLoraLaunchPlan(model.loraAdapters, model.loraInitWithoutApply, options.preferPostStartLoraScales).flags;
-    if (model.architecture().trimmed().toLower() == QLatin1String("kolibri1"))
+    if (const QString karch = model.architecture().trimmed().toLower();
+        karch == QLatin1String("kolibri1") || karch == QLatin1String("bienenelfe1"))
         cmd << kolibriMainlineOverrides(model, serverBinary.isEmpty() ? std::nullopt : probe.buildNumber(serverBinary));
     // 5.7.3: modeled --override-kv entries (active experts, sparse-attention top-k);
     // a key the user already sets in the profile or the Extra CLI flags wins.

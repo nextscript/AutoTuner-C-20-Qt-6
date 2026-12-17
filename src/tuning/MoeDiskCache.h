@@ -122,6 +122,8 @@ std::optional<QString> moeHostPinNote(const TunedConfig &config, const hardware:
 // Free RAM the resident PLE table must leave after everything else (upstream
 // _PLE_RESIDENT_RAM_CUSHION_GB) and the first build it was verified on.
 inline constexpr double kPleResidentRamCushionGb = 2.0;
+// 5.8.1 _PLE_RESIDENT_TIGHT_VRAM_RAM_CUSHION_GB: cushion when a raised context left RAM/VRAM tight.
+inline constexpr double kPleResidentTightRamCushionGb = 6.0;
 inline constexpr int kPleResidentMinBuild = 12977;
 
 // Resident PLE table (upstream 5.7.5, measured on Qwen4-35B-A3B / b13011 CUDA:

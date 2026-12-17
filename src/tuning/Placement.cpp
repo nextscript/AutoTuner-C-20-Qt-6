@@ -177,9 +177,10 @@ MoeOffloadDecision decideMoeOffload(const MoeOffloadInput &in)
     const double shared = exact ? in.modelSizeGb - exactSum : in.modelSizeGb * 0.08;
     const double perLayerExpert = std::max(0.001, (in.modelSizeGb - shared) / double(in.nLayers));
     const long long reservationCtx = std::max<long long>(2048, std::min(in.targetCtx, in.moePlacementCtxTarget));
+    // 5.8.0: -c is one total KV pool across the slots (split or unified); the
+    // per-slot compute guard comes from kvHeadroomReserve below.
     const double kvReserveGb = double(reservationCtx) * baseKv
-                               * (in.kvQuantScale ? *in.kvQuantScale : kvQuantFactor(kDefaultKvCacheType))
-                               * double(std::max<long long>(1, in.nParallel)) / 1024.0;
+                               * (in.kvQuantScale ? *in.kvQuantScale : kvQuantFactor(kDefaultKvCacheType)) / 1024.0;
     const auto [absGb, frac] = kvHeadroomReserve(reservationCtx, std::max<long long>(1, in.nParallel), in.ropeScaling);
     const double rawKvReserve = in.kvToRam ? absGb : (kvReserveGb + absGb) / std::max(0.01, 1.0 - frac);
 
@@ -481,6 +482,34 @@ double usableKvBudgetAfterHeadroom(double rawBudgetGb, long long targetCtx, long
     const auto [absGb, frac] = kvHeadroomReserve(targetCtx, nParallel, ropeScaling);
     rawBudgetGb = std::max(0.0, rawBudgetGb);
     return std::max(0.0, rawBudgetGb - absGb - frac * rawBudgetGb);
+}
+
+long long solveMaxFitCtxWithHeadroom(double rawBudgetGb, double perTokMb, long long nParallel, bool ropeScaling,
+                                     bool applyHeadroom)
+{
+    rawBudgetGb = std::max(0.0, rawBudgetGb);
+    if (perTokMb <= 0.0 || rawBudgetGb <= 0.0)
+        return 0;
+    long long hi = (long long)((rawBudgetGb * 1024.0 * 0.995) / perTokMb);
+    if (!applyHeadroom || hi <= 0)
+        return std::max<long long>(0, hi);
+    auto fits = [&](long long c) {
+        const double usable = usableKvBudgetAfterHeadroom(rawBudgetGb, std::max<long long>(2048, c), nParallel, ropeScaling);
+        return double(c) * perTokMb <= usable * 1024.0 * 0.995;
+    };
+    if (fits(hi))
+        return hi;
+    if (!fits(1))
+        return 0;
+    long long lo = 1;
+    while (lo < hi) {
+        const long long mid = (lo + hi + 1) / 2;
+        if (fits(mid))
+            lo = mid;
+        else
+            hi = mid - 1;
+    }
+    return lo;
 }
 
 bool mlockUnsafeWithGpu(const hardware::SystemInfo &system, bool forceMlock, const QString &binary,

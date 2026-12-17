@@ -116,6 +116,8 @@ private slots:
                 target = entry(g["models"]["escha-dense"]);
             else if (t == "blocks")
                 target = entry(g["target_blocks"]);
+            else if (t == "qwen4")
+                target = entry(g["models"]["qwen4-name"]);
             const auto probe = probeFor(g["runtimes"][c["runtime"].get<size_t>()]);
             const Json got = triple(checkDraftModelBuild(draft ? &*draft : nullptr, QStringLiteral("llama-server"),
                                                          target ? &*target : nullptr, probe));
@@ -156,6 +158,7 @@ private slots:
             QCOMPARE(py::s(modelRuntimeBlockReason(*model)), c["block_reason"].get<std::string>());
             QCOMPARE(isKolibri11Model(*model), c["kolibri11"].get<bool>());
             QCOMPARE(isOfficialQwen4Model(*model), c["official_qwen4"].get<bool>());
+            QCOMPARE(isEncDecModel(*model), c["enc_dec"].get<bool>());
             const std::pair<const char *, int> combos[] = {{"hip", 99}, {"HIP ", 1}, {"hip", 0},
                                                            {"vulkan", 99}, {"cuda", 99}, {"cpu", 0}};
             Json hip = Json::array();

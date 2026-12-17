@@ -27,7 +27,8 @@ std::pair<double, double> embeddedMtpKvPartsMb(const gguf::ModelEntry &model, do
 double swaKvCacheGbFromMetadata(const Json &md, const QString &cacheK = QStringLiteral("f16"),
                                 const QString &cacheV = QStringLiteral("f16"), long long nParallel = 1,
                                 long long ubatch = 512);
-double recurrentStateGbFromMetadata(const Json &md, long long nParallel = 1, long long snapshotCount = 0);
+double recurrentStateGbFromMetadata(const Json &md, long long nParallel = 1, long long snapshotCount = 0,
+                                    bool rsReplay = false);
 double resolveKvPerTokenMb(const gguf::ModelEntry &model, double paramsBillion);
 std::pair<double, double> resolveKvPerTokenPartsMb(const gguf::ModelEntry &model, double paramsBillion);
 double kvQuantFactor(const QString &quant);

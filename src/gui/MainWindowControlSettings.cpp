@@ -175,11 +175,16 @@ Json MainWindow::expertValuesFromCfg(const tuning::TunedConfig &cfg)
         chatAgent = QStringLiteral("agent");
     else if (has("--ui-agent"))
         chatAgent = QStringLiteral("ui-agent");
-    QString kvUnified = QStringLiteral("auto");
-    if (has("--kv-unified") || has("-kvu"))
-        kvUnified = QStringLiteral("on");
-    else if (has("--no-kv-unified") || has("-no-kvu"))
-        kvUnified = QStringLiteral("off");
+    // 5.8.0: the tuned kv_unified mode first, extra flags only refine "auto".
+    QString kvUnified = cfg.kvUnified.trimmed().toLower();
+    if (kvUnified != QLatin1String("on") && kvUnified != QLatin1String("off"))
+        kvUnified = QStringLiteral("auto");
+    if (kvUnified == QLatin1String("auto")) {
+        if (has("--kv-unified") || has("-kvu"))
+            kvUnified = QStringLiteral("on");
+        else if (has("--no-kv-unified") || has("-no-kvu"))
+            kvUnified = QStringLiteral("off");
+    }
     static const QSet<QString> modeled{
         QStringLiteral("--jinja"),        QStringLiteral("--verbose"),       QStringLiteral("-v"),
         QStringLiteral("--metrics"),      QStringLiteral("--slots"),         QStringLiteral("--reasoning-preserve"),
@@ -304,8 +309,16 @@ QString MainWindow::controlDrafterKeyForEntry(const gguf::ModelEntry &entry) con
 
 // _control_build_settings_response
 Json MainWindow::controlBuildSettingsResponse(const QString &modelId, const gguf::ModelEntry &entryIn,
-                                              const QString &performanceTarget, const QString &profileSlot)
+                                              const QString &performanceTarget, const QString &profileSlot,
+                                              const QString &runtimeIdIn)
 {
+    // 5.8.0: a settings read/reset may name the runtime it is computed for.
+    if (!runtimeIdIn.isEmpty()) {
+        const QString root = m_controlRuntimePaths.value(runtimeIdIn);
+        if (root.isEmpty() || !selectControlRuntime(root))
+            throw ControlApiError(QStringLiteral("Unknown or unavailable runtime_id: '%1'.").arg(runtimeIdIn), 409,
+                                  QStringLiteral("runtime_unavailable"), true);
+    }
     gguf::ModelEntry entry = entryIn;
     applySavedEngram(entry);
     applySavedLoras(entry);
@@ -373,7 +386,10 @@ Json MainWindow::controlBuildSettingsResponse(const QString &modelId, const gguf
         binary.isEmpty() ? llama::KvCacheCapabilities{} : llama::detectKvCacheCapabilities(binary);
     const tuning::ExpertOverrideInfo expInfo = tuning::modelExpertOverrideInfo(entry);
     const tuning::IndexerTopKInfo idxInfo = tuning::modelIndexerTopKInfo(entry);
-    const long long ctxMax = std::max({profile.maxContext, entry.nativeContext(), eff.ctx, 8192LL});
+    // 5.8.0: split per-slot KV pools let -c grow with the slot count.
+    const long long effSlots = eff.nParallel <= 1 || eff.kvUnifiedEffective ? 1 : eff.nParallel;
+    const long long baseCtxMax = std::max({profile.maxContext, entry.nativeContext(), 8192LL});
+    const long long ctxMax = std::max({std::min(4194304LL, baseCtxMax * effSlots), eff.ctx, 8192LL});
 
     Json commandPreview = Json::array();
     try {
@@ -491,7 +507,7 @@ Json MainWindow::controlApplySettingsPatch(const QString &modelId, const gguf::M
     if (!nestedLaunch.is_null() && !nestedLaunch.is_object())
         invalid(QStringLiteral("launch_options must be a JSON object."));
 
-    const Json current = controlBuildSettingsResponse(modelId, entry, targetName, QString());
+    const Json current = controlBuildSettingsResponse(modelId, entry, targetName, optString(patch, "profile_slot"));
     Json values = current["values"];
     Json pins = current["pins"].is_object() ? current["pins"] : Json::object();
     const QString mode = hasMode ? QString::fromStdString(patch["mode"].get<std::string>())
@@ -667,8 +683,9 @@ Json MainWindow::controlApplySettingsPatch(const QString &modelId, const gguf::M
             values[key] = reqChoice(k, raw, {QStringLiteral("off"), QStringLiteral("ui-agent"), QStringLiteral("agent")})
                               .toStdString();
         } else if (k == QLatin1String("kv_unified")) {
-            values[key] = reqChoice(k, raw, {QStringLiteral("auto"), QStringLiteral("on"), QStringLiteral("off")})
-                              .toStdString();
+            const QString sv = reqChoice(k, raw, {QStringLiteral("auto"), QStringLiteral("on"), QStringLiteral("off")});
+            values[key] = sv.toStdString();
+            pins["kv_unified"] = sv.toStdString();
         } else if (k == QLatin1String("spec_draft_sampling")) {
             values[key] = reqChoice(k, raw,
                                     {QStringLiteral("auto"), QStringLiteral("greedy"), QStringLiteral("probabilistic")})
@@ -823,7 +840,8 @@ Json MainWindow::controlResetSettingsForEntry(const QString &modelId, const gguf
         refreshSettingProfileSelector();
         updateConfigText(*m_currentEntry, profileFor(*m_currentEntry));
     }
-    return controlBuildSettingsResponse(modelId, entry, targetName, settings::kProfileAuto);
+    return controlBuildSettingsResponse(modelId, entry, targetName, settings::kProfileAuto,
+                                        optString(rawPatch, "runtime_id"));
 }
 
 // The settings branch of _handle_control_request.
@@ -848,7 +866,8 @@ void MainWindow::handleControlSettingsRequest(const std::shared_ptr<control::Con
         Json res;
         if (request->action == QLatin1String("get_settings"))
             res = controlBuildSettingsResponse(resolvedId, *entry, optString(request->payload, "performance_target"),
-                                               optString(request->payload, "profile_slot"));
+                                               optString(request->payload, "profile_slot"),
+                                               optString(request->payload, "runtime_id"));
         else if (request->action == QLatin1String("update_settings"))
             res = controlApplySettingsPatch(resolvedId, *entry, request->payload);
         else

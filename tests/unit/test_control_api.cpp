@@ -476,6 +476,96 @@ private slots:
         api->stop();
     }
 
+    // 5.8.0: a server the GUI launched by hand shows up as managed_by "manual";
+    // stop needs force=true and settings changes never restart it.
+    void manualServerProtection()
+    {
+        std::atomic<int> switches{0};
+        std::atomic<int> stops{0};
+        ControlApiServer::Options o;
+        o.port = 0;
+        o.token = kToken;
+        o.switchCallback = [&](const QString &id, double, const Json &) -> Json {
+            ++switches;
+            return Json{{"backend_url", "http://127.0.0.1:9"}, {"alias", id.toStdString()}, {"detail", Json::object()}};
+        };
+        o.stopCallback = [&](double) {
+            ++stops;
+            return Json{{"status", "stopped"}};
+        };
+        o.updateSettingsCallback = [](const QString &id, const Json &) { return Json{{"model_id", id.toStdString()}}; };
+        o.resetSettingsCallback = [](const QString &id, const Json &) { return Json{{"model_id", id.toStdString()}}; };
+        auto api = std::make_shared<ControlApiServer>(o);
+        api->updateModels({model(QStringLiteral("alpha")), model(QStringLiteral("beta"))});
+        ApiRuntime rt;
+        rt.id = QStringLiteral("rt1");
+        rt.isDefault = true;
+        api->updateRuntimes({rt});
+        api->start();
+        const int port = api->port();
+
+        QVERIFY(api->status()["managed_by"].is_null());
+        // Loading, then ready.
+        api->syncExternalServer(QStringLiteral("alpha"), QStringLiteral("Alpha"), QStringLiteral("http://127.0.0.1:8080"),
+                                std::nullopt, {}, Json::object(), false);
+        Json st = api->status();
+        QCOMPARE(st["status"].get<std::string>(), std::string("loading"));
+        QCOMPARE(st["managed_by"].get<std::string>(), std::string("manual"));
+        api->syncExternalServer(QStringLiteral("alpha"), QStringLiteral("Alpha"), QStringLiteral("http://127.0.0.1:8080"),
+                                QStringLiteral("k"), {}, Json{{"pid", 42}}, true);
+        Response r = request(port, get(QStringLiteral("/api/v1/status")));
+        QCOMPARE(r.status, 200);
+        QCOMPARE(r.json()["status"].get<std::string>(), std::string("ready"));
+        QCOMPARE(r.json()["managed_by"].get<std::string>(), std::string("manual"));
+        QCOMPARE(r.json()["active_model"].get<std::string>(), std::string("alpha"));
+        QCOMPARE(r.json()["active_runtime"].get<std::string>(), std::string("rt1"));
+        QCOMPARE(r.json()["pid"].get<int>(), 42);
+
+        // Stop without force is refused, the manual server keeps running.
+        r = request(port, post(QStringLiteral("/api/v1/stop"), ""));
+        QCOMPARE(r.status, 409);
+        QCOMPARE(r.json()["error"]["code"].get<std::string>(), std::string("manual_server_protected"));
+        r = request(port, post(QStringLiteral("/api/v1/stop"), R"({"force":false})"));
+        QCOMPARE(r.status, 409);
+        QCOMPARE(stops.load(), 0);
+        QCOMPARE(api->status()["managed_by"].get<std::string>(), std::string("manual"));
+
+        // Settings changes with restart=true are saved but do not restart it.
+        r = request(port, send("PATCH", QStringLiteral("/api/v1/models/alpha/settings"), R"({"ctx":4096,"restart":true})"));
+        QCOMPARE(r.status, 200);
+        QCOMPARE(r.json()["restarted"].get<bool>(), false);
+        QCOMPARE(r.json()["restart_skipped_reason"].get<std::string>(), std::string("manual_server_protected"));
+        r = request(port, post(QStringLiteral("/api/v1/settings/reset"), R"({"model_id":"alpha","restart":true})"));
+        QCOMPARE(r.json()["restart_skipped_reason"].get<std::string>(), std::string("manual_server_protected"));
+        QCOMPARE(switches.load(), 0);
+
+        // clearExternal ignores a different backend; clearActive(onlyOrigin) only matches its origin.
+        api->clearExternal(QStringLiteral("http://127.0.0.1:9999"));
+        QCOMPARE(api->status()["status"].get<std::string>(), std::string("ready"));
+        api->clearActive({}, QStringLiteral("api"));
+        QCOMPARE(api->status()["status"].get<std::string>(), std::string("ready"));
+
+        // A forced stop works and clears the status.
+        r = request(port, post(QStringLiteral("/api/v1/stop"), R"({"force":true})"));
+        QCOMPARE(r.status, 200);
+        QCOMPARE(stops.load(), 1);
+        QCOMPARE(api->status()["status"].get<std::string>(), std::string("idle"));
+
+        // An API-managed server wins over a background sync and stops without force.
+        r = request(port, post(QStringLiteral("/api/v1/switch"), R"({"model_id":"beta"})"));
+        QCOMPARE(r.status, 200);
+        QCOMPARE(r.json()["managed_by"].get<std::string>(), std::string("api"));
+        api->syncExternalServer(QStringLiteral("alpha"), {}, QStringLiteral("http://127.0.0.1:8080"));
+        QCOMPARE(api->status()["active_model"].get<std::string>(), std::string("beta"));
+        api->clearExternal();
+        QCOMPARE(api->status()["active_model"].get<std::string>(), std::string("beta"));
+        r = request(port, post(QStringLiteral("/api/v1/stop"), ""));
+        QCOMPARE(r.status, 200);
+        QCOMPARE(stops.load(), 2);
+        QVERIFY(api->status()["managed_by"].is_null());
+        api->stop();
+    }
+
     // 5.7.9: /api/v1/lora-adapters against a fake llama-server.
     void loraAdapters()
     {

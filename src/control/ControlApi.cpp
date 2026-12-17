@@ -435,6 +435,7 @@ Json ControlApiServer::status() const
     const QString defRt = defaultRuntimeId();
     Json p = Json::object();
     p["status"] = state;
+    p["managed_by"] = orNull(!m_loadingModelId.isEmpty() ? m_loadingOrigin : (ready ? m_activeOrigin : QString()));
     p["active_model"] = orNull(m_activeModelId);
     p["loading_model"] = orNull(m_loadingModelId);
     p["active_since"] = m_activeSince != 0.0 ? Json(m_activeSince) : Json(nullptr);
@@ -512,15 +513,20 @@ Json ControlApiServer::restartIfActive(Json data, const QString &targetId, bool 
     if (!restart || resolvedId.isEmpty())
         return data;
     bool isActive = false;
+    bool isManual = false;
     {
         std::lock_guard lock(m_stateLock);
         isActive = m_activeModelId == resolvedId && !m_backendUrl.isEmpty() && m_loadingModelId.isEmpty();
+        isManual = isActive && m_activeOrigin == QLatin1String("manual");
     }
-    if (isActive) {
+    if (isActive && !isManual) {
         data["restarted"] = true;
         data["status"] = ensureModel(resolvedId, runtimeId, timeoutS, Json(), Json(true));
     } else {
         data["restarted"] = false;
+        // 5.8.0: a server the user started by hand is never restarted through the API.
+        if (isManual)
+            data["restart_skipped_reason"] = "manual_server_protected";
     }
     return data;
 }
@@ -573,16 +579,22 @@ Json ControlApiServer::resetModelSettings(const QString &modelId, const Json &pa
         timeoutS = body["timeout_s"];
         body.erase("timeout_s");
     }
+    // 5.8.0: a reset may name the runtime the restart uses.
+    const Json runtimeId = body.contains("runtime_id") ? body["runtime_id"] : Json();
+    if (!runtimeId.is_null())
+        body["runtime_id"] = validatedRuntimeId(runtimeId).toStdString();
     const Json data = m_resetSettings(targetId, body);
     if (!data.is_object())
         throw ControlApiError(QStringLiteral("AutoTuner returned an invalid settings response."), 500,
                               QStringLiteral("internal_error"));
-    return restartIfActive(data, targetId, restart, Json(), timeoutS);
+    return restartIfActive(data, targetId, restart, body.contains("runtime_id") ? body["runtime_id"] : Json(), timeoutS);
 }
 
-void ControlApiServer::clearActive(const QString &modelId)
+void ControlApiServer::clearActive(const QString &modelId, const QString &onlyOrigin)
 {
     std::lock_guard lock(m_stateLock);
+    if (!onlyOrigin.isEmpty() && (m_loadingOrigin.isEmpty() ? m_activeOrigin : m_loadingOrigin) != onlyOrigin)
+        return;
     if (!modelId.isEmpty()) {
         QSet<QString> owned;
         if (!m_activeModelId.isEmpty())
@@ -594,12 +606,50 @@ void ControlApiServer::clearActive(const QString &modelId)
     }
     m_activeModelId.clear();
     m_loadingModelId.clear();
+    m_activeOrigin.clear();
+    m_loadingOrigin.clear();
     m_activeRuntimeId.clear();
     m_backendUrl.clear();
     m_backendAlias.clear();
     m_backendApiKey.reset();
     m_activeDetail = Json::object();
     m_activeSince = 0.0;
+}
+
+void ControlApiServer::syncExternalServer(const QString &modelId, const QString &alias, const QString &backendUrl,
+                                          const std::optional<QString> &backendApiKey, const QString &runtimeId,
+                                          const Json &detail, bool ready)
+{
+    std::lock_guard lock(m_stateLock);
+    if (m_loadingOrigin == QLatin1String("api")
+        || (m_activeOrigin == QLatin1String("api") && !m_activeModelId.isEmpty() && !m_backendUrl.isEmpty()))
+        return;
+    const bool changedTarget = m_activeModelId != modelId || m_loadingModelId != modelId || m_backendUrl != backendUrl;
+    m_activeOrigin = ready ? QStringLiteral("manual") : QString();
+    m_loadingOrigin = ready ? QString() : QStringLiteral("manual");
+    m_activeModelId = ready ? modelId : QString();
+    m_loadingModelId = ready ? QString() : modelId;
+    m_activeRuntimeId = runtimeId.isEmpty() ? defaultRuntimeId() : runtimeId;
+    m_backendUrl = backendUrl;
+    m_backendAlias = alias.isEmpty() ? modelId : alias;
+    m_backendApiKey = backendApiKey;
+    m_activeDetail = detail.is_object() ? detail : Json::object();
+    if (ready) {
+        if (changedTarget || m_activeSince == 0.0)
+            m_activeSince = nowEpoch();
+    } else {
+        m_activeSince = 0.0;
+    }
+}
+
+void ControlApiServer::clearExternal(const QString &backendUrl)
+{
+    std::lock_guard lock(m_stateLock);
+    if (m_activeOrigin != QLatin1String("manual") && m_loadingOrigin != QLatin1String("manual"))
+        return;
+    if (!backendUrl.isEmpty() && !m_backendUrl.isEmpty() && m_backendUrl != backendUrl)
+        return;
+    clearActive();
 }
 
 ApiModel ControlApiServer::runnableModel(const QString &modelId) const
@@ -680,7 +730,7 @@ Json ControlApiServer::ensureModelLocked(const QString &modelId, const ApiModel 
     const bool hasSettings = settings.is_object() && !settings.empty();
     const bool mustRestart = forceRestart || hasSettings;
     struct Previous {
-        QString active, runtime, url, alias;
+        QString active, origin, runtime, url, alias;
         std::optional<QString> key;
         Json detail;
         double since;
@@ -694,9 +744,10 @@ Json ControlApiServer::ensureModelLocked(const QString &modelId, const ApiModel 
             throw ControlApiError(QStringLiteral("The active model has in-flight requests; retry the model switch after "
                                                  "they finish."),
                                   409, QStringLiteral("model_busy"));
-        previous = {m_activeModelId, m_activeRuntimeId, m_backendUrl, m_backendAlias, m_backendApiKey, m_activeDetail,
-                    m_activeSince};
+        previous = {m_activeModelId, m_activeOrigin, m_activeRuntimeId, m_backendUrl, m_backendAlias, m_backendApiKey,
+                    m_activeDetail, m_activeSince};
         m_activeModelId.clear();
+        m_activeOrigin.clear();
         m_activeRuntimeId.clear();
         m_backendUrl.clear();
         m_backendAlias.clear();
@@ -704,6 +755,7 @@ Json ControlApiServer::ensureModelLocked(const QString &modelId, const ApiModel 
         m_activeDetail = Json::object();
         m_activeSince = 0.0;
         m_loadingModelId = modelId;
+        m_loadingOrigin = QStringLiteral("api");
     }
     log(QStringLiteral("switch requested: %1").arg(modelId)
         + (runtimeId.isEmpty() ? QString() : QStringLiteral(" on runtime %1").arg(runtimeId)));
@@ -737,6 +789,8 @@ Json ControlApiServer::ensureModelLocked(const QString &modelId, const ApiModel 
             std::lock_guard lock(m_stateLock);
             m_activeModelId = modelId;
             m_loadingModelId.clear();
+            m_activeOrigin = QStringLiteral("api");
+            m_loadingOrigin.clear();
             m_activeRuntimeId = activeRuntime;
             m_backendUrl = backendUrl;
             m_backendAlias = alias;
@@ -752,8 +806,10 @@ Json ControlApiServer::ensureModelLocked(const QString &modelId, const ApiModel 
             const bool restore = exc.backendUntouched && !previous.active.isEmpty() && m_activeModelId.isEmpty()
                                  && m_loadingModelId == modelId;
             m_loadingModelId.clear();
+            m_loadingOrigin.clear();
             if (restore) {
                 m_activeModelId = previous.active;
+                m_activeOrigin = previous.origin;
                 m_activeRuntimeId = previous.runtime;
                 m_backendUrl = previous.url;
                 m_backendAlias = previous.alias;
@@ -769,6 +825,7 @@ Json ControlApiServer::ensureModelLocked(const QString &modelId, const ApiModel 
     } catch (...) {
         std::lock_guard lock(m_stateLock);
         m_loadingModelId.clear();
+        m_loadingOrigin.clear();
         throw;
     }
 }
@@ -1040,7 +1097,7 @@ Json ControlApiServer::setLoraAdapters(const Json &payload)
     return refreshed;
 }
 
-Json ControlApiServer::stopActive()
+Json ControlApiServer::stopActive(bool force)
 {
     if (!m_stop)
         throw ControlApiError(QStringLiteral("Stopping through the control API is unavailable."), 501,
@@ -1051,6 +1108,10 @@ Json ControlApiServer::stopActive()
         if (m_inflight)
             throw ControlApiError(QStringLiteral("The active model has in-flight requests; retry stop after they finish."),
                                   409, QStringLiteral("model_busy"));
+        if ((m_activeOrigin == QLatin1String("manual") || m_loadingOrigin == QLatin1String("manual")) && !force)
+            throw ControlApiError(QStringLiteral("A manually started AutoTuner server is running; pass force=true to stop "
+                                                 "it via Control API."),
+                                  409, QStringLiteral("manual_server_protected"), true);
     }
     const Json result = m_stop(m_switchTimeoutS);
     clearActive();
@@ -1594,9 +1655,11 @@ void dispatch(HttpConnection &c)
         return;
     }
     if (route == QLatin1String("/api/v1/stop") && post) {
+        Json body = Json::object();
         if (c.header(QStringLiteral("Content-Length")).value_or(QStringLiteral("0")).trimmed().toLongLong() != 0)
-            readJson(c, kControlBodyLimit);
-        c.sendJson(200, api->stopActive());
+            body = readJson(c, kControlBodyLimit);
+        const bool force = body.is_object() && !body.empty() && body.contains("force") && py::truthy(body["force"]);
+        c.sendJson(200, api->stopActive(force));
         return;
     }
     if (route.startsWith(QLatin1String("/v1/"))) {

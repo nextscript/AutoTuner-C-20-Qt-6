@@ -149,6 +149,28 @@ MODELS = {
     "raon-mtp": {"name": "raon-1-nano-Q8_0_MTP", "md": {"general.architecture": "raon1nano",
                                                         "raon1nano.nextn_predict_layers": 1, **COMPLETE}},
     "raon-plain": {"name": "raon-1-nano-Q8_0", "md": {"general.architecture": "raon1nano"}},
+    # 5.8.0 / 5.8.1: mainline PTQ1_0 (b13279), qwen4exp Hadamard (b13323), Bienenelfe-1.1 (b13172),
+    # new architecture / projector / tokenizer / decision floors, encoder-decoder models.
+    "ptq1": {"name": "Bonsai-2-PTQ1-plain", "md": {"general.architecture": "qwen3", "__ggml_types__": [0, 143]}},
+    "ptq1-ft": {"name": "Bonsai-2-PTQ1-ft", "md": {"general.architecture": "qwen3", "general.file_type": 129}},
+    "qwen4-hadamard": {"name": "Qwen4-35B-A3B-Hadamard", "md": {"general.architecture": "qwen4exp",
+                                                                "tokenizer.ggml.pre": "qwen4",
+                                                                "prism.hadamard.size": 128}},
+    "bienenelfe11": {"name": "Bienenelfe-1.1-Q4", "md": {"general.architecture": "bienenelfe1",
+                                                         "bienenelfe1.leading_dense_block_count": 3,
+                                                         "tokenizer.ggml.pre": "kolibri1",
+                                                         "bienenelfe1.expert_gating_func": 5}},
+    "bienenelfe-kolibri-keys": {"name": "Bienenelfe-1.1-IQ4", "md": {"general.architecture": "bienenelfe1",
+                                                                     "kolibri1.attention.kv_source_map": [0, 2]}},
+    "clef2": {"name": "CLEF-2-Q8", "md": {"general.architecture": "clef2"}},
+    "cohere-asr": {"name": "Cohere-Transcribe-2", "md": {"general.architecture": "cohere_asr_v2"},
+                   "mmproj": "mmproj-cohere-asr.gguf", "mmproj_md": {"clip.projector_type": "cohere_asr_v2"}},
+    "reverb": {"name": "Reverb-TTS", "md": {"general.architecture": "qwen3"}, "mmproj": "mmproj-reverb.gguf",
+               "mmproj_md": {"clip.projector_type": "reverb_gen"}},
+    "bilge": {"name": "Bilge-7B", "md": {"general.architecture": "llama", "tokenizer.ggml.pre": "bilge"}},
+    "nemotron-decision": {"name": "Nemotron-Decision", "md": {"general.architecture": "qwen3",
+                                                              "qwen3.decision.type": "nvidia-nemotron-decision"}},
+    "t5": {"name": "T5-Base", "md": {"general.architecture": "t5"}},
 }
 
 DRAFTS = {
@@ -201,6 +223,13 @@ DRAFTS = {
                                                      "dflash.target_layers": [0, 16, 32]}},
     "layers-eagle3": {"name": "eagle3-layers", "md": {"general.architecture": "eagle3",
                                                       "eagle3.target_layers": [2, 33]}},
+    # 5.8.0 / 5.8.1: Spark 2.5 DSpark fc_norm (b13178), Qwen4 DFlash2 attn_input tap (b13382).
+    "spark25-dspark": {"name": "dspark-spark2.5", "md": {"general.architecture": "dflash",
+                                                         "__tensor_scan_complete__": True,
+                                                         "__root_tensors__": ["fc.weight", "fc_norm.weight"]}},
+    "qwen4-tap": {"name": "dflash2-qwen4-tap", "md": {"general.architecture": "dflash",
+                                                      "dflash.target_feature_tap": "attn_input"}},
+    "qwen4-notap": {"name": "dflash-qwen4-legacy", "md": {"general.architecture": "dflash"}},
 }
 # A target with a known layer count (33 blocks, 1 NextN block -> n_layer 32).
 TARGET_BLOCKS = {"name": "SenseNova-Loop-9B-v2", "md": {"general.architecture": "llama", "llama.block_count": 33,
@@ -235,6 +264,12 @@ RUNTIMES = [
     {"build": 11910, "markers": ["raon1nano", "raon-1 nano mtp has a single block",
                                  "dflash 'target_hidden_size' must be positive", "decoder_arch"],
      "version": "version: 11910 (b66263588)"},
+    # 5.8.0 / 5.8.1 build floors.
+    {"build": 13178, "markers": False, "version": "version: 13178 (5555555)"},
+    {"build": 13279, "markers": False, "version": "version: 13279 (6666666)"},
+    {"build": 13323, "markers": False, "version": "version: 13323 (7777777)"},
+    {"build": 13382, "markers": False, "version": "version: 13382 (8888888)"},
+    {"build": 13414, "markers": False, "version": "version: 13414 (9999999)"},
 ]
 
 PROFILES = [
@@ -293,13 +328,15 @@ def main():
                 "block_reason": tuner._model_runtime_block_reason(model),
                 "kolibri11": tuner.is_kolibri11_model(model),
                 "official_qwen4": tuner._is_official_qwen4_model(model),
+                "enc_dec": tuner.is_enc_dec_model(model),
                 "hip_graphs": [tuner.qwen4_hip_disable_graphs_needed(model, backend, ngl)
                                for backend, ngl in (("hip", 99), ("HIP ", 1), ("hip", 0), ("vulkan", 99),
                                                     ("cuda", 99), ("cpu", 0))],
             })
         for dkey, dspec in DRAFTS.items():
             for tkey, tspec in (("none", None), ("qwen35", TARGET_QWEN35), ("kimi", MODELS["kimi-k3"]),
-                                ("escha", MODELS["escha-dense"]), ("blocks", TARGET_BLOCKS)):
+                                ("escha", MODELS["escha-dense"]), ("blocks", TARGET_BLOCKS),
+                                ("qwen4", MODELS["qwen4-name"])):
                 result = tuner.check_draft_model_build(entry(dspec), "llama-server", entry(tspec))
                 cases["draft_checks"].append({"draft": dkey, "target": tkey, "runtime": ri, "result": triple(result)})
         for pi, pspec in enumerate(PROFILES):

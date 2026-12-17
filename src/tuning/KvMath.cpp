@@ -308,7 +308,7 @@ double swaKvCacheGbFromMetadata(const Json &md, const QString &cacheK, const QSt
     return (bytesK + bytesV) / (1024.0 * 1024.0 * 1024.0);
 }
 
-double recurrentStateGbFromMetadata(const Json &md, long long nParallel, long long snapshotCount)
+double recurrentStateGbFromMetadata(const Json &md, long long nParallel, long long snapshotCount, bool rsReplay)
 {
     if (!py::truthy(md))
         return 0.0;
@@ -385,7 +385,9 @@ double recurrentStateGbFromMetadata(const Json &md, long long nParallel, long lo
     const long long perLayer = r + sEl;
     if (perLayer <= 0)
         return 0.0;
-    const long long rows = std::max<long long>(1, nParallel) * (1 + std::max<long long>(0, snapshotCount));
+    // 5.8.0: rs_replay (b12977+ GDN/KDA) keeps one committed state per slot.
+    const long long rows = rsReplay ? std::max<long long>(1, nParallel)
+                                    : std::max<long long>(1, nParallel) * (1 + std::max<long long>(0, snapshotCount));
     const double totalBytes = double(recurrentLayers) * double(perLayer) * double(rows) * 4.0;
     return totalBytes / (1024.0 * 1024.0 * 1024.0);
 }
@@ -466,7 +468,7 @@ const QSet<QString> &knownMoeArchs()
         QStringLiteral("minimax-m3"), QStringLiteral("nemotron_h_moe"), QStringLiteral("nemotron-h-moe"),
         QStringLiteral("nomic-bert-moe"), QStringLiteral("olala"), QStringLiteral("olmoe"), QStringLiteral("phimoe"), QStringLiteral("beam"),
         QStringLiteral("clover_moe"), QStringLiteral("flint"), QStringLiteral("inkling2"),
-        QStringLiteral("inkling2_loop"), QStringLiteral("kolibri1"), QStringLiteral("mistral-large4"),
+        QStringLiteral("inkling2_loop"), QStringLiteral("kolibri1"), QStringLiteral("bienenelfe1"), QStringLiteral("mistral-large4"),
         QStringLiteral("muse-spark"), QStringLiteral("raon1"), QStringLiteral("xing4_0"), QStringLiteral("zaya1"), QStringLiteral("qwen2moe"), QStringLiteral("qwen3moe"),
         QStringLiteral("qwen3vlmoe"), QStringLiteral("qwen35moe"), QStringLiteral("qwen4exp"), QStringLiteral("step35"),
         // 5.7.6: ERNIE 5.5 Flash, GigaChat 4 / 3.5, Step 5 (Preview / VL).

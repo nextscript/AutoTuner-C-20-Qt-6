@@ -838,6 +838,13 @@ void printConfig(const ModelEntry &model, const ModelProfile &profile, const Tun
         print(QStringLiteral("    Capacity         : %1 GB VRAM / %2 GB RAM free before launch")
                   .arg(f1(system.freeVramGb()), f1(system.freeRamGb)));
     }
+    if (!cfg.runtimeNotes.isEmpty()) {
+        QStringList notes;
+        for (const QString &n : cfg.runtimeNotes)
+            if (!notes.contains(n))
+                notes << n;
+        print(QStringLiteral("    Runtime notes    : %1").arg(notes.join(QLatin1Char(' '))));
+    }
     if (cfg.warning && !cfg.warning->isEmpty())
         print(QStringLiteral("    Warning          : %1").arg(*cfg.warning));
     print(bar());

@@ -280,12 +280,17 @@ private:
     std::pair<QString, std::optional<gguf::ModelEntry>> controlResolveEntry(const QString &modelId) const;
     QString controlDrafterKeyForEntry(const gguf::ModelEntry &entry) const;
     Json controlBuildSettingsResponse(const QString &modelId, const gguf::ModelEntry &entry,
-                                      const QString &performanceTarget, const QString &profileSlot);
+                                      const QString &performanceTarget, const QString &profileSlot,
+                                      const QString &runtimeId = {});
     Json controlApplySettingsPatch(const QString &modelId, const gguf::ModelEntry &entry, const Json &patch);
     Json controlResetSettingsForEntry(const QString &modelId, const gguf::ModelEntry &entry, const Json &patch);
     void handleControlSettingsRequest(const std::shared_ptr<control::ControlRequest> &request);
     Json controlRecordResult(const ServerRecord &record) const;
     Json controlStatusDetail(const ServerRecord &record) const;
+    // 5.8.0: newest server the user started by hand (not OCR, not API-managed), mirrored
+    // into the control API status as managed_by "manual".
+    std::shared_ptr<ServerRecord> latestManualServerRecord() const;
+    void syncControlApiActiveServer();
     void completeControlRecord(ServerRecord &record);
     void failControlRecord(ServerRecord &record, const QString &message, int status = 502,
                            const QString &code = QStringLiteral("backend_exited"));

@@ -723,6 +723,7 @@ TunedConfig OptimizerRunner::materialize(const BuildSpec &build, const Tuning &t
             a.forceCacheV = v;
             a.forceFlashAttn = fa;
             a.forceNParallel = std::max<long long>(1, base.nParallel);
+            a.kvUnified = base.kvUnified;
             a.forceRopeScale = base.ropeScaling;
             if (base.draftNMax > 0)
                 a.forceDraftNMax = base.draftNMax;
@@ -2025,6 +2026,7 @@ OptimizerRunner::CandidatePtr OptimizerRunner::safeStart(const BuildSpec &first)
         a.forceCacheK = b.cacheK;
         a.forceCacheV = b.cacheV;
         a.forceNParallel = std::max<long long>(1, b.nParallel);
+        a.kvUnified = b.kvUnified;
         TunedConfig safe = computeConfig(a);
         safe.sampling = b.sampling;
         safe.extraCliFlags = b.extraCliFlags;
