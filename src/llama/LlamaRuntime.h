@@ -59,6 +59,7 @@ std::optional<QString> probeHelpText(const QString &binary);
 struct MoeCacheCapabilities {
     bool deviceCache = false;
     bool hostCache = false;
+    bool cacheFit = false; // 5.8.2: b13435 --moe-cache-fit (PR #34318); needs the device cache
     QString deviceCacheFlag;
     QString hostCacheFlag;
 };

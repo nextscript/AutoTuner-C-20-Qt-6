@@ -733,11 +733,14 @@ TunedConfig OptimizerRunner::materialize(const BuildSpec &build, const Tuning &t
                 a.forceIndexerTopK = base.indexerTopK;
             if (base.yarnAttnFactor > 0.0)
                 a.forceYarnAttnFactor = base.yarnAttnFactor;
-            if (base.isMoe) {
+            // The streaming plan sets n-cpu-moe itself; a pin would switch it off.
+            const bool streaming = base.moeStreamingCacheMib > 0 && !t.nCpuMoe && !t.ngl
+                                   && base.moeCacheMode == QLatin1String("auto");
+            if (base.isMoe && !streaming) {
                 a.forceNCpuMoe = t.nCpuMoe.value_or(base.nCpuMoe.value_or(0));
                 if (t.ngl)
                     a.forceNgl = *t.ngl;
-            } else {
+            } else if (!base.isMoe) {
                 a.forceNgl = t.ngl.value_or(base.ngl);
             }
             cfg = computeConfig(a); // throws when nothing safe is left

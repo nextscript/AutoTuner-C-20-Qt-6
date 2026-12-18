@@ -119,7 +119,14 @@ long long calculateMoeHostCacheMib(const hardware::SystemInfo &system, const Tun
 
 long long calculateMoeDeviceCacheMib(const hardware::SystemInfo &system, const TunedConfig &config)
 {
-    const long long budget = safeMoeDeviceBudgetMib(system, config);
+    long long budget = safeMoeDeviceBudgetMib(system, config);
+    if (config.moeStreamingCacheMib > 0) {
+        // 5.8.2 streaming plan: its size respects every single GPU, the budget only their sum. Without
+        // estimates for the current expert placement no size is safe.
+        if (config.estimateNCpuMoe >= 0 && config.estimateNCpuMoe != config.nCpuMoe.value_or(0))
+            return 0;
+        budget = std::min(budget, config.moeStreamingCacheMib);
+    }
     // More cache than there are host-resident experts would only waste VRAM.
     const long long hostExperts = gbToMib(std::max(config.estimatedModelRamGb, config.mappedModelRamGb));
     const long long size = hostExperts > 0 ? std::min(budget, hostExperts) : budget;

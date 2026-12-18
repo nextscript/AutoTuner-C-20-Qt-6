@@ -6,9 +6,12 @@
 
 #include "gguf/MetadataCache.h"
 #include "gguf/ModelMetadata.h"
+#include "hardware/HostProbes.h"
+#include "llama/LlamaRuntime.h"
 #include "tuning/CommandAdapt.h"
 #include "tuning/CommandFlags.h"
 #include "tuning/KvMath.h"
+#include "tuning/MoeDiskCache.h"
 #include "tuning/ModelOverrides.h"
 #include "tuning/Preflight.h"
 
@@ -36,6 +39,19 @@
 #endif
 
 namespace autotuner::tuning {
+
+std::optional<MoeStreamingRuntime> probeMoeStreamingRuntime(const QString &binary, const gguf::ModelEntry &model,
+                                                            const hardware::SystemInfo &system)
+{
+    if (binary.isEmpty() || system.gpus.isEmpty() || system.hasUnifiedMemory() || moeExpertCount(model) <= 1
+        || model.placementSizeGb() <= std::max(1.0, system.freeRamGb) * kMoeDirectIoRamFactor)
+        return std::nullopt;
+    MoeStreamingRuntime out;
+    out.deviceCache = llama::detectMoeCacheCapabilities(binary).deviceCache;
+    if (out.deviceCache)
+        out.buildNumber = llama::probeBuildNumber(binary);
+    return out;
+}
 
 // detect_execution_backend: cpu, vulkan, cuda, hip, metal, sycl or unknown.
 QString executionBackend(const hardware::SystemInfo &system, long long ngl)
@@ -895,9 +911,112 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     const double moeBatchVramReserveGb =
         (nCpuMoe && *nCpuMoe > 0 && ngl > 0) ? perfTarget.moeBatchVramReserveGb : 0.0;
 
+    // ---- 5.8.2: Direct-I/O streaming for huge MoE models (b13022+). When the experts left on the
+    // host exceed 1.2x the free RAM, a few static GPU expert layers only starve the dynamic cache:
+    // keep every routed expert on the host and give the remaining VRAM to --moe-cache-mib.
+    // qwen4exp keeps its own measured plan (consolidateExpertsForDeviceCache).
+    long long moeStreamingMib = 0;
+    const bool streamingCandidate =
+        a.moeRuntime && a.moeRuntime->deviceCache && a.moeRuntime->buildNumber
+        && *a.moeRuntime->buildNumber >= kMoeDirectIoMinBuild && isMoe && hasGpu && ngl > 0 && nLayers > 0
+        && !disableMoePlacement && !unifiedMemory && !isQwen4exp && !a.forceNCpuMoe && !a.forceNgl && nCpuMoe
+        && *nCpuMoe > 0 && modelRam > std::max(1.0, system.freeRamGb) * kMoeDirectIoRamFactor;
+    if (streamingCandidate
+        && storageEligibleForDiskMoe(a.moeRuntime->storage ? *a.moeRuntime->storage
+                                                           : hardware::probeStorageForPath(model.path))) {
+        double totalExpertGb = 0.0;
+        double sharedGpuGb = 0.0;
+        if (expertLayerGb) {
+            for (double v : *expertLayerGb)
+                totalExpertGb += v;
+            sharedGpuGb = std::max(0.0, placementModelSizeGb - totalExpertGb - inputRamGb);
+        } else {
+            sharedGpuGb = placementModelSizeGb * (expertCount >= 128 ? 0.055 : 0.08);
+            totalExpertGb = std::max(0.0, placementModelSizeGb - sharedGpuGb);
+        }
+        const QString backend = executionBackend(system, ngl);
+        const bool vulkan = backend == QLatin1String("vulkan");
+        const bool winAmdVulkan = (a.isWindowsOverride ? *a.isWindowsOverride : hostIsWindows()) && vulkan
+                                  && std::any_of(system.gpus.begin(), system.gpus.end(), [](const GpuInfo &g) {
+                                         return g.vendor.trimmed().toLower() == QLatin1String("amd");
+                                     });
+        QList<int> streamGpus;
+        if (forcedGpu) {
+            streamGpus << *forcedGpu;
+        } else if (hasMultipleGpus) {
+            for (int i = 0; i < system.gpus.size(); ++i)
+                streamGpus << i;
+        } else if (primaryGpu) {
+            streamGpus << *primaryGpu;
+        }
+        const bool largeEmbd = metadataArchInt(model.metadata, model.architecture(), {QStringLiteral("embedding_length")}) >= 4096;
+        const long long nativeOrProfile =
+            nativeCtxTotal > 0 ? nativeCtxTotal : (profileMaxTotal > 0 ? profileMaxTotal : kMoeStreamingAutoCtx);
+        const long long plannedCtx =
+            userCtx ? *userCtx : std::min(kMoeStreamingAutoCtx, std::max<long long>(16384, nativeOrProfile));
+        const double kvReserveGb =
+            perfTarget.kvToRam ? 0.0 : std::max(1.0, double(plannedCtx) * placementKvPerTok / 1024.0 + 0.35);
+        const double gpuSafetyGb = winAmdVulkan ? 1.75 : 1.0;
+        // Compute buffers per GPU as measured upstream on b13435 (HIP -ub 4096, Vulkan -ub 2048 at 131k).
+        const double primaryComputeGb = vulkan ? (largeEmbd ? 6.0 : 3.5) : (largeEmbd ? 5.8 : 3.2);
+        const double peerComputeGb = vulkan ? (largeEmbd ? 3.5 : 2.2) : (largeEmbd ? 5.0 : 2.5);
+        const double primaryExtrasGb = visionVramGb + draftVramGb + runtimeVramOverheadGb + recurrentStateVramGb;
+        // llama.cpp splits the cache by --tensor-split: the GPU with the least room per share decides.
+        QList<double> shares;
+        double shareSum = 0.0;
+        for (int gi : streamGpus) {
+            double w = std::max(0.0, std::max(0.0, system.gpus[gi].freeVramGb()) - gpuSafetyGb);
+            if (primaryGpu && gi == *primaryGpu)
+                w = std::max(0.0, w - primaryExtrasGb);
+            shares << std::max(0.1, w);
+            shareSum += shares.last();
+        }
+        double capGb = streamGpus.isEmpty() ? 0.0 : std::numeric_limits<double>::infinity();
+        for (int i = 0; i < streamGpus.size(); ++i) {
+            const bool primary = primaryGpu && streamGpus[i] == *primaryGpu;
+            const double share = shares[i] / shareSum;
+            const double used = share * (sharedGpuGb + kvReserveGb) + (primary ? primaryComputeGb : peerComputeGb)
+                                + gpuSafetyGb + (primary ? primaryExtrasGb : 0.0);
+            double room = std::max(0.0, std::max(0.0, system.gpus[streamGpus[i]].freeVramGb()) - used);
+            // Adrenalin's Vulkan driver refuses single buffers above 2 GiB; more than about 12.5 GiB of
+            // cache per card needs one.
+            if (winAmdVulkan)
+                room = std::min(room, 11.5);
+            capGb = std::min(capGb, room / share);
+        }
+        // The common pool keeps the weights, the reserves and 1 GiB of working KV free.
+        const double poolGb = hasMultipleGpus && !forcedGpu ? combinedUsableVramGb : freeVram;
+        const double poolRoomGb = poolGb - sharedGpuGb - visionVramGb - draftVramGb - runtimeVramOverheadGb
+                                  - moeBatchVramReserveGb - recurrentStateVramGb - effectiveVramSafety
+                                  - (perfTarget.kvToRam ? 0.0 : 1.0);
+        const double targetGb = std::max(0.0, std::min({capGb, totalExpertGb, poolRoomGb}));
+        const long long targetMib =
+            ((long long)(targetGb * 1024.0) / kMoeCacheAlignMib) * kMoeCacheAlignMib;
+        if (targetMib >= 2048) {
+            moeStreamingMib = targetMib;
+            nCpuMoe = nLayers;
+            fullOff = false;
+            ngl = 999;
+            modelVram = sharedGpuGb;
+            modelRam = std::max(0.0, placementModelSizeGb - sharedGpuGb);
+            earlyCapNotes << QStringLiteral("Auto Direct-I/O MoE streaming: all %1 expert layers kept on host (%2 GB) with "
+                                            "%3 MiB dynamic GPU MoE cache (avoids OS page-fault thrashing when experts "
+                                            "exceed 1.2x free RAM).")
+                                 .arg(nLayers)
+                                 .arg(pyFixed(totalExpertGb, 1))
+                                 .arg(targetMib);
+            if (winAmdVulkan)
+                earlyCapNotes << QStringLiteral("Windows AMD Vulkan caps single MoE cache buffers at 2 GiB "
+                                                "(max_buffer_size) and cannot borrow compute buffers; GPU MoE cache is "
+                                                "safely capped. Use ROCm/HIP for a larger cache (+compute-buffer "
+                                                "borrowing) and higher speed.");
+        }
+    }
+    const double moeStreamingVramGb = double(moeStreamingMib) / 1024.0;
+
     bool plannedSingleGpu = forcedGpu.has_value();
     double gpuBudgetFreeVram = freeVram;
-    const double fixedGpuFootprint = modelVram + visionVramGb + draftVramGb + runtimeVramOverheadGb
+    const double fixedGpuFootprint = modelVram + moeStreamingVramGb + visionVramGb + draftVramGb + runtimeVramOverheadGb
                                      + moeBatchVramReserveGb + recurrentStateVramGb;
     if (!plannedSingleGpu && hasMultipleGpus && primaryGpu) {
         gpuBudgetFreeVram = combinedUsableVramGb;
@@ -918,7 +1037,7 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
         }
     }
 
-    double freeVramAfter = std::max(0.0, gpuBudgetFreeVram - effectiveVramSafety - modelVram - visionVramGb - draftVramGb
+    double freeVramAfter = std::max(0.0, gpuBudgetFreeVram - effectiveVramSafety - modelVram - moeStreamingVramGb - visionVramGb - draftVramGb
                                              - runtimeVramOverheadGb - moeBatchVramReserveGb - recurrentStateVramGb);
     double freeRamAfter = std::max(0.0, system.freeRamGb - ramSafetyGb - modelRam - mappedModelResidentGb - visionRamGb
                                             - promptCacheRamGb - runtimeRamOverheadGb - recurrentStateRamGb);
@@ -944,7 +1063,7 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
         kvBudgetGb = std::min(freeVramAfter, freeRamAfter);
     } else if (isMoe && hasGpu && ngl > 0 && !disableMoePlacement) {
         if (hasMultipleGpus && !plannedSingleGpu)
-            kvBudgetGb = std::max(0.0, combinedUsableVramGb - effectiveVramSafety - modelVram - visionVramGb
+            kvBudgetGb = std::max(0.0, combinedUsableVramGb - effectiveVramSafety - modelVram - moeStreamingVramGb - visionVramGb
                                            - draftVramGb - runtimeVramOverheadGb - moeBatchVramReserveGb
                                            - recurrentStateVramGb);
         else
@@ -1013,6 +1132,11 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
         modelCtxLimit = std::min(modelCtxLimit, profileMax);
     if ((!decisionModelType(model).isEmpty() || singleBatchPromptTokens(model)) && !userCtx)
         modelCtxLimit = std::min(modelCtxLimit, profileMax);
+    // 5.8.2: streaming pairs a large device cache with large prefill batches; the Auto context stays
+    // at 131k per slot so ctx x ubatch is bounded. A manual context may go higher (see 4b).
+    if (moeStreamingMib > 0 && !userCtx)
+        modelCtxLimit = std::min(modelCtxLimit,
+                                 kMoeStreamingAutoCtx * (kvUnifiedEffective ? 1 : std::max<long long>(1, nParallel)));
     long long targetCtx = userCtx ? *userCtx : modelCtxLimit;
 
     const QString primaryVendor =
@@ -1270,18 +1394,24 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
                                    f1(sharedTotal), f1(sharedFree)));
     } else if (nCpuMoe || fullOff) {
         const double vramKvComponent = noKvOffload ? 0.0 : estimatedKvGb;
-        const double gpuTotal = modelVram + vramKvComponent + runtimeVramOverheadGb + moeBatchVramReserveGb
+        const double gpuTotal = modelVram + moeStreamingVramGb + vramKvComponent + runtimeVramOverheadGb + moeBatchVramReserveGb
                                 + recurrentStateVramGb + effectiveVramSafety;
         if (gpuTotal > gpuBudgetFreeVram * 0.98)
             appendWarning(QStringLiteral("VRAM budget tight: model %1 GB + KV %2 GB + runtime/batch %3 GB + recurrent "
                                          "state %4 GB + safety %5 GB ≈ %6 GB of %7 GB free.")
-                              .arg(f1(modelVram), f1(vramKvComponent), f1(runtimeVramOverheadGb + moeBatchVramReserveGb),
+                              .arg(f1(modelVram), f1(vramKvComponent), f1(runtimeVramOverheadGb + moeStreamingVramGb + moeBatchVramReserveGb),
                                    f1(recurrentStateVramGb), f1(effectiveVramSafety), f1(gpuTotal), f1(gpuBudgetFreeVram)));
     }
     if (!unifiedMemory) {
         const double hostTotal = modelRam + mappedModelResidentGb + visionRamGb + promptCacheRamGb + runtimeRamOverheadGb
                                  + recurrentStateRamGb + (noKvOffload ? estimatedKvGb : 0.0) + ramSafetyGb;
-        if (hostTotal > system.freeRamGb * 0.98)
+        if (hostTotal > system.freeRamGb * 0.98 && moeStreamingMib > 0)
+            appendWarning(QStringLiteral("Direct-I/O MoE streaming: host experts (%1 GB) exceed %2 GB free RAM and stream on "
+                                         "demand from storage via 8-thread unbuffered Direct I/O (~64 MiB pinned host "
+                                         "ring/GPU) into the %3 MiB GPU MoE cache.")
+                              .arg(f1(modelRam), f1(system.freeRamGb))
+                              .arg(moeStreamingMib));
+        else if (hostTotal > system.freeRamGb * 0.98)
             appendWarning(QStringLiteral("RAM budget tight: CPU weights %1 GB + lazy-map resident budget %2 GB + "
                                          "runtime/cache/state %3 GB + safety %4 GB ≈ %5 GB of %6 GB free.")
                               .arg(f1(modelRam), f1(mappedModelResidentGb),
@@ -1323,8 +1453,20 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     } else if (nCpuMoe && *nCpuMoe > 0) {
         batch = perfTarget.moeHybridBatch;
         ubatch = perfTarget.moeHybridUbatch;
-        if (model.hasEmbeddedMtp() && ubatch > 512)
+        if (model.hasEmbeddedMtp() && ubatch > 512) {
             ubatch = 512;
+        } else if (moeStreamingMib > 0) {
+            // 5.8.2: CUDA/HIP lend prefill compute buffers to the cache during decode, the others do
+            // not (ubatch <= 2048). Above 131k context the ubatch halves so ctx x ubatch stays bounded.
+            const QString backend = executionBackend(system, ngl);
+            const bool canBorrow = backend == QLatin1String("cuda") || backend == QLatin1String("hip");
+            const long long maxUbatch = canBorrow ? 4096 : 2048;
+            if (!canBorrow)
+                ubatch = std::min(ubatch, maxUbatch);
+            while (ubatch > 512 && ctx * ubatch > kMoeStreamingAutoCtx * maxUbatch)
+                ubatch /= 2;
+            batch = std::max(ubatch, std::min(batch, maxUbatch));
+        }
     } else if (placementModelSizeGb > 30 || ctx > 32768 || placementModelSizeGb > 10) {
         batch = ubatch = 1024;
     } else {
@@ -1393,7 +1535,7 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
         double gpuKvFootprintGb = (noKvOffload || ngl <= 0) ? 0.0 : estimatedKvGb;
         if (!fullOff && !isMoeCfg && 0 < ngl && ngl < nLayers)
             gpuKvFootprintGb *= double(ngl) / double(nLayers);
-        const double fixedPrimaryFootprintGb = modelVram + visionVramGb + draftVramGb + runtimeVramOverheadGb
+        const double fixedPrimaryFootprintGb = modelVram + moeStreamingVramGb + visionVramGb + draftVramGb + runtimeVramOverheadGb
                                                + moeBatchVramReserveGb + recurrentStateVramGb;
         const double modelFootprintGb = fixedPrimaryFootprintGb + gpuKvFootprintGb;
         const double primaryRawKvBudget = std::max(0.0, primaryCap - effectiveVramSafety - fixedPrimaryFootprintGb);
@@ -1402,7 +1544,8 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
         const bool fixedFootprintFitsPrimary = fixedPrimaryFootprintGb + effectiveVramSafety <= primaryCap;
         const bool selectedCacheFitsPrimary =
             fixedFootprintFitsPrimary && gpuKvFootprintGb <= primaryUsableKvBudget * 0.98;
-        const bool pinToPrimary = forcedGpu.has_value() || !hasMultipleGpus || selectedCacheFitsPrimary;
+        const bool pinToPrimary = forcedGpu.has_value() || !hasMultipleGpus
+                                  || (selectedCacheFitsPrimary && moeStreamingMib == 0);
 
         auto oneHot = [&](int hotPos) {
             QStringList parts;
@@ -1803,10 +1946,15 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     cfg.kvUnified = kvUnifiedMode;
     cfg.kvUnifiedEffective = kvUnifiedEffective;
     cfg.runtimeNotes = earlyCapNotes;
+    if (moeStreamingMib > 0) {
+        cfg.moeStreamingCacheMib = moeStreamingMib;
+        cfg.moeDeviceCacheMib = moeStreamingMib; // re-planned within this cap right before the launch
+        cfg.moeDeviceCacheSupported = true;
+    }
     // 5.8.1: a raised context with CPU experts, partial offload, KV in RAM, a clamped pin or
     // a nearly full GPU leaves little room: the resident PLE table needs the larger cushion.
     if (userCtx) {
-        const double pleGpuTotal = modelVram + visionVramGb + draftVramGb + runtimeVramOverheadGb + moeBatchVramReserveGb
+        const double pleGpuTotal = modelVram + moeStreamingVramGb + visionVramGb + draftVramGb + runtimeVramOverheadGb + moeBatchVramReserveGb
                                    + recurrentStateVramGb + (noKvOffload ? 0.0 : estimatedKvGb);
         cfg.pleTightForUserCtx = (nCpuMoe && *nCpuMoe > 0) || (hasGpu && !fullOff) || noKvOffload
                                  || pinClampedToBudget.has_value()
@@ -1960,6 +2108,7 @@ bool fits(const TunedConfig &cfg, const hardware::SystemInfo &system, const Perf
 TunedConfig plan(const ComputeArgs &arguments)
 {
     ComputeArgs args = arguments;
+    args.moeRuntime.reset(); // own exact expert placement, no 5.8.2 streaming plan
     gguf::ModelEntry model = arguments.model;
     model.metadata["__exact_moe_placement__"] = true;
     model.metadata["__prefer_cpu_tied_output__"] = true;

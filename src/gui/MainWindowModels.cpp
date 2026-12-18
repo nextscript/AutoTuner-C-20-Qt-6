@@ -1561,6 +1561,11 @@ tuning::ComputeArgs MainWindow::autoComputeArgs(const gguf::ModelEntry &entry, c
         for (auto it = gp.begin(); it != gp.end(); ++it)
             a.gpuPriorities.append({QString::fromStdString(it.key()), py::toInt(it.value()).value_or(1)});
     a.forceGpu = settings::getForcedGpu().value_or(QString());
+    a.moeRuntime = tuning::probeMoeStreamingRuntime(
+        profile.serverBinary && !profile.serverBinary->isEmpty()
+            ? launcher::resolveServerBinary(*profile.serverBinary, resolverContext())
+            : activeLlamaBinary().value_or(QString()),
+        a.model, a.system);
     applyForceOverrides(a, forceOverrides);
     return a;
 }
@@ -1609,6 +1614,8 @@ void MainWindow::applyForceOverrides(tuning::ComputeArgs &a, const Json &forceOv
         a.forceFlashAttn = optB("force_flash_attn");
         a.forceNgl = optI("force_ngl");
         a.forceNCpuMoe = optI("force_n_cpu_moe");
+        if (const QString moeMode = optS("moe_cache_mode"); moeMode == QLatin1String("manual") || moeMode == QLatin1String("off"))
+            a.moeRuntime.reset(); // the user sizes the cache: no streaming plan
         a.forceNParallel = optI("force_n_parallel");
         if (const QString kvu = optS("kv_unified").trimmed().toLower(); !kvu.isEmpty())
             a.kvUnified = kvu;
@@ -2075,6 +2082,8 @@ void MainWindow::renderCfgToPreview(const gguf::ModelEntry &entry, const profile
             parts << QStringLiteral("GPU %1").arg(req(cfg.requestedMoeDeviceCacheMib))
                   << QStringLiteral("Host %1").arg(req(cfg.requestedMoeHostCacheMib));
         }
+        if (moeMode == QLatin1String("auto") && cfg.moeStreamingCacheMib > 0)
+            parts << QStringLiteral("GPU %1 MiB").arg(cfg.moeStreamingCacheMib);
         if (moeMode != QLatin1String("off"))
             parts << QStringLiteral("device/host tiers planned at launch");
         sum.runtimeRows.append({T("MoE cache"), parts.join(dot), QString()});

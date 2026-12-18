@@ -152,6 +152,30 @@ private slots:
         QVERIFY(spans != nullptr);
         QCOMPARE(spans->dump(), std::string("[100,500]"));
     }
+
+    // 5.8.2: a metadata-only first shard takes tensor types and the highest block from the others.
+    void splitModelWithEmptyFirstShard()
+    {
+        QTemporaryDir dir;
+        const QString base = dir.filePath(QStringLiteral("m/DeepSeek-V4.1-Flash-UD-IQ2_XXS"));
+        GgufWriter p1;
+        p1.str("general.architecture", "deepseek41").u32("deepseek41.block_count", 40).u32("split.count", 3);
+        QVERIFY(p1.writeTo(base + QStringLiteral("-00001-of-00003.gguf")));
+        GgufWriter p2;
+        p2.u32("split.count", 3).tensor("blk.39.ffn_gate_exps.weight", 64, 16).tensor("blk.3.attn_q.weight", 64, 13);
+        QVERIFY(p2.writeTo(base + QStringLiteral("-00002-of-00003.gguf")));
+        GgufWriter p3;
+        p3.u32("split.count", 3).tensor("output.weight", 64, 1);
+        QVERIFY(p3.writeTo(base + QStringLiteral("-00003-of-00003.gguf")));
+        const auto models = gguf::scanModels(dir.path());
+        QCOMPARE(models.size(), qsizetype(1));
+        const Json *types = py::get(models[0].metadata, "__ggml_types__");
+        QVERIFY(types != nullptr);
+        QCOMPARE(types->dump(), std::string("[1,13,16]"));
+        const Json *block = py::get(models[0].metadata, "__max_block_index__");
+        QVERIFY(block != nullptr);
+        QCOMPARE(block->get<long long>(), 39LL);
+    }
 };
 
 QTEST_GUILESS_MAIN(GgufTest)

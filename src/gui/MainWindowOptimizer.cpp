@@ -106,6 +106,7 @@ struct OptimizerInputs {
             b.backend = settings::performanceBackendLabel(benchmarkBackendKey(path, system, option.displayName));
             b.compute = compute;
             b.compute->system = system;
+            b.compute->moeRuntime = tuning::probeMoeStreamingRuntime(path, compute.model, system);
             auto check = [&b](bool allowed, const QString &message) {
                 if (!allowed && b.incompatible.isEmpty())
                     b.incompatible = message;

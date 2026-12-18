@@ -20,6 +20,17 @@ inline constexpr long long kPromptCacheRamMibDefault = 2048;
 inline constexpr double kPromptCacheUnlimitedReserveGb = 2.0;
 inline constexpr double kDiffusionGemmaRuntimeVramOverheadGb = 1.5;
 
+// 5.8.2: what the selected llama-server offers for streaming a huge MoE model from the GGUF.
+struct MoeStreamingRuntime {
+    bool deviceCache = false;       // --moe-cache-mib
+    std::optional<int> buildNumber; // pipelined Direct I/O needs b13022+ (PR #33698)
+    // Storage behind the GGUF; unset = probed when the plan needs it (tests inject it).
+    std::optional<hardware::StorageInfo> storage;
+};
+inline constexpr int kMoeDirectIoMinBuild = 13022;
+inline constexpr double kMoeDirectIoRamFactor = 1.2; // llama.cpp: host experts > 1.2x free RAM
+inline constexpr long long kMoeStreamingAutoCtx = 131072;
+
 struct ComputeArgs {
     gguf::ModelEntry model;
     hardware::SystemInfo system;
@@ -51,6 +62,8 @@ struct ComputeArgs {
     // name -> priority (insertion ordered like the Python dict)
     QList<std::pair<QString, long long>> gpuPriorities;
     QString forceGpu;
+    // Unset: no streaming plan (unknown binary, or the user sizes the MoE cache).
+    std::optional<MoeStreamingRuntime> moeRuntime;
     bool noMmprojOffload = false;
     long long promptCacheRamMib = kPromptCacheRamMibDefault;
     // Sizes of sidecar files. Python stat()s the mmproj; tests inject it.
@@ -74,6 +87,10 @@ TunedConfig computeConfigCore(const ComputeArgs &args);
 // compute_config: adaptive-memory plan or core + _finalize_runtime_buffers
 // with the multi-GPU context back-off. Throws like the core.
 TunedConfig computeConfig(const ComputeArgs &args);
+// Probes `binary` for the streaming plan; nullopt (without starting it) when the model is not a
+// MoE that exceeds the free RAM on a GPU system.
+std::optional<MoeStreamingRuntime> probeMoeStreamingRuntime(const QString &binary, const gguf::ModelEntry &model,
+                                                            const hardware::SystemInfo &system);
 // detect_execution_backend: cpu, vulkan, cuda, hip, metal, sycl or unknown.
 QString executionBackend(const hardware::SystemInfo &system, long long ngl);
 

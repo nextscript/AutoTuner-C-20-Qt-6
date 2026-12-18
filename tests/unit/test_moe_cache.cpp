@@ -6,6 +6,8 @@
 #include "hardware/HardwareTypes.h"
 #include "llama/LlamaRuntime.h"
 #include "tuning/CommandBuilder.h"
+#include "tuning/ComputeConfig.h"
+#include "tuning/ExpertValues.h"
 #include "tuning/CommandFlags.h"
 #include "tuning/KvCacheTypes.h"
 #include "tuning/KvMath.h"
@@ -13,6 +15,7 @@
 #include "tuning/TunedConfig.h"
 
 #include <cmath>
+#include <functional>
 #include <QTest>
 
 using namespace autotuner;
@@ -140,6 +143,77 @@ QStringList command(const TunedConfig &cfg)
     return buildCommand(fakeModel(), c, fakeProfile(), {}, noProbe());
 }
 
+// DeepSeek-V4.1-Flash UD-IQ2_XXS (280 GiB, 126 GiB of it read lazily) on 48 GB RAM and two RDNA4
+// cards, as in upstream's tests/test_llama_b13435.py.
+ComputeArgs streamingArgs(const QString &backend)
+{
+    constexpr double kGiBytes = 1024.0 * 1024.0 * 1024.0;
+    ComputeArgs a;
+    a.model.path = QStringLiteral("M:/models/DeepSeek-V4.1-Flash-1214-UD-IQ2_XXS.gguf");
+    a.model.name = QStringLiteral("DeepSeek-V4.1-Flash-1214-UD-IQ2_XXS");
+    a.model.sizeBytes = qint64(279.84 * kGiBytes);
+    a.model.mmproj = QStringLiteral("M:/models/mmproj-DeepSeek-V4.1-Flash-1214-BF16.gguf");
+    a.mmprojSizeGbOverride = 1028.0 / kGiBytes;
+    a.visionTokenBudgetOverride = 0;
+    Json ratios = Json::array();
+    for (int i = 0; i < 43; ++i)
+        ratios.push_back(i < 2 || i >= 40 ? 0 : i < 20 ? 2 : 1);
+    a.model.metadata = {{"general.architecture", "deepseek41"},
+                        {"deepseek41.block_count", 40},
+                        {"deepseek41.context_length", 1048576},
+                        {"deepseek41.embedding_length", 5120},
+                        {"deepseek41.attention.head_count", 64},
+                        {"deepseek41.attention.head_count_kv", 1},
+                        {"deepseek41.attention.key_length", 512},
+                        {"deepseek41.attention.value_length", 512},
+                        {"deepseek41.attention.sliding_window", 128},
+                        {"deepseek41.attention.kv_source_layers", {2, 8, 14, 20}},
+                        {"deepseek41.attention.compress_ratios", ratios},
+                        {"deepseek41.attention.indexer.key_length", 128},
+                        {"deepseek41.attention.indexer.top_k", 512},
+                        {"deepseek41.expert_count", 384},
+                        {"deepseek41.expert_used_count", 6},
+                        {"deepseek41.expert_feed_forward_length", 2304},
+                        {"__read_lazy_tensor_bytes__", qint64(125.889 * kGiBytes)}};
+    a.profile.maxContext = 1048576;
+    a.profile.recommendedKvQuant = QStringLiteral("q8_0");
+    a.profile.performanceTarget = QStringLiteral("throughput");
+    a.system.osName = QStringLiteral("Windows");
+    a.system.cpuCoresPhysical = a.system.cpuCoresLogical = 24;
+    a.system.totalRamGb = 47.4;
+    a.system.freeRamGb = 30.0;
+    const bool vulkan = backend == QLatin1String("Vulkan");
+    auto gpu = [&](int index, const QString &name, long long total, long long free) {
+        hardware::GpuInfo g;
+        g.index = index;
+        g.name = name;
+        g.vendor = QStringLiteral("amd");
+        g.totalVramMb = total;
+        g.freeVramMb = free;
+        g.hipIndex = index;
+        g.runtimeBackend = backend;
+        g.runtimeDevice = backend + QString::number(index);
+        a.system.gpus << g;
+    };
+    const QString big = QStringLiteral("AMD Radeon AI PRO R9700"), small = QStringLiteral("AMD Radeon RX 9070 XT");
+    if (vulkan) {
+        gpu(0, small, 16304, 15400);
+        gpu(1, big, 32624, 31700);
+    } else {
+        gpu(0, big, 32624, 32400);
+        gpu(1, small, 16304, 16100);
+    }
+    a.isWindowsOverride = true;
+    a.isAdminOverride = false;
+    a.memlockLimitGbOverride = std::optional<double>();
+    MoeStreamingRuntime rt;
+    rt.deviceCache = true;
+    rt.buildNumber = 13435;
+    rt.storage = storage(QStringLiteral("nvme"));
+    a.moeRuntime = rt;
+    return a;
+}
+
 } // namespace
 
 class MoeCacheTest : public QObject {
@@ -155,6 +229,113 @@ private slots:
         QVERIFY(device.deviceCache && !device.hostCache);
         const auto none = llama::moeCacheCapabilitiesFromFlags({QStringLiteral("-m"), QStringLiteral("--n-cpu-moe")});
         QVERIFY(!none.deviceCache && !none.hostCache);
+        // 5.8.2: --moe-cache-fit (b13435) needs the device cache.
+        const QString fit = QStringLiteral("--moe-cache-fit");
+        QVERIFY(!device.cacheFit);
+        QVERIFY(llama::moeCacheCapabilitiesFromFlags({QStringLiteral("--moe-cache-mib"), fit}).cacheFit);
+        QVERIFY(!llama::moeCacheCapabilitiesFromFlags({QStringLiteral("-m"), fit}).cacheFit);
+    }
+
+    // ---- 5.8.2: Direct-I/O streaming plan. Numbers: upstream v5.8.2 compute_config for the same
+    // model, profile and dual-RDNA4 system.
+    void streamingPlan_data()
+    {
+        QTest::addColumn<QString>("backend");
+        QTest::addColumn<long long>("userCtx");
+        QTest::addColumn<long long>("ctx");
+        QTest::addColumn<long long>("batch");
+        QTest::addColumn<long long>("ubatch");
+        QTest::addColumn<long long>("cacheMib");
+        QTest::addColumn<double>("kvGb");
+        const QString hip = QStringLiteral("ROCm"), vk = QStringLiteral("Vulkan");
+        QTest::newRow("hip-auto") << hip << 0LL << 131072LL << 4096LL << 4096LL << 20736LL << 0.3008;
+        QTest::newRow("hip-262k") << hip << 262144LL << 262144LL << 4096LL << 2048LL << 20736LL << 0.6016;
+        QTest::newRow("hip-524k") << hip << 524288LL << 524288LL << 4096LL << 1024LL << 20224LL << 1.2031;
+        QTest::newRow("hip-1m") << hip << 1048576LL << 1048576LL << 4096LL << 512LL << 18944LL << 2.4062;
+        QTest::newRow("vulkan-auto") << vk << 0LL << 131072LL << 2048LL << 2048LL << 16896LL << 0.3008;
+        QTest::newRow("vulkan-262k") << vk << 262144LL << 262144LL << 2048LL << 1024LL << 16896LL << 0.6016;
+        QTest::newRow("vulkan-1m") << vk << 1048576LL << 1048576LL << 2048LL << 512LL << 16896LL << 2.4062;
+    }
+
+    void streamingPlan()
+    {
+        QFETCH(QString, backend);
+        QFETCH(long long, userCtx);
+        ComputeArgs a = streamingArgs(backend);
+        if (userCtx > 0)
+            a.userCtx = userCtx;
+        const TunedConfig c = computeConfig(a);
+        QTEST(c.ctx, "ctx");
+        QTEST(c.batch, "batch");
+        QTEST(c.ubatch, "ubatch");
+        QTEST(c.moeStreamingCacheMib, "cacheMib");
+        QTEST(c.moeDeviceCacheMib, "cacheMib");
+        QCOMPARE(c.cacheK, QStringLiteral("q8_0"));
+        QCOMPARE(c.nCpuMoe, std::optional<long long>(40));
+        QCOMPARE(c.ngl, 999LL);
+        const bool vulkan = backend == QLatin1String("Vulkan");
+        QCOMPARE(c.tensorSplit.value_or(QString()),
+                 vulkan ? QStringLiteral("13.000,27.000") : QStringLiteral("27.000,13.000"));
+        QFETCH(double, kvGb);
+        QVERIFY2(std::fabs(c.estimatedKvGb - kvGb) < 1e-4, qPrintable(QString::number(c.estimatedKvGb)));
+        QVERIFY(std::fabs(c.estimatedModelVramGb - 8.4673) < 1e-4);
+        QVERIFY(std::fabs(c.estimatedModelRamGb - 145.4837) < 1e-4);
+        QVERIFY(c.warning.value_or(QString()).contains(QStringLiteral("Direct-I/O MoE streaming")));
+        QVERIFY(!c.warning.value_or(QString()).contains(QStringLiteral("RAM budget tight")));
+        const QString notes = c.runtimeNotes.join(QLatin1Char(' '));
+        QVERIFY(notes.contains(QStringLiteral("all 40 expert layers kept on host")));
+        QCOMPARE(notes.contains(QStringLiteral("2 GiB")), vulkan);
+        QCOMPARE(TunedConfig::fromJson(c.toJson()).moeStreamingCacheMib, c.moeStreamingCacheMib);
+
+        // The launch keeps the size within the per-GPU cap and emits the flag.
+        TunedConfig launch = c;
+        const QSet<QString> flags{QStringLiteral("-m"), QStringLiteral("--moe-cache-mib")};
+        resolveMoeCacheForLaunch(launch, a.system, QStringLiteral("m.gguf"), QStringLiteral("llama-server"),
+                                 fakeEnv(flags, QStringLiteral("nvme")));
+        QVERIFY(launch.moeDeviceCacheMib >= 2048 && launch.moeDeviceCacheMib <= c.moeStreamingCacheMib);
+        const QStringList cmd = command(launch);
+        QCOMPARE(cmd.value(cmd.indexOf(QStringLiteral("--moe-cache-mib")) + 1), QString::number(launch.moeDeviceCacheMib));
+        QCOMPARE(cmd.value(cmd.indexOf(QStringLiteral("--n-cpu-moe")) + 1), QStringLiteral("40"));
+        // Another expert placement without matching estimates: no cache size is safe.
+        launch = c;
+        launch.nCpuMoe = 32;
+        QCOMPARE(calculateMoeDeviceCacheMib(a.system, launch), 0LL);
+    }
+
+    void streamingConditions()
+    {
+        const ComputeArgs ok = streamingArgs(QStringLiteral("ROCm"));
+        QVERIFY(computeConfig(ok).moeStreamingCacheMib > 0);
+        auto off = [&](const std::function<void(ComputeArgs &)> &change) {
+            ComputeArgs a = ok;
+            change(a);
+            const TunedConfig c = computeConfig(a);
+            return c.moeStreamingCacheMib == 0 && c.moeDeviceCacheMib == 0 && c.runtimeNotes.isEmpty();
+        };
+        QVERIFY(off([](ComputeArgs &a) { a.moeRuntime.reset(); }));
+        QVERIFY(off([](ComputeArgs &a) { a.moeRuntime->deviceCache = false; }));
+        QVERIFY(off([](ComputeArgs &a) { a.moeRuntime->buildNumber = 13021; }));
+        QVERIFY(off([](ComputeArgs &a) { a.moeRuntime->buildNumber.reset(); }));
+        QVERIFY(off([](ComputeArgs &a) { a.moeRuntime->storage = storage(QStringLiteral("hdd")); }));
+        QVERIFY(off([](ComputeArgs &a) { a.moeRuntime->storage = storage(QStringLiteral("network")); }));
+        QVERIFY(off([](ComputeArgs &a) { a.forceNCpuMoe = 40; }));
+        QVERIFY(off([](ComputeArgs &a) { a.system.freeRamGb = a.system.totalRamGb = 256.0; })); // experts fit
+        // Only a MoE model larger than the free RAM makes the binary worth probing.
+        QVERIFY(!probeMoeStreamingRuntime(QString(), ok.model, ok.system));
+        hardware::SystemInfo roomy = ok.system;
+        roomy.freeRamGb = 256.0;
+        QVERIFY(!probeMoeStreamingRuntime(QStringLiteral("no-such-binary"), ok.model, roomy));
+    }
+
+    void streamingPins()
+    {
+        Json snap = {{"pins", Json::object()}, {"values", {{"moe_cache_mode", "manual"}}}};
+        QVERIFY(expertCascadingPins(snap).value("moe_cache_mode", std::string()) == "manual");
+        snap["values"]["moe_cache_mode"] = "off";
+        QVERIFY(expertCascadingPins(snap).value("moe_cache_mode", std::string()) == "off");
+        snap["pins"]["moe_cache_mode"] = "off"; // the value decides
+        snap["values"]["moe_cache_mode"] = "auto";
+        QVERIFY(!expertCascadingPins(snap).contains("moe_cache_mode"));
     }
 
     // ---- 34.2 the filter removes the whole pair

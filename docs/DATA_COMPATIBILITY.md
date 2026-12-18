@@ -50,6 +50,7 @@ Exactly the keys `schema_version, id, name, description, colors, font`. Duplicat
 * Since 5.8.2: `ple_selection` (model name → table file name, `<builtin>` or `<none>`) and `lora_selection` (model name → `{"adapters": [{"path", "scale", "enabled"}], "init_without_apply"}`), shared with Python 5.7.8 / 5.7.9. The native bucket `engram_selection` also keeps folder and size; it is used first and mirrored to `ple_selection`.
 * Since 5.8.3 (native-only): a profile snapshot saved from the advanced optimization has `source: "optimizer-confirmed"` and a block `optimizer` (`run_id`, `candidate`, `binary`, `build`, `build_label`, `effective`, `memory`, `config`, `identity`). `values` holds the same settings in the normal Expert format, so versions that do not know the block still use the profile. Editing the profile in the Expert panel drops the block.
 * Since 5.8.4: Expert snapshots carry `noncascading_edits` (sorted list of value keys edited by hand that do not cascade) and may hold `kv_unified` (`auto`/`on`/`off`) both in `values` and as a pin, shared with Python 5.8.0 / 5.8.1. Older versions ignore both.
+* Since 5.8.6: the Expert pin `moe_cache_mode` (`manual` or `off`) is written when the MoE cache is not automatic. Older versions ignore it.
 * Writing: the whole file atomically with `indent=2`, UTF-8 and the same key order as Python, so both versions can use the same file alternately. Reading: process cache with a signature (size, mtime_ns), so manual edits become visible immediately.
 
 ### Advanced optimization runs (native-only, since 5.8.3)

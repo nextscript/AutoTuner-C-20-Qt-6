@@ -101,6 +101,24 @@ bool metadataIsMla(const Json &md, const QString &arch)
     return archInt(md, arch, "attention.key_length_mla") > 0 && archInt(md, arch, "attention.value_length_mla") > 0;
 }
 
+namespace {
+
+// attention.kv_source_layers of a deepseek41 GGUF, nullptr when absent or empty.
+const Json *deepseek41KvSources(const Json &md, const QString &arch)
+{
+    if (arch.toLower() != QLatin1String("deepseek41"))
+        return nullptr;
+    const Json *sources = metadataArchValue(md, arch, {QStringLiteral("attention.kv_source_layers")});
+    return sources != nullptr && sources->is_array() && !sources->empty() ? sources : nullptr;
+}
+
+} // namespace
+
+bool metadataIsKOnlyKv(const Json &md, const QString &arch)
+{
+    return metadataIsMla(md, arch) || deepseek41KvSources(md, arch) != nullptr;
+}
+
 double kvPerTokenTotalMbFromMetadata(const Json &md)
 {
     if (!py::truthy(md))
@@ -142,6 +160,26 @@ double kvPerTokenTotalMbFromMetadata(const Json &md)
     if (arch.toLower() == QLatin1String("gpt-oss") && archInt(md, arch, "attention.sliding_window") > 0
         && metadataArchValue(md, arch, {QStringLiteral("attention.sliding_window_pattern")}) == nullptr)
         nLayers = (nLayers + 1) / 2;
+    // 5.8.2: deepseek41 (llama_kv_cache_dsv4) stores compressed K-only latents of width
+    // key_length + indexer.key_length for the kv_source_layers only, each divided by its compress
+    // ratio, plus up to one mirror layer on multi-GPU splits (297.50 MiB at 131k in q8_0 on b13435).
+    if (const Json *sources = deepseek41KvSources(md, arch); sources != nullptr && kl > 0) {
+        const Json *ratios = metadataArchValue(md, arch, {QStringLiteral("attention.compress_ratios")});
+        double effLayers = 0.0;
+        for (const auto &raw : *sources) {
+            const auto src = py::toInt(raw);
+            if (!src)
+                continue;
+            long long ratio = 1;
+            if (ratios != nullptr && ratios->is_array() && *src >= 0 && *src < (long long)ratios->size())
+                ratio = std::max<long long>(1, py::toInt((*ratios)[size_t(*src)]).value_or(1));
+            effLayers += 1.0 / double(ratio);
+        }
+        if (effLayers > 0.0) {
+            const long long width = kl + std::max<long long>(0, archInt(md, arch, "attention.indexer.key_length"));
+            return (effLayers + 1.0) * double(nKv) * double(width) * 2.0 / kMiB;
+        }
+    }
     if (metadataIsMla(md, arch))
         vl = 0;
     return double(nLayers * nKv * (kl + vl) * 2) / kMiB;
@@ -154,7 +192,7 @@ std::pair<double, double> kvPerTokenPartsMbFromMetadata(const Json &md)
         return {0.0, 0.0};
     const Json *archV = py::get(md, "general.architecture");
     const QString arch = archV == nullptr ? QString() : py::q(py::strOrEmpty(*archV));
-    if (metadataIsMla(md, arch))
+    if (metadataIsKOnlyKv(md, arch))
         return {total, 0.0};
     long long kl = archInt(md, arch, "attention.key_length");
     long long vl = archInt(md, arch, "attention.value_length");
@@ -244,6 +282,20 @@ double swaKvCacheGbFromMetadata(const Json &md, const QString &cacheK, const QSt
     const long long nPhys = gguf::layerCount(md);
     if (nPhys <= 0)
         return 0.0;
+    // 5.8.2: deepseek41 keeps a raw K-only SWA cache on every layer plus about 1 MiB per layer of
+    // RoPE rotation buffers, without a sliding_window_pattern array.
+    if (arch.toLower() == QLatin1String("deepseek41")) {
+        const long long keyLength = archInt(md, arch, "attention.key_length");
+        if (keyLength <= 0)
+            return 0.0;
+        const long long kvHeads = std::max<long long>(1, metadataArchInt(md, arch, kvHeadCountSuffixes()));
+        const long long raw = std::max<long long>(1, sw) * std::max<long long>(1, nParallel)
+                              + std::max<long long>(0, ubatch);
+        const long long swaCells = ((raw + 255) / 256) * 256;
+        const double keyBytes = double(nPhys * kvHeads * keyLength * 2 * swaCells) * kvQuantFactor(cacheK);
+        const double rotationBytes = double(nPhys * 1024 * 1024);
+        return (keyBytes + rotationBytes) / (1024.0 * 1024.0 * 1024.0);
+    }
     const Json *pattern = metadataArchValue(md, arch, {QStringLiteral("attention.sliding_window_pattern")});
     if (pattern == nullptr || !pattern->is_array() || pattern->empty())
         return 0.0;

@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <set>
 #include <tuple>
 
 namespace autotuner::gguf {
@@ -1143,6 +1144,31 @@ QList<ModelEntry> scanModels(const QString &rootIn, const ScanOptions &options)
                             md[key] = *v;
                             break;
                         }
+            // 5.8.2: a metadata-only first shard (0 tensors) knows neither the tensor types nor the
+            // highest block index; take both from the other shards.
+            if (const Json *types = py::get(md, "__ggml_types__"); types == nullptr || !py::truthy(*types)) {
+                std::set<long long> merged;
+                for (const auto &item : shardMd)
+                    if (const Json *v = py::get(item, "__ggml_types__"); v != nullptr && v->is_array())
+                        for (const auto &id : *v)
+                            if (const auto n = py::toInt(id))
+                                merged.insert(*n);
+                if (!merged.empty())
+                    md["__ggml_types__"] = Json(merged);
+            }
+            {
+                auto maxBlockOf = [](const Json &item) -> long long {
+                    const Json *v = py::get(item, "__max_block_index__");
+                    return v == nullptr || !py::truthy(*v) ? -1 : py::toInt(*v).value_or(-1);
+                };
+                if (maxBlockOf(md) < 0) {
+                    long long best = -1;
+                    for (const auto &item : shardMd)
+                        best = std::max(best, maxBlockOf(item));
+                    if (best >= 0)
+                        md["__max_block_index__"] = best;
+                }
+            }
             // Native-only: exact MoE expert bytes per layer for split models.
             // The header reader (like Python) skips them for shards, which
             // left split MoE models without exact expert placement and

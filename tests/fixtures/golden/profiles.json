@@ -165,6 +165,65 @@
    "diffusion": {}
   },
   {
+   "display_name": "Aion 1.0 Instruct (Microsoft)",
+   "patterns": [
+    "aion-1.0",
+    "aion_1.0",
+    "aion-1_0",
+    "aion_1_0",
+    "aion-instruct",
+    "aion_instruct"
+   ],
+   "arch_fallback": [
+    "aion"
+   ],
+   "max_context": 131072,
+   "sampling": {
+    "chat": {
+     "temperature": 0.7,
+     "top_k": 40,
+     "top_p": 0.9,
+     "min_p": 0.05,
+     "repeat_penalty": 1.05
+    },
+    "coding": {
+     "temperature": 0.2,
+     "top_k": 40,
+     "top_p": 0.9,
+     "min_p": 0.05,
+     "repeat_penalty": 1.05
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 13433,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": true,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja"
+   ],
+   "notes": "Microsoft Aion 1.0 Instruct (aion architecture, e.g. Aion-1.0-Instruct-2.3B): dense Qwen3-derived instruction model with interleaved sliding-window and full-attention layers (unscaled RoPE on SWA layers). Mainline llama.cpp loads it since b13433 (PR #34205). Uses --jinja for chat formatting and Q8_0 KV cache.\n",
+   "source_file": "aion.yaml",
+   "server_binary": null,
+   "draft_max": 16,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
    "display_name": "Apertus / Apertus v1.5 (Swiss AI)",
    "patterns": [
     "apertus"
@@ -1500,7 +1559,7 @@
    "extra_args": [
     "--jinja"
    ],
-   "notes": "DeepSeek-V4.1-Flash: a multimodal 552B-backbone Causal Encoder-Decoder MoE (deepseek41 architecture: CSA2 attention that shares KV across layers, Engram conditional memory, single-pass mHC) with up to 1,048,576 tokens of context. Mainline llama.cpp runs it since b11870 (PR #31086), including image input through the deepseek41v mmproj and its own chat formatting. There is no in-file MTP head; DSpark speculation uses a separate DFLASH draft GGUF (draft-dspark). AutoTuner budgets KV for every layer, which overestimates the shared CSA2 cache; the plan has not been measured on a real V4.1 GGUF. GGUFs from the earlier conversion-only PR #28696 are refused. Sampling from the model card: temperature 1.0, top-p 0.95; reasoning effort runs from 1 to 100.\n",
+   "notes": "DeepSeek-V4.1-Flash: a multimodal 552B-backbone Causal Encoder-Decoder MoE (deepseek41 architecture: CSA2/HCA compressed K-only attention sharing KV across source layers [2, 8, 14, 20], 126 GiB lazy-read Engram table, single-pass mHC) with up to 1,048,576 tokens of context. Mainline llama.cpp runs it since b11870 (PR #31086), including image input through the deepseek41v mmproj and its own chat formatting. There is no in-file MTP head; DSpark speculation uses a separate DFLASH draft GGUF (draft-dspark, --spec-draft-n-ubatch 64). Live-verified on b13435 (UD-IQ2_XXS, 280 GiB on 48 GB RAM + dual RDNA4): AutoTuner budgets the exact shared CSA2/HCA + SWA KV cache (~0.30 GiB at 131k, ~2.4 GiB at 1M in Q8_0) and automatically keeps all 40 MoE layers on host with a large GPU MoE cache + b13022+ pipelined Direct I/O (ROCm/HIP strongly preferred over Windows AMD Vulkan for larger MoE cache + compute-buffer borrowing). GGUFs from the earlier conversion-only PR #28696 are refused. Sampling from the model card: temperature 1.0, top-p 0.95; reasoning effort runs from 1 to 100.\n",
    "source_file": "deepseek-v4_1.yaml",
    "server_binary": null,
    "draft_max": 16,
@@ -9167,6 +9226,71 @@
    "name": "Some-agnes-3-0-flash-Model-Q4_K_M.gguf",
    "arch": "llama",
    "match": "agnes-3_0-flash.yaml"
+  },
+  {
+   "name": "Some-aion-1.0-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "aion.yaml"
+  },
+  {
+   "name": "Some-aion-1.0-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "aion.yaml"
+  },
+  {
+   "name": "Some-aion-1.0-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-aion-1.0-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "aion.yaml"
+  },
+  {
+   "name": "Some-aion_1.0-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "aion.yaml"
+  },
+  {
+   "name": "Some-aion_1.0-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "aion.yaml"
+  },
+  {
+   "name": "Some-aion_1.0-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-aion_1.0-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "aion.yaml"
+  },
+  {
+   "name": "Some-aion-1_0-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "aion.yaml"
+  },
+  {
+   "name": "Some-aion-1_0-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "aion.yaml"
+  },
+  {
+   "name": "Some-aion-1_0-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-aion-1_0-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "aion.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "aion",
+   "match": "aion.yaml"
   },
   {
    "name": "Some-apertus-Model-Q4_K_M.gguf",

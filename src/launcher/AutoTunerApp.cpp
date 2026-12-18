@@ -1650,6 +1650,7 @@ int runMain(const QStringList &rawArgv)
         ca.forceYarnAttnFactor = args.yarnAttnFactor;
         if (args.parallel)
             ca.forceNParallel = args.parallel;
+        ca.moeRuntime = tuning::probeMoeStreamingRuntime(tuningBinary, model, system);
         TunedConfig cfg;
         try {
             cfg = tuning::computeConfig(ca);

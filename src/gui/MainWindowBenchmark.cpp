@@ -389,7 +389,8 @@ QList<MainWindow::BenchmarkModelOptions> MainWindow::benchmarkOptionVariants(con
 
 tuning::TunedConfig MainWindow::benchmarkComputeConfig(const gguf::ModelEntry &, const profiles::ModelProfile &profile,
                                                        const hardware::SystemInfo &system, const QString &performanceTarget,
-                                                       const BenchmarkModelOptions &options, const Json &overrides) const
+                                                       const BenchmarkModelOptions &options,
+                                                       const QString &runtimeBinary, const Json &overrides) const
 {
     tuning::ComputeArgs a;
     a.model = options.model;
@@ -407,6 +408,7 @@ tuning::TunedConfig MainWindow::benchmarkComputeConfig(const gguf::ModelEntry &,
         for (auto it = gp.begin(); it != gp.end(); ++it)
             a.gpuPriorities.append({QString::fromStdString(it.key()), py::toInt(it.value()).value_or(1)});
     a.forceGpu = settings::getForcedGpu().value_or(QString());
+    a.moeRuntime = tuning::probeMoeStreamingRuntime(runtimeBinary, a.model, a.system);
     applyForceOverrides(a, overrides);
     return tuning::computeConfig(a); // throws like Python
 }
@@ -416,7 +418,8 @@ MainWindow::BenchmarkTargetConfig MainWindow::benchmarkConfigForTarget(
     const QString &performanceTarget, const BenchmarkModelOptions &options, long long desiredContext, bool enableYarn,
     bool realValidation, const QString &benchmarkBackend, const QString &runtimeBinary, bool ignoreSavedProfile) const
 {
-    const tuning::TunedConfig autoCfg = benchmarkComputeConfig(entry, profile, system, performanceTarget, options);
+    const tuning::TunedConfig autoCfg =
+        benchmarkComputeConfig(entry, profile, system, performanceTarget, options, runtimeBinary);
     const QString drafterKey = options.drafterKey.isEmpty() ? settings::kNoDrafterKey : options.drafterKey;
     const QString seedSlot =
         settings::getSelectedSettingProfile(entry.name, entry.path, performanceTarget, drafterKey, benchmarkBackend);
@@ -443,7 +446,7 @@ MainWindow::BenchmarkTargetConfig MainWindow::benchmarkConfigForTarget(
         if (mode != nullptr && *mode == "manual" && !values.empty()) {
             effective = tuning::expertCfgFromValues(autoCfg, values);
         } else {
-            effective = benchmarkComputeConfig(entry, profile, system, performanceTarget, options,
+            effective = benchmarkComputeConfig(entry, profile, system, performanceTarget, options, runtimeBinary,
                                                tuning::expertCascadingPins(*saved));
             if (!values.empty())
                 tuning::applyExpertValues(effective, values);
@@ -473,11 +476,19 @@ MainWindow::BenchmarkTargetConfig MainWindow::benchmarkConfigForTarget(
     if (effective.draftNMax)
         pins["force_draft_n_max"] = effective.draftNMax;
     pins["force_rope_scale"] = enableYarn;
-    if (effective.isMoe && effective.nCpuMoe)
+    if (effective.moeCacheMode != QLatin1String("auto"))
+        pins["moe_cache_mode"] = effective.moeCacheMode.toStdString();
+    // The streaming plan sets n-cpu-moe itself; a pin would switch it off.
+    const bool streaming = effective.moeStreamingCacheMib > 0 && effective.nCpuMoe.value_or(0) == effective.estimateNCpuMoe
+                           && effective.moeCacheMode == QLatin1String("auto");
+    if (streaming)
+        ;
+    else if (effective.isMoe && effective.nCpuMoe)
         pins["force_n_cpu_moe"] = *effective.nCpuMoe;
     else
         pins["force_ngl"] = effective.ngl;
-    tuning::TunedConfig safe = benchmarkComputeConfig(entry, profile, system, performanceTarget, options, pins);
+    tuning::TunedConfig safe =
+        benchmarkComputeConfig(entry, profile, system, performanceTarget, options, runtimeBinary, pins);
 
     // Preserve the non-cascading values of the mode-specific profile; the
     // benchmark varies only threads / batches / draft depth.

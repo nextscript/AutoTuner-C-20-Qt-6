@@ -361,6 +361,7 @@ private:
     tuning::TunedConfig benchmarkComputeConfig(const gguf::ModelEntry &entry, const profiles::ModelProfile &profile,
                                                const hardware::SystemInfo &system, const QString &performanceTarget,
                                                const BenchmarkModelOptions &options,
+                                               const QString &runtimeBinary,
                                                const Json &overrides = Json::object()) const;
     BenchmarkTargetConfig benchmarkConfigForTarget(const gguf::ModelEntry &entry, const profiles::ModelProfile &profile,
                                                    const hardware::SystemInfo &system, const QString &performanceTarget,

@@ -399,7 +399,8 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
         cmd << QStringLiteral("--spec-draft-ngl") << QStringLiteral("99");
         cmd << QStringLiteral("--spec-draft-n-max") << QString::number(draftVal);
         cmd << QStringLiteral("--spec-draft-p-min") << floatRepr(draftPMin);
-        if (dst && (*dst == QLatin1String("dflash") || *dst == QLatin1String("mtp")))
+        // 5.8.2: DSpark too (draft compute buffers 5,978 -> 93 MiB on b13435).
+        if (dst && (*dst == QLatin1String("dflash") || *dst == QLatin1String("dspark") || *dst == QLatin1String("mtp")))
             cmd << QStringLiteral("--spec-draft-n-ubatch")
                 << QString::number(std::min<long long>(kDraftContextUbatch, std::max<long long>(1, config.ubatch)));
     } else if (useIntegrated) {

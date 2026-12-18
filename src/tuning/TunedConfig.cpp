@@ -178,6 +178,8 @@ Json TunedConfig::toJson() const
         j["moe_host_cache_supported"] = true;
     if (diskMoeCacheEnabled)
         j["disk_moe_cache_enabled"] = true;
+    if (moeStreamingCacheMib > 0)
+        j["moe_streaming_cache_mib"] = moeStreamingCacheMib;
     if (!moeCacheReason.isEmpty())
         j["moe_cache_reason"] = py::s(moeCacheReason);
     if (!moeStorageType.isEmpty())
@@ -303,6 +305,7 @@ TunedConfig TunedConfig::fromJson(const Json &j)
     c.moeDeviceCacheSupported = b("moe_device_cache_supported", false);
     c.moeHostCacheSupported = b("moe_host_cache_supported", false);
     c.diskMoeCacheEnabled = b("disk_moe_cache_enabled", false);
+    c.moeStreamingCacheMib = std::max<long long>(0, i("moe_streaming_cache_mib", 0));
     c.moeCacheReason = s("moe_cache_reason", {});
     c.moeStorageType = s("moe_storage_type", {});
     if (j.contains("draft_p_min") && !j["draft_p_min"].is_null())

@@ -165,6 +165,24 @@ CASES = [
                    "falcon_h1.ssm.inner_size": 3072, "falcon_h1.ssm.state_size": 256,
                    "falcon_h1.ssm.group_count": 1}),
 ]
+
+# 5.8.2: deepseek41 CSA2/HCA keeps K-only KV on the kv_source_layers plus a raw SWA cache
+DS41 = {"general.architecture": "deepseek41", "deepseek41.block_count": 40, "deepseek41.context_length": 1048576,
+        "deepseek41.embedding_length": 5120, "deepseek41.attention.head_count": 64,
+        "deepseek41.attention.head_count_kv": 1, "deepseek41.attention.key_length": 512,
+        "deepseek41.attention.value_length": 512, "deepseek41.attention.sliding_window": 128,
+        "deepseek41.attention.kv_source_layers": [2, 8, 14, 20],
+        "deepseek41.attention.compress_ratios": [0, 0] + [2] * 18 + [1] * 20 + [0, 0, 0],
+        "deepseek41.attention.indexer.key_length": 128, "deepseek41.expert_count": 384}
+CASES += [
+    ("deepseek41", DS41),
+    ("deepseek41-no-ratios", {k: v for k, v in DS41.items() if "compress_ratios" not in k}),
+    ("deepseek41-odd", dict(DS41, **{"deepseek41.attention.kv_source_layers": [2, "x", 99, -1, 0],
+                                     "deepseek41.attention.compress_ratios": [0, 0, "y"]})),
+    ("deepseek41-bad-sources", dict(DS41, **{"deepseek41.attention.kv_source_layers": ["x"]})),
+    ("deepseek41-no-sources", {k: v for k, v in DS41.items() if "kv_source" not in k}),
+    ("deepseek41-no-kl", {k: v for k, v in DS41.items() if "key_length" not in k and "value_length" not in k}),
+]
 NAMES = ["Qwen3.6-35B-A3B-Q4_K_M", "Llama-3.1-8B-Instruct", "gemma-4-26B-A4B-it", "Model-7B", "Thing-30B_a3b"]
 QUANTS = ["f16", "BF16", "q8_0", "q8", "q5_1", "q4_0", "iq4_nl", "turbo4", "turbo3", "tq3_0", "turbo3_tcq", "turbo2",
           "turbo2_tcq", "f8_e4m3", "FP8", "weird", "f32", "FP32", "q8_1", "Q8_1"]

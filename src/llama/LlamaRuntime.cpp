@@ -228,6 +228,7 @@ MoeCacheCapabilities moeCacheCapabilitiesFromFlags(const QSet<QString> &flags)
             out.hostCacheFlag = flag;
             break;
         }
+    out.cacheFit = out.deviceCache && flags.contains(QStringLiteral("--moe-cache-fit"));
     return out;
 }
 

@@ -310,6 +310,12 @@ Json expertCascadingPins(const Json &snapshot)
         if (kvu == QLatin1String("auto") || kvu == QLatin1String("on") || kvu == QLatin1String("off"))
             pins["kv_unified"] = kvu.toStdString();
     }
+    // 5.8.2: a manual or switched-off MoE cache excludes the Direct-I/O streaming plan.
+    if (values.is_object() && values.contains("moe_cache_mode")) {
+        pins.erase("moe_cache_mode");
+        if (const Json &m = values["moe_cache_mode"]; m == "manual" || m == "off")
+            pins["moe_cache_mode"] = m;
+    }
     if (!pins.contains("force_n_parallel") && values.is_object() && py::truthy(getOr(values, "parallel_enabled", kNull))) {
         const Json pc = getOr(values, "parallel_count", Json(0));
         const auto n = py::truthy(pc) ? py::toInt(pc) : std::optional<long long>(0);

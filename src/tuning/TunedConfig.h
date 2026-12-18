@@ -133,6 +133,9 @@ struct TunedConfig {
     bool moeDeviceCacheSupported = false;
     bool moeHostCacheSupported = false;
     bool diskMoeCacheEnabled = false;
+    // 5.8.2 Direct-I/O streaming plan for huge MoE models: all experts on the host and this much
+    // device cache, bounded per GPU. > 0 caps the automatic device cache size at launch.
+    long long moeStreamingCacheMib = 0;
     QString moeCacheReason;
     QString moeStorageType;
 

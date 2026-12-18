@@ -94,6 +94,16 @@ Thanks to **DaWasteh** and the contributors of the original Auto-Tuner, and to t
 
 New entries go on top, one `### <version> - <date>` heading per release. The release workflow publishes the entry of the tagged version as the release description (`scripts/release_notes.py`).
 
+### 5.8.6 - 2026-12-18
+
+- **Huge MoE models stream from the SSD:** when the experts of a MoE model exceed 1.2 times the free RAM, *Auto* now keeps all expert layers on the host and gives the remaining VRAM to the GPU MoE cache, instead of pinning a few expert layers on the GPU and letting the operating system page the rest. Needs llama.cpp b13022 or newer with `--moe-cache-mib` and a local SSD or NVMe drive. The cache is sized for every GPU separately, so the smaller card of a mixed pair no longer runs out of memory. Preview and log show the plan as a runtime note. *Manual* and *Off* in the MoE cache setting, a fixed number of CPU expert layers, hard disks, network drives and older builds keep the previous behaviour.
+- **Context and batch sizes for this mode:** the automatic context stays at 131,072 tokens per slot; a context you set yourself may go up to the model limit. Above 131,072 tokens the physical batch is halved step by step so that the compute buffers still fit. On Vulkan it is limited to 2048. On Windows with AMD cards under Vulkan the cache per card is capped because the driver allows only 2 GiB per buffer; a note points to ROCm/HIP.
+- **DeepSeek V4.1 (`deepseek41`):** the KV cache is calculated exactly (K-only cache on the source layers plus the small sliding-window cache). The old estimate was far too high, so much larger contexts now fit.
+- **Split GGUF files with an empty first part:** tensor types and the number of blocks are read from the other parts, so quant detection and build checks work for these models too.
+- **DSpark drafters** start with `--spec-draft-n-ubatch 64`, which saves VRAM.
+- **New model profile:** Aion 1.0 Instruct (Microsoft), needs llama.cpp b13433 or newer; updated DeepSeek-V4.1-Flash profile. 165 profiles in total, profile notes in all 9 languages.
+- Known llama.cpp problems (Qwen4 MTP head, multi-stream DFlash drafters) were checked again up to b13435 and stay blocked.
+
 ### 5.8.5 - 2026-12-18
 
 - **llama.cpp v1.2.0 compatibility:** the legacy browser-tools setting still passes `--ui-agent` to older builds, but AutoTuner omits it for v1.2.0 and newer because llama.cpp now ignores it and logs a deprecation warning. The Expert panel explains that browser tools are available by default in v1.2.0; `--agent` still enables the server's own tools.

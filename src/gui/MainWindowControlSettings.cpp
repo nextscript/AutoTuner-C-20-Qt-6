@@ -692,8 +692,12 @@ Json MainWindow::controlApplySettingsPatch(const QString &modelId, const gguf::M
                               .toStdString();
         } else if (k == QLatin1String("moe_cache_mode")) {
             // Native MoE cache section (auto / manual / off).
-            values[key] = reqChoice(k, raw, {QStringLiteral("auto"), QStringLiteral("manual"), QStringLiteral("off")})
-                              .toStdString();
+            const QString sv = reqChoice(k, raw, {QStringLiteral("auto"), QStringLiteral("manual"), QStringLiteral("off")});
+            values[key] = sv.toStdString();
+            if (sv == QLatin1String("auto"))
+                pins.erase(key);
+            else
+                pins[key] = sv.toStdString();
         } else if (intBounds.contains(k)) {
             const auto [lo, hi] = intBounds.value(k);
             const long long iv = reqInt(k, raw, lo, hi);

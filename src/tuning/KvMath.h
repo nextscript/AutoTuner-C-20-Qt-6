@@ -19,6 +19,8 @@ namespace autotuner::tuning {
 double kvPerTokenForInterleavedAttention(const Json &md, const QString &arch, Json nKvHeadsPerLayer);
 double kvPerTokenTotalMbFromMetadata(const Json &md);
 bool metadataIsMla(const Json &md, const QString &arch);
+// _metadata_is_k_only_kv (5.8.2): llama.cpp allocates only a K cache tensor (MLA, deepseek41 CSA2/HCA).
+bool metadataIsKOnlyKv(const Json &md, const QString &arch);
 std::pair<double, double> kvPerTokenPartsMbFromMetadata(const Json &md);
 double kvPerTokenMbFromMetadata(const Json &md);
 // _embedded_mtp_kv_parts_mb (5.7.2): f16 (K, V) MB/token of the embedded nextn layer(s).

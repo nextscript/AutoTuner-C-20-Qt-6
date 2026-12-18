@@ -1182,6 +1182,10 @@ void ExpertPanel::onEdit(const QString &kind, bool forceImmediate)
         m_userPins[k] = m_chkRope->isChecked();
     else if (kind == QLatin1String("kv_unified"))
         m_userPins[k] = m_cbKvUnified->currentData().toString().toStdString();
+    else if (kind == QLatin1String("moe_cache")) {
+        const QString mode = m_cbMoeCacheMode->currentData().toString();
+        m_userPins["moe_cache_mode"] = mode == QLatin1String("auto") ? Json(nullptr) : Json(mode.toStdString());
+    }
     else if (kind == QLatin1String("force_flash_attn"))
         m_userPins[k] = m_chkFa->isChecked();
     recompute(m_userPins);
