@@ -3,6 +3,7 @@
 #include "tuning/CommandFlags.h"
 
 #include <QRegularExpression>
+#include <QVersionNumber>
 
 #ifndef Q_OS_WIN
 #include <sys/resource.h>
@@ -278,27 +279,43 @@ CommandChanges prepareCommandForBinary(const QStringList &cmd, const RuntimeProb
 {
     if (cmd.isEmpty())
         return {{}, {}};
+    QStringList input = cmd;
+    QStringList agentChanges;
+    if (input.contains(QStringLiteral("--ui-agent")) && probe.versionOutput) {
+        // llama.cpp v1.2.0 keeps --ui-agent as a deprecated no-op. Browser tools
+        // are available in Llama Chat without it; older builds still need it.
+        static const QRegularExpression versionRe(QStringLiteral("^\\s*version:\\s*(\\d+\\.\\d+(?:\\.\\d+)?)"));
+        const auto match = versionRe.match(probe.versionOutput(cmd.first()));
+        if (match.hasMatch() && QVersionNumber::compare(QVersionNumber::fromString(match.captured(1)),
+                                                        QVersionNumber(1, 2, 0)) >= 0) {
+            input.removeAll(QStringLiteral("--ui-agent"));
+            agentChanges << QStringLiteral("--ui-agent omitted (llama.cpp v1.2.0+: deprecated no-op)");
+        }
+    }
     const auto flags = probe.supportedFlags(cmd.first());
     if (!flags || flags->isEmpty()
         || !(flags->contains(QStringLiteral("-m")) || flags->contains(QStringLiteral("--model"))))
-        return adaptNextnRegressionForBinary(cmd, probe);
+    {
+        auto [adapted, changes] = adaptNextnRegressionForBinary(input, probe);
+        return {adapted, agentChanges + changes};
+    }
     const auto build = probe.buildNumber(cmd.first());
     const bool legacyLock = build && *build < kMinDistinctMlockBuild && flags->contains(QStringLiteral("--mlock"));
     QStringList normalized;
     QStringList legacyChanges;
     if ((flags->contains(QStringLiteral("--load-mode")) || flags->contains(QStringLiteral("-lm"))) && !legacyLock) {
-        auto r = normalizeLegacyLoadFlags(cmd.mid(1));
+        auto r = normalizeLegacyLoadFlags(input.mid(1));
         normalized = r.first;
         legacyChanges = r.second;
     } else {
-        normalized = cmd.mid(1);
+        normalized = input.mid(1);
     }
     auto [a1, modeChanges] = adaptLoadModeForBinary(QStringList{cmd.first()} + normalized, probe);
     auto [a2, lazyChanges] = adaptLazyModeForBinary(a1, *flags);
     auto [a3, specChanges] = adaptSpecTypesForBinary(a2, probe);
     auto [a4, nextnChanges] = adaptNextnRegressionForBinary(a3, probe);
     auto [filtered, removed] = filterCommandForSupportedFlags(a4, *flags);
-    return {filtered, legacyChanges + modeChanges + lazyChanges + specChanges + nextnChanges + removed};
+    return {filtered, agentChanges + legacyChanges + modeChanges + lazyChanges + specChanges + nextnChanges + removed};
 }
 
 bool gemmaDraftNeedsIkFork(const QString &modelName, bool useDraft, const QString &resolvedBinary,

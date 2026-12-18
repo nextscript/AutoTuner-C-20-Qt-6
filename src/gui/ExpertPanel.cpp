@@ -642,14 +642,15 @@ void ExpertPanel::buildWidgets()
             "clients.",
             "Passed as --slots and enables llama-server's GET /slots endpoint. AutoTuner polls compatible builds for "
             "busy/total state. The endpoint can reveal runtime details, so avoid exposing it on an untrusted network."));
-    m_cbChatAgent = dataCombo({{"off (default)", "off"},
-                               {"browser tools only (--ui-agent)", "ui-agent"},
+    m_cbChatAgent = dataCombo({{"default (browser tools in v1.2+)", "off"},
+                               {"browser tools (legacy --ui-agent)", "ui-agent"},
                                {"server tools + MCP proxy (--agent)", "agent"}});
     add(QStringLiteral("Llama Chat agent"), m_cbChatAgent,
-        tip("Enables agent mode in Llama Chat. Browser-only mode keeps tools inside the browser; full server agent mode "
-            "grants local tool and MCP proxy access.",
-            "Maps to --ui-agent (llama.cpp b12724+, browser tools only) or --agent (CORS proxy + all built-in server "
-            "tools). Do not enable server tools on untrusted networks; older builds prune unsupported flags automatically."));
+        tip("Llama Chat offers browser tools by default in llama.cpp v1.2.0+. Older builds can enable them with the "
+            "legacy browser-tools setting. Full server agent mode grants local server tools and MCP proxy access.",
+            "The legacy browser-tools setting passes --ui-agent to older builds; v1.2.0+ ignores that flag, so "
+            "AutoTuner omits it. --agent enables the server's own tools and CORS proxy. Older builds prune unsupported "
+            "flags automatically."));
     m_cbKvUnified = dataCombo({{"auto (llama.cpp default)", "auto"}, {"on (--kv-unified)", "on"},
                                {"off (--no-kv-unified)", "off"}});
     add(QStringLiteral("Unified KV cache"), m_cbKvUnified,

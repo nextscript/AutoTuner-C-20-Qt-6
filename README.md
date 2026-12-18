@@ -94,6 +94,10 @@ Thanks to **DaWasteh** and the contributors of the original Auto-Tuner, and to t
 
 New entries go on top, one `### <version> - <date>` heading per release. The release workflow publishes the entry of the tagged version as the release description (`scripts/release_notes.py`).
 
+### 5.8.5 - 2026-12-18
+
+- **llama.cpp v1.2.0 compatibility:** the legacy browser-tools setting still passes `--ui-agent` to older builds, but AutoTuner omits it for v1.2.0 and newer because llama.cpp now ignores it and logs a deprecation warning. The Expert panel explains that browser tools are available by default in v1.2.0; `--agent` still enables the server's own tools.
+
 ### 5.8.4 - 2026-12-18
 
 - **Parallel slots share the context correctly:** with `--parallel N`, `-c` is now the total KV pool, as llama.cpp counts it. Without Unified KV every slot gets `-c / N` tokens, so AutoTuner sets `-c` to N times the context per slot; the VRAM plan no longer multiplies the KV cache by N a second time. Auto contexts with several slots therefore become larger.

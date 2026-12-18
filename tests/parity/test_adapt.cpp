@@ -50,6 +50,7 @@ RuntimeProbe probeFor(const Json &rt)
         flags = s;
     }
     p.buildNumber = [build](const QString &) { return build; };
+    p.versionOutput = [](const QString &) { return QString(); };
     p.supportedFlags = [flags](const QString &) { return flags; };
     return p;
 }
@@ -59,6 +60,23 @@ RuntimeProbe probeFor(const Json &rt)
 class AdaptParityTest : public QObject {
     Q_OBJECT
 private slots:
+    void deprecatedUiAgent()
+    {
+        RuntimeProbe probe = RuntimeProbe::native();
+        probe.buildNumber = [](const QString &) { return std::optional<int>(13368); };
+        probe.supportedFlags = [](const QString &) {
+            return std::optional<QSet<QString>>{QSet<QString>{QStringLiteral("-m"), QStringLiteral("--ui-agent")}};
+        };
+        const QStringList cmd{QStringLiteral("llama-server"), QStringLiteral("-m"), QStringLiteral("model.gguf"),
+                              QStringLiteral("--ui-agent")};
+        probe.versionOutput = [](const QString &) { return QStringLiteral("version: 1.1.1 (build 13368)"); };
+        QCOMPARE(prepareCommandForBinary(cmd, probe).first, cmd);
+        probe.versionOutput = [](const QString &) { return QStringLiteral("version: 1.2.0 (build 13368)"); };
+        const auto [adapted, notes] = prepareCommandForBinary(cmd, probe);
+        QCOMPARE(adapted, cmd.mid(0, 3));
+        QVERIFY(notes.join(QLatin1Char(' ')).contains(QStringLiteral("--ui-agent omitted")));
+    }
+
     void prepare()
     {
         const Json &g = golden();
