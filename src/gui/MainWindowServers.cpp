@@ -13,6 +13,7 @@
 #include "gui/TerminalProcess.h"
 #include "launcher/ArgParse.h"
 #include "hardware/HostProbes.h"
+#include "core/AppPaths.h"
 #include "llama/LlamaRuntime.h"
 #include "tuning/CommandAdapt.h"
 #include "tuning/CommandBuilder.h"
@@ -25,6 +26,7 @@
 #include <QComboBox>
 #include <QDateTime>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QHostAddress>
 #include <QHostInfo>
@@ -682,8 +684,20 @@ std::shared_ptr<ServerRecord> MainWindow::launchServerImpl(bool interactive)
     for (const auto &[k, v] : cfg.envOverrides)
         log(QStringLiteral("Env     : %1=%2").arg(k, v));
 
-    auto *proc = new TerminalProcess(cmd, cfg.envOverrides, this);
+    auto env = cfg.envOverrides;
+    QString fitLog;
+    if (cmd.contains(QStringLiteral("--moe-cache-fit")) && !cmd.contains(QStringLiteral("--log-file"))
+        && llama::probeHelpFlags(cmd.first()).contains(QStringLiteral("--log-file"))) {
+        const QString dir = appDataDir() + QStringLiteral("/logs");
+        QDir().mkpath(dir);
+        fitLog = QDir::toNativeSeparators(
+            dir + QStringLiteral("/moe-fit-%1.log").arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss-zzz"))));
+        env.append({QStringLiteral("LLAMA_ARG_LOG_FILE"), fitLog}); // --log-file; deleted when the server ends
+    }
+    auto *proc = new TerminalProcess(cmd, env, this);
     connect(proc, &TerminalProcess::outputLine, this, &MainWindow::log);
+    if (!fitLog.isEmpty())
+        watchMoeFit(proc, fitLog);
     try {
         proc->start();
     } catch (const std::exception &exc) {
@@ -759,6 +773,36 @@ std::shared_ptr<ServerRecord> MainWindow::launchServerImpl(bool interactive)
                               .arg(baseUrl)
                               .arg(m_servers.size()));
     return record;
+}
+
+// Native MoE mode: reads back what llama.cpp picked. Only for display; nothing
+// from the log is executed or stored as a setting. The server owns its console
+// on Windows, so its log file is read instead of its output.
+void MainWindow::watchMoeFit(TerminalProcess *proc, const QString &logFile)
+{
+    auto *timer = new QTimer(proc);
+    auto remove = [logFile] { QFile::remove(logFile); };
+    connect(proc, &TerminalProcess::exited, this, remove);
+    connect(proc, &TerminalProcess::exited, timer, &QTimer::stop);
+    connect(timer, &QTimer::timeout, this, [this, proc, timer, logFile] {
+        const auto it = std::find_if(m_servers.cbegin(), m_servers.cend(), [proc](const auto &r) { return r->proc == proc; });
+        if (it == m_servers.cend())
+            return;
+        QFile file(logFile);
+        QStringList lines;
+        if (file.open(QIODevice::ReadOnly))
+            for (const QByteArray &raw : file.read(1 << 20).split('\n'))
+                if (const QString line = QString::fromUtf8(raw); tuning::isMoeFitLogLine(line))
+                    lines << line;
+        const tuning::MoeFitReport report = tuning::parseMoeFitLog(lines, (*it)->command.contains(QStringLiteral("--cpu-moe")));
+        if (report.status == tuning::MoeFitReport::Status::Missing && !(*it)->ready)
+            return; // still measuring
+        timer->stop();
+        (*it)->moeFit = report;
+        log(QStringLiteral("[MoE Cache] %1").arg(report.summary()));
+        m_expertPanel->setMoeFitSummary(trFormatted(report.summary()));
+    });
+    timer->start(1000);
 }
 
 void MainWindow::launchDiffusion(const gguf::ModelEntry &entry, const tuning::TunedConfig &cfg,

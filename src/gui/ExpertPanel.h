@@ -7,6 +7,7 @@
 #include "core/PyCompat.h"
 #include "hardware/HardwareTypes.h"
 #include "llama/LlamaRuntime.h"
+#include "tuning/MoeFit.h"
 #include "tuning/ModelOverrides.h"
 #include "tuning/TunedConfig.h"
 
@@ -86,6 +87,8 @@ public:
     // experimental types such as q2_1). known=false: not probed.
     void setRuntimeCapabilities(bool known, const llama::MoeCacheCapabilities &moe,
                                 const llama::KvCacheCapabilities &kv, const QStringList &runtimeBackends);
+    // What llama.cpp picked at the last start in native MoE mode ("" = unknown).
+    void setMoeFitSummary(const QString &summary);
     // 5.7.3: what the selected model's GGUF allows for the two modeled
     // --override-kv entries (active experts, sparse-attention top-k).
     void setModelOverrideInfo(const tuning::ExpertOverrideInfo &expert, const tuning::IndexerTopKInfo &indexer);
@@ -120,6 +123,8 @@ private:
     void scheduleSave();
     void emitStateChanged();
     void updateMoeCacheWidgets();
+    QStringList moeFitOverrides() const; // values the user keeps in native mode
+    void keepMoeValue(const QString &key); // an edit in native mode is an override
     void updateOverrideWidgets();
     void onIndexerTopKChanged(int value);
     static void setComboItems(QComboBox *combo, const QStringList &items);
@@ -174,6 +179,9 @@ private:
     QSpinBox *m_spMoeDeviceMib = nullptr;
     QSpinBox *m_spMoeHostMib = nullptr;
     QLabel *m_lblMoeStatus = nullptr;
+    QWidget *m_moeKeepBox = nullptr;
+    QMap<QString, QCheckBox *> m_moeKeep; // key of moeFitManagedKeys() -> "keep my value"
+    QString m_moeFitSummary;
     QLabel *m_lblCtxParallelInfo = nullptr; // 5.8.0: unified / split pool summary
     QLabel *m_lblPleModeStatus = nullptr;   // 5.8.1: resident / auto lazy / lazy PLE table
     bool m_capsKnown = false;

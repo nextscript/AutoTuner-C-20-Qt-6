@@ -135,6 +135,7 @@ QString stageLabel(const QString &stage)
     static const QHash<QString, const char *> labels{{QStringLiteral("baseline"), "Current profile"},
                                                      {QStringLiteral("safe"), "Safe starting configuration"},
                                                      {QStringLiteral("build"), "Build comparison"},
+                                                     {QStringLiteral("native"), "Native MoE automatic"},
                                                      {QStringLiteral("placement"), "GPU offload"},
                                                      {QStringLiteral("cache"), "MoE cache"},
                                                      {QStringLiteral("threads"), "Threads"},

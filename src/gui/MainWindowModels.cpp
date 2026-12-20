@@ -713,7 +713,10 @@ void MainWindow::startHardwareDetection()
         }
         watcher->deleteLater();
     });
-    watcher->setFuture(QtConcurrent::run([binary] { return hardware::detectSystem(binary); }));
+    watcher->setFuture(QtConcurrent::run([binary] {
+        llama::warmProbeCache(binary); // version and options, so that the window never waits for them
+        return hardware::detectSystem(binary);
+    }));
 }
 
 void MainWindow::hwDetectDone(const std::optional<hardware::SystemInfo> &s, const QString &err)
@@ -752,6 +755,7 @@ void MainWindow::sysinfoAsync()
     watcher->setFuture(QtConcurrent::run([binary] {
         QElapsedTimer t;
         t.start();
+        llama::warmProbeCache(binary);
         hardware::SystemInfo s = hardware::detectSystem(binary);
         return std::pair{s, double(t.elapsed()) / 1000.0};
     }));
@@ -1614,8 +1618,9 @@ void MainWindow::applyForceOverrides(tuning::ComputeArgs &a, const Json &forceOv
         a.forceFlashAttn = optB("force_flash_attn");
         a.forceNgl = optI("force_ngl");
         a.forceNCpuMoe = optI("force_n_cpu_moe");
-        if (const QString moeMode = optS("moe_cache_mode"); moeMode == QLatin1String("manual") || moeMode == QLatin1String("off"))
-            a.moeRuntime.reset(); // the user sizes the cache: no streaming plan
+        if (const QString moeMode = optS("moe_cache_mode"); moeMode == QLatin1String("manual") || moeMode == QLatin1String("off")
+                                                              || tuning::isNativeMoeMode(moeMode))
+            a.moeRuntime.reset(); // the user or llama.cpp sizes the cache: no streaming plan
         a.forceNParallel = optI("force_n_parallel");
         if (const QString kvu = optS("kv_unified").trimmed().toLower(); !kvu.isEmpty())
             a.kvUnified = kvu;
@@ -1825,7 +1830,15 @@ void MainWindow::renderCfgToPreview(const gguf::ModelEntry &entry, const profile
             };
             moeLine += QStringLiteral("  (device %1, host %2)").arg(req(cfg.requestedMoeDeviceCacheMib), req(cfg.requestedMoeHostCacheMib));
         }
-        if (moeMode != QLatin1String("off"))
+        if (tuning::isNativeMoeMode(moeMode)) {
+            QStringList kept;
+            for (const QString &key : tuning::moeFitManagedKeys())
+                if (!tuning::moeFitPicks(cfg, key))
+                    kept << key;
+            moeLine += QStringLiteral("  [chosen by llama.cpp at launch, --moe-cache-fit]");
+            if (!kept.isEmpty())
+                moeLine += QStringLiteral("  kept: %1").arg(kept.join(QStringLiteral(", ")));
+        } else if (moeMode != QLatin1String("off"))
             moeLine += QStringLiteral("  [device/host tiers planned at launch]");
         lines << moeLine;
     }
@@ -2084,7 +2097,9 @@ void MainWindow::renderCfgToPreview(const gguf::ModelEntry &entry, const profile
         }
         if (moeMode == QLatin1String("auto") && cfg.moeStreamingCacheMib > 0)
             parts << QStringLiteral("GPU %1 MiB").arg(cfg.moeStreamingCacheMib);
-        if (moeMode != QLatin1String("off"))
+        if (tuning::isNativeMoeMode(moeMode))
+            parts << T("chosen by llama.cpp at launch");
+        else if (moeMode != QLatin1String("off"))
             parts << QStringLiteral("device/host tiers planned at launch");
         sum.runtimeRows.append({T("MoE cache"), parts.join(dot), QString()});
     }

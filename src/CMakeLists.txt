@@ -30,6 +30,7 @@ add_library(autotuner_core STATIC
   tuning/CommandBuilder.cpp
   tuning/KvCacheTypes.cpp
   tuning/MoeDiskCache.cpp
+  tuning/MoeFit.cpp
   tuning/ModelOverrides.cpp
   launcher/BinaryResolver.cpp
   tuning/ExpertValues.cpp

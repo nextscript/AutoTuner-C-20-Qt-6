@@ -343,6 +343,8 @@ QStringList OptimizerRunner::stagesFor(SearchMode mode) const
     // The second pass looks for interactions from the then best combination.
     case SearchMode::Deep: s = {placement, cache, threads, batch, refine, kv, placement, cache, spec, threads, refine, spec}; break;
     }
+    // llama.cpp's own choice first: the later stages refine it when it is ahead.
+    s.prepend(QStringLiteral("native"));
     if (m_r.testLoadModes)
         s << QStringLiteral("load");
     if (m_r.testPriority)
@@ -356,7 +358,10 @@ QStringList OptimizerRunner::stagesFor(SearchMode mode) const
 QList<OptimizerRunner::Proposal> OptimizerRunner::proposals(const QString &stage, const BuildSpec &build,
                                                            const OptCandidate &inc)
 {
-    const TunedConfig &cfg = inc.config;
+    // Native mode leaves arguments open; the search starts from what llama.cpp
+    // reported for them, so every proposal is a step from the real values.
+    TunedConfig cfg = inc.config;
+    applyMoeFitReport(cfg, inc.moeFit, build.options.model.nLayers());
     const SearchDefaults &d = m_r.defaults;
     const bool quick = m_r.mode == SearchMode::Quick;
     const bool wide = m_r.mode == SearchMode::MaxPerformance || m_r.mode == SearchMode::Deep;
@@ -370,6 +375,24 @@ QList<OptimizerRunner::Proposal> OptimizerRunner::proposals(const QString &stage
         skip(parameterLabel(key), QStringLiteral("locked at %1 (%2)").arg(l->value, l->origin));
         return true;
     };
+
+    if (stage == QLatin1String("native")) {
+        const QString name = parameterLabel(QStringLiteral("moe_fit"));
+        if (!cfg.isMoe || (isNativeMoeMode(cfg.moeCacheMode) && cfg.moeFitOverrides.isEmpty()))
+            return out;
+        if (system.gpus.isEmpty() || cfg.unifiedMemory) {
+            skip(name, QStringLiteral("no separate GPU memory"));
+            return out;
+        }
+        if (!llama::moeCacheCapabilitiesFromFlags(flagsOf(build)).cacheFit) {
+            skip(name, QStringLiteral("%1 does not offer --moe-cache-fit").arg(build.label));
+            return out;
+        }
+        Tuning t;
+        t.moeMode = QString::fromLatin1(kMoeModeNative);
+        add(name, t);
+        return out;
+    }
 
     if (stage == QLatin1String("placement")) {
         const QString name = QStringLiteral("GPU offload");
@@ -449,7 +472,7 @@ QList<OptimizerRunner::Proposal> OptimizerRunner::proposals(const QString &stage
             if (size < kMinMoeDeviceCacheMib || size > kMaxMoeCacheMib || size == current)
                 continue;
             Tuning t;
-            t.moeMode = QStringLiteral("manual");
+            t.moeMode = isNativeMoeMode(cfg.moeCacheMode) ? cfg.moeCacheMode : QStringLiteral("manual");
             t.moeDeviceMib = size;
             t.moeHostMib = host;
             add(QStringLiteral("MoE cache: %1 MiB on the GPU").arg(size), t);
@@ -777,6 +800,7 @@ TunedConfig OptimizerRunner::materialize(const BuildSpec &build, const Tuning &t
         if (t.nCpuMoe) {
             cfg.nCpuMoe = *t.nCpuMoe > 0 ? t.nCpuMoe : std::nullopt;
             cfg.nCpuMoeForced = true; // the launch must not move the experts again
+            cfg.nCpuMoeSaved = false;
             syncExpertEstimates(cfg, build.options.model);
         }
         // A locked automatic cache size would otherwise follow the new budget.
@@ -802,6 +826,37 @@ TunedConfig OptimizerRunner::materialize(const BuildSpec &build, const Tuning &t
         cfg.moeCacheMode = *t.moeMode;
         cfg.requestedMoeDeviceCacheMib = t.moeDeviceMib;
         cfg.requestedMoeHostCacheMib = t.moeHostMib;
+    }
+    if (isNativeMoeMode(cfg.moeCacheMode) && cfg.isMoe && !t.toJson().empty()) {
+        // Everything stays open except what this candidate varies, what the
+        // user keeps and what is locked at a value.
+        const bool baseNative = isNativeMoeMode(base.moeCacheMode);
+        QStringList keep = baseNative ? base.moeFitOverrides : QStringList{};
+        auto varied = [&keep](const char *key, bool given) {
+            if (given)
+                keep << QString::fromLatin1(key);
+        };
+        varied("threads", t.threads.has_value());
+        varied("batch_threads", t.batchThreads.has_value());
+        varied("batch", t.batch.has_value());
+        varied("ubatch", t.ubatch.has_value());
+        varied("load_mode", t.loadMode.has_value());
+        varied("n_cpu_moe", t.nCpuMoe.has_value());
+        varied("moe_device_cache", t.moeDeviceMib.has_value());
+        if (m_baseline)
+            for (const QString &key : moeFitManagedKeys())
+                if (const QString was = m_baseline->effective.value(key); m_r.locked(key) && !was.isEmpty()) {
+                    keep << key;
+                    if (key == QLatin1String("moe_device_cache") && !t.moeDeviceMib)
+                        cfg.requestedMoeDeviceCacheMib = was.toLongLong();
+                }
+        cfg.moeFitOverrides = normalizeMoeFitOverrides(keep);
+        if (!cfg.moeFitOverrides.contains(QStringLiteral("moe_device_cache")))
+            cfg.requestedMoeDeviceCacheMib.reset();
+        // The reserve of this search, unless the user passes a margin.
+        static const QStringList margin{QStringLiteral("-fitt"), QStringLiteral("--fit-target")};
+        if (!argValue(cfg.extraCliFlags, margin) && !argValue(build.options.profile.extraArgs, margin))
+            cfg.moeFitTargetMib = (long long)std::ceil(std::max(0.0, m_r.vramReserveMib));
     }
     if (t.speculation)
         cfg.speculationDisabled = !*t.speculation;
@@ -832,12 +887,20 @@ QString OptimizerRunner::lockViolation(const OptCandidate &c) const
             return QStringLiteral("%1 is locked at %2 (%3), but %4 would be used")
                 .arg(parameterLabel(l.key), was.isEmpty() ? l.value : was, l.origin,
                      is.isEmpty() ? QStringLiteral("no value") : is);
+        // Not passed before and not passed now, but llama.cpp would pick it.
+        if (moeFitPicks(c.config, l.key) && !moeFitPicks(m_baseline->config, l.key))
+            return QStringLiteral("%1 is locked at %2 (%3), but llama.cpp would choose it")
+                .arg(parameterLabel(l.key), l.value, l.origin);
     }
     return {};
 }
 
 QString OptimizerRunner::estimatedLimitViolation(const BuildSpec &build, const OptCandidate &c) const
 {
+    // Native mode sizes itself against the free memory; the plan's numbers do
+    // not describe it. The measured limits still apply.
+    if (c.config.isMoe && isNativeMoeMode(c.config.moeCacheMode))
+        return {};
     const MemoryReading r = currentMemory(build);
     if (!r.devices.isEmpty() && !c.config.unifiedMemory && c.config.ngl > 0) {
         double freeGb = 0.0;
@@ -1490,9 +1553,17 @@ SessionResult OptimizerRunner::runSession(const SessionRequest &rq)
 
     std::unique_ptr<bench::BenchmarkProcess> process;
     QStringList logs;
+    QStringList fitLines; // printed early: kept apart from the bounded log
+    const bool nativeMoe = cand.config.isMoe && isNativeMoeMode(cand.config.moeCacheMode);
     auto collect = [&] {
-        if (process)
-            logs += process->takeLogs();
+        if (process) {
+            const QStringList fresh = process->takeLogs();
+            if (nativeMoe)
+                for (const QString &l : fresh)
+                    if (isMoeFitLogLine(l))
+                        fitLines << l;
+            logs += fresh;
+        }
         logs = logs.mid(std::max<qsizetype>(0, logs.size() - 400));
     };
     auto tail = [&](int n) { return logs.mid(std::max<qsizetype>(0, logs.size() - n)); };
@@ -1503,6 +1574,8 @@ SessionResult OptimizerRunner::runSession(const SessionRequest &rq)
             collect();
         }
         stopWatcher();
+        if (nativeMoe)
+            out.moeFit = parseMoeFitLog(fitLines, cmd.contains(QStringLiteral("--cpu-moe")));
         for (const QString &l : tail(20))
             if (!l.trimmed().isEmpty())
                 out.logTail << clean(l.trimmed());
@@ -1675,6 +1748,19 @@ void OptimizerRunner::absorb(OptCandidate &c, const SessionResult &s) const
     for (const QString &n : s.notes)
         if (!c.notes.contains(n))
             c.notes << n;
+    if (c.config.isMoe && isNativeMoeMode(c.config.moeCacheMode)) {
+        const QString text = s.moeFit.summary();
+        // It measures the free memory at every start, so the choice can move.
+        if (c.moeFit.applied() && s.moeFit.applied() && !c.moeFit.sameValues(s.moeFit)) {
+            const QString moved = QStringLiteral("Another start of this candidate: %1").arg(text);
+            if (!c.notes.contains(moved))
+                c.notes << moved;
+        } else if (!c.notes.contains(text)) {
+            c.notes << text;
+        }
+        if (s.moeFit.applied() || !c.moeFit.applied())
+            c.moeFit = s.moeFit;
+    }
     if (!s.error.isEmpty()) {
         c.state = CandidateState::Failed;
         c.reason = s.error;
@@ -1709,6 +1795,8 @@ bool OptimizerRunner::takeResumed(const BuildSpec &build, OptCandidate &c, bool 
         if (c.samples.isEmpty())
             return false;
         c.resumed = true;
+        if (const Json *f = py::get(old, "moe_fit"))
+            c.moeFit = MoeFitReport::fromJson(*f);
         if (const Json *m = py::get(old, "memory"))
             c.memory.merge(MemorySummary::fromJson(*m));
         verifyLimits(build, c);
@@ -1776,7 +1864,8 @@ void OptimizerRunner::measure(const BuildSpec &build, const CandidatePtr &c, con
         if (n.contains(QLatin1String("tokenizers")))
             limitation(n);
     // Later estimates are corrected by what this build really used.
-    if (c->memory.vramMeasured() && !c->failed() && !m_vramCorrectionGb.contains(build.id)) {
+    if (c->memory.vramMeasured() && !c->failed() && !m_vramCorrectionGb.contains(build.id)
+        && !isNativeMoeMode(c->config.moeCacheMode)) {
         double used = 0.0;
         for (const DeviceMemory &d : c->memory.devices)
             used += double(std::max<long long>(0, d.startFreeMb - d.freeMb)) / 1024.0;
@@ -2140,6 +2229,23 @@ Json OptimizerRunner::targetJson(const OptCandidate &c) const
     }
     t["status"] = reachesTarget(c, rankedLoads(), kConfirm) ? "met" : "missed";
     t["loads"] = rows;
+    if (t["status"] == "missed") {
+        // What was observed on the best candidate; no guess at a cause.
+        Json seen = Json::array();
+        auto add = [&seen](const QString &text) { seen.push_back(text.toStdString()); };
+        if (const auto vram = c.memory.minFreeVramMb())
+            add(QStringLiteral("Lowest free VRAM %1 MiB, %2 MiB reserve required").arg(*vram).arg((long long)m_r.vramReserveMib));
+        if (c.memory.ramMeasured())
+            add(QStringLiteral("Highest RAM use %1%, %2% allowed")
+                    .arg(pyFixed(c.memory.ramMaxPercent(), 0), pyFixed(m_r.maxRamPercent, 0)));
+        if (c.moeFit.applied() && c.moeFit.coveragePercent)
+            add(QStringLiteral("The MoE cache holds %1% of the experts in RAM").arg(pyFixed(*c.moeFit.coveragePercent, 0)));
+        for (const LoadProfile &l : rankedLoads())
+            if (const LoadStats s = loadStats(c.samples, l.id, kConfirm); s.draftAcceptance)
+                add(QStringLiteral("%1: %2% of the drafted tokens were accepted")
+                        .arg(l.label, pyFixed(*s.draftAcceptance * 100, 0)));
+        t["observed"] = seen;
+    }
     return t;
 }
 

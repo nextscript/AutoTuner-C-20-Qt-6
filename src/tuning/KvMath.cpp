@@ -221,6 +221,12 @@ std::pair<double, double> kvPerTokenPartsMbFromMetadata(const Json &md)
             keyMb += double(nAttention * indexerKl * 2) / kMiB;
             valueMb += double(nAttention * vl * 2) / kMiB;
         }
+    } else if (arch.toLower() == QLatin1String("nemochonk")) {
+        // 5.8.3: K-only indexer cache (1 head x indexer key length) on every MQA/DSA layer.
+        const long long nAttention = gguf::attentionLayerCount(md);
+        const long long indexerKl = archInt(md, arch, "attention.indexer.key_length");
+        if (nAttention > 0 && indexerKl > 0)
+            keyMb += double(nAttention * indexerKl * 2) / kMiB;
     }
     return {keyMb, valueMb};
 }
@@ -247,9 +253,15 @@ std::pair<double, double> embeddedMtpKvPartsMb(const gguf::ModelEntry &model, do
         return {0.0, 0.0};
     long long mtpAttn = 0;
     const Json *rec = metadataArchValue(md, arch, {QStringLiteral("attention.recurrent_layers")});
+    const Json *kvHeads = metadataArchValue(md, arch, kvHeadCountSuffixes());
     if (rec != nullptr && rec->is_array() && (long long)rec->size() >= totalLayers) {
         for (long long i = totalLayers - nextn; i < totalLayers; ++i)
             if (!py::truthy((*rec)[size_t(i)]))
+                ++mtpAttn;
+    } else if (kvHeads != nullptr && kvHeads->is_array() && (long long)kvHeads->size() >= totalLayers) {
+        // 5.8.3: a per-layer KV-head array says which trailing layers hold KV.
+        for (long long i = totalLayers - nextn; i < totalLayers; ++i)
+            if (py::toInt((*kvHeads)[size_t(i)]).value_or(0) > 0)
                 ++mtpAttn;
     } else {
         const long long interval = archInt(md, arch, "full_attention_interval");
@@ -426,6 +438,13 @@ double recurrentStateGbFromMetadata(const Json &md, long long nParallel, long lo
                 keyLength = std::max<long long>(1, nEmbd / nHeads);
             if (keyLength > 0 && nHeads > 0)
                 sEl = keyLength * keyLength * nHeads;
+        } else if (arch == QLatin1String("nemochonk") && groups > 0 && state > 0 && inner > 0) {
+            // 5.8.3, src/models/nemochonk.cpp: Householder r = 3 GDP layers with a square state per group
+            // (54.19 MiB per slot for the Nano model).
+            constexpr long long kHouseholder = 3;
+            const long long channels = groups * (state + kHouseholder * (state + inner / groups));
+            r = conv > 0 ? (conv - 1) * channels : 0;
+            sEl = state * state * groups;
         } else {
             if (conv > 0 && inner > 0)
                 r = std::max<long long>(0, conv - 1)
@@ -517,7 +536,7 @@ const QSet<QString> &knownMoeArchs()
         QStringLiteral("hy_v4_flash"), QStringLiteral("jamba"), QStringLiteral("kimi-k3"), QStringLiteral("kimi_k3"), QStringLiteral("kimi-k31"),
         QStringLiteral("kimi-linear"), QStringLiteral("lfm2moe"), QStringLiteral("llada-moe"), QStringLiteral("llada_moe"),
         QStringLiteral("mellum"), QStringLiteral("metis16"), QStringLiteral("minicpm5_moe"), QStringLiteral("minimax-01"), QStringLiteral("minimax-m2"),
-        QStringLiteral("minimax-m3"), QStringLiteral("nemotron_h_moe"), QStringLiteral("nemotron-h-moe"),
+        QStringLiteral("minimax-m3"), QStringLiteral("nemochonk"), QStringLiteral("nemotron_h_moe"), QStringLiteral("nemotron-h-moe"),
         QStringLiteral("nomic-bert-moe"), QStringLiteral("olala"), QStringLiteral("olmoe"), QStringLiteral("phimoe"), QStringLiteral("beam"),
         QStringLiteral("clover_moe"), QStringLiteral("flint"), QStringLiteral("inkling2"),
         QStringLiteral("inkling2_loop"), QStringLiteral("kolibri1"), QStringLiteral("bienenelfe1"), QStringLiteral("mistral-large4"),

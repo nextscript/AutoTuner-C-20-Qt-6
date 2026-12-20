@@ -1,5 +1,7 @@
 #include "tuning/TunedConfig.h"
 
+#include "tuning/MoeFit.h"
+
 #include <algorithm>
 
 namespace autotuner::tuning {
@@ -184,6 +186,14 @@ Json TunedConfig::toJson() const
         j["moe_cache_reason"] = py::s(moeCacheReason);
     if (!moeStorageType.isEmpty())
         j["moe_storage_type"] = py::s(moeStorageType);
+    if (!moeFitOverrides.isEmpty()) {
+        Json keys = Json::array();
+        for (const QString &k : moeFitOverrides)
+            keys.push_back(py::s(k));
+        j["moe_fit_overrides"] = keys;
+    }
+    if (moeFitTargetMib)
+        j["moe_fit_target_mib"] = *moeFitTargetMib;
     if (draftPMin)
         j["draft_p_min"] = *draftPMin;
     if (speculationDisabled)
@@ -295,9 +305,11 @@ TunedConfig TunedConfig::fromJson(const Json &j)
     c.yarnAttnFactor = f("yarn_attn_factor", -1.0);
     if (!(c.yarnAttnFactor > 0.0))
         c.yarnAttnFactor = -1.0;
-    c.moeCacheMode = s("moe_cache_mode", QStringLiteral("auto")).trimmed().toLower();
-    if (c.moeCacheMode != QLatin1String("manual") && c.moeCacheMode != QLatin1String("off"))
-        c.moeCacheMode = QStringLiteral("auto");
+    c.moeCacheMode = normalizeMoeCacheMode(s("moe_cache_mode", QStringLiteral("auto")));
+    c.moeFitOverrides = normalizeMoeFitOverrides(getList(j, "moe_fit_overrides"));
+    c.moeFitTargetMib = getOptI(j, "moe_fit_target_mib");
+    if (c.moeFitTargetMib && *c.moeFitTargetMib < 0)
+        c.moeFitTargetMib.reset();
     c.requestedMoeDeviceCacheMib = getOptI(j, "requested_moe_device_cache_mib");
     c.requestedMoeHostCacheMib = getOptI(j, "requested_moe_host_cache_mib");
     c.moeDeviceCacheMib = std::max<long long>(0, i("moe_device_cache_mib", 0));

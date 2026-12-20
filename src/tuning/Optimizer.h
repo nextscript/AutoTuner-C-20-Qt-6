@@ -3,7 +3,7 @@
 // performance test. It looks for the best *tested and confirmed* candidate for
 // one model on this machine inside the user's limits:
 //
-//   baseline -> builds -> placement -> MoE cache -> threads / batches -> KV
+//   baseline -> builds -> llama.cpp's own MoE automatic -> placement -> MoE cache -> threads / batches -> KV
 //   -> speculation -> (load mode, priority) -> alternating confirmation
 //
 // Every candidate goes through the launch path of the normal start
@@ -16,6 +16,7 @@
 
 #include "tuning/Benchmark.h"
 #include "tuning/ComputeConfig.h"
+#include "tuning/MoeFit.h"
 
 #include <QHash>
 #include <QList>
@@ -33,7 +34,7 @@
 namespace autotuner::tuning::opt {
 
 inline constexpr int kOptimizerSchema = 1;        // stored dataset
-inline constexpr int kOptimizerSearchVersion = 1; // search strategy
+inline constexpr int kOptimizerSearchVersion = 2; // search strategy
 
 enum class SearchMode { Quick, Balanced, MaxPerformance, Deep };
 enum class SearchGoal { ResponseTime, Throughput };
@@ -161,7 +162,7 @@ struct OptimizerRequest {
 
 // threads, batch_threads, batch, ubatch, ctx, parallel, ngl, n_cpu_moe,
 // cache_k, cache_v, flash_attn, moe_device_cache, moe_host_cache, load_mode,
-// lazy_mode, spec_type, draft_n_max, draft_p_min (strings; absent = not passed)
+// lazy_mode, spec_type, draft_n_max, draft_p_min, moe_fit (strings; absent = not passed)
 QMap<QString, QString> effectiveSettings(const QStringList &command);
 // The search parameter a flag belongs to, "" when it is none of them.
 QString parameterForFlag(const QString &flag);
@@ -262,7 +263,7 @@ struct Tuning {
     std::optional<long long> threads, batchThreads, batch, ubatch, ngl, nCpuMoe;
     std::optional<QString> cacheK, cacheV;
     std::optional<bool> flashAttn;
-    std::optional<QString> moeMode; // auto | manual | off
+    std::optional<QString> moeMode; // auto | manual | off | native
     std::optional<long long> moeDeviceMib, moeHostMib;
     std::optional<bool> speculation;
     std::optional<long long> draftNMax;
@@ -282,7 +283,7 @@ struct OptCandidate {
     QString id;
     QString label;
     QString buildId;
-    QString stage; // baseline | safe | build | placement | cache | threads | batch | kv | speculation | load | priority
+    QString stage; // baseline | safe | build | native | placement | cache | threads | batch | kv | speculation | load | priority
     Tuning tuning;
     TunedConfig config; // effective (after the launch-time resolution)
     QStringList command;
@@ -304,6 +305,7 @@ struct OptCandidate {
     bool limitsVerified = false; // measured, not estimated
     QString limitNote;
     bool resumed = false;
+    MoeFitReport moeFit; // native MoE mode: what llama.cpp picked
 
     bool failed() const { return state == CandidateState::Failed || state == CandidateState::Skipped; }
     Json toJson(const QList<LoadProfile> &loads) const;
@@ -337,6 +339,7 @@ struct SessionResult {
     QString errorKind;
     QStringList logTail;
     QStringList notes;
+    MoeFitReport moeFit;
 };
 
 struct OptimizerProgress {

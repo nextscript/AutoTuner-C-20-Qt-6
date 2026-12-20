@@ -94,6 +94,20 @@ Thanks to **DaWasteh** and the contributors of the original Auto-Tuner, and to t
 
 New entries go on top, one `### <version> - <date>` heading per release. The release workflow publishes the entry of the tagged version as the release description (`scripts/release_notes.py`).
 
+### 5.8.7 - 2026-12-20
+
+- **Native MoE automatic:** new MoE cache mode *Native automatic (llama.cpp)* in the Expert panel. AutoTuner passes `--moe-cache-fit` (llama.cpp PR #34318, b13435 or newer), and the server chooses expert placement, GPU cache size, load mode, threads and batch sizes itself at every start. The chosen values appear in the log and in the panel. *Auto*, *Manual* and *Off* work as before.
+- **Keep your own values:** check single values under *Keep my values*, or just edit them in native mode; they are passed unchanged and llama.cpp chooses the rest. Values survive a change of the mode.
+- **No silent fallback:** if the selected build does not offer the option, the mode is greyed out with the reason. A saved native setup is then refused at the start instead of being started differently, as is the combination with `--split-mode tensor`.
+- **Advanced optimization:** it now measures the native automatic as well and refines it value by value. Locked settings, model, quantization, KV cache types and context are not touched.
+- **`--moe-cache-fit` in the extra arguments:** with the MoE cache on *Auto*, the argument selects *Native automatic*. Passing it next to AutoTuner's own threads, batch sizes, load mode and expert placement would leave llama.cpp nothing to choose.
+- **Experts stay in the RAM in native mode:** if llama.cpp finds no room for a cache it changes nothing, which must not put all experts on the GPU. The vision projector, which llama.cpp does not count, is added to the VRAM margin unless you set `--fit-target` yourself.
+- **No overbooked GPU with the MoE cache on *Auto*:** if the plan needs more VRAM than is free, all expert layers move to the RAM (qwen4exp models such as Qwen4-35B-A3B), also over an *n-cpu-moe* value that only comes from a saved profile. If no room for a cache is left by estimate, the start is handed to `--moe-cache-fit` on builds that offer it; llama.cpp then also chooses threads, batch sizes and load mode. The log names the planned and the free VRAM.
+- **Control API:** `moe_cache_mode` accepts `native`, `moe_fit_overrides` lists the values to keep, and the capabilities report `moe_cache_fit_supported`.
+- **The window no longer waits for llama.cpp:** version and options of a build are read in the background when the app starts or the build is changed.
+- **Kimi K3.1, Bienenelfe Mini, Matilda Quokka, Muse Glimmer 1.5 and Nemochonk:** one updated and four new model profiles, 169 in total, with build checks up to b13505 and KV cache sizes for the new architectures.
+- 30 new texts and 5 profile notes in all 9 languages.
+
 ### 5.8.6 - 2026-12-18
 
 - **Huge MoE models stream from the SSD:** when the experts of a MoE model exceed 1.2 times the free RAM, *Auto* now keeps all expert layers on the host and gives the remaining VRAM to the GPU MoE cache, instead of pinning a few expert layers on the GPU and letting the operating system page the rest. Needs llama.cpp b13022 or newer with `--moe-cache-mib` and a local SSD or NVMe drive. The cache is sized for every GPU separately, so the smaller card of a mixed pair no longer runs out of memory. Preview and log show the plan as a runtime note. *Manual* and *Off* in the MoE cache setting, a fixed number of CPU expert layers, hard disks, network drives and older builds keep the previous behaviour.

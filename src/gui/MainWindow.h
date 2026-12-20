@@ -19,6 +19,7 @@
 #include "tuning/Benchmark.h"
 #include "tuning/Optimizer.h"
 #include "tuning/ComputeConfig.h"
+#include "tuning/MoeFit.h"
 #include "tuning/TunedConfig.h"
 
 #include <QFutureWatcher>
@@ -90,6 +91,7 @@ struct ServerRecord {
     bool slotsErrorLogged = false;
     qint64 probeToken = 0;
     tuning::TunedConfig cfg;
+    tuning::MoeFitReport moeFit; // native MoE mode: what llama.cpp picked
     gguf::ModelEntry entry;
     QString runtimeBinary;
     QString profileName;
@@ -399,6 +401,7 @@ private:
                                                                  const profiles::ModelProfile &profile,
                                                                  const tuning::TunedConfig &cfg) const;
     void startAdvancedOptimization();
+    void watchMoeFit(TerminalProcess *proc, const QString &logFile);
     void runAdvancedOptimization(const std::shared_ptr<tuning::opt::OptimizerRunner> &runner, bool resume);
     void cancelAdvancedOptimization();
     void closeOptimizerProgress();

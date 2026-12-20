@@ -1,5 +1,7 @@
 #include "tuning/ExpertValues.h"
 
+#include "tuning/MoeFit.h"
+
 #include "tuning/KvMath.h"
 #include "tuning/ModelOverrides.h"
 
@@ -313,7 +315,7 @@ Json expertCascadingPins(const Json &snapshot)
     // 5.8.2: a manual or switched-off MoE cache excludes the Direct-I/O streaming plan.
     if (values.is_object() && values.contains("moe_cache_mode")) {
         pins.erase("moe_cache_mode");
-        if (const Json &m = values["moe_cache_mode"]; m == "manual" || m == "off")
+        if (const Json &m = values["moe_cache_mode"]; m == "manual" || m == "off" || m == kMoeModeNative)
             pins["moe_cache_mode"] = m;
     }
     if (!pins.contains("force_n_parallel") && values.is_object() && py::truthy(getOr(values, "parallel_enabled", kNull))) {
@@ -337,9 +339,14 @@ TunedConfig &applyExpertValues(TunedConfig &cfg, const Json &vals, const QSet<QS
     // config's values). Never throws, so it cannot cut the Python block short.
     if (vals.is_object()) {
         if (vals.contains("moe_cache_mode") && vals["moe_cache_mode"].is_string()) {
-            const QString mode = QString::fromStdString(vals["moe_cache_mode"].get<std::string>()).trimmed().toLower();
-            cfg.moeCacheMode = mode == QLatin1String("manual") || mode == QLatin1String("off") ? mode
-                                                                                                : QStringLiteral("auto");
+            cfg.moeCacheMode = normalizeMoeCacheMode(QString::fromStdString(vals["moe_cache_mode"].get<std::string>()));
+        }
+        if (vals.contains("moe_fit_overrides") && vals["moe_fit_overrides"].is_array()) {
+            QStringList keys;
+            for (const auto &k : vals["moe_fit_overrides"])
+                if (k.is_string())
+                    keys << QString::fromStdString(k.get<std::string>());
+            cfg.moeFitOverrides = normalizeMoeFitOverrides(keys);
         }
         auto requested = [&](const char *key, std::optional<long long> &out) {
             if (!vals.contains(key))
@@ -475,6 +482,7 @@ TunedConfig expertCfgFromValues(const TunedConfig &base, const Json &vals)
     }
     cfg.nCpuMoe = nCpu > 0 ? std::optional<long long>(nCpu) : std::nullopt;
     cfg.nCpuMoeForced = base.nCpuMoeForced || (has(vals, "n_cpu_moe") && nCpu != base.nCpuMoe.value_or(0));
+    cfg.nCpuMoeSaved = cfg.nCpuMoeForced && !base.nCpuMoeForced;
     cfg.ropeScaling = has(vals, "rope_scaling") ? py::truthy(vals["rope_scaling"]) : base.ropeScaling;
     {
         const Json v = getOr(vals, "rope_factor", Json(base.ropeScaleFactor));

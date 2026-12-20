@@ -183,6 +183,32 @@ CASES += [
     ("deepseek41-no-sources", {k: v for k, v in DS41.items() if "kv_source" not in k}),
     ("deepseek41-no-kl", {k: v for k, v in DS41.items() if "key_length" not in k and "value_length" not in k}),
 ]
+# 5.8.3: NemoChonk marks GDP layers by head_count_kv == 0, has a K-only indexer cache and Householder GDP state
+NEMO_KV = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1,
+           0, 0, 0, 1]
+NEMO = {"general.architecture": "nemochonk", "nemochonk.block_count": 41, "nemochonk.context_length": 1048576,
+        "nemochonk.embedding_length": 3072, "nemochonk.attention.head_count": 16,
+        "nemochonk.attention.head_count_kv": NEMO_KV, "nemochonk.attention.key_length": 256,
+        "nemochonk.attention.value_length": 256, "nemochonk.attention.indexer.head_count": 4,
+        "nemochonk.attention.indexer.key_length": 128, "nemochonk.attention.indexer.top_k": 2048,
+        "nemochonk.nextn_predict_layers": 1, "nemochonk.expert_count": 512, "nemochonk.expert_used_count": 10,
+        "nemochonk.ssm.conv_kernel": 4, "nemochonk.ssm.group_count": 24, "nemochonk.ssm.state_size": 128,
+        "nemochonk.ssm.inner_size": 1536}
+QUOKKA = {"general.architecture": "quokka", "quokka.block_count": 96, "quokka.embedding_length": 4096,
+          "quokka.attention.head_count": 32, "quokka.attention.head_count_kv": 8, "quokka.attention.key_length": 128,
+          "quokka.attention.value_length": 128, "quokka.ssm.conv_kernel": 4, "quokka.ssm.inner_size": 4096,
+          "quokka.ssm.state_size": 128, "quokka.ssm.group_count": 32}
+CASES += [
+    ("nemochonk", NEMO),
+    ("nemochonk-scalar-kv", dict(NEMO, **{"nemochonk.attention.head_count_kv": 1})),
+    ("nemochonk-no-zeros", dict(NEMO, **{"nemochonk.attention.head_count_kv": [1] * 41})),
+    ("nemochonk-bad-kv", dict(NEMO, **{"nemochonk.attention.head_count_kv": [0, "x"] + [1] * 39})),
+    ("nemochonk-short-kv", dict(NEMO, **{"nemochonk.attention.head_count_kv": NEMO_KV[:20]})),
+    ("nemochonk-no-indexer", {k: v for k, v in NEMO.items() if "indexer" not in k}),
+    ("nemochonk-no-ssm", {k: v for k, v in NEMO.items() if ".ssm." not in k}),
+    ("quokka", QUOKKA),
+    ("quokka-kv-array", dict(QUOKKA, **{"quokka.attention.head_count_kv": [0, 0, 0, 8] * 24})),
+]
 NAMES = ["Qwen3.6-35B-A3B-Q4_K_M", "Llama-3.1-8B-Instruct", "gemma-4-26B-A4B-it", "Model-7B", "Thing-30B_a3b"]
 QUANTS = ["f16", "BF16", "q8_0", "q8", "q5_1", "q4_0", "iq4_nl", "turbo4", "turbo3", "tq3_0", "turbo3_tcq", "turbo2",
           "turbo2_tcq", "f8_e4m3", "FP8", "weird", "f32", "FP32", "q8_1", "Q8_1"]

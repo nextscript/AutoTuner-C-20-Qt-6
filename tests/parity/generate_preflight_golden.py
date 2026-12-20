@@ -164,6 +164,14 @@ MODELS = {
                                                                      "kolibri1.attention.kv_source_map": [0, 2]}},
     "clef2": {"name": "CLEF-2-Q8", "md": {"general.architecture": "clef2"}},
     "aion": {"name": "Aion-1.0-Instruct-2.3B-Q8_0", "md": {"general.architecture": "aion"}},  # 5.8.2
+    # 5.8.3: NemoChonk (b13444, embedded MTP b13448) and the Muse Glimmer 1.5 projector (b13489).
+    "nemochonk": {"name": "NemoChonk-Nano-95B-A7B", "md": {"general.architecture": "nemochonk",
+                                                             "nemochonk.nextn_predict_layers": 1,
+                                                             "__tensor_scan_complete__": True, "__mtp_scan__": "absent"}},
+    "nemochonk-mtp": {"name": "NemoChonk-Nano-95B-A7B-MTP", "md": {"general.architecture": "nemochonk",
+                                                                     "nemochonk.nextn_predict_layers": 1, **COMPLETE}},
+    "muse15": {"name": "Muse-Glimmer-1.5-30B", "md": {"general.architecture": "muse-glimmer"},
+               "mmproj": "mmproj-muse15.gguf", "mmproj_md": {"clip.projector_type": "muse-glimmer-1.5"}},
     "cohere-asr": {"name": "Cohere-Transcribe-2", "md": {"general.architecture": "cohere_asr_v2"},
                    "mmproj": "mmproj-cohere-asr.gguf", "mmproj_md": {"clip.projector_type": "cohere_asr_v2"}},
     "reverb": {"name": "Reverb-TTS", "md": {"general.architecture": "qwen3"}, "mmproj": "mmproj-reverb.gguf",
@@ -274,6 +282,12 @@ RUNTIMES = [
     # 5.8.2: aion (b13433) and the blockers verified through b13435.
     {"build": 13432, "markers": False, "version": "version: 13432 (aaaaaa1)"},
     {"build": 13435, "markers": False, "version": "version: 1.2.0-dev (build 13435, commit 0c93da0d7)"},
+    # 5.8.3 floors and the blockers verified through b13505.
+    {"build": 13444, "markers": False, "version": "version: 13444 (aaaaaa2)"},
+    {"build": 13448, "markers": False, "version": "version: 13448 (aaaaaa3)"},
+    {"build": 13489, "markers": False, "version": "version: 13489 (aaaaaa4)"},
+    {"build": 13505, "markers": False, "version": "version: 1.2.0-dev (build 13505, commit 918ce9594)"},
+    {"build": 13506, "markers": False, "version": "version: 13506 (aaaaaa5)"},
 ]
 
 PROFILES = [

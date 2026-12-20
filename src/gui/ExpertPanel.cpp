@@ -10,6 +10,7 @@
 #include "tuning/KvCacheTypes.h"
 #include "tuning/Placement.h"
 
+#include <QStandardItemModel>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDateTime>
@@ -512,6 +513,7 @@ void ExpertPanel::buildWidgets()
     m_cbMoeCacheMode->addItem(QStringLiteral("Auto"), QStringLiteral("auto"));
     m_cbMoeCacheMode->addItem(QStringLiteral("Manual"), QStringLiteral("manual"));
     m_cbMoeCacheMode->addItem(QStringLiteral("Off"), QStringLiteral("off"));
+    m_cbMoeCacheMode->addItem(QStringLiteral("Native automatic (llama.cpp)"), QString::fromLatin1(tuning::kMoeModeNative));
     connect(m_cbMoeCacheMode, &QComboBox::currentIndexChanged, this, [this] {
         updateMoeCacheWidgets();
         onEdit(QStringLiteral("moe_cache"));
@@ -524,7 +526,35 @@ void ExpertPanel::buildWidgets()
             "Maps to --moe-cache-mib (device tier) and --moe-cache-host-mib (disk-backed host tier, llama.cpp PR #33248; "
             "requires the device tier). Both sizes are planned together right before each launch from free VRAM/RAM, the "
             "existing CPU-MoE placement, the KV cache and the GGUF's storage (NVMe/SSD only). Support is detected from "
-            "the selected binary's --help; unsupported options are omitted."));
+            "the selected binary's --help; unsupported options are omitted. Native automatic passes --moe-cache-fit "
+            "(llama.cpp PR #34318): the server measures the model at every start and picks the expert placement, cache size, "
+            "load mode, threads and batch sizes itself. It needs a build that offers the option."));
+    m_moeKeepBox = new QWidget;
+    {
+        auto *keepGrid = new QGridLayout(m_moeKeepBox);
+        keepGrid->setContentsMargins(0, 0, 0, 0);
+        int n = 0;
+        for (const auto &[key, label] : {std::pair{"threads", "threads"}, std::pair{"batch_threads", "batch threads"},
+                                         std::pair{"batch", "batch"}, std::pair{"ubatch", "ubatch"},
+                                         std::pair{"load_mode", "Load mode"}, std::pair{"n_cpu_moe", "n-cpu-moe"},
+                                         std::pair{"moe_device_cache", "Device cache (VRAM)"}}) {
+            auto *box = new QCheckBox(QString::fromLatin1(label));
+            box->setObjectName(QStringLiteral("moeKeep_") + QLatin1String(key));
+            connect(box, &QCheckBox::toggled, this, [this] {
+                updateMoeCacheWidgets();
+                onEdit(QStringLiteral("moe_cache"));
+                scheduleSave();
+            });
+            m_moeKeep.insert(QString::fromLatin1(key), box);
+            keepGrid->addWidget(box, n / 2, n % 2);
+            ++n;
+        }
+    }
+    add(QStringLiteral("Keep my values"), m_moeKeepBox,
+        tip("Only for Native automatic: checked values are passed as you set them, llama.cpp chooses the others. Changing a "
+            "value here or below checks it.",
+            "Unchecked: the argument is left out of the command, so --moe-cache-fit may pick it. Checked: the value from this "
+            "panel is passed and llama.cpp keeps it. A value of 0 cannot be passed and stays automatic."));
     auto mibSpin = [&]() {
         auto *sp = spin(0, 1 << 20, 256);
         sp->setSpecialValueText(QStringLiteral("Auto"));
@@ -910,10 +940,14 @@ void ExpertPanel::buildWidgets()
         connect(sp, &QSpinBox::valueChanged, this, [this, key] {
             if (!m_populating)
                 m_noncascadingEdits.insert(QLatin1String(key));
+            keepMoeValue(QLatin1String(key));
         });
+    connect(m_spNcpumoe, &QSpinBox::valueChanged, this, [this] { keepMoeValue(QStringLiteral("n_cpu_moe")); });
+    connect(m_spMoeDeviceMib, &QSpinBox::valueChanged, this, [this] { keepMoeValue(QStringLiteral("moe_device_cache")); });
     connect(m_cbLoadMode, &QComboBox::currentIndexChanged, this, [this] {
         if (!m_populating)
             m_noncascadingEdits.insert(QStringLiteral("load_mode"));
+        keepMoeValue(QStringLiteral("load_mode"));
     });
     for (QSpinBox *sp : {m_spCtx, m_spNgl, m_spNcpumoe, m_spThreads, m_spBatchThreads, m_spBatch, m_spUbatch, m_spTopK,
                          m_spThinkBudget, m_spParallel, m_spDraftNMax, m_spSleepIdle, m_spSpecDraftUbatch,
@@ -1026,6 +1060,8 @@ void ExpertPanel::populateFromCfg(const tuning::TunedConfig &cfg)
         };
         m_spMoeDeviceMib->setValue(clampMib(cfg.requestedMoeDeviceCacheMib));
         m_spMoeHostMib->setValue(clampMib(cfg.requestedMoeHostCacheMib));
+        for (auto it = m_moeKeep.cbegin(); it != m_moeKeep.cend(); ++it)
+            it.value()->setChecked(cfg.moeFitOverrides.contains(it.key()));
         updateMoeCacheWidgets();
     }
     m_spThreads->setValue(int(cfg.threads));
@@ -1244,6 +1280,13 @@ Json ExpertPanel::widgetsToValues() const
     v["moe_cache_mode"] = m_cbMoeCacheMode->currentData().toString().toStdString();
     v["moe_device_cache_mib"] = m_spMoeDeviceMib->value();
     v["moe_host_cache_mib"] = m_spMoeHostMib->value();
+    if (const QStringList keep = moeFitOverrides();
+        !keep.isEmpty() || tuning::isNativeMoeMode(m_cbMoeCacheMode->currentData().toString())) {
+        Json keys = Json::array();
+        for (const QString &k : keep)
+            keys.push_back(k.toStdString());
+        v["moe_fit_overrides"] = keys;
+    }
     v["threads"] = m_spThreads->value();
     v["batch_threads"] = m_spBatchThreads->value();
     v["batch"] = m_spBatch->value();
@@ -1449,15 +1492,37 @@ void ExpertPanel::updateMoeCacheWidgets()
         return;
     const QString mode = m_cbMoeCacheMode->currentData().toString();
     const bool manual = mode == QLatin1String("manual");
+    const bool native = tuning::isNativeMoeMode(mode);
+    const bool dense = m_lastCfg && !m_lastCfg->isMoe;
+    // Not offered by this build: the entry stays visible and says so. A saved
+    // choice is kept; the start then refuses instead of using another mode.
+    const bool fitMissing = m_capsKnown && !m_moeCaps.cacheFit;
+    if (auto *items = qobject_cast<QStandardItemModel *>(m_cbMoeCacheMode->model()))
+        if (QStandardItem *item = items->item(m_cbMoeCacheMode->findData(QString::fromLatin1(tuning::kMoeModeNative)))) {
+            item->setEnabled(!fitMissing);
+            item->setToolTip(fitMissing ? gui::tr(QStringLiteral("The selected llama.cpp build does not offer --moe-cache-fit "
+                                                                 "(added in b13435)."))
+                                        : QString());
+        }
+    m_moeKeepBox->setEnabled(native && !dense);
+    const bool keepDevice = native && m_moeKeep.value(QStringLiteral("moe_device_cache"))->isChecked();
     const bool deviceOk = !m_capsKnown || m_moeCaps.deviceCache;
     const bool hostOk = !m_capsKnown || m_moeCaps.hostCache;
-    m_spMoeDeviceMib->setEnabled(manual && deviceOk);
+    m_spMoeDeviceMib->setEnabled((manual || keepDevice) && deviceOk);
     m_spMoeHostMib->setEnabled(manual && deviceOk && hostOk);
     QString status;
     if (m_lastCfg && !m_lastCfg->isMoe)
         status = QStringLiteral("Dense model: no MoE cache");
     else if (mode == QLatin1String("off"))
         status = QStringLiteral("Off: no MoE cache flags are generated");
+    else if (native && fitMissing)
+        status = QStringLiteral("The selected llama.cpp build does not offer --moe-cache-fit (added in b13435). Select a newer "
+                                "build or another mode; the server will not be started like this.");
+    else if (native && !m_capsKnown)
+        status = QStringLiteral("llama.cpp support is checked at launch");
+    else if (native)
+        status = m_moeFitSummary.isEmpty() ? QStringLiteral("llama.cpp chooses every value that is not kept, at each start")
+                                           : gui::tr(QStringLiteral("Last start")) + QStringLiteral(": ") + m_moeFitSummary;
     else if (!m_capsKnown)
         status = QStringLiteral("Sizes and llama.cpp support are checked at launch");
     else if (!m_moeCaps.deviceCache)
@@ -1467,6 +1532,32 @@ void ExpertPanel::updateMoeCacheWidgets()
     else
         status = QStringLiteral("Device + disk-backed host cache available; sizes are planned at launch");
     m_lblMoeStatus->setText(status);
+}
+
+QStringList ExpertPanel::moeFitOverrides() const
+{
+    QStringList keys;
+    for (auto it = m_moeKeep.cbegin(); it != m_moeKeep.cend(); ++it)
+        if (it.value()->isChecked())
+            keys << it.key();
+    return tuning::normalizeMoeFitOverrides(keys);
+}
+
+void ExpertPanel::keepMoeValue(const QString &key)
+{
+    if (m_populating || !tuning::isNativeMoeMode(m_cbMoeCacheMode->currentData().toString()))
+        return;
+    if (QCheckBox *box = m_moeKeep.value(key); box && !box->isChecked()) {
+        const QSignalBlocker block(box); // the edit itself is saved by its own handler
+        box->setChecked(true);
+        updateMoeCacheWidgets();
+    }
+}
+
+void ExpertPanel::setMoeFitSummary(const QString &summary)
+{
+    m_moeFitSummary = summary;
+    updateMoeCacheWidgets();
 }
 
 void ExpertPanel::setModelOverrideInfo(const tuning::ExpertOverrideInfo &expert, const tuning::IndexerTopKInfo &indexer)

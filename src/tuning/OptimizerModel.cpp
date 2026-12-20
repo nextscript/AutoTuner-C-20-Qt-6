@@ -301,7 +301,8 @@ const QStringList &parameterKeys()
         QStringLiteral("ctx"),              QStringLiteral("parallel"),       QStringLiteral("threads"),
         QStringLiteral("batch_threads"),    QStringLiteral("batch"),          QStringLiteral("ubatch"),
         QStringLiteral("ngl"),              QStringLiteral("n_cpu_moe"),      QStringLiteral("moe_device_cache"),
-        QStringLiteral("moe_host_cache"),   QStringLiteral("cache_k"),        QStringLiteral("cache_v"),
+        QStringLiteral("moe_host_cache"),   QStringLiteral("moe_fit"),        QStringLiteral("cache_k"),
+        QStringLiteral("cache_v"),
         QStringLiteral("flash_attn"),       QStringLiteral("spec_type"),      QStringLiteral("draft_n_max"),
         QStringLiteral("draft_p_min"),      QStringLiteral("load_mode"),      QStringLiteral("lazy_mode"),
         QStringLiteral("priority")};
@@ -321,6 +322,7 @@ QString parameterLabel(const QString &key)
         {QStringLiteral("n_cpu_moe"), QStringLiteral("Layers with CPU experts")},
         {QStringLiteral("moe_device_cache"), QStringLiteral("MoE cache, GPU (MiB)")},
         {QStringLiteral("moe_host_cache"), QStringLiteral("MoE cache, RAM (MiB)")},
+        {QStringLiteral("moe_fit"), QStringLiteral("Native MoE automatic")},
         {QStringLiteral("cache_k"), QStringLiteral("KV cache type K")},
         {QStringLiteral("cache_v"), QStringLiteral("KV cache type V")},
         {QStringLiteral("flash_attn"), QStringLiteral("Flash Attention")},
@@ -374,6 +376,10 @@ QMap<QString, QString> effectiveSettings(const QStringList &cmd)
         const QString &tok = cmd[i];
         if (!tok.startsWith(QLatin1Char('-')))
             continue;
+        if (tok == QLatin1String("--moe-cache-fit")) { // a switch without a value
+            out.insert(QStringLiteral("moe_fit"), QStringLiteral("on"));
+            continue;
+        }
         const QString key = parameterForFlag(tok);
         if (key.isEmpty())
             continue;
@@ -396,6 +402,9 @@ QMap<QString, QString> effectiveSettings(const QStringList &cmd)
         }
         out.insert(key, value);
     }
+    // Native mode always passes --cpu-moe; it is not a value of the user.
+    if (out.contains(QStringLiteral("moe_fit")) && out.value(QStringLiteral("n_cpu_moe")) == QLatin1String("all"))
+        out.remove(QStringLiteral("n_cpu_moe"));
     return out;
 }
 
@@ -549,7 +558,9 @@ QStringList identityDifferences(const Json &stored, const Json &current, const Q
 TunedConfig relaunchConfig(const TunedConfig &confirmed)
 {
     TunedConfig c = confirmed;
-    if (c.isMoe && c.moeCacheMode != QLatin1String("off")) {
+    // Native mode stays native: llama.cpp picks again at every start, only the
+    // values the confirmed start passed are passed again.
+    if (c.isMoe && c.moeCacheMode != QLatin1String("off") && !isNativeMoeMode(c.moeCacheMode)) {
         c.moeCacheMode = QStringLiteral("manual");
         c.requestedMoeDeviceCacheMib = c.moeDeviceCacheMib;
         c.requestedMoeHostCacheMib = c.moeHostCacheMib;
@@ -606,6 +617,13 @@ QMap<QString, QString> configuredSettings(const TunedConfig &c)
         for (const auto &[key, value] : {std::pair{QStringLiteral("moe_device_cache"), c.requestedMoeDeviceCacheMib},
                                          std::pair{QStringLiteral("moe_host_cache"), c.requestedMoeHostCacheMib}})
             m.insert(key, manual ? n(value.value_or(0)) : c.moeCacheMode);
+        if (isNativeMoeMode(c.moeCacheMode))
+            for (const QString &key : moeFitManagedKeys()) {
+                if (moeFitPicks(c, key))
+                    m.insert(key, QString::fromLatin1(kMoeModeNative));
+                else if (key == QLatin1String("moe_device_cache"))
+                    m.insert(key, n(*c.requestedMoeDeviceCacheMib));
+            }
     }
     if (c.draftNMax > 0 && !c.speculationDisabled)
         m.insert(QStringLiteral("draft_n_max"), n(c.draftNMax));
@@ -966,6 +984,8 @@ Json OptCandidate::toJson(const QList<LoadProfile> &loads) const
     j["limits_verified"] = limitsVerified;
     j["limit_note"] = limitNote.toStdString();
     j["resumed"] = resumed;
+    if (config.isMoe && isNativeMoeMode(config.moeCacheMode))
+        j["moe_fit"] = moeFit.toJson();
     return j;
 }
 

@@ -1,5 +1,7 @@
 #include "tuning/MoeDiskCache.h"
 
+#include "tuning/MoeFit.h"
+
 #include "core/PyCompat.h"
 #include "hardware/HostProbes.h"
 #include "llama/LlamaRuntime.h"
@@ -57,6 +59,8 @@ MoeCacheMode moeCacheModeFromString(const QString &mode)
         return MoeCacheMode::Manual;
     if (m == QLatin1String("off"))
         return MoeCacheMode::Off;
+    if (m == QLatin1String(kMoeModeNative))
+        return MoeCacheMode::Native;
     return MoeCacheMode::Auto;
 }
 
@@ -67,6 +71,8 @@ QString moeCacheModeName(MoeCacheMode mode)
         return QStringLiteral("manual");
     case MoeCacheMode::Off:
         return QStringLiteral("off");
+    case MoeCacheMode::Native:
+        return QString::fromLatin1(kMoeModeNative);
     case MoeCacheMode::Auto:
         break;
     }
@@ -365,6 +371,9 @@ QStringList consolidateExpertsForDeviceCache(TunedConfig &config, const hardware
                                              const QString &binary, const std::optional<QSet<QString>> &flags)
 {
     QStringList lines;
+    if (adoptMoeFitArgument(config))
+        lines << QString::fromLatin1(kTag) + QStringLiteral("--moe-cache-fit in the extra arguments: native automatic, threads, batch "
+                                                            "sizes, load mode and expert placement are left to llama.cpp");
     if (!config.isMoe || config.unifiedMemory || config.ngl <= 0)
         return lines;
     // n-cpu-moe from Expert values / a profile: bring the VRAM/RAM estimates
@@ -382,9 +391,14 @@ QStringList consolidateExpertsForDeviceCache(TunedConfig &config, const hardware
     if (cacheMode == MoeCacheMode::Manual) {
         if (requestedMib <= 0 || safeMoeDeviceBudgetMib(system, config) >= requestedMib)
             return lines;
-    } else if (cacheMode != MoeCacheMode::Auto || config.nCpuMoeForced) {
+    } else if (cacheMode != MoeCacheMode::Auto) {
         return lines;
     }
+    // More than the GPU has free: the driver then pages VRAM to the RAM. This
+    // does not depend on the size of the cache that remains.
+    const bool overbooked = !system.gpus.isEmpty() && moeVramNeedGb(config) > system.freeVramGb();
+    if (cacheMode == MoeCacheMode::Auto && config.nCpuMoeForced && !(overbooked && config.nCpuMoeSaved))
+        return lines;
     if (model.architecture().trimmed().toLower() != QLatin1String("qwen4exp"))
         return lines;
     const long long nLayers = model.nLayers();
@@ -414,7 +428,9 @@ QStringList consolidateExpertsForDeviceCache(TunedConfig &config, const hardware
     moved.estimatedModelVramGb = std::max(0.0, config.estimatedModelVramGb - gpuExpertGb);
     moved.estimatedModelRamGb += gpuExpertGb;
     // Only worth it when the cache actually receives (most of) the freed VRAM.
-    if (requestedMib > 0) {
+    if (overbooked) {
+        // always
+    } else if (requestedMib > 0) {
         // Manual: worth it when the request (or most of the freed VRAM) now fits.
         const double need = std::min(double(requestedMib), 0.75 * gpuExpertGb * 1024.0);
         if (double(safeMoeDeviceBudgetMib(system, moved)) < need)
@@ -424,7 +440,13 @@ QStringList consolidateExpertsForDeviceCache(TunedConfig &config, const hardware
         if (double(cacheMib) < 0.75 * gpuExpertGb * 1024.0)
             return lines;
     }
+    const double needGb = moeVramNeedGb(config);
     config = moved;
+    if (overbooked)
+        lines << QStringLiteral("%1The plan needs %2 GiB of VRAM, %3 GiB are free: a split like this would be paged to the RAM")
+                     .arg(QString::fromLatin1(kTag))
+                     .arg(needGb, 0, 'f', 1)
+                     .arg(system.freeVramGb(), 0, 'f', 1);
     lines << QStringLiteral("%1qwen4exp: all %2 expert layers kept on the host (was %3); %4 GiB of VRAM goes to the "
                             "device MoE cache instead")
                  .arg(QString::fromLatin1(kTag))
@@ -436,6 +458,19 @@ QStringList consolidateExpertsForDeviceCache(TunedConfig &config, const hardware
                                        .arg(config.nCpuMoeForced ? QStringLiteral(", overrides the pinned n-cpu-moe")
                                                                  : QString())
                                  : QString());
+    // The estimates leave no room for a cache, and without one this layout is
+    // hardly faster. llama.cpp measures the real need and finds what is left
+    // (Qwen4-35B-A3B, 512k, q8_0: 2022 MiB, 10-25 instead of 1-9 tok/s).
+    const bool tensorSplitMode = config.extraCliFlags.join(QLatin1Char(' ')).contains(QLatin1String("split-mode tensor"))
+                                 || config.extraCliFlags.join(QLatin1Char(' ')).contains(QLatin1String("split-mode=tensor"))
+                                 || config.extraCliFlags.join(QLatin1Char(' ')).contains(QLatin1String("-sm tensor"));
+    if (overbooked && cacheMode == MoeCacheMode::Auto && !config.adaptiveMemory && !tensorSplitMode
+        && calculateMoeDeviceCacheMib(system, config) == 0 && llama::moeCacheCapabilitiesFromFlags(*supported).cacheFit) {
+        config.moeCacheMode = QString::fromLatin1(kMoeModeNative);
+        config.moeFitOverrides.clear();
+        lines << QString::fromLatin1(kTag) + QStringLiteral("No room for a cache by estimate: llama.cpp measures it (--moe-cache-fit) and "
+                                                            "also chooses threads, batch sizes and load mode for this start");
+    }
     return lines;
 }
 
@@ -552,6 +587,28 @@ QStringList resolveMoeCacheForLaunch(TunedConfig &config, const hardware::System
         const auto flags = env.supportedFlags ? env.supportedFlags(binary) : std::nullopt;
         const auto caps = llama::moeCacheCapabilitiesFromFlags(flags.value_or(QSet<QString>{}));
         const MoeCacheMode mode = moeCacheModeFromString(config.moeCacheMode);
+        if (config.isMoe && mode == MoeCacheMode::Native) {
+            const bool keepSize = !moeFitPicks(config, QStringLiteral("moe_device_cache"));
+            config.moeDeviceCacheSupported = caps.deviceCache;
+            config.moeHostCacheSupported = caps.hostCache;
+            config.moeDeviceCacheMib = keepSize ? config.requestedMoeDeviceCacheMib.value_or(0) : 0;
+            config.moeHostCacheMib = 0;
+            config.diskMoeCacheEnabled = false;
+            config.moeStorageType.clear();
+            // A resident PLE table needs -ot, which llama.cpp takes for a
+            // placement by the user and then leaves the experts alone.
+            config.pleResidentInRam = false;
+            QStringList picked, kept;
+            for (const QString &key : moeFitManagedKeys())
+                (moeFitPicks(config, key) ? picked : kept) << key;
+            config.moeCacheReason = QStringLiteral("Chosen by llama.cpp (--moe-cache-fit)");
+            lines << QString::fromLatin1(kTag) + QStringLiteral("Native automatic: llama.cpp chooses %1").arg(picked.join(QStringLiteral(", ")));
+            if (!kept.isEmpty())
+                lines << QString::fromLatin1(kTag) + QStringLiteral("Kept as your own values: %1").arg(kept.join(QStringLiteral(", ")));
+            if (!caps.cacheFit)
+                lines << QString::fromLatin1(kTag) + QStringLiteral("Unavailable: the selected llama.cpp build does not offer --moe-cache-fit");
+            return lines;
+        }
         hardware::StorageInfo storage;
         if (config.isMoe && caps.hostCache && caps.deviceCache && mode != MoeCacheMode::Off && env.storage)
             storage = env.storage(modelPath);

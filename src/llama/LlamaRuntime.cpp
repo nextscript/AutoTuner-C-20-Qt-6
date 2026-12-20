@@ -26,6 +26,7 @@ QString cacheKey(const QString &binary, const char *kind)
 
 QMutex g_cacheMutex;
 QHash<QString, std::optional<QString>> g_cache;
+QHash<QString, QString> g_failures; // same keys
 
 std::optional<QString> cachedProbe(const QString &binary, const char *kind, const QStringList &args, int timeoutMs,
                                    bool merge, bool requireSuccess, int maxChars)
@@ -39,11 +40,14 @@ std::optional<QString> cachedProbe(const QString &binary, const char *kind, cons
         if (auto it = g_cache.constFind(key); it != g_cache.constEnd())
             return *it;
     }
-    std::optional<QString> out = runProbe(resolved, args, timeoutMs, merge, requireSuccess);
+    QString failure;
+    std::optional<QString> out = runProbe(resolved, args, timeoutMs, merge, requireSuccess, &failure);
     if (out && maxChars > 0)
         out = out->left(maxChars);
     QMutexLocker lock(&g_cacheMutex);
     g_cache.insert(key, out);
+    if (!failure.isEmpty())
+        g_failures.insert(key, failure);
     return out;
 }
 
@@ -128,8 +132,13 @@ QSet<QString> parseHelpFlags(const QString &helpOutput)
 }
 
 std::optional<QString> runProbe(const QString &program, const QStringList &args, int timeoutMs, bool mergeStderr,
-                                bool requireSuccess)
+                                bool requireSuccess, QString *failure)
 {
+    auto failed = [failure](const QString &why) {
+        if (failure != nullptr)
+            *failure = why;
+        return std::nullopt;
+    };
     QProcess process;
     process.setProcessChannelMode(mergeStderr ? QProcess::MergedChannels : QProcess::SeparateChannels);
 #ifdef Q_OS_WIN
@@ -139,14 +148,16 @@ std::optional<QString> runProbe(const QString &program, const QStringList &args,
 #endif
     process.start(program, args, QIODevice::ReadOnly);
     if (!process.waitForStarted(timeoutMs))
-        return std::nullopt;
+        return failed(QStringLiteral("it could not be started (%1)").arg(process.errorString()));
     if (!process.waitForFinished(timeoutMs)) {
         process.kill();
         process.waitForFinished(2000);
-        return std::nullopt;
+        return failed(QStringLiteral("no answer within %1 s").arg(double(timeoutMs) / 1000.0));
     }
     if (requireSuccess && (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0))
-        return std::nullopt;
+        return failed(process.exitStatus() != QProcess::NormalExit
+                          ? QStringLiteral("it crashed")
+                          : QStringLiteral("exit code %1").arg(process.exitCode()));
     return QString::fromUtf8(process.readAllStandardOutput());
 }
 
@@ -193,6 +204,25 @@ DeviceProbe probeDevices(const QString &binary)
 std::optional<QString> probeHelpText(const QString &binary)
 {
     return cachedProbe(binary, "help", {QStringLiteral("--help")}, 6000, true, true, 0);
+}
+
+void warmProbeCache(const QString &binary)
+{
+    if (binary.isEmpty())
+        return;
+    probeVersionOutput(binary);
+    probeHelpText(binary);
+}
+
+QString probeFailure(const QString &binary)
+{
+    const QString resolved = resolveBinary(binary);
+    if (resolved.isEmpty())
+        return QStringLiteral("the file was not found");
+    if (probeHelpText(binary))
+        return {};
+    QMutexLocker lock(&g_cacheMutex);
+    return g_failures.value(cacheKey(resolved, "help"));
 }
 
 QSet<QString> probeHelpFlags(const QString &binary)
@@ -251,6 +281,7 @@ OverrideCapabilities overrideCapabilitiesFromFlags(const QSet<QString> &flags)
     out.reasoningBudgetMin = flags.contains(QStringLiteral("--reasoning-budget-min"));
     out.yarnAttnFactor = flags.contains(QStringLiteral("--yarn-attn-factor"));
     out.cacheDisk = flags.contains(QStringLiteral("--cache-disk"));
+    out.kvUnifiedPreempt = flags.contains(QStringLiteral("--kv-unified-preempt"));
     return out;
 }
 

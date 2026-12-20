@@ -245,6 +245,58 @@ private slots:
         QVERIFY(snap["pins"].empty());
     }
 
+    void nativeMoeAutomatic()
+    {
+        ExpertPanel p;
+        tuning::TunedConfig cfg = baseCfg();
+        cfg.isMoe = true;
+        p.configureForModel(cfg, system16(), 262144, 131072, [cfg](const Json &) { return cfg; });
+        auto *mode = [&]() -> QComboBox * {
+            for (auto *c : p.findChildren<QComboBox *>())
+                if (c->findData(QStringLiteral("native")) >= 0)
+                    return c;
+            return nullptr;
+        }();
+        QVERIFY(mode != nullptr);
+        const int native = mode->findData(QStringLiteral("native"));
+        auto *keepThreads = p.findChild<QCheckBox *>(QStringLiteral("moeKeep_threads"));
+        auto *keepUbatch = p.findChild<QCheckBox *>(QStringLiteral("moeKeep_ubatch"));
+        QVERIFY(keepThreads && keepUbatch);
+
+        // Not offered by the build: visible, not selectable.
+        llama::MoeCacheCapabilities caps;
+        caps.deviceCache = true;
+        p.setRuntimeCapabilities(true, caps, {}, {});
+        QVERIFY(!(mode->model()->flags(mode->model()->index(native, 0)) & Qt::ItemIsEnabled));
+        caps.cacheFit = true;
+        p.setRuntimeCapabilities(true, caps, {}, {});
+        QVERIFY(mode->model()->flags(mode->model()->index(native, 0)) & Qt::ItemIsEnabled);
+
+        // An edit outside native mode is no override.
+        spin(p, 7)->setValue(10);
+        QVERIFY(!keepThreads->isChecked());
+        mode->setCurrentIndex(native);
+        Json v = p.makeSnapshot()["values"];
+        QCOMPARE(v["moe_cache_mode"].get<std::string>(), std::string("native"));
+        QVERIFY(v["moe_fit_overrides"].is_array() && v["moe_fit_overrides"].empty());
+        // In native mode it is, and the value survives a change of the mode.
+        spin(p, 7)->setValue(12);
+        QVERIFY(keepThreads->isChecked() && !keepUbatch->isChecked());
+        v = p.makeSnapshot()["values"];
+        QCOMPARE(v["moe_fit_overrides"].dump(), std::string("[\"threads\"]"));
+        mode->setCurrentIndex(mode->findData(QStringLiteral("manual")));
+        QCOMPARE(spin(p, 7)->value(), 12);
+        mode->setCurrentIndex(native);
+        QCOMPARE(spin(p, 7)->value(), 12);
+        QVERIFY(keepThreads->isChecked());
+
+        const Json snap = p.makeSnapshot();
+        ExpertPanel q;
+        q.configureForModel(cfg, system16(), 262144, 131072, [cfg](const Json &) { return cfg; });
+        q.restoreFromSnapshot(snap);
+        QVERIFY(q.findChild<QCheckBox *>(QStringLiteral("moeKeep_threads"))->isChecked());
+    }
+
     void modeledExtrasRoundTrip()
     {
         tuning::TunedConfig cfg = baseCfg();

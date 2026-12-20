@@ -893,10 +893,43 @@ private slots:
         other.metadata.erase("qwen4exp.block_count");
         c = base;
         QVERIFY(consolidateExpertsForDeviceCache(c, sys, other, QString(), withCache).isEmpty());
-        // Not when the freed VRAM cannot become cache (e.g. VRAM already full).
+        // More VRAM planned than free. The experts move even when little or
+        // no cache remains, also over a value that only a saved profile pins.
+        const auto full = system64(56.0, 9 * 1024);
         c = base;
-        QVERIFY(consolidateExpertsForDeviceCache(c, system64(56.0, 9 * 1024), m, QString(), withCache).isEmpty());
-        QCOMPARE(c.nCpuMoe, std::optional<long long>(26));
+        lines = consolidateExpertsForDeviceCache(c, full, m, QString(), withCache);
+        QCOMPARE(lines.size(), 2);
+        QVERIFY(lines[0].contains(QStringLiteral("paged to the RAM")));
+        QCOMPARE(c.nCpuMoe, std::optional<long long>(41));
+        QCOMPARE(c.moeCacheMode, QStringLiteral("auto")); // a cache remains
+        // No cache by estimate: left to llama.cpp, if the build can do it.
+        const auto tiny = system64(56.0, 8 * 1024);
+        const QSet<QString> withFit = withCache + QSet<QString>{QStringLiteral("--moe-cache-fit")};
+        c = base;
+        QCOMPARE(consolidateExpertsForDeviceCache(c, tiny, m, QString(), withFit).size(), 3);
+        QCOMPARE(c.moeCacheMode, QStringLiteral("native"));
+        QCOMPARE(c.nCpuMoe, std::optional<long long>(41));
+        c = base;
+        QCOMPARE(consolidateExpertsForDeviceCache(c, tiny, m, QString(), withCache).size(), 2);
+        QCOMPARE(c.moeCacheMode, QStringLiteral("auto"));
+        c = base;
+        c.extraCliFlags = {QStringLiteral("--split-mode"), QStringLiteral("tensor")};
+        consolidateExpertsForDeviceCache(c, tiny, m, QString(), withFit);
+        QCOMPARE(c.moeCacheMode, QStringLiteral("auto"));
+        c = base;
+        c.nCpuMoeForced = c.nCpuMoeSaved = true;
+        QVERIFY(!consolidateExpertsForDeviceCache(c, full, m, QString(), withCache).isEmpty());
+        QCOMPARE(c.nCpuMoe, std::optional<long long>(41));
+        c = base;
+        c.nCpuMoeForced = true; // a deliberate pin, e.g. of the optimizer
+        QVERIFY(consolidateExpertsForDeviceCache(c, full, m, QString(), withCache).isEmpty());
+        // It fits, but the freed VRAM would not become cache: unchanged.
+        c = base;
+        c.nCpuMoe = 40;
+        c.estimatedModelVramGb = 2.5 + 0.5;
+        c.estimatedModelRamGb = 40 * 0.5;
+        QVERIFY(consolidateExpertsForDeviceCache(c, system64(56.0, 8 * 1024), m, QString(), withCache).isEmpty());
+        QCOMPARE(c.nCpuMoe, std::optional<long long>(40));
     }
 };
 

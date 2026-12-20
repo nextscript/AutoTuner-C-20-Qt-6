@@ -60,10 +60,10 @@ bool isKolibri11Model(const gguf::ModelEntry &model);
 // 5.8.0 is_enc_dec_model: encoder-decoder models (cohere_asr_v2, t5, t5encoder) run one KV stream.
 bool isEncDecModel(const gguf::ModelEntry &model);
 // 5.7.6 _is_official_qwen4_model / qwen4_hip_disable_graphs_needed: temporary
-// GGML_CUDA_DISABLE_GRAPHS=1 for official Qwen4 on ROCm/HIP (verified through b13145).
+// GGML_CUDA_DISABLE_GRAPHS=1 for official Qwen4 on ROCm/HIP (verified through b13505).
 bool isOfficialQwen4Model(const gguf::ModelEntry &model);
 bool qwen4HipDisableGraphsNeeded(const gguf::ModelEntry &model, const QString &backend, int ngl);
-constexpr int kQwen4HipDisableGraphsVerifiedBuild = 13145;
+constexpr int kQwen4HipDisableGraphsVerifiedBuild = 13505;
 QStringList mtpSidecarMissingRootTensors(const gguf::ModelEntry *target, const gguf::ModelEntry *draftModel,
                                          const RuntimeProbe &probe = RuntimeProbe::native());
 bool isGemmaBackboneDflash(const gguf::ModelEntry *draftModel);

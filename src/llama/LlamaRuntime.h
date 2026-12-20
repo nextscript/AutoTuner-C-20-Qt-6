@@ -37,7 +37,7 @@ QSet<QString> parseHelpFlags(const QString &helpOutput);
 // Run `program args...`; returns combined or stdout-only output, or nullopt
 // when the program is missing, times out, or (requireSuccess) exits non-zero.
 std::optional<QString> runProbe(const QString &program, const QStringList &args, int timeoutMs,
-                                bool mergeStderr, bool requireSuccess);
+                                bool mergeStderr, bool requireSuccess, QString *failure = nullptr);
 
 // Cached by (path, size, mtime) like the Python lru_cache.
 std::optional<QString> probeVersionOutput(const QString &binary);
@@ -45,6 +45,14 @@ std::optional<int> probeBuildNumber(const QString &binary);
 QString probeBuildInfo(const QString &binary); // "b<build>-<commit>" / "b<build>" / ""
 DeviceProbe probeDevices(const QString &binary);
 QSet<QString> probeHelpFlags(const QString &binary);
+
+// Runs the --version and --help probes once, so that later reads come from the
+// cache. For worker threads; the GUI thread then never waits for the binary.
+void warmProbeCache(const QString &binary);
+
+// Why the last --help probe of this binary failed ("" = it did not): missing,
+// not startable, timeout or exit code.
+QString probeFailure(const QString &binary);
 
 // Raw `<binary> --help` output (merged, success required, cached like the
 // flag probe); nullopt when the binary cannot be probed.
@@ -80,6 +88,7 @@ struct OverrideCapabilities {
     bool reasoningBudgetMin = false;
     bool yarnAttnFactor = false;
     bool cacheDisk = false; // 5.8.1: b13372 persistent disk prompt cache (--cache-disk, PR #32303)
+    bool kvUnifiedPreempt = false; // 5.8.3: --kv-unified-preempt (PR #33562)
 };
 OverrideCapabilities overrideCapabilitiesFromFlags(const QSet<QString> &flags);
 OverrideCapabilities detectOverrideCapabilities(const QString &binary);

@@ -29,10 +29,10 @@
 
 namespace autotuner::tuning {
 
-enum class MoeCacheMode { Auto, Manual, Off };
+enum class MoeCacheMode { Auto, Manual, Off, Native };
 
 MoeCacheMode moeCacheModeFromString(const QString &mode); // unknown -> Auto
-QString moeCacheModeName(MoeCacheMode mode);              // "auto" | "manual" | "off"
+QString moeCacheModeName(MoeCacheMode mode);              // "auto" | "manual" | "off" | "native"
 
 inline constexpr long long kMoeCacheAlignMib = 256;
 inline constexpr long long kMinMoeHostCacheMib = 512;
@@ -140,7 +140,8 @@ std::optional<QString> planResidentPle(TunedConfig &config, const hardware::Syst
 
 // Re-read free RAM, re-check storage and flags, re-plan both tiers and store
 // the result in `config` right before the command is built. Returns the log
-// lines (diagnostics, warnings, adjustments). Never throws.
+// lines (diagnostics, warnings, adjustments). Never throws. Native mode plans
+// nothing: llama.cpp does, and buildCommand() refuses a build that cannot.
 QStringList resolveMoeCacheForLaunch(TunedConfig &config, const hardware::SystemInfo &system, const QString &modelPath,
                                      const QString &binary, const MoeCacheEnvironment &env = MoeCacheEnvironment::native());
 

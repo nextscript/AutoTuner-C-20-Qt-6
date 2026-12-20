@@ -21,6 +21,7 @@ const std::set<std::string> kHybridArchs = {
     "metis16", "clover_moe", "deepseek41", "qwen3next", "kimi-linear", "kimi_linear", "kimi-k3", "kimi_k3",
     "kimi-k31", "glm5next", "glm5-next", "hyv4", "hy_v4", "hy_v4_flash", "qwen35", "qwen35moe", "qwen4exp",
     "ernie5_5", "gigachat4", "gigachat35", // 5.7.6: PR #33875 / #32767 / #25342
+    "nemochonk", "quokka",                 // 5.8.3: PR #35028 (GDP + MQA/DSA), fork (GDN + gated attention)
     "minimax-01",
     "minimax_01", "rwkv6", "rwkv7",
 };
@@ -564,6 +565,22 @@ long long attentionLayerCount(const Json &md)
         }
     }
 
+    // 5.8.3: zeros in a per-layer KV-head array mark the recurrent layers (NemoChonk writes 0 for its
+    // GDP layers and no attention.recurrent_layers).
+    if (const Json *kv = py::get(md, arch + ".attention.head_count_kv");
+        kv != nullptr && kv->is_array() && (long long)kv->size() >= total) {
+        long long nPos = 0, nZero = 0;
+        bool valid = true;
+        for (long long i = 0; i < total && valid; ++i) {
+            const auto v = py::toInt((*kv)[size_t(i)]);
+            valid = v.has_value();
+            nPos += valid && *v > 0;
+            nZero += valid && *v == 0;
+        }
+        if (valid && nPos > 0 && nZero > 0)
+            return nPos;
+    }
+
     if (const Json *iv = py::get(md, arch + ".full_attention_interval"); !py::isNone(iv)) {
         const long long interval = py::toInt(*iv).value_or(0);
         if (interval > 1)
@@ -598,6 +615,10 @@ long long attentionLayerCount(const Json &md)
         ratio = 0.125;
     else if (archL.find("granite") != std::string::npos && archL.find("hybrid") != std::string::npos)
         ratio = 0.25;
+    else if (archL == "quokka") // 72 Gated DeltaNet + 24 gated attention layers
+        ratio = 0.25;
+    else if (archL == "nemochonk") // Nano: 8 MQA/DSA + 32 GDP trunk layers
+        ratio = 0.20;
     else if (archL.find("bamba") != std::string::npos)
         ratio = 0.20;
     else if (archL.find("rwkv") != std::string::npos)

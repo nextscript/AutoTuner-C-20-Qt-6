@@ -1762,7 +1762,8 @@ int runMain(const QStringList &rawArgv)
                     tuning::TunedConfig planned = cfg;
                     QStringList lines = tuning::consolidateExpertsForDeviceCache(planned, system, model, server);
                     lines << tuning::resolveMoeCacheForLaunch(planned, system, model.path, server);
-                    if (planned.moeDeviceCacheMib > 0 || cfg.moeCacheMode != QLatin1String("auto")) {
+                    if (planned.moeDeviceCacheMib > 0 || planned.moeCacheMode != QLatin1String("auto")
+                        || planned.nCpuMoe != cfg.nCpuMoe) {
                         for (const QString &line : lines)
                             print(line);
                         cfg = planned;

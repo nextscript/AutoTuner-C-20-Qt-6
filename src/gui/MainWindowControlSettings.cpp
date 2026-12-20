@@ -215,9 +215,13 @@ Json MainWindow::expertValuesFromCfg(const tuning::TunedConfig &cfg)
     v["expert_used_count"] = cfg.expertUsedCount.value_or(0);
     v["indexer_top_k"] = cfg.indexerTopK.value_or(0);
     v["yarn_attn_factor"] = yarnAttn;
-    v["moe_cache_mode"] = (moeMode == QLatin1String("manual") || moeMode == QLatin1String("off") ? moeMode
-                                                                                                    : QStringLiteral("auto"))
-                              .toStdString();
+    v["moe_cache_mode"] = tuning::normalizeMoeCacheMode(moeMode).toStdString();
+    if (tuning::isNativeMoeMode(moeMode)) {
+        Json keys = Json::array();
+        for (const QString &k : cfg.moeFitOverrides)
+            keys.push_back(k.toStdString());
+        v["moe_fit_overrides"] = keys;
+    }
     v["moe_device_cache_mib"] = cfg.requestedMoeDeviceCacheMib.value_or(0);
     v["moe_host_cache_mib"] = cfg.requestedMoeHostCacheMib.value_or(0);
     v["threads"] = cfg.threads;
@@ -444,6 +448,7 @@ Json MainWindow::controlBuildSettingsResponse(const QString &modelId, const gguf
     capabilities["load_modes"] = modes;
     capabilities["moe_cache_gpu_supported"] = !caps.known || moeCaps.deviceCache;
     capabilities["moe_cache_host_supported"] = caps.known && moeCaps.hostCache;
+    capabilities["moe_cache_fit_supported"] = caps.known && moeCaps.cacheFit;
     capabilities["q2_kv_supported"] = kvCaps.known && (kvCaps.supports(QStringLiteral("q2_1"))
                                                        || kvCaps.supports(QStringLiteral("q2_0")));
     Json availableLoras = Json::array();
@@ -569,7 +574,8 @@ Json MainWindow::controlApplySettingsPatch(const QString &modelId, const gguf::M
 
     QStringList unknown;
     for (const auto &kv : normalized)
-        if (!values.contains(kv.first.toStdString()) && kv.first != QLatin1String("think_budget_min_supported"))
+        if (!values.contains(kv.first.toStdString()) && kv.first != QLatin1String("think_budget_min_supported")
+            && kv.first != QLatin1String("moe_fit_overrides"))
             unknown << kv.first;
     if (!unknown.isEmpty()) {
         unknown.sort();
@@ -691,13 +697,28 @@ Json MainWindow::controlApplySettingsPatch(const QString &modelId, const gguf::M
                                     {QStringLiteral("auto"), QStringLiteral("greedy"), QStringLiteral("probabilistic")})
                               .toStdString();
         } else if (k == QLatin1String("moe_cache_mode")) {
-            // Native MoE cache section (auto / manual / off).
-            const QString sv = reqChoice(k, raw, {QStringLiteral("auto"), QStringLiteral("manual"), QStringLiteral("off")});
+            // Native MoE cache section; "native" = llama.cpp's --moe-cache-fit.
+            const QString sv = reqChoice(k, raw, {QStringLiteral("auto"), QStringLiteral("manual"), QStringLiteral("off"),
+                                                  QString::fromLatin1(tuning::kMoeModeNative)});
             values[key] = sv.toStdString();
             if (sv == QLatin1String("auto"))
                 pins.erase(key);
             else
                 pins[key] = sv.toStdString();
+        } else if (k == QLatin1String("moe_fit_overrides")) {
+            // Arguments that stay as set while llama.cpp picks the others.
+            QStringList keys;
+            if (raw.is_array())
+                for (const auto &e : raw)
+                    keys << (e.is_string() ? QString::fromStdString(e.get<std::string>()) : QString());
+            const QStringList known = tuning::normalizeMoeFitOverrides(keys);
+            if (!raw.is_array() || std::any_of(keys.begin(), keys.end(), [&](const QString &e) { return !known.contains(e); }))
+                invalid(QStringLiteral("'%1' must be a list of: %2.")
+                            .arg(k, tuning::moeFitManagedKeys().join(QStringLiteral(", "))));
+            Json list = Json::array();
+            for (const QString &e : known)
+                list.push_back(e.toStdString());
+            values[key] = list;
         } else if (intBounds.contains(k)) {
             const auto [lo, hi] = intBounds.value(k);
             const long long iv = reqInt(k, raw, lo, hi);

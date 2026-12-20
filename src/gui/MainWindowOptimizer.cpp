@@ -275,7 +275,8 @@ void MainWindow::startAdvancedOptimization()
         } else if (inProfile.contains(key)) {
             l.value = profileValues.value(key, l.value);
             l.origin = QStringLiteral("Model profile");
-        } else if (snapshot && values.value(key) != autoValues.value(key)) {
+        } else if (snapshot && values.value(key) != autoValues.value(key)
+                   && values.value(key) != QLatin1String(tuning::kMoeModeNative)) { // left to llama.cpp, not set by the user
             l.origin = measured ? QStringLiteral("Measured profile") : QStringLiteral("Expert settings");
             if (!measured)
                 c.presetLocks.insert(key);
@@ -312,6 +313,8 @@ void MainWindow::startAdvancedOptimization()
         const QSet<QString> flags = text ? llama::parseHelpFlags(*text) : QSet<QString>{};
         if (llama::moeCacheCapabilitiesFromFlags(flags).deviceCache)
             parts << QStringLiteral("MoE cache");
+        if (llama::moeCacheCapabilitiesFromFlags(flags).cacheFit)
+            parts << QStringLiteral("--moe-cache-fit");
         if (flags.contains(QStringLiteral("--spec-type")))
             parts << QStringLiteral("MTP / draft");
         return parts.join(QStringLiteral(", "));
@@ -524,6 +527,8 @@ std::optional<Json> MainWindow::optimizedLaunchData(const Json &record, const tu
     meta["build_label"] = label.toStdString();
     meta["effective"] = member(*best, "effective");
     meta["memory"] = member(*best, "memory");
+    if (const Json &fit = member(*best, "moe_fit"); fit.is_object())
+        meta["moe_fit"] = fit; // what llama.cpp picked in the confirmed test
     meta["config"] = opt::relaunchConfig(config).toJson();
     meta["identity"] = member(record, "identity");
 

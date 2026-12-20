@@ -10,6 +10,9 @@
 //   /props tells the context per slot, --api-key is enforced.
 //   FAKE_TPS_PER_THREAD=n  generation rate = n * value of -t
 //   FAKE_OOM_THREADS=n     "out of memory" and exit when started with -t n
+//   FAKE_HELP_TEXT=text, FAKE_HELP_EXIT=n, FAKE_HELP_DELAY_MS=n  answer to --help
+//   FAKE_FIT_LOG=text      printed at the start when --moe-cache-fit is passed
+//   FAKE_FIT_TPS=n         generation rate with --moe-cache-fit
 //   FAKE_STREAM_MS=n       time between two streamed tokens
 
 #include <QCoreApplication>
@@ -58,7 +61,18 @@ int main(int argc, char **argv)
         say("built with fake for test");
         return 0;
     }
-    if (args.contains(QStringLiteral("--help")) || args.contains(QStringLiteral("--list-devices")))
+    if (args.contains(QStringLiteral("--help"))) {
+        if (const int wait = qEnvironmentVariableIntValue("FAKE_HELP_DELAY_MS"); wait > 0)
+            QThread::msleep(ulong(wait));
+        if (const QByteArray text = qgetenv("FAKE_HELP_TEXT"); !text.isEmpty())
+            say(text.constData());
+        return qEnvironmentVariableIntValue("FAKE_HELP_EXIT");
+    }
+    const bool nativeFit = args.contains(QStringLiteral("--moe-cache-fit"));
+    if (nativeFit)
+        if (const QByteArray text = qgetenv("FAKE_FIT_LOG"); !text.isEmpty())
+            say(text.constData());
+    if (args.contains(QStringLiteral("--list-devices")))
         return 0;
     const int port = args.value(args.indexOf(QStringLiteral("--port")) + 1).toInt();
     const QString alias = args.value(args.indexOf(QStringLiteral("-a")) + 1);
@@ -77,7 +91,9 @@ int main(int argc, char **argv)
         say("ggml_vulkan: Device memory allocation failed: ErrorOutOfDeviceMemory");
         return 1;
     }
-    const double tps = qEnvironmentVariableIntValue("FAKE_TPS_PER_THREAD") > 0
+    const double tps = nativeFit && qEnvironmentVariableIntValue("FAKE_FIT_TPS") > 0
+                           ? double(qEnvironmentVariableIntValue("FAKE_FIT_TPS"))
+                       : qEnvironmentVariableIntValue("FAKE_TPS_PER_THREAD") > 0
                            ? double(qEnvironmentVariableIntValue("FAKE_TPS_PER_THREAD") * threads)
                            : 80.0;
     const QByteArray apiKey =

@@ -122,6 +122,9 @@ OptimizerReport buildOptimizerReport(const Json &record, const Translate &transl
                                   : targetStatus == QLatin1String("missed") ? t("missed")
                                                                             : t("not decided"));
         out.targetMissed = targetStatus == QLatin1String("missed");
+        for (const auto &o : at(target, "observed"))
+            if (o.is_string())
+                out.notices << tr(qs(o.get<std::string>()));
     }
 
     // ---- notices
@@ -251,6 +254,27 @@ OptimizerReport buildOptimizerReport(const Json &record, const Translate &transl
             x.rows << QStringList{tr(tuning::opt::parameterLabel(str(r, "key"))), a.isEmpty() ? kNone : a, b.isEmpty() ? kNone : b};
         }
         out.tables << x;
+    }
+
+    {
+        OptimizerTable x;
+        x.title = t("Chosen by llama.cpp");
+        x.note = t("Values of the native MoE automatic as the server reported them. It measures again at every start.");
+        x.headers = {t("Setting"), t("Current profile"), t("Best tested candidate")};
+        const tuning::MoeFitReport a = tuning::MoeFitReport::fromJson(base != nullptr ? at(*base, "moe_fit") : Json());
+        const tuning::MoeFitReport b = tuning::MoeFitReport::fromJson(best != nullptr ? at(*best, "moe_fit") : Json());
+        if (a.applied() || b.applied()) {
+            const Json ja = a.toJson(), jb = b.toJson();
+            auto cell = [&](const Json &j, const QString &key) {
+                if (key == QLatin1String("n_cpu_moe"))
+                    return at(j, "experts_in_cpu") == true ? t("all") : kNone;
+                const Json &v = at(j, key.toUtf8().constData());
+                return v.is_string() ? qs(v.get<std::string>()) : v.is_number() ? QString::number(v.get<long long>()) : kNone;
+            };
+            for (const QString &key : tuning::moeFitManagedKeys())
+                x.rows << QStringList{tr(tuning::opt::parameterLabel(key)), cell(ja, key), cell(jb, key)};
+            out.tables << x;
+        }
     }
 
     if (const Json &builds = at(record, "build_comparison"); builds.is_object()) {

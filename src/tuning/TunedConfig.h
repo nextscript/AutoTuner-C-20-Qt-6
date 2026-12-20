@@ -45,6 +45,7 @@ struct TunedConfig {
     // pinned by the user (Expert value or override), so launch-time placement
     // rewrites must keep it. Set again by computeConfig / applyExpertValues.
     bool nCpuMoeForced = false;
+    bool nCpuMoeSaved = false; // forced only by the stored Expert values, often an old automatic value; not stored
     // Native-only, not serialised: the n-cpu-moe value the model VRAM/RAM
     // estimates below were computed for (-1 = unknown). Expert values that
     // change nCpuMoe leave the estimates alone; syncExpertEstimates() moves
@@ -120,7 +121,8 @@ struct TunedConfig {
     QStringList runtimeNotes;
 
     // ---- MoE expert caches (native-only; not in the Python TunedConfig).
-    // moeCacheMode: "auto" | "manual" | "off" (one section for both tiers).
+    // moeCacheMode: "auto" | "manual" | "off" | "native" (one section for both tiers).
+    // "native": llama.cpp picks the MoE arguments itself (--moe-cache-fit, see MoeFit.h).
     // requested*: the user's Manual values (nullopt = calculate).
     // moe*CacheMib: the values used after the safety checks; they are
     // re-planned right before every launch (RAM, storage and the selected
@@ -138,6 +140,10 @@ struct TunedConfig {
     long long moeStreamingCacheMib = 0;
     QString moeCacheReason;
     QString moeStorageType;
+    // Native mode: the arguments the user keeps (moeFitManagedKeys()) and the
+    // free VRAM llama.cpp has to leave (--fit-target; unset = its own default).
+    QStringList moeFitOverrides;
+    std::optional<long long> moeFitTargetMib;
 
     // ---- Advanced optimization (native-only, serialised only when set).
     // draftPMin: --spec-draft-p-min instead of the profile value.

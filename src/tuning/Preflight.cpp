@@ -32,9 +32,9 @@ constexpr int kFixedNextnBuild = 10749;
 constexpr int kNemotronLatentMtpBuild = 11025;
 constexpr int kMinQwen4expMtpBuild = 11330;
 // Legacy qwen4exp preview MTP (Qwen3.8-Flash-Next, tokenizer.ggml.pre != "qwen4") still aborts with
-// GGML_ASSERT(buffer) at draft context init through b13435. Official Qwen4 GGUFs
+// GGML_ASSERT(buffer) at draft context init through b13505. Official Qwen4 GGUFs
 // (tokenizer.ggml.pre == "qwen4") were live-verified on b12977 and keep embedded draft-mtp.
-constexpr int kQwen4expMtpHeadVerifiedBuild = 13435;
+constexpr int kQwen4expMtpHeadVerifiedBuild = 13505;
 // External PLE / n-gram shards via --ple / --shard: b12233 (PR #31185).
 constexpr int kMinPleShardBuild = 12233;
 // Official Qwen4 on the shared qwen4exp loader incl. dense FFN layers (n_expert == 0): b12969 (PR #33626).
@@ -59,6 +59,8 @@ constexpr int kMinGlm5NextMtpBuild = 11474;
 constexpr int kMinApertusV15Build = 12898;
 // JetBrains Mellum 2.1 MTP (embedded or standalone head): b11695 (PR #30612).
 constexpr int kMinMellumMtpBuild = 11695;
+// NemoChonk built-in MTP block: b13448 (PR #35052); the architecture itself: b13444 (PR #35028).
+constexpr int kMinNemochonkMtpBuild = 13448;
 constexpr int kMinMainlineKolibriBuild = 11709;
 constexpr int kHobKolibriGatingFunc = 5;
 constexpr int kMinClefVisionBuild = 11418;
@@ -68,8 +70,8 @@ constexpr int kMinInkling2DsparkBuild = 12720;
 // Inkling 2 Mini DFlash2 drafters with dflash.selector_softcap_after_correction: b12785 (PR #33073).
 constexpr int kMinInkling2Dflash2Build = 12785;
 // Multi-stream DFlash drafters (dflash.target_hidden_size != embedding_length): mainline dflash.cpp
-// ignores target_hidden_size and aborts on fc.weight (reproduced through b13435).
-constexpr int kDflashTargetHiddenSizeVerifiedBuild = 13435;
+// ignores target_hidden_size and aborts on fc.weight (reproduced through b13505).
+constexpr int kDflashTargetHiddenSizeVerifiedBuild = 13505;
 constexpr int kMinGemmaDflashBuild = 11132;
 constexpr int kMinMimo2MtpSidecarBuild = 11195;
 constexpr int kMinLing3VlBuild = 11156;
@@ -175,6 +177,7 @@ const QMap<QString, BuildFloor> &mmprojProjectorMinBuild()
         {QStringLiteral("reverb_gen"), {13289, "PR #34638"}},
         {QStringLiteral("reverb_spkenc"), {13289, "PR #34638"}},
         {QStringLiteral("fish_rt_a"), {13319, "PR #34738"}},
+        {QStringLiteral("muse-glimmer-1.5"), {13489, "PR #35153"}},
     };
     return m;
 }
@@ -211,6 +214,7 @@ const QMap<QString, BuildFloor> &archMinBuild()
         {QStringLiteral("cohere_asr_v2"), {13189, "PR #34034"}},
         {QStringLiteral("clef2"), {13276, "PR #34533"}},
         {QStringLiteral("aion"), {13433, "PR #34205"}},
+        {QStringLiteral("nemochonk"), {13444, "PR #35028"}},
         {QStringLiteral("glm5-next"), {11279, "PR #27773"}},
     };
     return m;
@@ -656,6 +660,9 @@ QString metadataBuildFloorReason(const ModelEntry &model, const QString &binary,
                        QStringLiteral("GLM-5.3-Flash (glm5-next) embedded MTP block")});
     if (arch == QLatin1String("mellum") && model.hasEmbeddedMtp())
         floors.append({kMinMellumMtpBuild, QStringLiteral("PR #30612"), QStringLiteral("Mellum 2.1 embedded MTP block")});
+    if (arch == QLatin1String("nemochonk") && model.hasEmbeddedMtp())
+        floors.append({kMinNemochonkMtpBuild, QStringLiteral("PR #35052"),
+                       QStringLiteral("Mistral 5 NemoChonk built-in MTP block")});
     const QString decision = decisionModelType(model);
     if (decisionTypeMinBuild().contains(decision)) {
         const auto f = decisionTypeMinBuild().value(decision);

@@ -224,15 +224,25 @@ bench::BenchmarkLaunch moeLaunch(const BuildSpec &b, const TunedConfig &cfg, int
     bench::BenchmarkLaunch l;
     l.config = cfg;
     TunedConfig &c = l.config;
-    if (c.moeCacheMode == QLatin1String("off"))
+    const bool native = isNativeMoeMode(c.moeCacheMode);
+    if (native)
+        c.moeDeviceCacheMib = moeFitPicks(c, QStringLiteral("moe_device_cache")) ? 0 : *c.requestedMoeDeviceCacheMib;
+    else if (c.moeCacheMode == QLatin1String("off"))
         c.moeDeviceCacheMib = 0;
     else
         c.moeDeviceCacheMib = std::min(maxCacheMib, c.requestedMoeDeviceCacheMib.value_or(maxCacheMib));
     auto num = [](long long v) { return QString::number(v); };
-    l.command = {b.options.runtimeBinary, "-c", num(c.ctx), "-ngl", num(c.ngl), "-t", num(c.threads), "-tb", num(c.batchThreads),
-                 "-b", num(c.batch), "-ub", num(c.ubatch), "-ctk", c.cacheK, "-ctv", c.cacheV,
+    l.command = {b.options.runtimeBinary, "-c", num(c.ctx), "-ngl", num(c.ngl), "-ctk", c.cacheK, "-ctv", c.cacheV,
                  "--host", "127.0.0.1", "--port", num(port), "-a", alias};
-    if (c.nCpuMoe)
+    for (const auto &[key, flag, value] : {std::tuple{"threads", "-t", c.threads}, std::tuple{"batch_threads", "-tb", c.batchThreads},
+                                           std::tuple{"batch", "-b", c.batch}, std::tuple{"ubatch", "-ub", c.ubatch}})
+        if (!moeFitPicks(c, QString::fromLatin1(key)))
+            l.command << QString::fromLatin1(flag) << num(value);
+    if (native)
+        l.command << "--moe-cache-fit";
+    if (native && c.moeFitTargetMib)
+        l.command << "--fit-target" << num(*c.moeFitTargetMib);
+    if (c.nCpuMoe && !moeFitPicks(c, QStringLiteral("n_cpu_moe")))
         l.command << "--n-cpu-moe" << num(*c.nCpuMoe);
     if (c.moeDeviceCacheMib > 0)
         l.command << "--moe-cache-mib" << num(c.moeDeviceCacheMib);
@@ -914,6 +924,175 @@ private slots:
         const QStringList diff = effectiveDifferences(measured, changed);
         QCOMPARE(diff.size(), 1);
         QVERIFY(diff.front().startsWith(QLatin1String("Threads: ")) && diff.front().endsWith(QLatin1String("99")));
+    }
+
+    // --- llama.cpp's own MoE automatic ----------------------------------------
+
+    static MoeFitReport picked(long long cacheMib = 3000)
+    {
+        MoeFitReport r;
+        r.status = MoeFitReport::Status::Applied;
+        r.expertsInCpu = true;
+        r.cacheMib = cacheMib;
+        r.loadMode = QStringLiteral("none");
+        r.threads = r.batchThreads = 6;
+        r.ubatch = 2048;
+        r.coveragePercent = 19;
+        return r;
+    }
+
+    static OptimizerRunner::Hooks nativeHooks(Bench &b, const QSet<QString> &flags)
+    {
+        b.devices = {DeviceMemory{QStringLiteral("Test GPU"), 16384, 15000, 0}};
+        auto h = b.hooks(flags);
+        h.prepare = [](const BuildSpec &spec, const TunedConfig &cfg, int port, const QString &alias) {
+            return moeLaunch(spec, cfg, port, alias, 9000);
+        };
+        return h;
+    }
+
+    void nativeAutomaticIsTestedAndRefined()
+    {
+        Bench b;
+        auto h = nativeHooks(b, kMoeFlags + QSet<QString>{QStringLiteral("--moe-cache-fit")});
+        // Native is ahead, and other threads than it picked are ahead again.
+        b.tps = [](const OptCandidate &c, const LoadProfile &, int) {
+            if (!c.effective.contains(QStringLiteral("moe_fit")))
+                return 20.0;
+            return c.effective.value(QStringLiteral("threads")) == QLatin1String("8") ? 40.0 : 30.0;
+        };
+        b.touch = [](const OptCandidate &c, SessionResult &s) {
+            if (c.effective.contains(QStringLiteral("moe_fit")))
+                s.moeFit = picked();
+        };
+        OptimizerRequest rq = moeRequest(SearchMode::Balanced);
+        rq.targetTps = 100.0;
+        OptimizerRunner run(rq, h);
+        const Json r = run.run();
+        QCOMPARE(r["status"].get<std::string>(), std::string("complete"));
+        Json native;
+        for (const auto &c : r["candidates"])
+            if (c["stage"] == "native")
+                native = c;
+        QVERIFY(native.is_object());
+        // Nothing that llama.cpp picks is passed along; model limits are.
+        for (const char *key : {"threads", "batch_threads", "batch", "ubatch", "n_cpu_moe", "moe_device_cache", "load_mode"})
+            QVERIFY2(eff(native, key).empty(), key);
+        QCOMPARE(native["moe_fit"]["moe_device_cache"].get<long long>(), 3000LL);
+        QCOMPARE(eff(native, "ctx"), eff(candidate(r, QStringLiteral("baseline")), "ctx"));
+        QCOMPARE(eff(native, "cache_k"), eff(candidate(r, QStringLiteral("baseline")), "cache_k"));
+
+        const Json best = recommended(r);
+        QCOMPARE(eff(best, "moe_fit"), std::string("on"));
+        QCOMPARE(eff(best, "threads"), std::string("8"));
+        QVERIFY(eff(best, "ubatch").empty()); // still open
+        // The target is missed: the best result stays, with what was observed.
+        QCOMPARE(r["target"]["status"].get<std::string>(), std::string("missed"));
+        QVERIFY(QString::fromStdString(r["target"]["observed"].dump()).contains(QLatin1String("19% of the experts")));
+        const auto report = report::buildOptimizerReport(r, {});
+        QVERIFY(std::any_of(report.tables.begin(), report.tables.end(),
+                            [](const auto &t) { return t.title == QLatin1String("Chosen by llama.cpp"); }));
+
+        // Saved and started again: the same arguments, still native.
+        const TunedConfig again = relaunchConfigFromJson(
+            Json::parse(relaunchConfig(*run.configOf(QString::fromStdString(best["id"]))).toJson().dump()));
+        QVERIFY(isNativeMoeMode(again.moeCacheMode));
+        QMap<QString, QString> confirmed;
+        for (auto it = best["effective"].begin(); it != best["effective"].end(); ++it)
+            confirmed.insert(QString::fromStdString(it.key()), QString::fromStdString(it.value()));
+        QCOMPARE(effectiveDifferences(confirmed, effectiveSettings(moeLaunch(rq.builds[0], again, 1, QStringLiteral("x"), 1).command)),
+                 QStringList{});
+    }
+
+    void nativeAutomaticNeedsTheOption()
+    {
+        Bench b;
+        const Json r = OptimizerRunner(moeRequest(SearchMode::Quick), nativeHooks(b, kMoeFlags)).run();
+        QVERIFY(QString::fromStdString(r.dump()).contains(QLatin1String("does not offer --moe-cache-fit")));
+        for (const auto &c : r["candidates"])
+            QVERIFY(!c["effective"].contains("moe_fit"));
+    }
+
+    void nativeAutomaticKeepsLocks()
+    {
+        Bench b;
+        b.tps = [](const OptCandidate &c, const LoadProfile &, int) {
+            return c.effective.contains(QStringLiteral("moe_fit")) ? 60.0 : 20.0;
+        };
+        OptimizerRequest rq = moeRequest(SearchMode::Balanced);
+        rq.locks = {{QStringLiteral("threads"), QStringLiteral("4"), QStringLiteral("Expert settings")},
+                    {QStringLiteral("moe_device_cache"), QStringLiteral("2048"), QStringLiteral("Expert settings")}};
+        const Json r =
+            OptimizerRunner(rq, nativeHooks(b, kMoeFlags + QSet<QString>{QStringLiteral("--moe-cache-fit")})).run();
+        const Json best = recommended(r);
+        QCOMPARE(eff(best, "moe_fit"), std::string("on"));
+        QCOMPARE(eff(best, "threads"), std::string("4"));
+        QCOMPARE(eff(best, "moe_device_cache"), std::string("2048"));
+    }
+
+    void nativeAutomaticFailureKeepsTheProfile_data()
+    {
+        QTest::addColumn<QString>("kind");
+        QTest::newRow("out of memory") << QStringLiteral("memory");
+        QTest::newRow("timeout") << QStringLiteral("timeout");
+        QTest::newRow("crash") << QStringLiteral("start");
+    }
+    void nativeAutomaticFailureKeepsTheProfile()
+    {
+        QFETCH(QString, kind);
+        Bench b;
+        b.touch = [kind](const OptCandidate &c, SessionResult &s) {
+            if (c.effective.contains(QStringLiteral("moe_fit"))) {
+                s.samples.clear();
+                s.error = QStringLiteral("failed");
+                s.errorKind = kind;
+            }
+        };
+        const Json r = OptimizerRunner(moeRequest(SearchMode::Quick),
+                                       nativeHooks(b, kMoeFlags + QSet<QString>{QStringLiteral("--moe-cache-fit")}))
+                           .run();
+        QCOMPARE(r["status"].get<std::string>(), std::string("complete"));
+        const Json best = recommended(r);
+        QVERIFY(best.is_object() && !best["effective"].contains("moe_fit"));
+    }
+
+    void nativeAutomaticReadsTheServerLog_data()
+    {
+        QTest::addColumn<QByteArray>("log");
+        QTest::addColumn<QString>("status");
+        QTest::newRow("values") << QByteArray("0.06.337.390 I common_moe_cache_fit: same as: -cmoe --moe-cache-mib 2910 "
+                                              "--moe-cache-cpu-share 0.00 -lm none -t 8 -tb 8 -ub 2048")
+                                << QStringLiteral("applied");
+        QTest::newRow("damaged") << QByteArray("I common_moe_cache_fit: same as: -cmoe --moe-cache-mib $(calc)")
+                                 << QStringLiteral("invalid");
+        QTest::newRow("silent") << QByteArray() << QStringLiteral("missing");
+    }
+    void nativeAutomaticReadsTheServerLog()
+    {
+        QFETCH(QByteArray, log);
+        QFETCH(QString, status);
+        qputenv("FAKE_FIT_LOG", log);
+        qputenv("FAKE_FIT_TPS", "90");
+        OptimizerRequest rq = moeRequest(SearchMode::Quick);
+        rq.loads = {load(QStringLiteral("short"), 400, 32)};
+        rq.vramReserveMib = 0;
+        auto h = processHooks();
+        h.runtimeProbe = fakeProbe(kMoeFlags + QSet<QString>{QStringLiteral("--moe-cache-fit")});
+        h.prepare = [](const BuildSpec &spec, const TunedConfig &cfg, int port, const QString &alias) {
+            return moeLaunch(spec, cfg, port, alias, 9000);
+        };
+        const Json r = OptimizerRunner(rq, h).run();
+        qunsetenv("FAKE_FIT_LOG");
+        qunsetenv("FAKE_FIT_TPS");
+        bool seen = false;
+        for (const auto &c : r["candidates"])
+            if (c["stage"] == "native") {
+                seen = true;
+                QVERIFY2(c.contains("moe_fit"), c.dump().c_str());
+                QCOMPARE(QString::fromStdString(c["moe_fit"]["status"]), status);
+                QVERIFY(c["state"] != "failed"); // a missing report is no failure
+            }
+        QVERIFY(seen);
     }
 
     // --- real processes -------------------------------------------------------

@@ -3,6 +3,9 @@
 
 #include "tuning/CommandBuilder.h"
 
+#include "llama/LlamaRuntime.h"
+#include "tuning/MoeFit.h"
+
 #include "gguf/ModelMetadata.h"
 #include "tuning/CommandAdapt.h"
 #include "tuning/CommandFlags.h"
@@ -14,12 +17,15 @@
 #include <QSet>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <map>
 
 namespace autotuner::tuning {
 
 namespace {
+
+constexpr long long kMoeFitDefaultMarginMib = 1024; // llama.cpp's own --fit-target default
 
 // str(Path): native separators (backslashes on Windows).
 QString pathArg(const QString &path)
@@ -219,6 +225,27 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
     std::optional<long long> promptCacheRamMib = options.promptCacheRamMib;
     const QString &serverBinary = options.serverBinary;
 
+    // Native MoE mode: what llama.cpp picks is not passed at all.
+    const bool nativeFit = config.isMoe && isNativeMoeMode(config.moeCacheMode);
+    std::optional<QSet<QString>> fitFlags;
+    if (nativeFit) {
+        fitFlags = probe.supportedFlags ? probe.supportedFlags(serverBinary) : std::nullopt;
+        if (!fitFlags)
+            throw CommandBuildError(QStringLiteral("The native MoE automatic was not started: the options of the selected "
+                                                   "llama.cpp build could not be read (%1). Check the build or choose "
+                                                   "another MoE cache mode.")
+                                        .arg(llama::probeFailure(serverBinary))
+                                        .toStdString());
+        if (!llama::moeCacheCapabilitiesFromFlags(*fitFlags).cacheFit)
+            throw CommandBuildError("The selected llama.cpp build does not offer --moe-cache-fit (added in b13435). Select a "
+                                    "newer build or choose another MoE cache mode.");
+        if (config.adaptiveMemory) // fixed by the adaptive memory plan
+            config.moeFitOverrides = normalizeMoeFitOverrides(
+                config.moeFitOverrides
+                + QStringList{QStringLiteral("batch"), QStringLiteral("ubatch"), QStringLiteral("load_mode")});
+    }
+    auto passes = [&config](const char *key) { return !moeFitPicks(config, QString::fromLatin1(key)); };
+
     if (config.adaptiveMemory) {
         config.batch = std::min<long long>(config.batch, 256);
         config.ubatch = std::min<long long>(config.ubatch, 128);
@@ -267,30 +294,24 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
                     QStringLiteral("-c"),
                     QString::number(config.ctx),
                     QStringLiteral("-ngl"),
-                    QString::number(config.ngl),
-                    QStringLiteral("-t"),
-                    QString::number(config.threads),
-                    QStringLiteral("-tb"),
-                    QString::number(config.batchThreads),
-                    QStringLiteral("-b"),
-                    QString::number(config.batch),
-                    QStringLiteral("-ub"),
-                    QString::number(config.ubatch),
-                    QStringLiteral("-ctk"),
-                    config.cacheK,
-                    QStringLiteral("-ctv"),
-                    config.cacheV,
-                    QStringLiteral("--host"),
-                    options.host,
-                    QStringLiteral("--port"),
-                    QString::number(options.port)};
+                    QString::number(config.ngl)};
+    if (passes("threads"))
+        cmd << QStringLiteral("-t") << QString::number(config.threads);
+    if (passes("batch_threads"))
+        cmd << QStringLiteral("-tb") << QString::number(config.batchThreads);
+    if (passes("batch"))
+        cmd << QStringLiteral("-b") << QString::number(config.batch);
+    if (passes("ubatch"))
+        cmd << QStringLiteral("-ub") << QString::number(config.ubatch);
+    cmd << QStringLiteral("-ctk") << config.cacheK << QStringLiteral("-ctv") << config.cacheV << QStringLiteral("--host")
+        << options.host << QStringLiteral("--port") << QString::number(options.port);
 
     cmd << QStringLiteral("--fit") << QStringLiteral("off");
 
     const bool hasLazyTable = model.readLazySizeBytes() > 0 || model.architecture().toLower() == QLatin1String("qwen4exp");
     // Resident PLE table (planResidentPle): loaded into RAM and kept on the CPU instead of being
     // mapped on demand. An Engram file (--ple) is still passed and replaces the embedded table.
-    const bool pleResident = config.pleResidentInRam && hasLazyTable;
+    const bool pleResident = config.pleResidentInRam && hasLazyTable && !nativeFit;
     const bool lazyRequired = hasLazyTable && !pleResident;
     if (pleResident)
         cmd << QStringLiteral("--lazy-mode") << QStringLiteral("off") << QStringLiteral("-ot")
@@ -400,7 +421,8 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
         cmd << QStringLiteral("--spec-draft-n-max") << QString::number(draftVal);
         cmd << QStringLiteral("--spec-draft-p-min") << floatRepr(draftPMin);
         // 5.8.2: DSpark too (draft compute buffers 5,978 -> 93 MiB on b13435).
-        if (dst && (*dst == QLatin1String("dflash") || *dst == QLatin1String("dspark") || *dst == QLatin1String("mtp")))
+        // 5.8.3: and every external MTP head, also one of the target's own architecture.
+        if (externalIsMtpHead || (dst && (*dst == QLatin1String("dflash") || *dst == QLatin1String("dspark") || *dst == QLatin1String("mtp"))))
             cmd << QStringLiteral("--spec-draft-n-ubatch")
                 << QString::number(std::min<long long>(kDraftContextUbatch, std::max<long long>(1, config.ubatch)));
     } else if (useIntegrated) {
@@ -426,8 +448,10 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
     cmd << QStringLiteral("-fa") << (config.flashAttn ? QStringLiteral("on") : QStringLiteral("off"));
     if (config.numa && !config.numa->isEmpty())
         cmd << QStringLiteral("--numa") << *config.numa;
-    if (const auto loadMode = effectiveLoadMode(config))
+    if (const auto loadMode = effectiveLoadMode(config); loadMode && passes("load_mode"))
         cmd << QStringLiteral("--load-mode") << *loadMode;
+    else if (nativeFit && passes("load_mode")) // kept at llama.cpp's default: it has to be told
+        cmd << QStringLiteral("--load-mode") << QStringLiteral("auto");
     if (config.noContextShift)
         cmd << QStringLiteral("--no-context-shift");
     if (config.noKvOffload)
@@ -437,11 +461,29 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
             << QString::number((long long)config.ropeScaleFactor);
     if (const double yarnAttn = normalizeYarnAttnFactor(config.yarnAttnFactor); yarnAttn > 0.0)
         cmd << QStringLiteral("--yarn-attn-factor") << formatCleanFloat(yarnAttn);
-    if (config.nCpuMoe && *config.nCpuMoe > 0)
+    if (config.nCpuMoe && *config.nCpuMoe > 0 && passes("n_cpu_moe"))
         cmd << QStringLiteral("--n-cpu-moe") << QString::number(*config.nCpuMoe);
     // MoE expert caches (native-only, planned by MoeDiskCache right before the
     // launch): the host tier exists only on top of a device tier.
-    if (config.moeCacheMode.trimmed().toLower() != QLatin1String("off") && config.moeDeviceCacheSupported
+    if (nativeFit) {
+        cmd << QStringLiteral("--moe-cache-fit");
+        if (moeFitKeepsExpertsInCpu(config))
+            cmd << QStringLiteral("--cpu-moe");
+        // llama.cpp does not count the vision projector: it goes on top of the margin.
+        const long long visionMib = (long long)std::ceil(std::max(0.0, config.visionVramGb) * 1024.0);
+        const auto setsMargin = [](const QStringList &args) {
+            return std::any_of(args.begin(), args.end(), [](const QString &a) {
+                const QString flag = a.section(QLatin1Char('='), 0, 0);
+                return flag == QLatin1String("-fitt") || flag == QLatin1String("--fit-target");
+            });
+        };
+        if ((config.moeFitTargetMib || visionMib > 0) && fitFlags->contains(QStringLiteral("--fit-target"))
+            && !setsMargin(profile.extraArgs) && !setsMargin(config.extraCliFlags))
+            cmd << QStringLiteral("--fit-target")
+                << QString::number(config.moeFitTargetMib.value_or(kMoeFitDefaultMarginMib) + visionMib);
+        if (passes("moe_device_cache") && config.requestedMoeDeviceCacheMib.value_or(0) > 0)
+            cmd << QStringLiteral("--moe-cache-mib") << QString::number(*config.requestedMoeDeviceCacheMib);
+    } else if (config.moeCacheMode.trimmed().toLower() != QLatin1String("off") && config.moeDeviceCacheSupported
         && config.moeDeviceCacheMib > 0) {
         cmd << QStringLiteral("--moe-cache-mib") << QString::number(config.moeDeviceCacheMib);
         if (config.moeHostCacheSupported && config.moeHostCacheMib > 0)
@@ -623,6 +665,16 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
         cmd = filtered;
         cmd << QStringLiteral("--no-op-offload");
     }
+    if (nativeFit)
+        for (qsizetype i = 1; i < cmd.size(); ++i) {
+            const QString flag = flagName(cmd[i]);
+            if (flag != QLatin1String("-sm") && flag != QLatin1String("--split-mode"))
+                continue;
+            const QString value = cmd[i].contains(QLatin1Char('=')) ? cmd[i].section(QLatin1Char('='), 1) : cmd.value(i + 1);
+            if (value.trimmed().toLower() == QLatin1String("tensor"))
+                throw CommandBuildError("The native MoE automatic does not work with --split-mode tensor. Remove that argument "
+                                        "or choose another MoE cache mode.");
+        }
     return cmd;
 }
 

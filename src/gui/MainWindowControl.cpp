@@ -7,6 +7,7 @@
 #include "control/ControlCatalogue.h"
 #include "gguf/ModelScanner.h"
 #include "gui/TerminalProcess.h"
+#include "gguf/ModelMetadata.h"
 #include "llama/LlamaRuntime.h"
 #include "tuning/CommandAdapt.h"
 #include "tuning/ModelOverrides.h"
@@ -661,6 +662,24 @@ Json MainWindow::controlStatusDetail(const ServerRecord &record) const
         launch["reasoning_preserve"] = vals["reasoning_preserve"];
         launch["moe_cache_mib"] = cfg.moeDeviceCacheMib;
         launch["moe_cache_host_mib"] = cfg.moeHostCacheMib;
+        launch["moe_cache_mode"] = vals["moe_cache_mode"];
+        if (cfg.isMoe && tuning::isNativeMoeMode(cfg.moeCacheMode)) {
+            // Not passed: the values the server reported, or unknown.
+            tuning::TunedConfig used = cfg;
+            tuning::applyMoeFitReport(used, record.moeFit, gguf::layerCount(entry.metadata));
+            const Json picked{{"threads", used.threads},
+                              {"batch_threads", used.batchThreads},
+                              {"batch", record.moeFit.batch ? Json(used.batch) : Json(nullptr)},
+                              {"ubatch", used.ubatch},
+                              {"load_mode", used.loadMode.toStdString()},
+                              {"n_cpu_moe", used.nCpuMoe ? Json(*used.nCpuMoe) : Json(nullptr)},
+                              {"moe_device_cache", record.moeFit.cacheMib}};
+            for (const QString &key : tuning::moeFitManagedKeys())
+                if (tuning::moeFitPicks(cfg, key))
+                    launch[key == QLatin1String("moe_device_cache") ? std::string("moe_cache_mib") : key.toStdString()] =
+                        record.moeFit.applied() ? picked[key.toStdString()] : Json(nullptr);
+            launch["moe_fit"] = record.moeFit.toJson();
+        }
         launch["swa_full"] = vals["swa_full"];
         launch["backend_sampling"] = vals["backend_sampling"];
         launch["kv_unified"] = vals["kv_unified"];
