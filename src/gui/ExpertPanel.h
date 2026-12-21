@@ -104,6 +104,8 @@ signals:
     void closeRequested();
     void stateChanged(const QString &snapshotJson);
     void resetRequested();
+    // 5.8.8: "Optimize for a target speed..." in the MoE section.
+    void targetSpeedRequested();
 
 private:
     void buildWidgets();
@@ -182,6 +184,8 @@ private:
     QWidget *m_moeKeepBox = nullptr;
     QMap<QString, QCheckBox *> m_moeKeep; // key of moeFitManagedKeys() -> "keep my value"
     QString m_moeFitSummary;
+    QPushButton *m_btnMoeTarget = nullptr;
+    QString m_moeFitBinaryNote; // why a restored native setup may now pick other values
     QLabel *m_lblCtxParallelInfo = nullptr; // 5.8.0: unified / split pool summary
     QLabel *m_lblPleModeStatus = nullptr;   // 5.8.1: resident / auto lazy / lazy PLE table
     bool m_capsKnown = false;

@@ -69,6 +69,15 @@ bool adoptMoeFitArgument(TunedConfig &config);
 // nothing, and -ngl would then put every expert into the VRAM.
 bool moeFitKeepsExpertsInCpu(const TunedConfig &config);
 
+// 5.8.8: the build a native setup was saved with. What llama.cpp picks depends
+// on the build, so a saved native setup remembers path, size, modification time
+// and build number ({} when the binary is unknown or missing).
+Json moeFitBinaryIdentity(const QString &binary, std::optional<int> buildNumber);
+// "" when `saved` is empty or names the same file; otherwise one English text
+// (a translation key) that says what changed: another file, the same file
+// rebuilt or replaced, or the file is gone.
+QString moeFitBinaryChange(const Json &saved, const Json &current);
+
 // A line of the native fit, with or without llama.cpp's time / level prefix.
 bool isMoeFitLogLine(const QString &line);
 // `expertsGiven`: --cpu-moe was passed, so the report does not repeat it.

@@ -87,6 +87,7 @@ const QSet<QString> &argFlagsWithValues()
         "--embd-normalize", "--path", "--cors-origins", "--cors-methods", "--cors-headers", "--api-prefix",
         "--ui-config", "--webui-config", "--ui-config-file", "--webui-config-file", "--ssl-key-file",
         "--ssl-cert-file", "-to", "--timeout", "--sse-ping-interval", "--threads-http", "--slot-save-path",
+        "--kv-offload-dir", // 5.8.8: b13576 mapped-file host KV offload for sparse attention (PR #34174)
         "--reasoning-format", "-sps", "--sleep-idle-seconds", "--log-prompts-dir",
     });
     return s;

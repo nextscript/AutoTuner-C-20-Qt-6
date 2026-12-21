@@ -133,10 +133,11 @@ void MainWindow::buildUi()
     tb->addWidget(m_btnModelsFolder);
     m_btnRefresh = new QPushButton(QString::fromUcs4(U"\U0001F504 Refresh"));
     m_btnRefresh->setToolTip(settingTooltip(
-        QStringLiteral("Scans the configured model folders again and refreshes the list."),
-        QStringLiteral("Runs GGUF discovery and metadata matching in a background worker, then rebuilds model, mmproj, "
-                       "draft/MTP, and profile associations without freezing the interface.")));
-    connect(m_btnRefresh, &QPushButton::clicked, this, &MainWindow::startScan);
+        QStringLiteral("Scans the configured model folders and llama-server builds again and refreshes both lists."),
+        QStringLiteral("Clears cached llama-server capability probes, re-discovers runnable llama.cpp builds and active "
+                       "servers, and rescans GGUF models, mmproj, draft/MTP, and profile associations in the background "
+                       "without freezing the interface.")));
+    connect(m_btnRefresh, &QPushButton::clicked, this, &MainWindow::onRefreshClicked);
     tb->addWidget(m_btnRefresh);
 
     tb->addSeparator();
@@ -380,6 +381,7 @@ void MainWindow::buildUi()
     connect(m_expertPanel, &ExpertPanel::closeRequested, this, &MainWindow::exitExpertMode);
     connect(m_expertPanel, &ExpertPanel::stateChanged, this, &MainWindow::onExpertStateChanged);
     connect(m_expertPanel, &ExpertPanel::resetRequested, this, &MainWindow::onExpertReset);
+    connect(m_expertPanel, &ExpertPanel::targetSpeedRequested, this, &MainWindow::startTargetSpeedOptimization);
     m_configStack->addWidget(m_configPreview);
     m_configStack->addWidget(m_expertPanel);
     m_configStack->setCurrentIndex(0);

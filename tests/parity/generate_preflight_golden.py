@@ -164,6 +164,7 @@ MODELS = {
                                                                      "kolibri1.attention.kv_source_map": [0, 2]}},
     "clef2": {"name": "CLEF-2-Q8", "md": {"general.architecture": "clef2"}},
     "aion": {"name": "Aion-1.0-Instruct-2.3B-Q8_0", "md": {"general.architecture": "aion"}},  # 5.8.2
+    "quark": {"name": "Quark-150M-1M-Q8_0", "md": {"general.architecture": "quark"}},  # 5.8.8 (upstream 5.8.5)
     # 5.8.3: NemoChonk (b13444, embedded MTP b13448) and the Muse Glimmer 1.5 projector (b13489).
     "nemochonk": {"name": "NemoChonk-Nano-95B-A7B", "md": {"general.architecture": "nemochonk",
                                                              "nemochonk.nextn_predict_layers": 1,
@@ -288,6 +289,12 @@ RUNTIMES = [
     {"build": 13489, "markers": False, "version": "version: 13489 (aaaaaa4)"},
     {"build": 13505, "markers": False, "version": "version: 1.2.0-dev (build 13505, commit 918ce9594)"},
     {"build": 13506, "markers": False, "version": "version: 13506 (aaaaaa5)"},
+    # 5.8.8 (upstream 5.8.4 / 5.8.5): quark (b13559) and the blockers verified through b13581.
+    {"build": 13525, "markers": False, "version": "version: 1.2.0-dev (build 13525, commit a902b6a89)"},
+    {"build": 13558, "markers": False, "version": "version: 13558 (aaaaaa6)"},
+    {"build": 13559, "markers": False, "version": "version: 13559 (aaaaaa7)"},
+    {"build": 13581, "markers": False, "version": "version: 1.2.0-dev (build 13581, commit 50283ac0e)"},
+    {"build": 13582, "markers": False, "version": "version: 13582 (aaaaaa8)"},
 ]
 
 PROFILES = [

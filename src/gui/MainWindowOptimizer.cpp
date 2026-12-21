@@ -107,6 +107,7 @@ struct OptimizerInputs {
             b.compute = compute;
             b.compute->system = system;
             b.compute->moeRuntime = tuning::probeMoeStreamingRuntime(path, compute.model, system);
+            b.compute->runtimeBuild = tuning::recurrentReplayRuntimeBuild(path, compute.model);
             auto check = [&b](bool allowed, const QString &message) {
                 if (!allowed && b.incompatible.isEmpty())
                     b.incompatible = message;
@@ -183,7 +184,7 @@ tuning::bench::BenchmarkRunnerOptions MainWindow::optimizerLaunchOptions(const g
     return o;
 }
 
-void MainWindow::startAdvancedOptimization()
+void MainWindow::startAdvancedOptimization(bool presetTargetSpeed)
 {
     if (!m_currentEntry || !m_system || benchmarkRunning() || !m_servers.isEmpty())
         return; // startPerformanceTuning() has explained these cases
@@ -320,6 +321,11 @@ void MainWindow::startAdvancedOptimization()
         return parts.join(QStringLiteral(", "));
     };
     OptimizerSetupDialog setup(c, planner, describer, this);
+    if (presetTargetSpeed) {
+        setup.targetCheck->setChecked(true);
+        setup.targetSpin->setFocus();
+        setup.targetSpin->selectAll();
+    }
     if (setup.exec() != QDialog::Accepted)
         return;
     std::optional<opt::OptimizerRequest> request;

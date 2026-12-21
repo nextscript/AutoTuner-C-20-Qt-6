@@ -22,6 +22,7 @@ const std::set<std::string> kHybridArchs = {
     "kimi-k31", "glm5next", "glm5-next", "hyv4", "hy_v4", "hy_v4_flash", "qwen35", "qwen35moe", "qwen4exp",
     "ernie5_5", "gigachat4", "gigachat35", // 5.7.6: PR #33875 / #32767 / #25342
     "nemochonk", "quokka",                 // 5.8.3: PR #35028 (GDP + MQA/DSA), fork (GDN + gated attention)
+    "quark",                               // 5.8.8: PR #34041 (SWA-256 + shortconv, global GQA)
     "minimax-01",
     "minimax_01", "rwkv6", "rwkv7",
 };

@@ -1651,6 +1651,7 @@ int runMain(const QStringList &rawArgv)
         if (args.parallel)
             ca.forceNParallel = args.parallel;
         ca.moeRuntime = tuning::probeMoeStreamingRuntime(tuningBinary, model, system);
+        ca.runtimeBuild = tuning::recurrentReplayRuntimeBuild(tuningBinary, model);
         TunedConfig cfg;
         try {
             cfg = tuning::computeConfig(ca);

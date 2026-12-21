@@ -555,6 +555,20 @@ void ExpertPanel::buildWidgets()
             "value here or below checks it.",
             "Unchecked: the argument is left out of the command, so --moe-cache-fit may pick it. Checked: the value from this "
             "panel is passed and llama.cpp keeps it. A value of 0 cannot be passed and stays automatic."));
+    // 5.8.8: the third way of the MoE settings - reach a speed instead of setting values.
+    m_btnMoeTarget = new QPushButton(QString::fromUtf8("Optimize for a target speed…"));
+    m_btnMoeTarget->setObjectName(QStringLiteral("moeTargetSpeed"));
+    connect(m_btnMoeTarget, &QPushButton::clicked, this, [this] {
+        flushPendingSave();
+        emit targetSpeedRequested();
+    });
+    add(QStringLiteral("Target speed"), m_btnMoeTarget,
+        tip("Opens the advanced optimization with a target speed in tok/s. It measures your current settings and llama.cpp's "
+            "native automatic first, then changes only the values you did not lock.",
+            "Uses real measurements of the same model, context, KV cache types and quantization; none of them is changed. "
+            "Native automatic is measured only on builds that offer --moe-cache-fit. The best stable result is shown and "
+            "saved as a profile only when you confirm it. A target speed is not guaranteed; if it is missed, the report "
+            "names the best candidate and the bottleneck."));
     auto mibSpin = [&]() {
         auto *sp = spin(0, 1 << 20, 256);
         sp->setSpecialValueText(QStringLiteral("Auto"));
@@ -996,6 +1010,7 @@ void ExpertPanel::configureForModel(const tuning::TunedConfig &cfg, const hardwa
     m_userPins = Json::object();
     m_keptValues = Json::object();
     m_noncascadingEdits.clear();
+    m_moeFitBinaryNote.clear();
     populateFromCfg(cfg);
 }
 
@@ -1347,6 +1362,10 @@ Json ExpertPanel::makeSnapshot() const
     for (const QString &e : sortedEdits)
         edits.push_back(e.toStdString());
     snap["noncascading_edits"] = edits;
+    // 5.8.8: what llama.cpp picks in native mode depends on the build.
+    if (tuning::isNativeMoeMode(m_cbMoeCacheMode->currentData().toString()))
+        if (Json id = tuning::moeFitBinaryIdentity(m_serverBinary, m_serverBuild); !id.empty())
+            snap["moe_fit_binary"] = std::move(id);
     snap["saved_at"] = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
     return snap;
 }
@@ -1407,6 +1426,20 @@ void ExpertPanel::restoreFromSnapshot(const Json &snap)
             if (vals.contains(key))
                 m_keptValues[key] = vals[key];
         m_keptDraftNMax = m_spDraftNMax->value();
+        m_moeFitBinaryNote.clear();
+        if (const Json *saved = py::get(snap, "moe_fit_binary");
+            saved != nullptr && tuning::isNativeMoeMode(m_cbMoeCacheMode->currentData().toString())) {
+            const Json current = tuning::moeFitBinaryIdentity(m_serverBinary, m_serverBuild);
+            m_moeFitBinaryNote = tuning::moeFitBinaryChange(*saved, current);
+            const Json *oldBuild = py::get(*saved, "build");
+            if (!m_moeFitBinaryNote.isEmpty() && oldBuild != nullptr && oldBuild->is_number_integer() && m_serverBuild
+                && oldBuild->get<long long>() != *m_serverBuild)
+                m_moeFitBinaryNote = gui::tr(m_moeFitBinaryNote)
+                                     + QStringLiteral(" (b%1 \u2192 b%2)").arg(oldBuild->get<long long>()).arg(*m_serverBuild);
+            else if (!m_moeFitBinaryNote.isEmpty())
+                m_moeFitBinaryNote = gui::tr(m_moeFitBinaryNote);
+            updateMoeCacheWidgets();
+        }
     } catch (...) {
         m_populating = false;
         throw;
@@ -1505,6 +1538,8 @@ void ExpertPanel::updateMoeCacheWidgets()
                                         : QString());
         }
     m_moeKeepBox->setEnabled(native && !dense);
+    if (m_btnMoeTarget)
+        m_btnMoeTarget->setEnabled(!dense);
     const bool keepDevice = native && m_moeKeep.value(QStringLiteral("moe_device_cache"))->isChecked();
     const bool deviceOk = !m_capsKnown || m_moeCaps.deviceCache;
     const bool hostOk = !m_capsKnown || m_moeCaps.hostCache;
@@ -1531,6 +1566,10 @@ void ExpertPanel::updateMoeCacheWidgets()
         status = QStringLiteral("Device cache: available. Host cache: unsupported by selected llama.cpp build");
     else
         status = QStringLiteral("Device + disk-backed host cache available; sizes are planned at launch");
+    if (native && !dense && !m_moeFitBinaryNote.isEmpty())
+        status = gui::tr(status) + QStringLiteral("\n")
+                 + gui::tr(QStringLiteral("Saved setup: %1. llama.cpp chooses the MoE values anew at the next start."))
+                       .arg(m_moeFitBinaryNote);
     m_lblMoeStatus->setText(status);
 }
 

@@ -199,7 +199,7 @@
    "min_llama_build": 13433,
    "required_runtime_markers": [],
    "runtime_block_reason": "",
-   "arch_authoritative": true,
+   "arch_authoritative": false,
    "auto_draft": true,
    "extra_args": [
     "--jinja"
@@ -7661,6 +7661,63 @@
    "diffusion": {}
   },
   {
+   "display_name": "Empero Quark 150M (32K / 128K / 1M)",
+   "patterns": [
+    "quark-150m",
+    "quark_150m",
+    "quark-165m",
+    "quark_165m"
+   ],
+   "arch_fallback": [
+    "quark"
+   ],
+   "max_context": 1048576,
+   "sampling": {
+    "chat": {
+     "temperature": 0.7,
+     "top_k": 40,
+     "top_p": 0.95,
+     "min_p": 0.05,
+     "repeat_penalty": 1.05
+    },
+    "coding": {
+     "temperature": 0.2,
+     "top_k": 40,
+     "top_p": 0.95,
+     "min_p": 0.05,
+     "repeat_penalty": 1.05
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 13559,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": true,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja"
+   ],
+   "notes": "Empero AI Quark 150M family (quark architecture, ~165M parameters): 16-layer hybrid combining 12 local sliding-window (256-token) + gated short-convolution (kernel 4) layers with 4 global GQA layers and layer-0 gated value residuals, supporting 32K, 128K, and 1M YaRN context checkpoints (clamped to each GGUF's native context). Requires llama.cpp b13559+ (PR #34041). Supports [MONOLOGUE] reasoning and [TOOL_CALL] tool calls with --jinja; keep default reasoning enabled because --reasoning off currently triggers a PEG parser error on mainline b13559..b13581.\n",
+   "source_file": "quark.yaml",
+   "server_binary": null,
+   "draft_max": 16,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
    "display_name": "Qwen-AgentWorld (Alibaba, world model)",
    "patterns": [
     "agentworld",
@@ -8224,6 +8281,60 @@
    "rope_scale_max_ctx": 1048576,
    "rope_scale_factor": 4.0,
    "performance_target": "throughput",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
+   "display_name": "Relic-Y2K 20B Chat (General Reasoning)",
+   "patterns": [
+    "relic-y2k",
+    "relic_y2k",
+    "relicy2k"
+   ],
+   "arch_fallback": [],
+   "max_context": 131072,
+   "sampling": {
+    "chat": {
+     "temperature": 0.6,
+     "top_k": 20,
+     "top_p": 0.95,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0
+    },
+    "coding": {
+     "temperature": 0.2,
+     "top_k": 20,
+     "top_p": 0.95,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 13433,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja"
+   ],
+   "notes": "General Reasoning Relic-Y2K 20B Chat (aion architecture, 31 December 1999 point-in-time knowledge cutoff): 20B dense Qwen3-derived model with 50 layers (40 sliding-window 1,024-token layers + 10 global GQA layers, 131,072 native context), ChatML <think> reasoning, and qwen3_coder XML tool calling. Loads on mainline llama.cpp b13433+ (aion loader, PR #34205; HF-to-GGUF converter added in b13553, PR #35159). Uses --jinja and Q8_0 KV cache.\n",
+   "source_file": "relic-y2k.yaml",
+   "server_binary": null,
+   "draft_max": 16,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "",
    "runner": "",
    "diffusion": {}
   },
@@ -17106,6 +17217,71 @@
    "match": "phonon.yaml"
   },
   {
+   "name": "Some-quark-150m-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "quark.yaml"
+  },
+  {
+   "name": "Some-quark-150m-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "quark.yaml"
+  },
+  {
+   "name": "Some-quark-150m-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-quark-150m-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "quark.yaml"
+  },
+  {
+   "name": "Some-quark_150m-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "quark.yaml"
+  },
+  {
+   "name": "Some-quark_150m-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "quark.yaml"
+  },
+  {
+   "name": "Some-quark_150m-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-quark_150m-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "quark.yaml"
+  },
+  {
+   "name": "Some-quark-165m-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "quark.yaml"
+  },
+  {
+   "name": "Some-quark-165m-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "quark.yaml"
+  },
+  {
+   "name": "Some-quark-165m-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-quark-165m-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "quark.yaml"
+  },
+  {
+   "name": "totally-unknown-model.gguf",
+   "arch": "quark",
+   "match": "quark.yaml"
+  },
+  {
    "name": "Some-agentworld-Model-Q4_K_M.gguf",
    "arch": null,
    "match": "qwen-agentworld.yaml"
@@ -17724,6 +17900,66 @@
    "name": "totally-unknown-model.gguf",
    "arch": "raon1",
    "match": "raon-1.yaml"
+  },
+  {
+   "name": "Some-relic-y2k-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "relic-y2k.yaml"
+  },
+  {
+   "name": "Some-relic-y2k-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "relic-y2k.yaml"
+  },
+  {
+   "name": "Some-relic-y2k-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-relic-y2k-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "relic-y2k.yaml"
+  },
+  {
+   "name": "Some-relic_y2k-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "relic-y2k.yaml"
+  },
+  {
+   "name": "Some-relic_y2k-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "relic-y2k.yaml"
+  },
+  {
+   "name": "Some-relic_y2k-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-relic_y2k-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "relic-y2k.yaml"
+  },
+  {
+   "name": "Some-relicy2k-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "relic-y2k.yaml"
+  },
+  {
+   "name": "Some-relicy2k-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "relic-y2k.yaml"
+  },
+  {
+   "name": "Some-relicy2k-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-relicy2k-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "relic-y2k.yaml"
   },
   {
    "name": "Some-reverb-tts-Model-Q4_K_M.gguf",

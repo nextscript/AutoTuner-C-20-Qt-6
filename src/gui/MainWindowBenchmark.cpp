@@ -45,6 +45,8 @@
 #include <QThread>
 #include <QTreeWidget>
 
+#include <utility>
+
 #include <nlohmann/json.hpp>
 
 namespace autotuner::gui {
@@ -409,6 +411,7 @@ tuning::TunedConfig MainWindow::benchmarkComputeConfig(const gguf::ModelEntry &,
             a.gpuPriorities.append({QString::fromStdString(it.key()), py::toInt(it.value()).value_or(1)});
     a.forceGpu = settings::getForcedGpu().value_or(QString());
     a.moeRuntime = tuning::probeMoeStreamingRuntime(runtimeBinary, a.model, a.system);
+    a.runtimeBuild = tuning::recurrentReplayRuntimeBuild(runtimeBinary, a.model);
     applyForceOverrides(a, overrides);
     return tuning::computeConfig(a); // throws like Python
 }
@@ -661,8 +664,15 @@ void MainWindow::showPerformanceAnalysis()
 // ---------------------------------------------------------------------------
 // Start
 
+void MainWindow::startTargetSpeedOptimization()
+{
+    m_targetSpeedRequested = true;
+    startPerformanceTuning();
+}
+
 void MainWindow::startPerformanceTuning()
 {
+    const bool targetSpeed = std::exchange(m_targetSpeedRequested, false);
     pruneDeadServers();
     if (!m_currentEntry || !m_system) {
         QMessageBox::information(this, QStringLiteral("Performance test"),
@@ -712,6 +722,10 @@ void MainWindow::startPerformanceTuning()
     if (runtimeOptions.isEmpty()) {
         QMessageBox::warning(this, QStringLiteral("No llama build found"),
                              QStringLiteral("No runnable llama-server build is available for the performance test."));
+        return;
+    }
+    if (targetSpeed) {
+        startAdvancedOptimization(true);
         return;
     }
     PerformanceTuneSetupDialog setup(entry.name, preview->ctx, upperContext, benchmarkableCount, this, runtimeOptions);

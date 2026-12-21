@@ -219,6 +219,72 @@ ComputeArgs streamingArgs(const QString &backend)
 class MoeCacheTest : public QObject {
     Q_OBJECT
 private slots:
+    // ---- 5.8.8 (upstream 5.8.4): NemoChonk keeps one recurrent state per slot on b13518+
+    // (PR #35206). Numbers: upstream tests/test_llama_b13525.py, np=4, draft_max=3.
+    void nemochonkReplayFromB13518()
+    {
+        Json kv = Json::array();
+        for (int i = 0; i < 41; ++i)
+            kv.push_back((i == 3 || i == 7 || i == 12 || i == 17 || i == 22 || i == 27 || i == 32 || i == 36 || i == 40) ? 1 : 0);
+        const Json md = {{"general.architecture", "nemochonk"},
+                         {"nemochonk.block_count", 41},
+                         {"nemochonk.context_length", 1048576},
+                         {"nemochonk.embedding_length", 3072},
+                         {"nemochonk.attention.head_count", 16},
+                         {"nemochonk.attention.head_count_kv", kv},
+                         {"nemochonk.attention.key_length", 256},
+                         {"nemochonk.attention.value_length", 256},
+                         {"nemochonk.attention.indexer.head_count", 4},
+                         {"nemochonk.attention.indexer.key_length", 128},
+                         {"nemochonk.attention.indexer.top_k", 2048},
+                         {"nemochonk.nextn_predict_layers", 1},
+                         {"nemochonk.expert_count", 512},
+                         {"nemochonk.expert_used_count", 10},
+                         {"nemochonk.ssm.conv_kernel", 4},
+                         {"nemochonk.ssm.group_count", 24},
+                         {"nemochonk.ssm.state_size", 128},
+                         {"nemochonk.ssm.inner_size", 1536},
+                         {"__mtp_scan__", "found"}};
+        QVERIFY(std::abs(recurrentStateGbFromMetadata(md, 4, 3, true) * 1024.0 - 216.75) < 0.1);
+        QVERIFY(std::abs(recurrentStateGbFromMetadata(md, 4, 3, false) * 1024.0 - 867.0) < 0.2);
+
+        const QString nemo = QStringLiteral("nemochonk");
+        QVERIFY(!recurrentStateReplay(nemo, std::nullopt));
+        QVERIFY(!recurrentStateReplay(nemo, 13517));
+        QVERIFY(recurrentStateReplay(nemo, 13518));
+        QVERIFY(recurrentStateReplay(QStringLiteral("qwen35moe"), 12977));
+        QVERIFY(!recurrentStateReplay(QStringLiteral("qwen35moe"), 12976));
+        QVERIFY(!recurrentStateReplay(QStringLiteral("llama"), 99999));
+
+        ComputeArgs a;
+        a.model.path = QStringLiteral("M:/models/NemoChonk-Nano-95B-A7B-Preview-UD-IQ3_XXS.gguf");
+        a.model.name = QStringLiteral("NemoChonk-Nano-95B-A7B-Preview-UD-IQ3_XXS");
+        a.model.sizeBytes = qint64(38.0 * 1024 * 1024 * 1024);
+        a.model.metadata = md;
+        a.profile.maxContext = 1048576;
+        a.system = system64(200.0, 48 * 1024);
+        a.system.totalRamGb = 256.0;
+        a.system.gpus[0].totalVramMb = 48 * 1024;
+        a.userCtx = 16384;
+        a.forceNParallel = 4;
+        a.forceDraftNMax = 3;
+        a.isWindowsOverride = true;
+        a.isAdminOverride = false;
+        a.memlockLimitGbOverride = std::optional<double>();
+        auto recurrentMib = [&](std::optional<int> build) {
+            ComputeArgs b = a;
+            b.runtimeBuild = build;
+            const TunedConfig c = computeConfig(b);
+            return (c.recurrentStateVramGb + c.recurrentStateRamGb) * 1024.0;
+        };
+        const double none = recurrentMib(std::nullopt), old = recurrentMib(13517), now = recurrentMib(13518),
+                     latest = recurrentMib(13581);
+        QVERIFY2(std::abs(old - 867.0) < 0.5, qPrintable(QString::number(old)));
+        QVERIFY2(std::abs(now - 216.75) < 0.5, qPrintable(QString::number(now)));
+        QCOMPARE(none, old);
+        QCOMPARE(latest, now);
+    }
+
     // ---- 34.1 capability detection
     void capabilities()
     {

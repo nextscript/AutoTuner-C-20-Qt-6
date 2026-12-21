@@ -165,6 +165,9 @@ private:
     void applyFork(int index);
     void browseForkFolder();
     void reloadLlamaBuilds();
+    // 5.8.8 (upstream 5.8.5): the Refresh button also reloads profiles and llama-server builds.
+    void onRefreshClicked();
+    void refreshLlamaServers();
     void autoSelectFork(const profiles::ModelProfile &profile);
     launcher::ResolverContext resolverContext() const;
     QString resolveBinary(const profiles::ModelProfile &profile, bool useDraft, const QString &modelName);
@@ -382,6 +385,9 @@ private:
                                                                        const hardware::SystemInfo &system,
                                                                        const QString &benchmarkBackend) const;
     void startPerformanceTuning();
+    // 5.8.8: from the MoE section of the Expert panel; the same checks, then the
+    // advanced optimization with the target speed switched on.
+    void startTargetSpeedOptimization();
     void showPerformanceAnalysis();
     void cancelPerformanceTuning();
     void stopPerformanceTuningAfterModel();
@@ -400,7 +406,7 @@ private:
     tuning::bench::BenchmarkRunnerOptions optimizerLaunchOptions(const gguf::ModelEntry &entry,
                                                                  const profiles::ModelProfile &profile,
                                                                  const tuning::TunedConfig &cfg) const;
-    void startAdvancedOptimization();
+    void startAdvancedOptimization(bool presetTargetSpeed = false);
     void watchMoeFit(TerminalProcess *proc, const QString &logFile);
     void runAdvancedOptimization(const std::shared_ptr<tuning::opt::OptimizerRunner> &runner, bool resume);
     void cancelAdvancedOptimization();
@@ -493,6 +499,7 @@ private:
     std::optional<QString> m_forkPath;
     std::optional<QString> m_forkContainer;
     bool m_forkManualOverride = false;
+    bool m_targetSpeedRequested = false; // startTargetSpeedOptimization() -> startPerformanceTuning()
     std::optional<gguf::ModelEntry> m_currentEntry;
     std::optional<gguf::ModelEntry> m_currentDraft;
     QMap<QString, QMap<QString, bool>> m_optionOverrides;

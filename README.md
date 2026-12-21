@@ -94,6 +94,17 @@ Thanks to **DaWasteh** and the contributors of the original Auto-Tuner, and to t
 
 New entries go on top, one `### <version> - <date>` heading per release. The release workflow publishes the entry of the tagged version as the release description (`scripts/release_notes.py`).
 
+### 5.8.8 - 2026-12-22
+
+- **Refresh also reloads the llama.cpp builds:** the 🔄 Refresh button now reloads the model profiles, forgets every cached answer of the builds (version, options, devices), searches the build paths again and reads the hardware anew in the background. New and removed builds are named in the log; running servers, the server switcher and the Control API are updated as well. Builds whose libraries or drivers changed next to an unchanged `llama-server` are read again as well, without restarting AutoTuner.
+- **Target speed from the MoE settings:** the MoE section of the Expert panel has a button *Optimize for a target speed…*. It opens the advanced optimization with the target speed switched on; it measures your settings and llama.cpp's native automatic first and then changes only values you did not lock. Model, quantization, KV cache types and context stay as they are.
+- **Native setups remember their build:** a setup saved in *Native automatic* stores path, size, date and build number of the llama.cpp build. If another or a replaced build is selected later, the panel says so, because llama.cpp then picks the MoE values anew. Nothing is started differently.
+- **NemoChonk needs less memory for MTP:** from llama.cpp b13518 (PR #35206) NemoChonk keeps one recurrent state per slot instead of one per draft token: 162.6 MiB less at one slot and draft depth 3, 650.3 MiB less at four slots. Because AutoTuner now passes the build number to the planner, the same budgeting also applies on b12977 or newer to the other architectures with this replay (Qwen3.5/3.6, Qwen4, Kimi K3, GLM-5 Next, Raon-1 and others), as in the Python version.
+- **Quark and Relic-Y2K:** two new model profiles (Empero Quark 150M from b13559, General Reasoning Relic-Y2K 20B Chat on the aion loader), 171 in total. The architecture `quark` is checked against b13559 and its short-convolution layers are counted in the memory plan. The Aion profile no longer claims every aion GGUF by its architecture, so Relic-Y2K files find their own profile.
+- **llama.cpp b13525 and b13581:** `--kv-offload-dir` (b13576) is known as an option with a value; the open upstream problems (Qwen4 HIP graphs, legacy Qwen3.8 MTP, multi-stream DFlash) were checked again through b13581.
+- **Theme changes no longer move the splitters:** their sizes are restored right away and once more after the window has settled.
+- Port of upstream 5.8.4 and 5.8.5; 6 new texts and 2 profile notes in all 9 languages.
+
 ### 5.8.7 - 2026-12-20
 
 - **Native MoE automatic:** new MoE cache mode *Native automatic (llama.cpp)* in the Expert panel. AutoTuner passes `--moe-cache-fit` (llama.cpp PR #34318, b13435 or newer), and the server chooses expert placement, GPU cache size, load mode, threads and batch sizes itself at every start. The chosen values appear in the log and in the panel. *Auto*, *Manual* and *Off* work as before.

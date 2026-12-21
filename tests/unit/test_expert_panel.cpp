@@ -13,7 +13,9 @@
 #include <QCheckBox>
 #include <QClipboard>
 #include <QComboBox>
+#include <QDir>
 #include <QDoubleSpinBox>
+#include <QFile>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -21,6 +23,7 @@
 #include <QSignalSpy>
 #include <QSlider>
 #include <QSpinBox>
+#include <QTemporaryDir>
 #include <QTest>
 
 #include <cstdio>
@@ -295,6 +298,77 @@ private slots:
         q.configureForModel(cfg, system16(), 262144, 131072, [cfg](const Json &) { return cfg; });
         q.restoreFromSnapshot(snap);
         QVERIFY(q.findChild<QCheckBox *>(QStringLiteral("moeKeep_threads"))->isChecked());
+    }
+
+    // 5.8.8: the build a native setup was saved with, and the way to a target speed.
+    void nativeMoeBuildAndTargetSpeed()
+    {
+        QTemporaryDir dir;
+        auto binary = [&](const QString &name, const QByteArray &bytes) {
+            QFile f(dir.filePath(name));
+            if (!f.open(QIODevice::WriteOnly))
+                return QString();
+            f.write(bytes);
+            return f.fileName();
+        };
+        QVERIFY(QDir().mkpath(dir.filePath(QStringLiteral("a"))));
+        const QString a = binary(QStringLiteral("a/llama-server.exe"), "abc");
+        const QString b = binary(QStringLiteral("b-llama-server.exe"), "abcd");
+        QVERIFY(!a.isEmpty() && !b.isEmpty());
+
+        tuning::TunedConfig cfg = baseCfg();
+        cfg.isMoe = true;
+        ExpertPanel p;
+        p.configureForModel(cfg, system16(), 262144, 131072, [cfg](const Json &) { return cfg; });
+        p.setServerBinary(a, 13505);
+        auto *mode = [&]() -> QComboBox * {
+            for (auto *c : p.findChildren<QComboBox *>())
+                if (c->findData(QStringLiteral("native")) >= 0)
+                    return c;
+            return nullptr;
+        }();
+        QVERIFY(mode != nullptr);
+        // Only native setups carry the build.
+        QVERIFY(!p.makeSnapshot().contains("moe_fit_binary"));
+        mode->setCurrentIndex(mode->findData(QStringLiteral("native")));
+        const Json snap = p.makeSnapshot();
+        QVERIFY(snap.contains("moe_fit_binary"));
+        QCOMPARE(snap["moe_fit_binary"].value("build", 0), 13505);
+
+        auto status = [](ExpertPanel &panel) {
+            QStringList texts;
+            for (auto *l : panel.findChildren<QLabel *>())
+                texts << l->text();
+            return texts.join(QLatin1Char('\n'));
+        };
+        // Same build: no note. Another build: the note names both numbers.
+        ExpertPanel same;
+        same.configureForModel(cfg, system16(), 262144, 131072, [cfg](const Json &) { return cfg; });
+        same.setServerBinary(a, 13505);
+        same.restoreFromSnapshot(snap);
+        QVERIFY(!status(same).contains(QLatin1String("Saved setup:")));
+        ExpertPanel other;
+        other.configureForModel(cfg, system16(), 262144, 131072, [cfg](const Json &) { return cfg; });
+        other.setServerBinary(b, 13581);
+        other.restoreFromSnapshot(snap);
+        const QString text = status(other);
+        QVERIFY2(text.contains(QLatin1String("Saved setup: saved with another llama.cpp build (b13505")), qPrintable(text));
+        QVERIFY(text.contains(QLatin1String("b13581)")));
+        // A new model clears the note.
+        other.configureForModel(cfg, system16(), 262144, 131072, [cfg](const Json &) { return cfg; });
+        QVERIFY(!status(other).contains(QLatin1String("Saved setup:")));
+
+        // The target speed button asks the window; dense models have nothing to tune here.
+        auto *target = p.findChild<QPushButton *>(QStringLiteral("moeTargetSpeed"));
+        QVERIFY(target != nullptr);
+        QVERIFY(target->isEnabled());
+        QSignalSpy asked(&p, &ExpertPanel::targetSpeedRequested);
+        target->click();
+        QCOMPARE(asked.count(), 1);
+        tuning::TunedConfig dense = baseCfg();
+        dense.isMoe = false;
+        p.configureForModel(dense, system16(), 262144, 131072, [dense](const Json &) { return dense; });
+        QVERIFY(!target->isEnabled());
     }
 
     void modeledExtrasRoundTrip()

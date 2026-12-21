@@ -64,6 +64,10 @@ struct ComputeArgs {
     QString forceGpu;
     // Unset: no streaming plan (unknown binary, or the user sizes the MoE cache).
     std::optional<MoeStreamingRuntime> moeRuntime;
+    // Build number of the llama-server that will run the model (5.8.8, tuner.py _qwen_build).
+    // Unset: recurrent state is budgeted with a snapshot per draft token, like Python without
+    // runtime caps. See recurrentReplayRuntimeBuild().
+    std::optional<int> runtimeBuild;
     bool noMmprojOffload = false;
     long long promptCacheRamMib = kPromptCacheRamMibDefault;
     // Sizes of sidecar files. Python stat()s the mmproj; tests inject it.
@@ -91,6 +95,12 @@ TunedConfig computeConfig(const ComputeArgs &args);
 // MoE that exceeds the free RAM on a GPU system.
 std::optional<MoeStreamingRuntime> probeMoeStreamingRuntime(const QString &binary, const gguf::ModelEntry &model,
                                                             const hardware::SystemInfo &system);
+// rs_replay (one committed recurrent state per slot instead of one per draft token):
+// b12977+ for the GDN/KDA families, b13518+ for nemochonk (PR #35206, upstream 5.8.4).
+bool recurrentStateReplay(const QString &arch, std::optional<int> build);
+// The build of `binary` when the model's recurrent-state budget depends on it, otherwise nullopt
+// without starting the binary. Reads the probe cache (warmed in the background by the GUI).
+std::optional<int> recurrentReplayRuntimeBuild(const QString &binary, const gguf::ModelEntry &model);
 // detect_execution_backend: cpu, vulkan, cuda, hip, metal, sycl or unknown.
 QString executionBackend(const hardware::SystemInfo &system, long long ngl);
 

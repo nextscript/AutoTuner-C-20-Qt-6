@@ -32,9 +32,9 @@ constexpr int kFixedNextnBuild = 10749;
 constexpr int kNemotronLatentMtpBuild = 11025;
 constexpr int kMinQwen4expMtpBuild = 11330;
 // Legacy qwen4exp preview MTP (Qwen3.8-Flash-Next, tokenizer.ggml.pre != "qwen4") still aborts with
-// GGML_ASSERT(buffer) at draft context init through b13505. Official Qwen4 GGUFs
+// GGML_ASSERT(buffer) at draft context init through b13581. Official Qwen4 GGUFs
 // (tokenizer.ggml.pre == "qwen4") were live-verified on b12977 and keep embedded draft-mtp.
-constexpr int kQwen4expMtpHeadVerifiedBuild = 13505;
+constexpr int kQwen4expMtpHeadVerifiedBuild = 13581;
 // External PLE / n-gram shards via --ple / --shard: b12233 (PR #31185).
 constexpr int kMinPleShardBuild = 12233;
 // Official Qwen4 on the shared qwen4exp loader incl. dense FFN layers (n_expert == 0): b12969 (PR #33626).
@@ -70,8 +70,8 @@ constexpr int kMinInkling2DsparkBuild = 12720;
 // Inkling 2 Mini DFlash2 drafters with dflash.selector_softcap_after_correction: b12785 (PR #33073).
 constexpr int kMinInkling2Dflash2Build = 12785;
 // Multi-stream DFlash drafters (dflash.target_hidden_size != embedding_length): mainline dflash.cpp
-// ignores target_hidden_size and aborts on fc.weight (reproduced through b13505).
-constexpr int kDflashTargetHiddenSizeVerifiedBuild = 13505;
+// ignores target_hidden_size and aborts on fc.weight (reproduced through b13581).
+constexpr int kDflashTargetHiddenSizeVerifiedBuild = 13581;
 constexpr int kMinGemmaDflashBuild = 11132;
 constexpr int kMinMimo2MtpSidecarBuild = 11195;
 constexpr int kMinLing3VlBuild = 11156;
@@ -215,6 +215,7 @@ const QMap<QString, BuildFloor> &archMinBuild()
         {QStringLiteral("clef2"), {13276, "PR #34533"}},
         {QStringLiteral("aion"), {13433, "PR #34205"}},
         {QStringLiteral("nemochonk"), {13444, "PR #35028"}},
+        {QStringLiteral("quark"), {13559, "PR #34041"}}, // 5.8.8 (upstream 5.8.5)
         {QStringLiteral("glm5-next"), {11279, "PR #27773"}},
     };
     return m;

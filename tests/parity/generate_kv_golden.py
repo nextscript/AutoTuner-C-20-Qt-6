@@ -209,6 +209,17 @@ CASES += [
     ("quokka", QUOKKA),
     ("quokka-kv-array", dict(QUOKKA, **{"quokka.attention.head_count_kv": [0, 0, 0, 8] * 24})),
 ]
+# 5.8.8 (upstream 5.8.5): Quark marks its 12 local shortconv layers by head_count_kv == 0 next to 4 global GQA layers.
+QUARK_KV = [0, 0, 0, 4] * 4
+QUARK = {"general.architecture": "quark", "quark.block_count": 16, "quark.context_length": 1048576,
+         "quark.embedding_length": 768, "quark.attention.head_count": 12, "quark.attention.head_count_kv": QUARK_KV,
+         "quark.attention.key_length": 64, "quark.attention.value_length": 64,
+         "quark.attention.sliding_window": 256, "quark.shortconv.l_cache": 4}
+CASES += [
+    ("quark", QUARK),
+    ("quark-scalar-kv", dict(QUARK, **{"quark.attention.head_count_kv": 4})),
+    ("quark-no-shortconv", {k: v for k, v in QUARK.items() if "shortconv" not in k}),
+]
 NAMES = ["Qwen3.6-35B-A3B-Q4_K_M", "Llama-3.1-8B-Instruct", "gemma-4-26B-A4B-it", "Model-7B", "Thing-30B_a3b"]
 QUANTS = ["f16", "BF16", "q8_0", "q8", "q5_1", "q4_0", "iq4_nl", "turbo4", "turbo3", "tq3_0", "turbo3_tcq", "turbo2",
           "turbo2_tcq", "f8_e4m3", "FP8", "weird", "f32", "FP32", "q8_1", "Q8_1"]

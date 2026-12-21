@@ -12081,6 +12081,468 @@
     0.0,
     0.0
    ]
+  },
+  {
+   "key": "quark",
+   "name": "Qwen3.6-35B-A3B-Q4_K_M",
+   "md": {
+    "general.architecture": "quark",
+    "quark.block_count": 16,
+    "quark.context_length": 1048576,
+    "quark.embedding_length": 768,
+    "quark.attention.head_count": 12,
+    "quark.attention.head_count_kv": [
+     0,
+     0,
+     0,
+     4,
+     0,
+     0,
+     0,
+     4,
+     0,
+     0,
+     0,
+     4,
+     0,
+     0,
+     0,
+     4
+    ],
+    "quark.attention.key_length": 64,
+    "quark.attention.value_length": 64,
+    "quark.attention.sliding_window": 256,
+    "quark.shortconv.l_cache": 4
+   },
+   "total": 0.00390625,
+   "parts": [
+    0.001953125,
+    0.001953125
+   ],
+   "recurrent": [
+    0.000102996826171875,
+    0.0012359619140625
+   ],
+   "resolve": 0.00390625,
+   "resolve_parts": [
+    0.001953125,
+    0.001953125
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": true,
+   "loop": [],
+   "eff_layers": 16,
+   "attn_layers": 4,
+   "all_swa": false,
+   "expand": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "swa": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mtp_parts": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "key": "quark",
+   "name": "Llama-3.1-8B-Instruct",
+   "md": {
+    "general.architecture": "quark",
+    "quark.block_count": 16,
+    "quark.context_length": 1048576,
+    "quark.embedding_length": 768,
+    "quark.attention.head_count": 12,
+    "quark.attention.head_count_kv": [
+     0,
+     0,
+     0,
+     4,
+     0,
+     0,
+     0,
+     4,
+     0,
+     0,
+     0,
+     4,
+     0,
+     0,
+     0,
+     4
+    ],
+    "quark.attention.key_length": 64,
+    "quark.attention.value_length": 64,
+    "quark.attention.sliding_window": 256,
+    "quark.shortconv.l_cache": 4
+   },
+   "total": 0.00390625,
+   "parts": [
+    0.001953125,
+    0.001953125
+   ],
+   "recurrent": [
+    0.000102996826171875,
+    0.0012359619140625
+   ],
+   "resolve": 0.00390625,
+   "resolve_parts": [
+    0.001953125,
+    0.001953125
+   ],
+   "experts": 0,
+   "mla": false,
+   "hybrid": true,
+   "loop": [],
+   "eff_layers": 16,
+   "attn_layers": 4,
+   "all_swa": false,
+   "expand": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "swa": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mtp_parts": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "key": "quark-scalar-kv",
+   "name": "Qwen3.6-35B-A3B-Q4_K_M",
+   "md": {
+    "general.architecture": "quark",
+    "quark.block_count": 16,
+    "quark.context_length": 1048576,
+    "quark.embedding_length": 768,
+    "quark.attention.head_count": 12,
+    "quark.attention.head_count_kv": 4,
+    "quark.attention.key_length": 64,
+    "quark.attention.value_length": 64,
+    "quark.attention.sliding_window": 256,
+    "quark.shortconv.l_cache": 4
+   },
+   "total": 0.00390625,
+   "parts": [
+    0.001953125,
+    0.001953125
+   ],
+   "recurrent": [
+    0.000102996826171875,
+    0.0012359619140625
+   ],
+   "resolve": 0.00390625,
+   "resolve_parts": [
+    0.001953125,
+    0.001953125
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": true,
+   "loop": [],
+   "eff_layers": 16,
+   "attn_layers": 4,
+   "all_swa": false,
+   "expand": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "swa": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mtp_parts": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "key": "quark-scalar-kv",
+   "name": "Llama-3.1-8B-Instruct",
+   "md": {
+    "general.architecture": "quark",
+    "quark.block_count": 16,
+    "quark.context_length": 1048576,
+    "quark.embedding_length": 768,
+    "quark.attention.head_count": 12,
+    "quark.attention.head_count_kv": 4,
+    "quark.attention.key_length": 64,
+    "quark.attention.value_length": 64,
+    "quark.attention.sliding_window": 256,
+    "quark.shortconv.l_cache": 4
+   },
+   "total": 0.00390625,
+   "parts": [
+    0.001953125,
+    0.001953125
+   ],
+   "recurrent": [
+    0.000102996826171875,
+    0.0012359619140625
+   ],
+   "resolve": 0.00390625,
+   "resolve_parts": [
+    0.001953125,
+    0.001953125
+   ],
+   "experts": 0,
+   "mla": false,
+   "hybrid": true,
+   "loop": [],
+   "eff_layers": 16,
+   "attn_layers": 4,
+   "all_swa": false,
+   "expand": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "swa": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mtp_parts": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "key": "quark-no-shortconv",
+   "name": "Qwen3.6-35B-A3B-Q4_K_M",
+   "md": {
+    "general.architecture": "quark",
+    "quark.block_count": 16,
+    "quark.context_length": 1048576,
+    "quark.embedding_length": 768,
+    "quark.attention.head_count": 12,
+    "quark.attention.head_count_kv": [
+     0,
+     0,
+     0,
+     4,
+     0,
+     0,
+     0,
+     4,
+     0,
+     0,
+     0,
+     4,
+     0,
+     0,
+     0,
+     4
+    ],
+    "quark.attention.key_length": 64,
+    "quark.attention.value_length": 64,
+    "quark.attention.sliding_window": 256
+   },
+   "total": 0.00390625,
+   "parts": [
+    0.001953125,
+    0.001953125
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.00390625,
+   "resolve_parts": [
+    0.001953125,
+    0.001953125
+   ],
+   "experts": 2,
+   "mla": false,
+   "hybrid": true,
+   "loop": [],
+   "eff_layers": 16,
+   "attn_layers": 4,
+   "all_swa": false,
+   "expand": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "swa": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mtp_parts": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "key": "quark-no-shortconv",
+   "name": "Llama-3.1-8B-Instruct",
+   "md": {
+    "general.architecture": "quark",
+    "quark.block_count": 16,
+    "quark.context_length": 1048576,
+    "quark.embedding_length": 768,
+    "quark.attention.head_count": 12,
+    "quark.attention.head_count_kv": [
+     0,
+     0,
+     0,
+     4,
+     0,
+     0,
+     0,
+     4,
+     0,
+     0,
+     0,
+     4,
+     0,
+     0,
+     0,
+     4
+    ],
+    "quark.attention.key_length": 64,
+    "quark.attention.value_length": 64,
+    "quark.attention.sliding_window": 256
+   },
+   "total": 0.00390625,
+   "parts": [
+    0.001953125,
+    0.001953125
+   ],
+   "recurrent": [
+    0.0,
+    0.0
+   ],
+   "resolve": 0.00390625,
+   "resolve_parts": [
+    0.001953125,
+    0.001953125
+   ],
+   "experts": 0,
+   "mla": false,
+   "hybrid": true,
+   "loop": [],
+   "eff_layers": 16,
+   "attn_layers": 4,
+   "all_swa": false,
+   "expand": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "swa": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mtp_parts": [
+    0.0,
+    0.0
+   ]
   }
  ],
  "quants": [

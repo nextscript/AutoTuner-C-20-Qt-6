@@ -25,7 +25,9 @@
 #include <QFileInfo>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QLayout>
 #include <QMessageBox>
+#include <QPointer>
 #include <QPushButton>
 #include <QShowEvent>
 #include <QSpinBox>
@@ -79,21 +81,33 @@ void MainWindow::applyThemeDefinition(const themes::ThemeDefinition &theme)
     if (!app)
         return;
     const QSize windowSize = size();
-    QList<std::pair<QSplitter *, QList<int>>> splitterSizes;
+    QList<std::pair<QPointer<QSplitter>, QList<int>>> splitterSizes;
     for (QSplitter *s : m_splitters)
-        splitterSizes.append({s, s->sizes()});
+        splitterSizes.append({QPointer<QSplitter>(s), s->sizes()});
     m_theme->applyDefinition(app, theme, m_fontSize);
     m_configPreview->refreshTheme();
     applyMonoFont(m_logPanel);
     for (QWidget *view : {static_cast<QWidget *>(m_modelList), static_cast<QWidget *>(m_modelTree)})
         if (auto *area = qobject_cast<QAbstractScrollArea *>(view))
             area->viewport()->update();
-    QTimer::singleShot(0, this, [this, windowSize, splitterSizes] {
+    // 5.8.8 (upstream 5.8.5): restore at once after the pending polish and layout events, so the
+    // splitters do not jump for one frame, and once more after the event loop has settled.
+    auto restoreLayout = [this, windowSize, splitterSizes] {
         if (!isMaximized())
             resize(windowSize);
-        for (const auto &[s, sz] : splitterSizes)
-            s->setSizes(sz);
-    });
+        QLayout *layout = centralWidget() ? centralWidget()->layout() : nullptr;
+        for (int pass = 0; pass < 2; ++pass) {
+            if (layout)
+                layout->activate();
+            for (const auto &[s, sz] : splitterSizes)
+                if (s)
+                    s->setSizes(sz);
+        }
+    };
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::PolishRequest);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
+    restoreLayout();
+    QTimer::singleShot(0, this, restoreLayout);
 }
 
 void MainWindow::setInternalDebugMode(bool enabled)

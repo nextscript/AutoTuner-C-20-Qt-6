@@ -53,6 +53,38 @@ std::optional<MoeStreamingRuntime> probeMoeStreamingRuntime(const QString &binar
     return out;
 }
 
+namespace {
+// tuner.py _RS_REPLAY_ARCHS (b12977+)
+const QSet<QString> &rsReplayArchs()
+{
+    static const QSet<QString> archs{
+        QStringLiteral("qwen35"),     QStringLiteral("qwen35moe"), QStringLiteral("qwen4exp"),
+        QStringLiteral("clover_moe"), QStringLiteral("kimi-k3"),   QStringLiteral("kimi_k3"),
+        QStringLiteral("kimi-k31"),   QStringLiteral("glm5-next"), QStringLiteral("glm5next"),
+        QStringLiteral("bailingmoe3"), QStringLiteral("raon1"),
+    };
+    return archs;
+}
+constexpr int kRsReplayMinBuild = 12977;
+constexpr int kNemochonkRsReplayMinBuild = 13518; // PR #35206
+} // namespace
+
+bool recurrentStateReplay(const QString &arch, std::optional<int> build)
+{
+    if (!build)
+        return false;
+    return (*build >= kRsReplayMinBuild && rsReplayArchs().contains(arch))
+           || (*build >= kNemochonkRsReplayMinBuild && arch == QLatin1String("nemochonk"));
+}
+
+std::optional<int> recurrentReplayRuntimeBuild(const QString &binary, const gguf::ModelEntry &model)
+{
+    const QString arch = model.architecture().toLower();
+    if (binary.isEmpty() || (!rsReplayArchs().contains(arch) && arch != QLatin1String("nemochonk")))
+        return std::nullopt;
+    return llama::probeBuildNumber(binary);
+}
+
 // detect_execution_backend: cpu, vulkan, cuda, hip, metal, sycl or unknown.
 QString executionBackend(const hardware::SystemInfo &system, long long ngl)
 {
@@ -586,9 +618,10 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     const bool hasStateSnapshots = draftModel != nullptr || model.hasEmbeddedMtp();
     const long long resolvedDraftNMax = resolveDraftNMax(profile, draftModel, a.forceDraftNMax);
     const long long snapshotCount = hasStateSnapshots ? resolvedDraftNMax : 0;
-    // rs_replay (b12977+ GDN/KDA replay) needs the runtime build, which this
-    // planner does not probe: snapshots stay counted like Python without runtime caps.
-    const double recurrentStateTotalGb = recurrentStateGbFromMetadata(model.metadata, nParallel, snapshotCount, false);
+    // rs_replay needs the runtime build; without it the snapshots stay counted like Python
+    // without runtime caps.
+    const double recurrentStateTotalGb = recurrentStateGbFromMetadata(
+        model.metadata, nParallel, snapshotCount, recurrentStateReplay(modelArch, a.runtimeBuild));
 
     const long long nativeCtx = model.nativeContext();
     const long long nativeCtxTotal = nativeCtx > 0 ? std::min(kMaxTotalCtx, nativeCtx * slotMultiplier) : 0;

@@ -315,6 +315,69 @@ private slots:
         QVERIFY(!llama::runProbe(dir.filePath(QStringLiteral("absent.exe")), {}, 400, true, true, &why));
         QVERIFY2(why.contains(QLatin1String("could not be started")), qPrintable(why));
     }
+
+    // 5.8.8: the Refresh button forgets every cached answer.
+    void clearingTheCacheAsksAgain()
+    {
+        QTemporaryDir dir;
+        const QFileInfo src(QStringLiteral(AUTOTUNER_FAKE_SERVER));
+        const QString a = dir.filePath(QStringLiteral("refresh") + (src.suffix().isEmpty() ? QString() : QLatin1Char('.') + src.suffix()));
+        QVERIFY(QFile::copy(src.absoluteFilePath(), a));
+        qputenv("FAKE_HELP_TEXT", "--moe-cache-mib N\n--moe-cache-fit  pick");
+        QVERIFY(llama::detectMoeCacheCapabilities(a).cacheFit);
+        qputenv("FAKE_HELP_TEXT", "--moe-cache-mib N");
+        QVERIFY(llama::detectMoeCacheCapabilities(a).cacheFit); // cached
+        llama::clearProbeCache();
+        QVERIFY(!llama::detectMoeCacheCapabilities(a).cacheFit);
+        qputenv("FAKE_HELP_TEXT", "-m, --model FNAME\n--kv-offload-dir PATH\n--kv-unified-preempt");
+        llama::clearProbeCache();
+        const auto caps = llama::detectOverrideCapabilities(a);
+        QVERIFY(caps.known);
+        QVERIFY(caps.kvOffloadDir);
+        QVERIFY(caps.kvUnifiedPreempt);
+        qunsetenv("FAKE_HELP_TEXT");
+    }
+
+    // 5.8.8: a saved native setup remembers its build.
+    void binaryIdentityOfASavedSetup()
+    {
+        QCOMPARE(moeFitBinaryIdentity(QString(), 13581), Json::object());
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("llama-server.exe"));
+        QFile f(path);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("abc");
+        f.close();
+        const Json id = moeFitBinaryIdentity(path, 13581);
+        QCOMPARE(id.value("size", 0), 3);
+        QCOMPARE(id.value("build", 0), 13581);
+        QVERIFY(id.value("mtime_ns", 0LL) > 0);
+        QCOMPARE(moeFitBinaryIdentity(dir.filePath(QStringLiteral("absent.exe")), 1), Json::object());
+        // Nothing saved, or the same file: no note.
+        QCOMPARE(moeFitBinaryChange(Json::object(), id), QString());
+        QCOMPARE(moeFitBinaryChange(Json(), id), QString());
+        QCOMPARE(moeFitBinaryChange(id, id), QString());
+        QCOMPARE(moeFitBinaryChange(id, moeFitBinaryIdentity(path, 13581)), QString());
+        // A saved setup without a build number still matches the same file.
+        Json noBuild = id;
+        noBuild.erase("build");
+        QCOMPARE(moeFitBinaryChange(noBuild, id), QString());
+        // Another build number, a rebuilt file, another file, no file.
+        QCOMPARE(moeFitBinaryChange(id, moeFitBinaryIdentity(path, 13600)),
+                 QStringLiteral("the llama.cpp build was replaced since it was saved"));
+        Json rebuilt = id;
+        rebuilt["size"] = 4;
+        QCOMPARE(moeFitBinaryChange(rebuilt, id), QStringLiteral("the llama.cpp build was replaced since it was saved"));
+        Json moved = id;
+        moved["path"] = "C:/other/llama-server.exe";
+        QCOMPARE(moeFitBinaryChange(moved, id), QStringLiteral("saved with another llama.cpp build"));
+        QCOMPARE(moeFitBinaryChange(id, Json::object()), QStringLiteral("the llama.cpp build it was saved with is not available"));
+        // Damaged values are a difference, never a crash.
+        Json damaged = id;
+        damaged["size"] = "3";
+        damaged["path"] = 5;
+        QVERIFY(!moeFitBinaryChange(damaged, id).isEmpty());
+    }
 };
 
 QTEST_GUILESS_MAIN(MoeFitTest)

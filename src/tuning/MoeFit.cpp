@@ -1,8 +1,11 @@
 #include "tuning/MoeFit.h"
 
+#include "gguf/MetadataCache.h"
 #include "tuning/MoeDiskCache.h"
 #include "tuning/TunedConfig.h"
 
+#include <QDir>
+#include <QFileInfo>
 #include <QRegularExpression>
 
 namespace autotuner::tuning {
@@ -262,6 +265,53 @@ void applyMoeFitReport(TunedConfig &config, const MoeFitReport &r, long long lay
         config.nCpuMoe = layers;
     if (open("moe_device_cache"))
         config.moeDeviceCacheMib = r.cacheMib;
+}
+
+Json moeFitBinaryIdentity(const QString &binary, std::optional<int> buildNumber)
+{
+    if (binary.isEmpty())
+        return Json::object();
+    qint64 size = 0;
+    long long mtime = 0;
+    if (!gguf::statSignature(binary, &size, &mtime))
+        return Json::object();
+    Json j{{"path", QDir::cleanPath(QDir::fromNativeSeparators(QFileInfo(binary).absoluteFilePath())).toStdString()},
+           {"size", size},
+           {"mtime_ns", mtime}};
+    if (buildNumber)
+        j["build"] = *buildNumber;
+    return j;
+}
+
+QString moeFitBinaryChange(const Json &saved, const Json &current)
+{
+    if (!saved.is_object() || saved.empty())
+        return QString();
+    auto text = [](const Json &j, const char *key) {
+        const Json *v = py::get(j, key);
+        return v != nullptr && v->is_string() ? QString::fromStdString(v->get<std::string>()) : QString();
+    };
+    auto number = [](const Json &j, const char *key) -> std::optional<long long> {
+        const Json *v = py::get(j, key);
+        if (v == nullptr || !v->is_number_integer())
+            return std::nullopt;
+        return v->get<long long>();
+    };
+    if (!current.is_object() || current.empty())
+        return QStringLiteral("the llama.cpp build it was saved with is not available");
+    const auto oldBuild = number(saved, "build"), newBuild = number(current, "build");
+    const bool otherBuild = oldBuild && newBuild && *oldBuild != *newBuild;
+#ifdef Q_OS_WIN
+    const Qt::CaseSensitivity cs = Qt::CaseInsensitive;
+#else
+    const Qt::CaseSensitivity cs = Qt::CaseSensitive;
+#endif
+    if (text(saved, "path").compare(text(current, "path"), cs) != 0)
+        return QStringLiteral("saved with another llama.cpp build");
+    if (number(saved, "size") != number(current, "size") || number(saved, "mtime_ns") != number(current, "mtime_ns")
+        || otherBuild)
+        return QStringLiteral("the llama.cpp build was replaced since it was saved");
+    return QString();
 }
 
 } // namespace autotuner::tuning

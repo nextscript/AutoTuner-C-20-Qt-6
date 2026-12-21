@@ -50,6 +50,11 @@ QSet<QString> probeHelpFlags(const QString &binary);
 // cache. For worker threads; the GUI thread then never waits for the binary.
 void warmProbeCache(const QString &binary);
 
+// Forgets every cached probe result and failure (Refresh button; upstream 5.8.5
+// clear_runtime_capability_caches). The cache key already follows size and mtime,
+// so this matters for builds whose DLLs or drivers changed next to an unchanged binary.
+void clearProbeCache();
+
 // Why the last --help probe of this binary failed ("" = it did not): missing,
 // not startable, timeout or exit code.
 QString probeFailure(const QString &binary);
@@ -89,6 +94,7 @@ struct OverrideCapabilities {
     bool yarnAttnFactor = false;
     bool cacheDisk = false; // 5.8.1: b13372 persistent disk prompt cache (--cache-disk, PR #32303)
     bool kvUnifiedPreempt = false; // 5.8.3: --kv-unified-preempt (PR #33562)
+    bool kvOffloadDir = false;     // 5.8.8: b13576 --kv-offload-dir (PR #34174)
 };
 OverrideCapabilities overrideCapabilitiesFromFlags(const QSet<QString> &flags);
 OverrideCapabilities detectOverrideCapabilities(const QString &binary);

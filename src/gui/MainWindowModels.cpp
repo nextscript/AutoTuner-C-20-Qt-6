@@ -339,6 +339,97 @@ void MainWindow::reloadLlamaBuilds()
     }
 }
 
+void MainWindow::refreshLlamaServers()
+{
+    llama::clearProbeCache();
+    auto keyOf = [](const QString &path) { return settings::normcase(settings::pyResolve(path)); };
+    QList<std::pair<QString, QString>> previous; // key, name
+    for (const auto &[name, path] : m_forks)
+        previous.append({keyOf(path), name});
+    const std::optional<QString> preferred = m_forkPath ? m_forkPath : settings::getForkPath();
+
+    if (m_forkRoots.isEmpty()) {
+        const auto saved = settings::getLlamaBuildPaths();
+        if (!saved.isEmpty())
+            m_forkRoots = saved;
+    }
+    QList<launcher::Fork> forks;
+    if (!m_forkRoots.isEmpty()) {
+        forks = scanLlamaRoots(activeLlamaRoots());
+    } else if (m_forkContainer && QFileInfo(*m_forkContainer).isDir()) {
+        forks = scanLlamaRoots({*m_forkContainer});
+    } else {
+        forks = launcher::discoverLlamaForks(resolverContext());
+        if (preferred && isLlamaBuildDir(*preferred)) {
+            const QString key = keyOf(*preferred);
+            const bool known = std::any_of(forks.cbegin(), forks.cend(),
+                                           [&](const launcher::Fork &f) { return keyOf(f.second) == key; });
+            if (!known)
+                forks.append({QString::fromUcs4(U"\U0001F4C1 ") + QFileInfo(*preferred).fileName(), *preferred});
+        }
+    }
+    m_forks = forks;
+    // populateForkCombo re-reads the hardware when the selected build changed.
+    populateForkCombo(forks, preferred);
+    if (!forks.isEmpty() && m_forkPath)
+        settings::setForkPath(*m_forkPath);
+
+    QStringList added, removed;
+    QSet<QString> now;
+    for (const auto &[name, path] : m_forks) {
+        const QString key = keyOf(path);
+        now.insert(key);
+        if (std::none_of(previous.cbegin(), previous.cend(), [&](const auto &p) { return p.first == key; }))
+            added << name;
+    }
+    for (const auto &[key, name] : previous)
+        if (!now.contains(key))
+            removed << name;
+    if (!m_forks.isEmpty()) {
+        QStringList delta;
+        if (!added.isEmpty())
+            delta << QStringLiteral("+%1 new: %2").arg(added.size()).arg(added.join(QStringLiteral(", ")));
+        if (!removed.isEmpty())
+            delta << QStringLiteral("-%1 removed: %2").arg(removed.size()).arg(removed.join(QStringLiteral(", ")));
+        log(QStringLiteral("[Fork] Refreshed %1 llama-server build(s)%2.")
+                .arg(m_forks.size())
+                .arg(delta.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(delta.join(QStringLiteral("; ")))));
+    } else {
+        log(QStringLiteral("[Warning] No llama-server builds found on refresh."));
+    }
+    refreshControlRuntimes();
+
+    // Reads version, options and devices again in the background, also for an in-place rebuild.
+    if (m_system) {
+        m_sysinfoRefreshPreviewPending = true;
+        if (m_sysinfoBusy)
+            m_sysinfoRequeue = true;
+        else
+            QTimer::singleShot(0, this, &MainWindow::sysinfoAsync);
+    }
+
+    // Running servers: probe /slots at once, then update the switcher and the Control API.
+    for (const auto &record : m_servers)
+        record->slotsNextProbeMs = 0;
+    if (!m_servers.isEmpty())
+        pollServer();
+    refreshServerCombo();
+    syncControlApiActiveServer();
+}
+
+void MainWindow::onRefreshClicked()
+{
+    if (!m_settingsPath.isEmpty() && QFileInfo(m_settingsPath).exists()) {
+        try {
+            m_profiles = profiles::loadProfiles(m_settingsPath).profiles;
+        } catch (const std::exception &exc) {
+            log(QStringLiteral("[Warning] Could not reload model profiles: %1").arg(QString::fromStdString(exc.what())));
+        }
+    }
+    refreshLlamaServers();
+    startScan();
+}
+
 void MainWindow::autoSelectFork(const profiles::ModelProfile &profile)
 {
     if (!profile.serverBinary || profile.serverBinary->isEmpty())
@@ -1565,11 +1656,11 @@ tuning::ComputeArgs MainWindow::autoComputeArgs(const gguf::ModelEntry &entry, c
         for (auto it = gp.begin(); it != gp.end(); ++it)
             a.gpuPriorities.append({QString::fromStdString(it.key()), py::toInt(it.value()).value_or(1)});
     a.forceGpu = settings::getForcedGpu().value_or(QString());
-    a.moeRuntime = tuning::probeMoeStreamingRuntime(
-        profile.serverBinary && !profile.serverBinary->isEmpty()
-            ? launcher::resolveServerBinary(*profile.serverBinary, resolverContext())
-            : activeLlamaBinary().value_or(QString()),
-        a.model, a.system);
+    const QString runtimeBinary = profile.serverBinary && !profile.serverBinary->isEmpty()
+                                      ? launcher::resolveServerBinary(*profile.serverBinary, resolverContext())
+                                      : activeLlamaBinary().value_or(QString());
+    a.moeRuntime = tuning::probeMoeStreamingRuntime(runtimeBinary, a.model, a.system);
+    a.runtimeBuild = tuning::recurrentReplayRuntimeBuild(runtimeBinary, a.model);
     applyForceOverrides(a, forceOverrides);
     return a;
 }

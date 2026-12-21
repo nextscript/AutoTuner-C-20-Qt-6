@@ -206,6 +206,13 @@ std::optional<QString> probeHelpText(const QString &binary)
     return cachedProbe(binary, "help", {QStringLiteral("--help")}, 6000, true, true, 0);
 }
 
+void clearProbeCache()
+{
+    QMutexLocker lock(&g_cacheMutex);
+    g_cache.clear();
+    g_failures.clear();
+}
+
 void warmProbeCache(const QString &binary)
 {
     if (binary.isEmpty())
@@ -282,6 +289,7 @@ OverrideCapabilities overrideCapabilitiesFromFlags(const QSet<QString> &flags)
     out.yarnAttnFactor = flags.contains(QStringLiteral("--yarn-attn-factor"));
     out.cacheDisk = flags.contains(QStringLiteral("--cache-disk"));
     out.kvUnifiedPreempt = flags.contains(QStringLiteral("--kv-unified-preempt"));
+    out.kvOffloadDir = flags.contains(QStringLiteral("--kv-offload-dir"));
     return out;
 }
 
