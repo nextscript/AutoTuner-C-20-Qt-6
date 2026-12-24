@@ -62,6 +62,25 @@ MODELS = {
         "general.architecture": "inkling2_loop", "inkling2_loop.block_count": 24, "inkling2_loop.loop.start": 6,
         "inkling2_loop.loop.end": 18, "inkling2_loop.loop.count": 3}),
 }
+# 5.8.9 (upstream 5.8.7): models without shiftable cache or without generated tokens. Kept out of the large
+# product below.
+def _swa(window):
+    return {"general.architecture": "gemma3", "gemma3.block_count": 48, "gemma3.attention.sliding_window": window}
+
+
+CACHE_MODELS = {
+    "kev": dict(name="Kev-4B-Q4_K_M", md={**QWEN35, "qwen35.decision.type": "kev"}),
+    "clef2": dict(name="CLEF-2-Q8", md={"general.architecture": "clef2"}),
+    "encoder": dict(name="embeddinggemma-2-Q8_0", md={"general.architecture": "gemma-embedding2",
+                                                      "gemma-embedding2.attention.causal": False}),
+    "mrope": dict(name="Qwen3.5-35B-A3B-Q6_K", md={**QWEN35, "qwen35.rope.dimension_sections": [11, 11, 10, 0]}),
+    "mrope-zero": dict(name="Qwen3.5-text-Q6_K", md={**QWEN35, "qwen35.rope.dimension_sections": [0, 0, 0, 0]}),
+    "swa-partial": dict(name="gemma-3-12b-text-Q8_0", md=_swa(1024)),
+    "swa-equal": dict(name="gemma-3-12b-equal-Q8_0", md=_swa(32768)),
+    "swa-odd": dict(name="gemma-3-12b-odd-Q8_0", md=_swa("n/a")),
+    "step35": dict(name="Step-3.5-Flash-Q4_K_M", md={"general.architecture": "step35"}),
+    "deepseek41": dict(name="DeepSeek-V4.1-Flash", md={"general.architecture": "deepseek41"}),
+}
 DRAFTS = {
     "none": None,
     "sibling": dict(name="Llama-3.2-1B-Instruct-Q8_0", md={"general.architecture": "llama", "llama.block_count": 16}),
@@ -97,6 +116,7 @@ PROFILES = {
                 draft_p_min=0.6),
     "cache": dict(display_name="C", patterns=["x"], ngram_method="ngram-cache", ngram_n_match=0, ngram_n_min=12,
                   extra_args=["--reasoning-format", "none"]),
+    "embed": dict(display_name="E", patterns=["x"], extra_args=["--embeddings"]),
     "blocked": dict(display_name="B", patterns=["x"], runtime_block_reason="Profile requires a fork build."),
     "diff": dict(display_name="D", patterns=["x"], sampling={"temperature": 0.25},
                  diffusion={"steps": 48, "algorithm": "entropy", "eps": 0.001, "n_predict": "256", "visual": 1,
@@ -128,6 +148,7 @@ CONFIGS = {
     "extras": dict(extra_cli_flags=["--jinja", "-c", "4096", "--load-mode=none", "--override-tensor", "a=CPU",
                                     "--override-tensor", "b=CPU", "-ot", "a=CPU", "--flash-attn", "off",
                                     "--tensor-read-lazy", "--no-mmap"]),
+    "extras-swa-full": dict(extra_cli_flags=["--swa-full"]),
     "extras-mlock": dict(extra_cli_flags=["--load-mode", "mlock"]),
     "extras-lazy-off": dict(extra_cli_flags=["--lazy-mode", "off"]),
     "extras-legacy": dict(extra_cli_flags=["--mlock"]),
@@ -200,6 +221,10 @@ def main():
                                         ("base", "device-order", "single-devd", "split-ngl30", "split-pinned", "rich"),
                                         ("plain", "k4v")):
         rows.append(dict(model=m, runtime="srv-new", draft=d, config=c, options="default", profile=p))
+    MODELS.update(CACHE_MODELS)
+    for m, d, c, o, p in itertools.product((*CACHE_MODELS, "dense"), ("none", "sibling"),
+                                           ("base", "extras-swa-full", "adaptive"), OPTIONS, ("plain", "embed")):
+        rows.append(dict(model=m, runtime="srv-new", draft=d, config=c, options=o, profile=p))
     for r in rows:
         kw = dict(OPTIONS[r["options"]])
         r.update(run(lambda: tuner.build_command(

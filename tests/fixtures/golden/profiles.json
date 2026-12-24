@@ -5,6 +5,7 @@
    "patterns": [],
    "arch_fallback": [],
    "max_context": 8192,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -56,6 +57,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.85,
@@ -116,6 +118,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -178,6 +181,7 @@
     "aion"
    ],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -232,6 +236,7 @@
     "apertus"
    ],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.8,
@@ -290,6 +295,7 @@
     "bailing_hybrid"
    ],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -347,6 +353,7 @@
     "beam"
    ],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -403,6 +410,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -461,6 +469,7 @@
     "bienenelfe1"
    ],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -514,6 +523,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -570,6 +580,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -624,6 +635,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -682,6 +694,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -736,6 +749,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -790,6 +804,7 @@
    ],
    "arch_fallback": [],
    "max_context": 65536,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.5,
@@ -840,6 +855,7 @@
    ],
    "arch_fallback": [],
    "max_context": 65536,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.5,
@@ -890,6 +906,7 @@
    ],
    "arch_fallback": [],
    "max_context": 8192,
+   "cap_auto_context": false,
    "sampling": {},
    "recommended_kv_quant": "f16",
    "flash_attn": null,
@@ -930,6 +947,7 @@
     "clef-omni"
    ],
    "max_context": 16384,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.0,
@@ -988,6 +1006,7 @@
     "clef"
    ],
    "max_context": 16384,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.0,
@@ -1045,6 +1064,7 @@
     "clef2"
    ],
    "max_context": 16384,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.0,
@@ -1101,6 +1121,7 @@
     "clover_moe"
    ],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -1160,6 +1181,7 @@
     "cohere_asr_v2"
    ],
    "max_context": 16384,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.0,
@@ -1215,6 +1237,7 @@
     "cohere2moe"
    ],
    "max_context": 500000,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -1267,6 +1290,7 @@
    ],
    "arch_fallback": [],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.3,
@@ -1339,6 +1363,7 @@
     "vllm-decision2"
    ],
    "max_context": 32768,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.0,
@@ -1394,6 +1419,7 @@
     "deepseek2-ocr"
    ],
    "max_context": 16384,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.0,
@@ -1463,6 +1489,7 @@
    ],
    "arch_fallback": [],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -1519,6 +1546,7 @@
     "deepseek4"
    ],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -1585,6 +1613,7 @@
     "deepseek41"
    ],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -1639,6 +1668,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.4,
@@ -1697,6 +1727,7 @@
     "hrm_text"
    ],
    "max_context": 4096,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -1754,6 +1785,7 @@
     "diffusiongemma"
    ],
    "max_context": 4096,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7
@@ -1806,6 +1838,7 @@
     "domynedge"
    ],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -1861,6 +1894,7 @@
    ],
    "arch_fallback": [],
    "max_context": 32768,
+   "cap_auto_context": true,
    "sampling": {
     "chat": {
      "temperature": 0.1,
@@ -1919,6 +1953,7 @@
     "dots1"
    ],
    "max_context": 32768,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -1971,6 +2006,7 @@
    ],
    "arch_fallback": [],
    "max_context": 32768,
+   "cap_auto_context": false,
    "sampling": {},
    "recommended_kv_quant": "q8_0",
    "flash_attn": null,
@@ -2000,6 +2036,63 @@
    "diffusion": {}
   },
   {
+   "display_name": "Edama Petit 0.1 31B-A3B (Third Intelligence)",
+   "patterns": [
+    "edama-petit",
+    "edama_petit",
+    "edamapetit"
+   ],
+   "arch_fallback": [],
+   "max_context": 65536,
+   "cap_auto_context": true,
+   "sampling": {
+    "chat": {
+     "temperature": 1.0,
+     "top_k": 20,
+     "top_p": 0.95,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    },
+    "coding": {
+     "temperature": 1.0,
+     "top_k": 20,
+     "top_p": 0.95,
+     "min_p": 0.0,
+     "repeat_penalty": 1.0,
+     "presence_penalty": 0.0
+    }
+   },
+   "recommended_kv_quant": "q8_0",
+   "flash_attn": null,
+   "min_llama_build": 11814,
+   "required_runtime_markers": [],
+   "runtime_block_reason": "",
+   "arch_authoritative": false,
+   "auto_draft": true,
+   "extra_args": [
+    "--jinja"
+   ],
+   "notes": "Third Intelligence Edama Petit 0.1 31B-A3B (Apache-2.0): Japanese/English reasoning research preview trained from scratch on the hybrid nemotron_h_moe architecture (31.2B total / ~3.2B active parameters; 52 layers: 23 Mamba-2 SSM, 23 MoE with 128 routed + 1 shared expert / 6 active, and 6 GQA attention layers). GGUF metadata declares 262,144 context, while Third Intelligence officially recommends and validates up to 65,536 (64K) tokens in this preview (prompts beyond 64K collapse on 0.1), so Auto mode caps context at 65,536 while keeping manual overrides up to 262,144. The five startup \"control-looking token\" warnings for <|fim_*|>/<|repo_name|>/<|file_sep|> are harmless upstream token-type overrides. Requires llama.cpp b11814+ (PR #30940) so tokenizer.ggml.clean_spaces=false is honored on its CALM3-derived starcoder BPE tokenizer; note that llama.cpp BPE still ignores tokenizer.ggml.normalizer.nfc (issue #30747), so pre-normalize decomposed NFD Japanese input to NFC before sending. Official sampling is temperature 1.0, top_p 0.95, top_k 20, presence_penalty 0.0 with --jinja (supports enable_thinking=false); on hard problems, set the Thinking Budget to 32,768 tokens (--reasoning-budget 32768) to prevent runaway reasoning. Text-only despite legacy image/video placeholders in the embedded chat template.\n",
+   "source_file": "edama-petit.yaml",
+   "server_binary": null,
+   "draft_max": 16,
+   "draft_p_min": 0.75,
+   "ngram_method": "ngram-mod",
+   "ngram_n_match": 24,
+   "ngram_n_min": 48,
+   "ngram_n_max": 64,
+   "ngram_k4v_size_n": 16,
+   "ngram_k4v_size_m": 24,
+   "ngram_k4v_min_hits": 1,
+   "rope_scale_enabled": false,
+   "rope_scale_max_ctx": 1048576,
+   "rope_scale_factor": 4.0,
+   "performance_target": "throughput",
+   "runner": "",
+   "diffusion": {}
+  },
+  {
    "display_name": "EmbeddingGemma 2 (Google)",
    "patterns": [
     "embeddinggemma-2",
@@ -2010,6 +2103,7 @@
     "gemma-embedding2"
    ],
    "max_context": 8192,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.0,
@@ -2068,6 +2162,7 @@
     "ergo"
    ],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -2128,6 +2223,7 @@
     "ernie4_5_moe"
    ],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.8,
@@ -2186,6 +2282,7 @@
     "ernie5_5"
    ],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -2246,6 +2343,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -2300,6 +2398,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -2355,6 +2454,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -2413,6 +2513,7 @@
    ],
    "arch_fallback": [],
    "max_context": 32768,
+   "cap_auto_context": false,
    "sampling": {},
    "recommended_kv_quant": "q8_0",
    "flash_attn": null,
@@ -2456,6 +2557,7 @@
     "flint"
    ],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -2513,6 +2615,7 @@
    ],
    "arch_fallback": [],
    "max_context": 16384,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.85,
@@ -2566,6 +2669,7 @@
     "gemma3"
    ],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -2619,6 +2723,7 @@
     "gemma3n"
    ],
    "max_context": 32768,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -2670,6 +2775,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -2729,6 +2835,7 @@
     "gigachat35"
    ],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -2789,6 +2896,7 @@
     "gigachat4"
    ],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -2847,6 +2955,7 @@
    ],
    "arch_fallback": [],
    "max_context": 202752,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -2903,6 +3012,7 @@
     "glm5"
    ],
    "max_context": 202752,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -2965,6 +3075,7 @@
     "glm-dsa"
    ],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -3024,6 +3135,7 @@
    ],
    "arch_fallback": [],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -3086,6 +3198,7 @@
     "glm5next"
    ],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -3143,6 +3256,7 @@
    ],
    "arch_fallback": [],
    "max_context": 16384,
+   "cap_auto_context": true,
    "sampling": {
     "chat": {
      "temperature": 0.0,
@@ -3201,6 +3315,7 @@
     "gpt-oss"
    ],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -3255,6 +3370,7 @@
    ],
    "arch_fallback": [],
    "max_context": 524288,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -3308,6 +3424,7 @@
    ],
    "arch_fallback": [],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -3367,6 +3484,7 @@
     "granite_docling"
    ],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.0,
@@ -3427,6 +3545,7 @@
    ],
    "arch_fallback": [],
    "max_context": 32768,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.0,
@@ -3478,6 +3597,7 @@
     "graniteswitch"
    ],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -3535,6 +3655,7 @@
    ],
    "arch_fallback": [],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.2,
@@ -3593,6 +3714,7 @@
     "grok"
    ],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -3647,6 +3769,7 @@
     "grovemoe"
    ],
    "max_context": 40960,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -3703,6 +3826,7 @@
    ],
    "arch_fallback": [],
    "max_context": 32768,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.0,
@@ -3763,6 +3887,7 @@
     "hunyuan-moe"
    ],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -3820,6 +3945,7 @@
     "hunyuan_dense"
    ],
    "max_context": 32768,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -3875,6 +4001,7 @@
     "hy-v3"
    ],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -3933,6 +4060,7 @@
     "hy_v4_flash"
    ],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.9,
@@ -3991,6 +4119,7 @@
     "hyv4"
    ],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.9,
@@ -4052,6 +4181,7 @@
     "inkling2_loop"
    ],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -4111,6 +4241,7 @@
     "k2-horizon"
    ],
    "max_context": 524288,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -4171,6 +4302,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.6,
@@ -4227,6 +4359,7 @@
     "kimi-k3"
    ],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -4290,6 +4423,7 @@
     "kimi-k31"
    ],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -4347,6 +4481,7 @@
     "kimi-linear"
    ],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {},
    "recommended_kv_quant": "q8_0",
    "flash_attn": null,
@@ -4387,6 +4522,7 @@
     "kokoro"
    ],
    "max_context": 4096,
+   "cap_auto_context": false,
    "sampling": {},
    "recommended_kv_quant": "f16",
    "flash_attn": null,
@@ -4426,6 +4562,7 @@
     "kolibri1"
    ],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -4482,6 +4619,7 @@
    ],
    "arch_fallback": [],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -4542,6 +4680,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -4597,6 +4736,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -4650,6 +4790,7 @@
    ],
    "arch_fallback": [],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.3,
@@ -4704,6 +4845,7 @@
     "lfm3"
    ],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.1,
@@ -4760,6 +4902,7 @@
     "limite"
    ],
    "max_context": 32768,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.6,
@@ -4820,6 +4963,7 @@
     "bailingmoe3"
    ],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.6,
@@ -4879,6 +5023,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -4945,6 +5090,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -5010,6 +5156,7 @@
     "bailingmoe2"
    ],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -5062,6 +5209,7 @@
    ],
    "arch_fallback": [],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.75,
@@ -5115,6 +5263,7 @@
     "llama4"
    ],
    "max_context": 10485760,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.6,
@@ -5159,10 +5308,17 @@
    "patterns": [
     "llm-jp-4.1",
     "llm-jp-4_1",
-    "llm-jp-41"
+    "llm-jp-41",
+    "llm_jp_4.1",
+    "llm_jp_4_1",
+    "llm_jp_41",
+    "llmjp-4.1",
+    "llmjp_4.1",
+    "llmjp4.1"
    ],
    "arch_fallback": [],
    "max_context": 65536,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -5220,6 +5376,7 @@
    ],
    "arch_fallback": [],
    "max_context": 32768,
+   "cap_auto_context": true,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -5278,6 +5435,7 @@
     "maincoder"
    ],
    "max_context": 32768,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.6,
@@ -5337,6 +5495,7 @@
     "maple"
    ],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.6,
@@ -5398,6 +5557,7 @@
     "quokka"
    ],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -5458,6 +5618,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -5518,6 +5679,7 @@
     "mellum"
    ],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.6,
@@ -5574,6 +5736,7 @@
     "metis16"
    ],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -5629,6 +5792,7 @@
    ],
    "arch_fallback": [],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.5,
@@ -5682,6 +5846,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.6,
@@ -5740,6 +5905,7 @@
    ],
    "arch_fallback": [],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -5796,6 +5962,7 @@
    ],
    "arch_fallback": [],
    "max_context": 32768,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.0,
@@ -5855,6 +6022,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -5915,6 +6083,7 @@
    ],
    "arch_fallback": [],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -5975,6 +6144,7 @@
     "minicpm5_moe"
    ],
    "max_context": 524288,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -6028,6 +6198,7 @@
    ],
    "arch_fallback": [],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -6085,6 +6256,7 @@
     "minimax-01"
    ],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.9,
@@ -6138,6 +6310,7 @@
    ],
    "arch_fallback": [],
    "max_context": 196608,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -6194,6 +6367,7 @@
     "minimax-m3"
    ],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -6248,6 +6422,7 @@
    ],
    "arch_fallback": [],
    "max_context": 32768,
+   "cap_auto_context": false,
    "sampling": {},
    "recommended_kv_quant": "q8_0",
    "flash_attn": null,
@@ -6283,6 +6458,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -6338,6 +6514,7 @@
     "mistral-large4"
    ],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -6390,6 +6567,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -6444,6 +6622,7 @@
     "mistral3"
    ],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.15,
@@ -6491,6 +6670,7 @@
     "moshi"
    ],
    "max_context": 16384,
+   "cap_auto_context": false,
    "sampling": {},
    "recommended_kv_quant": "f16",
    "flash_attn": null,
@@ -6532,6 +6712,7 @@
    ],
    "arch_fallback": [],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -6591,6 +6772,7 @@
     "muse-glimmer"
    ],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -6650,6 +6832,7 @@
     "muse-spark"
    ],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -6706,6 +6889,7 @@
     "nanbeige"
    ],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.6,
@@ -6766,6 +6950,7 @@
    ],
    "arch_fallback": [],
    "max_context": 524288,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.6,
@@ -6831,6 +7016,7 @@
     "nemochonk"
    ],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -6886,6 +7072,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": true,
    "sampling": {
     "chat": {
      "temperature": 0.6,
@@ -6943,6 +7130,7 @@
    ],
    "arch_fallback": [],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -7002,6 +7190,7 @@
    ],
    "arch_fallback": [],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -7061,6 +7250,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -7119,6 +7309,7 @@
    ],
    "arch_fallback": [],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -7177,6 +7368,7 @@
    ],
    "arch_fallback": [],
    "max_context": 65536,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.0,
@@ -7233,6 +7425,7 @@
    ],
    "arch_fallback": [],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -7292,6 +7485,7 @@
    ],
    "arch_fallback": [],
    "max_context": 32768,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.0,
@@ -7341,6 +7535,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -7405,6 +7600,7 @@
     "olala"
    ],
    "max_context": 32768,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.8,
@@ -7463,6 +7659,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -7518,6 +7715,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.6,
@@ -7573,6 +7771,7 @@
     "paddleocr"
    ],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.0,
@@ -7632,6 +7831,7 @@
     "pockettts"
    ],
    "max_context": 16384,
+   "cap_auto_context": false,
    "sampling": {},
    "recommended_kv_quant": "f16",
    "flash_attn": null,
@@ -7672,6 +7872,7 @@
     "quark"
    ],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -7726,6 +7927,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.6,
@@ -7781,6 +7983,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -7835,6 +8038,7 @@
     "qwen3tts"
    ],
    "max_context": 32768,
+   "cap_auto_context": false,
    "sampling": {},
    "recommended_kv_quant": "q8_0",
    "flash_attn": null,
@@ -7874,6 +8078,7 @@
     "qwen3vlmoe"
    ],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -7934,6 +8139,7 @@
     "qwen35moe"
    ],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -7989,6 +8195,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -8052,6 +8259,7 @@
     "qwen4exp"
    ],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -8115,6 +8323,7 @@
    ],
    "arch_fallback": [],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -8175,6 +8384,7 @@
     "raon1nano"
    ],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.1,
@@ -8235,6 +8445,7 @@
     "raon1"
    ],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.1,
@@ -8293,6 +8504,7 @@
    ],
    "arch_fallback": [],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.6,
@@ -8347,6 +8559,7 @@
    ],
    "arch_fallback": [],
    "max_context": 16384,
+   "cap_auto_context": false,
    "sampling": {},
    "recommended_kv_quant": "f16",
    "flash_attn": null,
@@ -8385,6 +8598,7 @@
     "ricursive"
    ],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.8,
@@ -8441,6 +8655,7 @@
     "seed-oss"
    ],
    "max_context": 524288,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.1,
@@ -8497,6 +8712,7 @@
     "sensenova_loop"
    ],
    "max_context": 524288,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -8554,6 +8770,7 @@
    ],
    "arch_fallback": [],
    "max_context": 32768,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.0,
@@ -8609,6 +8826,7 @@
    ],
    "arch_fallback": [],
    "max_context": 65536,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.6,
@@ -8664,6 +8882,7 @@
    ],
    "arch_fallback": [],
    "max_context": 8192,
+   "cap_auto_context": false,
    "sampling": {},
    "recommended_kv_quant": "f16",
    "flash_attn": null,
@@ -8708,6 +8927,7 @@
     "spark2_5"
    ],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -8768,6 +8988,7 @@
     "step5_vl"
    ],
    "max_context": 1048576,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -8831,6 +9052,7 @@
    ],
    "arch_fallback": [],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -8885,6 +9107,7 @@
     "talkie"
    ],
    "max_context": 32768,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.7,
@@ -8943,6 +9166,7 @@
     "tiny-voca"
    ],
    "max_context": 4096,
+   "cap_auto_context": false,
    "sampling": {},
    "recommended_kv_quant": "f16",
    "flash_attn": null,
@@ -8982,6 +9206,7 @@
    ],
    "arch_fallback": [],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.15,
@@ -9035,6 +9260,7 @@
    ],
    "arch_fallback": [],
    "max_context": 32768,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.0,
@@ -9104,6 +9330,7 @@
    ],
    "arch_fallback": [],
    "max_context": 32768,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.2,
@@ -9159,6 +9386,7 @@
    ],
    "arch_fallback": [],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -9213,6 +9441,7 @@
    ],
    "arch_fallback": [],
    "max_context": 65536,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.0,
@@ -9268,6 +9497,7 @@
    ],
    "arch_fallback": [],
    "max_context": 32768,
+   "cap_auto_context": false,
    "sampling": {},
    "recommended_kv_quant": "q8_0",
    "flash_attn": null,
@@ -9307,6 +9537,7 @@
     "xing4_0"
    ],
    "max_context": 262144,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 1.0,
@@ -9361,6 +9592,7 @@
    ],
    "arch_fallback": [],
    "max_context": 32768,
+   "cap_auto_context": false,
    "sampling": {},
    "recommended_kv_quant": "q8_0",
    "flash_attn": null,
@@ -9400,6 +9632,7 @@
     "zaya1"
    ],
    "max_context": 131072,
+   "cap_auto_context": false,
    "sampling": {
     "chat": {
      "temperature": 0.8,
@@ -9456,6 +9689,7 @@
     "zonos3"
    ],
    "max_context": 16384,
+   "cap_auto_context": false,
    "sampling": {},
    "recommended_kv_quant": "f16",
    "flash_attn": null,
@@ -11280,6 +11514,66 @@
    "name": "Some-drama3-Model-Q4_K_M.gguf",
    "arch": "llama",
    "match": "drama-3.yaml"
+  },
+  {
+   "name": "Some-edama-petit-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "edama-petit.yaml"
+  },
+  {
+   "name": "Some-edama-petit-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "edama-petit.yaml"
+  },
+  {
+   "name": "Some-edama-petit-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-edama-petit-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "edama-petit.yaml"
+  },
+  {
+   "name": "Some-edama_petit-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "edama-petit.yaml"
+  },
+  {
+   "name": "Some-edama_petit-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "edama-petit.yaml"
+  },
+  {
+   "name": "Some-edama_petit-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-edama_petit-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "edama-petit.yaml"
+  },
+  {
+   "name": "Some-edamapetit-Model-Q4_K_M.gguf",
+   "arch": null,
+   "match": "edama-petit.yaml"
+  },
+  {
+   "name": "Some-edamapetit-Model-Q4_K_M.gguf",
+   "arch": "qwen35",
+   "match": "edama-petit.yaml"
+  },
+  {
+   "name": "Some-edamapetit-Model-Q4_K_M.gguf",
+   "arch": "deepseek41",
+   "match": "deepseek-v4_1.yaml"
+  },
+  {
+   "name": "Some-edamapetit-Model-Q4_K_M.gguf",
+   "arch": "llama",
+   "match": "edama-petit.yaml"
   },
   {
    "name": "Some-embeddinggemma-2-Model-Q4_K_M.gguf",

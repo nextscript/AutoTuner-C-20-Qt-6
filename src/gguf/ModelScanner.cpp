@@ -570,7 +570,7 @@ QString stripQuantKeepVariant(const QString &filename)
 QString draftMatchBase(const QString &filename)
 {
     static const RE marker(
-        QStringLiteral("(?:^|[-_.])(?:assistant|draft|mtp|eagle3|eagle|dflash|dspark|lilicorr)(?=[-_.]|$)"), CI);
+        QStringLiteral("(?:^|[-_.])(?:assistant|draft|mtp|eagle3|eagle|dflash2?|dspark|lilicorr)(?=[-_.]|$)"), CI);
     QString s = stripQuantKeepVariant(filename);
     s.replace(marker, QString());
     return canonicalSep(s);
@@ -595,15 +595,20 @@ bool sizeLabelsConflict(const QString &modelName, const QString &draftName)
 {
     const QSet<QString> modelSizes = sizeLabels(stripQuantKeepVariant(modelName));
     const QSet<QString> draftSizes = sizeLabels(stripQuantKeepVariant(draftName));
-    return !modelSizes.isEmpty() && !draftSizes.isEmpty() && !modelSizes.intersects(draftSizes);
+    if (modelSizes.isEmpty() || draftSizes.isEmpty() || modelSizes.intersects(draftSizes))
+        return false;
+    // 5.8.9: OpenBMB names the MiniCPM5 target "2B" and its official DSpark draft "2.6B" (same checkpoint).
+    const QString family = QStringLiteral("minicpm5");
+    return !(modelName.contains(family, Qt::CaseInsensitive) && draftName.contains(family, Qt::CaseInsensitive)
+             && modelSizes + draftSizes == QSet<QString>{QStringLiteral("2b"), QStringLiteral("2.6b")});
 }
 
 bool isDraftFilename(const QString &name, std::optional<qint64> sizeBytes)
 {
     static const QStringList tokens = {
         QStringLiteral("assistant"), QStringLiteral("draft"),  QStringLiteral("mtp"),
-        QStringLiteral("eagle3"),    QStringLiteral("eagle"),  QStringLiteral("dflash"),
-        QStringLiteral("dspark"),    QStringLiteral("lilicorr"),
+        QStringLiteral("eagle3"),    QStringLiteral("eagle"),  QStringLiteral("dflash2"),
+        QStringLiteral("dflash"),    QStringLiteral("dspark"), QStringLiteral("lilicorr"),
     };
     static const std::vector<RE> infix = [] {
         std::vector<RE> v;

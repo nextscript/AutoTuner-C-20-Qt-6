@@ -16,6 +16,9 @@ struct ModelProfile {
     QStringList patterns;
     QStringList archFallback;
     long long maxContext = 8192;
+    // 5.8.9: Auto never plans more than maxContext although the GGUF declares a larger window
+    // (validated preview / OCR windows). A manual context still reaches the native limit.
+    bool capAutoContext = false;
     Json sampling = Json::object();
     QString recommendedKvQuant = QStringLiteral("q8_0");
     std::optional<bool> flashAttn;

@@ -257,6 +257,26 @@
   "ple_base_stem": "mmproj",
   "is_lora": false
  },
+ "MiniCPM5-2.6B-DSpark.gguf": {
+  "strip_quant": "MiniCPM5-2.6B-DSpark",
+  "canonical_sep": "minicpm5-2-6b-dspark-gguf",
+  "normalize_model": "minicpm5-2.6b-dspark",
+  "is_mmproj": false,
+  "normalize_mmproj": "minicpm5-2.6b-dspark",
+  "precision": 0,
+  "strip_keep_variant": "MiniCPM5-2.6B-DSpark",
+  "draft_match_base": "minicpm5-2-6b",
+  "size_labels": [
+   "2.6b"
+  ],
+  "is_draft_small": true,
+  "is_draft_large": false,
+  "is_draft_nosize": true,
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "minicpm5-2-6b-dspark",
+  "is_lora": false
+ },
  "Mixtral-Tiny-Q4_K_M.gguf": {
   "strip_quant": "Mixtral-Tiny",
   "canonical_sep": "mixtral-tiny-q4-k-m-gguf",
@@ -327,6 +347,26 @@
   "split": null,
   "is_ple_shard": false,
   "ple_base_stem": "model",
+  "is_lora": false
+ },
+ "Nanbeige4.3-3B-Dflash2-Q8_0.gguf": {
+  "strip_quant": "Nanbeige4.3-3B-Dflash2",
+  "canonical_sep": "nanbeige4-3-3b-dflash2-q8-0-gguf",
+  "normalize_model": "nanbeige4.3-3b-dflash2",
+  "is_mmproj": false,
+  "normalize_mmproj": "nanbeige4.3-3b-dflash2",
+  "precision": 0,
+  "strip_keep_variant": "Nanbeige4.3-3B-Dflash2",
+  "draft_match_base": "nanbeige4-3-3b",
+  "size_labels": [
+   "3b"
+  ],
+  "is_draft_small": true,
+  "is_draft_large": false,
+  "is_draft_nosize": true,
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "nanbeige4-3-3b-dflash2",
   "is_lora": false
  },
  "Nemotron-3-Nano-30B-A3B-Q4_K_M.gguf": {
@@ -735,6 +775,26 @@
   "split": null,
   "is_ple_shard": false,
   "ple_base_stem": "dflash-nemotron-3-5-bolt-74b-a9b",
+  "is_lora": false
+ },
+ "dflash2-Qwen4-35B-A3B-Q8_0.gguf": {
+  "strip_quant": "dflash2-Qwen4-35B-A3B",
+  "canonical_sep": "dflash2-qwen4-35b-a3b-q8-0-gguf",
+  "normalize_model": "dflash2-qwen4-35b-a3b",
+  "is_mmproj": false,
+  "normalize_mmproj": "dflash2-qwen4-35b-a3b",
+  "precision": 0,
+  "strip_keep_variant": "dflash2-Qwen4-35B-A3B",
+  "draft_match_base": "qwen4-35b-a3b",
+  "size_labels": [
+   "35b-a3b"
+  ],
+  "is_draft_small": true,
+  "is_draft_large": false,
+  "is_draft_nosize": true,
+  "split": null,
+  "is_ple_shard": false,
+  "ple_base_stem": "dflash2-qwen4-35b-a3b",
   "is_lora": false
  },
  "engram.gguf": {

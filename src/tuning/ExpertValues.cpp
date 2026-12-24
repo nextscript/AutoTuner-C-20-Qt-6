@@ -327,6 +327,30 @@ Json expertCascadingPins(const Json &snapshot)
     return pins;
 }
 
+std::optional<QSet<QString>> snapshotEditedNoncascading(const Json &snapshot)
+{
+    if (!snapshot.is_object() || !snapshot.contains("noncascading_edits"))
+        return std::nullopt;
+    QSet<QString> edited;
+    auto insertAll = [&edited](const Json &keys) {
+        if (keys.is_array())
+            for (const auto &k : keys)
+                if (k.is_string() && !k.get_ref<const std::string &>().empty())
+                    edited.insert(QString::fromStdString(k.get<std::string>()));
+    };
+    insertAll(snapshot["noncascading_edits"]);
+    if (const Json &values = getOr(snapshot, "values", kNull);
+        values.is_object() && getOr(values, "moe_cache_mode", kNull) == kMoeModeNative)
+        insertAll(getOr(values, "moe_fit_overrides", kNull));
+    return edited;
+}
+
+TunedConfig &replayExpertSnapshot(TunedConfig &cfg, const Json &snapshot)
+{
+    const auto edited = snapshotEditedNoncascading(snapshot);
+    return applyExpertValues(cfg, getOr(snapshot, "values", kNull), edited ? &*edited : nullptr);
+}
+
 TunedConfig &applyExpertValues(TunedConfig &cfg, const Json &vals, const QSet<QString> *editedNoncascading)
 {
     const long long plannedParallel = cfg.nParallel;

@@ -51,6 +51,28 @@ private slots:
         QVERIFY(r.warnings.size() >= 3);
     }
 
+    // 5.8.9: only profiles with a validated window opt into the Auto context limit.
+    void capAutoContextOptIn()
+    {
+        const auto r = profiles::loadProfiles(QStringLiteral(AUTOTUNER_RESOURCE_ROOT_DIR "/settings"));
+        QMap<QString, long long> capped;
+        for (const auto &p : r.profiles)
+            if (p.capAutoContext)
+                capped.insert(p.sourceFile.value_or(QString()), p.maxContext);
+        const QMap<QString, long long> expected{{QStringLiteral("edama-petit.yaml"), 65536},
+                                                {QStringLiteral("mage-vl.yaml"), 32768},
+                                                {QStringLiteral("nemotron-3-nano-omni.yaml"), 262144},
+                                                {QStringLiteral("dots-ocr.yaml"), 32768},
+                                                {QStringLiteral("glm-ocr.yaml"), 16384}};
+        QCOMPARE(capped, expected);
+        auto matched = [&](const char *name) {
+            return profiles::matchProfile(QLatin1String(name), r.profiles, QStringLiteral("nemotron_h_moe"))
+                .sourceFile.value_or(QString());
+        };
+        QCOMPARE(matched("edama-petit-0.1-31b-a3b-Q8_0"), QStringLiteral("edama-petit.yaml"));
+        QVERIFY(matched("Nemotron-3-Nano-30B-A3B-Q8_0") != QLatin1String("edama-petit.yaml"));
+    }
+
     void stringPatternIsWrapped()
     {
         QTemporaryDir dir;

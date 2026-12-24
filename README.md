@@ -94,6 +94,16 @@ Thanks to **DaWasteh** and the contributors of the original Auto-Tuner, and to t
 
 New entries go on top, one `### <version> - <date>` heading per release. The release workflow publishes the entry of the tagged version as the release description (`scripts/release_notes.py`).
 
+### 5.8.9 - 2026-12-24
+
+- **Automatic context stops at the validated window:** some models declare a much larger context in the GGUF than their makers have validated. Profiles can now set `cap_auto_context: true`; *Auto* then stays at the profile's `max_context`, and a context set by hand still reaches the limit of the GGUF. Active for Edama Petit (65,536), Mage-VL (32,768), Nemotron 3 Nano Omni (262,144), dots.ocr (32,768) and GLM-OCR (16,384).
+- **Saved Expert settings no longer bring back old automatic values:** a setup saved in *Auto* replays threads, batch sizes and load mode only if you changed them yourself. Before, values computed for another GPU placement (for example batch 4096 from a partly offloaded run) replaced the fresh ones at launch, in the performance test and in the Control API. Older and measured profiles apply as saved; values kept with *Keep my values* in the native MoE automatic stay as well.
+- **Fewer llama-server warnings at startup:** `--no-cache-idle-slots` goes along with a disabled prompt cache. `--cache-reuse` is left out where llama-server switches it off anyway: vision, M-RoPE, partial sliding-window caches, Step-3.5, DeepSeek-V4.1, Raon-1 Nano, decision and embedding models. Decision and embedding models start without speculation options, embedding models without prompt cache, and Kev and MiniCPM-OCR-JEV use one batch size.
+- **More drafts are paired automatically:** files with `dflash2` in the name (Qwen4, Nanbeige 4.3) and the official MiniCPM5-2.6B DSpark draft for MiniCPM5-2B.
+- **Edama Petit 0.1 31B-A3B:** new model profile (Third Intelligence, b11814 or newer), 172 in total. LLM-jp-4.1 is recognised by more file names.
+- **llama.cpp b13604:** the open upstream problems (Qwen4 HIP graphs, legacy Qwen3.8 MTP, multi-stream DFlash) were checked again by upstream through b13604; the server options are unchanged since b13581.
+- Port of upstream 5.8.6 and 5.8.7; 1 new profile note in all 9 languages.
+
 ### 5.8.8 - 2026-12-22
 
 - **Refresh also reloads the llama.cpp builds:** the 🔄 Refresh button now reloads the model profiles, forgets every cached answer of the builds (version, options, devices), searches the build paths again and reads the hardware anew in the background. New and removed builds are named in the log; running servers, the server switcher and the Control API are updated as well. Builds whose libraries or drivers changed next to an unchanged `llama-server` are read again as well, without restarting AutoTuner.

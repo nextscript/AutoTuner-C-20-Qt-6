@@ -704,7 +704,7 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     draftVramGb += loraVramGb;
 
     // ---- Host-memory prompt cache RAM reservation
-    if (!decisionModelType(model).isEmpty())
+    if (!decisionModelType(model).isEmpty() || singleBatchPromptTokens(model) > 0)
         promptCacheRamMib = 0;
     double promptCacheRamGb = 0.0;
     if (promptCacheRamMib > 0)
@@ -1164,7 +1164,10 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
     if (isDiffusionGemma && !userCtx)
         modelCtxLimit = std::min(modelCtxLimit, profileMax);
     if ((!decisionModelType(model).isEmpty() || singleBatchPromptTokens(model)) && !userCtx)
-        modelCtxLimit = std::min(modelCtxLimit, profileMax);
+        modelCtxLimit = std::min(modelCtxLimit, profileMaxTotal);
+    // 5.8.9: validated window of the profile (e.g. Edama Petit: 262,144 in the GGUF, 65,536 validated).
+    if (profile.capAutoContext && !userCtx && profileMaxTotal > 0)
+        modelCtxLimit = std::min(modelCtxLimit, profileMaxTotal);
     // 5.8.2: streaming pairs a large device cache with large prefill batches; the Auto context stays
     // at 131k per slot so ctx x ubatch is bounded. A manual context may go higher (see 4b).
     if (moeStreamingMib > 0 && !userCtx)
@@ -1506,6 +1509,11 @@ TunedConfig computeConfigCore(const ComputeArgs &a)
         batch = 2048;
         ubatch = 512;
     }
+    // 5.8.9: these causal decision types read per-token embeddings; llama-server would cut
+    // n_batch down to n_ubatch with a warning.
+    if (const QString decision = decisionModelType(model);
+        (decision == QLatin1String("kev") || decision == QLatin1String("minicpm-ocr-jev")) && batch > ubatch)
+        ubatch = batch;
     const long long visionUbatch =
         a.visionTokenBudgetOverride ? *a.visionTokenBudgetOverride : noncausalVisionTokenBudget(model.mmproj);
     if (visionUbatch > ubatch && !isQwen4exp) {

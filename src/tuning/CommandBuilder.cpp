@@ -168,6 +168,30 @@ QStringList flagKeys(const QStringList &seq)
     return keys;
 }
 
+// _model_supports_cache_reuse (5.8.9): false where llama-server switches --cache-reuse off with a
+// warning (server-context.cpp and llama_memory_can_shift()). `arguments`: profile, Expert and extra flags.
+bool supportsCacheReuse(const gguf::ModelEntry &model, const TunedConfig &config, bool nonGenerative,
+                        const QStringList &arguments)
+{
+    if (model.mmproj || nonGenerative)
+        return false;
+    const QString arch = model.architecture().trimmed().toLower();
+    if (arch == QLatin1String("step35") || arch == QLatin1String("deepseek41") || arch == QLatin1String("raon1nano"))
+        return false; // caches that never shift
+    if (arch.isEmpty())
+        return true;
+    // M-RoPE / IM-RoPE: more than one position per embedding.
+    if (const Json *sections = py::get(model.metadata, py::s(arch + QStringLiteral(".rope.dimension_sections")));
+        sections != nullptr && sections->is_array())
+        for (const auto &v : *sections)
+            if ((v.is_number() || v.is_boolean()) && py::toInt(v).value_or(0) > 0)
+                return false;
+    // A partial sliding-window cache cannot shift.
+    const Json *window = py::get(model.metadata, py::s(arch + QStringLiteral(".attention.sliding_window")));
+    const long long swa = window != nullptr && !window->is_null() ? py::toInt(*window).value_or(0) : 0;
+    return swa <= 0 || config.ctx <= swa || arguments.contains(QStringLiteral("--swa-full"));
+}
+
 } // namespace
 
 LoraLaunchPlan resolveLoraLaunchPlan(const QList<gguf::LoraAdapterSpec> &adapters, bool initWithoutApply,
@@ -333,13 +357,23 @@ QStringList buildCommand(const gguf::ModelEntry &modelIn, const TunedConfig &con
         const auto buildNumber = probe.buildNumber(serverBinary);
         visionCacheOk = buildNumber && *buildNumber >= kMinVisionPromptCacheBuild;
     }
+    // 5.8.9: decision and embedding models never sample, so speculation is left out.
+    const QStringList givenExtras = options.extraArgs.value_or(QStringList());
+    const bool nonGenerative = isNonGenerativeModel(model, profile.extraArgs + givenExtras);
+    if (nonGenerative)
+        enableSpeculative = enableNgram = false;
     const long long resolvedCacheRamMib = promptCacheRamMib ? *promptCacheRamMib : config.promptCacheRamMib;
     if (options.enablePromptCache && visionCacheOk) {
         cmd << QStringLiteral("--cache-ram") << QString::number(resolvedCacheRamMib);
-        if (resolvedCacheRamMib != 0)
+        // llama-server keeps idle slots in the prompt cache by default and warns when there is none.
+        // Builds without the option lose it in the compatibility filter.
+        if (resolvedCacheRamMib == 0)
+            cmd << QStringLiteral("--no-cache-idle-slots");
+        else if (supportsCacheReuse(model, config, nonGenerative,
+                                    profile.extraArgs + config.extraCliFlags + givenExtras))
             cmd << QStringLiteral("--cache-reuse") << QString::number(kPromptCacheReuseMinChunk);
     } else {
-        cmd << QStringLiteral("--cache-ram") << QStringLiteral("0");
+        cmd << QStringLiteral("--cache-ram") << QStringLiteral("0") << QStringLiteral("--no-cache-idle-slots");
     }
     if (visionActive && config.noMmprojOffload)
         cmd << QStringLiteral("--no-mmproj-offload");

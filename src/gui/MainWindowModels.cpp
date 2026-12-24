@@ -1756,7 +1756,7 @@ std::optional<tuning::TunedConfig> MainWindow::effectiveConfig(const gguf::Model
         auto cascaded = buildAutoConfig(entry, profile, pins, target);
         tuning::TunedConfig cfg = cascaded ? *cascaded : *base;
         if (py::truthy(vals))
-            tuning::applyExpertValues(cfg, vals);
+            tuning::replayExpertSnapshot(cfg, *override);
         return cfg;
     } catch (const std::exception &exc) {
         log(QStringLiteral("[Warning] Saved Expert override for %1 invalid (%2); falling back to Auto.")

@@ -404,7 +404,9 @@ def golden_naming():
         "mmproj.gguf", "mmproj- Llama-4-Scout-17B-16E-Instruct-BF16.gguf", "Model mmproj F16.gguf",
         "Qwen4-35B-A3B-ngram-Q8_0.gguf", "x-ple.gguf", "PLE-bf16.gguf",
         "Qwen4-35B-A3B-engram-Q8_0.gguf", "engram.gguf", "Qwen4-engrams-BF16.gguf", "programs-Q4_K_M.gguf",
-        "Llama-3-8B-story-lora-F16.gguf", "lora.gguf", "Flora-7B-Q4_K_M.gguf", "x_LoRA_adapter.gguf"})
+        "Llama-3-8B-story-lora-F16.gguf", "lora.gguf", "Flora-7B-Q4_K_M.gguf", "x_LoRA_adapter.gguf",
+        # 5.8.9 (upstream 5.8.7)
+        "dflash2-Qwen4-35B-A3B-Q8_0.gguf", "Nanbeige4.3-3B-Dflash2-Q8_0.gguf", "MiniCPM5-2.6B-DSpark.gguf"})
     out = {}
     for n in names:
         split = scanner._split_gguf_key(n)

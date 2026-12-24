@@ -277,6 +277,57 @@ private slots:
         QVERIFY(expertCascadingPins(snap).value("moe_cache_mode", std::string()) == "native");
     }
 
+    // 5.8.9 (upstream test_v587_context_cap_and_snapshots.py): stale automatic values of a saved Auto
+    // snapshot do not replace the fresh plan; edits, older and measured snapshots apply as saved.
+    void savedAutoSnapshotsKeepTheFreshPlan()
+    {
+        const Json values = Json::parse(R"({"threads":8,"batch_threads":24,"batch":4096,"ubatch":4096,"load_mode":"none",
+            "temperature":0.3})");
+        TunedConfig fresh = moeConfig(QStringLiteral("auto"));
+        fresh.threads = 12;
+        fresh.batchThreads = 16;
+        fresh.batch = fresh.ubatch = 1024;
+        fresh.loadMode = QStringLiteral("auto");
+        auto replay = [&](const Json &snap) {
+            TunedConfig c = fresh;
+            replayExpertSnapshot(c, snap);
+            return c;
+        };
+        Json snap = {{"mode", "auto"}, {"noncascading_edits", Json::array()}, {"values", values}};
+        QVERIFY(snapshotEditedNoncascading(snap)->isEmpty());
+        TunedConfig c = replay(snap);
+        QCOMPARE(c.threads, 12LL);
+        QCOMPARE(c.batchThreads, 16LL);
+        QCOMPARE(c.batch, 1024LL);
+        QCOMPARE(c.ubatch, 1024LL);
+        QCOMPARE(c.loadMode, QStringLiteral("auto"));
+        QCOMPARE(c.sampling["temperature"].get<double>(), 0.3); // everything else still applies
+
+        snap["noncascading_edits"] = {"batch"};
+        c = replay(snap);
+        QCOMPARE(c.batch, 4096LL);
+        QCOMPARE(c.ubatch, 1024LL);
+
+        // Native mode: "keep my value" counts as an edit, but only in that mode.
+        snap["noncascading_edits"] = Json::array();
+        snap["values"]["moe_fit_overrides"] = {"ubatch"};
+        QVERIFY(snapshotEditedNoncascading(snap)->isEmpty());
+        snap["values"]["moe_cache_mode"] = "native";
+        c = replay(snap);
+        QCOMPARE(c.ubatch, 4096LL);
+        QCOMPARE(c.batch, 1024LL);
+
+        snap.erase("noncascading_edits");
+        QVERIFY(!snapshotEditedNoncascading(snap));
+        c = replay(snap);
+        QCOMPARE(c.threads, 8LL);
+        QCOMPARE(c.batch, 4096LL);
+        QCOMPARE(c.loadMode, QStringLiteral("none"));
+        snap["noncascading_edits"] = 5; // damaged: nothing counts as edited
+        QVERIFY(snapshotEditedNoncascading(snap).has_value());
+        QCOMPARE(replay(snap).batch, 1024LL);
+    }
+
     // The cache of the probes is keyed by path, size and time, so every case
     // uses its own copy of the program.
     void detectsTheOptionOfARealProcess()

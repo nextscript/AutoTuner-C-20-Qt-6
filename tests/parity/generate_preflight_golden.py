@@ -295,6 +295,9 @@ RUNTIMES = [
     {"build": 13559, "markers": False, "version": "version: 13559 (aaaaaa7)"},
     {"build": 13581, "markers": False, "version": "version: 1.2.0-dev (build 13581, commit 50283ac0e)"},
     {"build": 13582, "markers": False, "version": "version: 13582 (aaaaaa8)"},
+    # 5.8.9 (upstream 5.8.7): the blockers verified through b13604.
+    {"build": 13604, "markers": False, "version": "version: 1.2.0-dev (build 13604, commit eab7ba7ff)"},
+    {"build": 13605, "markers": False, "version": "version: 13605 (aaaaaa9)"},
 ]
 
 PROFILES = [

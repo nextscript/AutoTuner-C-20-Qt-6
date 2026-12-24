@@ -1411,11 +1411,7 @@ void ExpertPanel::restoreFromSnapshot(const Json &snap)
     m_populating = true;
     try {
         m_userPins = tuning::expertCascadingPins(snap);
-        m_noncascadingEdits.clear();
-        if (snap.contains("noncascading_edits") && snap["noncascading_edits"].is_array())
-            for (const auto &e : snap["noncascading_edits"])
-                if (e.is_string())
-                    m_noncascadingEdits.insert(QString::fromStdString(e.get<std::string>()));
+        m_noncascadingEdits = tuning::snapshotEditedNoncascading(snap).value_or(QSet<QString>());
         m_mode = mode;
         m_btnAuto->setChecked(mode == QLatin1String("auto"));
         m_btnManual->setChecked(mode == QLatin1String("manual"));

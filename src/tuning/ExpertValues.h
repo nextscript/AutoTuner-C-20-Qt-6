@@ -13,6 +13,7 @@
 #include <QSet>
 #include <QStringList>
 
+#include <optional>
 #include <stdexcept>
 
 namespace autotuner::tuning {
@@ -40,6 +41,12 @@ Json expertCascadingPins(const Json &snapshot);
 // editedNoncascading (5.8.0): when given, threads / batch_threads / batch / ubatch / load_mode
 // are applied only for the keys the user edited; the rest keeps the auto-tuned plan.
 TunedConfig &applyExpertValues(TunedConfig &cfg, const Json &vals, const QSet<QString> *editedNoncascading = nullptr);
+// _snapshot_edited_noncascading (5.8.9): the edit set a saved snapshot recorded. Unset for older,
+// measured and Control API snapshots, whose values all apply. Values kept in the native MoE mode
+// count as edited (native-only).
+std::optional<QSet<QString>> snapshotEditedNoncascading(const Json &snapshot);
+// applyExpertValues with the edit set of `snapshot`: replays a saved Auto snapshot on a fresh plan.
+TunedConfig &replayExpertSnapshot(TunedConfig &cfg, const Json &snapshot);
 TunedConfig expertCfgFromValues(const TunedConfig &base, const Json &vals); // throws ExpertValueError
 bool isTurboKvType(const QString &value);
 

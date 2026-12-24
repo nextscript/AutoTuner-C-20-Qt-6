@@ -19,6 +19,23 @@ class GgufTest : public QObject {
 private slots:
     void initTestCase() { qputenv("AUTOTUNER_METADATA_CACHE", "off"); }
 
+    // 5.8.9 (upstream test_llama_b13604.py)
+    void draftPairingOfDflash2AndMiniCpm5()
+    {
+        using namespace gguf::naming;
+        QVERIFY(isDraftFilename(QStringLiteral("dflash2-Qwen4-35B-A3B-Q8_0.gguf"), 430'000'000));
+        QVERIFY(isDraftFilename(QStringLiteral("Nanbeige4.3-3B-Dflash2-Q8_0.gguf"), 900'000'000));
+        auto fits = [](const char *model, const char *draft) {
+            return isDraftCompatible(QStringLiteral("M:/m/") + QLatin1String(model),
+                                     QStringLiteral("M:/m/") + QLatin1String(draft), nullptr);
+        };
+        QVERIFY(fits("Qwen4-35B-A3B-UD-Q6_K_XL.gguf", "dflash2-Qwen4-35B-A3B-Q8_0.gguf"));
+        QVERIFY(fits("Nanbeige4.3-3B-BF16.gguf", "Nanbeige4.3-3B-Dflash2-Q8_0.gguf"));
+        QVERIFY(fits("MiniCPM5-2B-F16.gguf", "MiniCPM5-2.6B-DSpark.gguf"));
+        QVERIFY(!fits("MiniCPM5-2B-F16.gguf", "MiniCPM5-15B-A2.5B-DSpark.gguf"));
+        QVERIFY(sizeLabelsConflict(QStringLiteral("Other-2B-F16.gguf"), QStringLiteral("Other-2.6B-DSpark.gguf")));
+    }
+
     void corruptLengthsAreBounded()
     {
         QTemporaryDir dir;

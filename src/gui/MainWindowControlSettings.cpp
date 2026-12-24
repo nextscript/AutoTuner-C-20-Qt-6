@@ -361,7 +361,7 @@ Json MainWindow::controlBuildSettingsResponse(const QString &modelId, const gguf
         } else {
             const auto cascaded = buildAutoConfig(entry, profile, pins, targetName);
             eff = cascaded ? *cascaded : *base;
-            tuning::applyExpertValues(eff, vals);
+            tuning::replayExpertSnapshot(eff, *savedSnap);
         }
     }
 

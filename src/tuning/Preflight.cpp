@@ -32,9 +32,9 @@ constexpr int kFixedNextnBuild = 10749;
 constexpr int kNemotronLatentMtpBuild = 11025;
 constexpr int kMinQwen4expMtpBuild = 11330;
 // Legacy qwen4exp preview MTP (Qwen3.8-Flash-Next, tokenizer.ggml.pre != "qwen4") still aborts with
-// GGML_ASSERT(buffer) at draft context init through b13581. Official Qwen4 GGUFs
+// GGML_ASSERT(buffer) at draft context init through b13604. Official Qwen4 GGUFs
 // (tokenizer.ggml.pre == "qwen4") were live-verified on b12977 and keep embedded draft-mtp.
-constexpr int kQwen4expMtpHeadVerifiedBuild = 13581;
+constexpr int kQwen4expMtpHeadVerifiedBuild = 13604;
 // External PLE / n-gram shards via --ple / --shard: b12233 (PR #31185).
 constexpr int kMinPleShardBuild = 12233;
 // Official Qwen4 on the shared qwen4exp loader incl. dense FFN layers (n_expert == 0): b12969 (PR #33626).
@@ -70,8 +70,8 @@ constexpr int kMinInkling2DsparkBuild = 12720;
 // Inkling 2 Mini DFlash2 drafters with dflash.selector_softcap_after_correction: b12785 (PR #33073).
 constexpr int kMinInkling2Dflash2Build = 12785;
 // Multi-stream DFlash drafters (dflash.target_hidden_size != embedding_length): mainline dflash.cpp
-// ignores target_hidden_size and aborts on fc.weight (reproduced through b13581).
-constexpr int kDflashTargetHiddenSizeVerifiedBuild = 13581;
+// ignores target_hidden_size and aborts on fc.weight (reproduced through b13604).
+constexpr int kDflashTargetHiddenSizeVerifiedBuild = 13604;
 constexpr int kMinGemmaDflashBuild = 11132;
 constexpr int kMinMimo2MtpSidecarBuild = 11195;
 constexpr int kMinLing3VlBuild = 11156;
@@ -936,6 +936,14 @@ int singleBatchPromptTokens(const gguf::ModelEntry &model)
         || d == QLatin1String("cloudflare-clef-omni") || d == QLatin1String("vllm-decision2"))
         return kSingleBatchPromptTokens;
     return 0;
+}
+
+bool isNonGenerativeModel(const gguf::ModelEntry &model, const QStringList &arguments)
+{
+    const QString arch = model.architecture().trimmed().toLower();
+    return !decisionModelType(model).isEmpty() || arch == QLatin1String("clef") || arch == QLatin1String("clef2")
+           || singleBatchPromptTokens(model) > 0 || arguments.contains(QStringLiteral("--embeddings"))
+           || arguments.contains(QStringLiteral("--embedding"));
 }
 
 bool isEschaModel(const gguf::ModelEntry *model)

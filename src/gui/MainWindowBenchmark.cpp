@@ -452,7 +452,7 @@ MainWindow::BenchmarkTargetConfig MainWindow::benchmarkConfigForTarget(
             effective = benchmarkComputeConfig(entry, profile, system, performanceTarget, options, runtimeBinary,
                                                tuning::expertCascadingPins(*saved));
             if (!values.empty())
-                tuning::applyExpertValues(effective, values);
+                tuning::replayExpertSnapshot(effective, *saved);
         }
     }
 

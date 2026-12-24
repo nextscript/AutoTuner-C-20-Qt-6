@@ -277,6 +277,8 @@ LoadResult loadProfiles(const QString &settingsDir)
             for (const auto &x : iterate(field(data, "arch_fallback")))
                 p.archFallback << py::q(py::str(x)).toLower();
             p.maxContext = intField(data, "max_context", 8192);
+            if (const Json *cap = py::get(data, "cap_auto_context"))
+                p.capAutoContext = py::truthy(*cap);
             p.recommendedKvQuant = strField(data, "recommended_kv_quant", QStringLiteral("q8_0"));
             p.requiredRuntimeMarkers = markers;
             p.runtimeBlockReason = strOrEmptyField(data, "runtime_block_reason").trimmed();
@@ -377,6 +379,7 @@ Json ModelProfile::toJson() const
     o["patterns"] = listToJson(patterns);
     o["arch_fallback"] = listToJson(archFallback);
     o["max_context"] = maxContext;
+    o["cap_auto_context"] = capAutoContext;
     o["sampling"] = sampling;
     o["recommended_kv_quant"] = py::s(recommendedKvQuant);
     o["flash_attn"] = flashAttn ? Json(*flashAttn) : Json(nullptr);

@@ -285,6 +285,80 @@ private slots:
         QCOMPARE(latest, now);
     }
 
+    // 5.8.9 (upstream test_v587_context_cap_and_snapshots.py): Auto stops at the validated window of the
+    // profile, a manual context still reaches the native limit.
+    void validatedAutoContext()
+    {
+        Json kv = Json::array(), ffn = Json::array();
+        for (int i = 0; i < 52; ++i) {
+            kv.push_back(i == 5 || i == 12 || i == 19 || i == 26 || i == 33 || i == 42 ? 2 : 0);
+            ffn.push_back(i % 2 ? 1856 : 0);
+        }
+        ComputeArgs a;
+        a.model.path = QStringLiteral("M:/models/edama-petit-0.1-31b-a3b-Q8_0.gguf");
+        a.model.name = QStringLiteral("edama-petit-0.1-31b-a3b-Q8_0");
+        a.model.sizeBytes = 33'204'663'744LL;
+        a.model.metadata = {{"general.architecture", "nemotron_h_moe"},
+                            {"nemotron_h_moe.block_count", 52},
+                            {"nemotron_h_moe.context_length", 262144},
+                            {"nemotron_h_moe.embedding_length", 2688},
+                            {"nemotron_h_moe.feed_forward_length", ffn},
+                            {"nemotron_h_moe.attention.head_count", 32},
+                            {"nemotron_h_moe.attention.head_count_kv", kv},
+                            {"nemotron_h_moe.attention.key_length", 128},
+                            {"nemotron_h_moe.attention.value_length", 128},
+                            {"nemotron_h_moe.expert_count", 128},
+                            {"nemotron_h_moe.expert_used_count", 6},
+                            {"nemotron_h_moe.ssm.conv_kernel", 4},
+                            {"nemotron_h_moe.ssm.state_size", 128},
+                            {"nemotron_h_moe.ssm.group_count", 8},
+                            {"nemotron_h_moe.ssm.inner_size", 4096}};
+        a.profile.maxContext = 65536;
+        a.profile.capAutoContext = true;
+        a.system = system64(56.0, 47 * 1024);
+        a.system.gpus[0].totalVramMb = 48 * 1024;
+        a.isWindowsOverride = true;
+        a.isAdminOverride = false;
+        a.memlockLimitGbOverride = std::optional<double>();
+        const TunedConfig automatic = computeConfig(a);
+        QCOMPARE(automatic.ctx, 65536LL);
+        QCOMPARE(automatic.batch, 1024LL);
+        QCOMPARE(automatic.ubatch, 1024LL);
+        for (long long ctx : {131072LL, 262144LL}) {
+            ComputeArgs manual = a;
+            manual.userCtx = ctx;
+            QCOMPARE(computeConfig(manual).ctx, ctx);
+        }
+        a.profile.capAutoContext = false;
+        QCOMPARE(computeConfig(a).ctx, 262144LL);
+    }
+
+    // 5.8.9 (upstream test_llama_b13604.py): no prompt cache for encoders, one batch size for Kev.
+    void decisionAndEmbeddingModels()
+    {
+        ComputeArgs a;
+        a.model.path = QStringLiteral("M:/models/Kev-4B-Q4_K_M.gguf");
+        a.model.name = QStringLiteral("Kev-4B-Q4_K_M");
+        a.model.sizeBytes = qint64(2.8 * 1024 * 1024 * 1024);
+        a.model.metadata = {{"general.architecture", "qwen35"},
+                            {"qwen35.block_count", 32},
+                            {"qwen35.context_length", 262144},
+                            {"qwen35.decision.type", "kev"}};
+        a.system = system64();
+        a.isWindowsOverride = true;
+        a.isAdminOverride = false;
+        a.memlockLimitGbOverride = std::optional<double>();
+        const TunedConfig kev = computeConfig(a);
+        QCOMPARE(kev.promptCacheRamMib, 0LL);
+        QCOMPARE(kev.batch, 2048LL);
+        QCOMPARE(kev.ubatch, 2048LL);
+        a.model.metadata.erase("qwen35.decision.type");
+        const TunedConfig plain = computeConfig(a);
+        QVERIFY(plain.promptCacheRamMib != 0);
+        a.model.metadata["qwen35.attention.causal"] = false;
+        QCOMPARE(computeConfig(a).promptCacheRamMib, 0LL);
+    }
+
     // ---- 34.1 capability detection
     void capabilities()
     {
